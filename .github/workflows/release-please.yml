@@ -49,7 +49,8 @@ jobs:
         working-directory: mcp
       - run: npm run check
         working-directory: mcp
-      # Root first: the MCP package bundles the same skills.
+      # Both packages release together at one version (linked-versions);
+      # root first, since the MCP package bundles the same skills.
       - if: needs.release-please.outputs.root_released == 'true'
         run: npm publish --provenance --access public
       - if: needs.release-please.outputs.mcp_released == 'true'
