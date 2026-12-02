@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
+In Next.js 16.5, Turbopack garbage collection is also on by default (`experimental.turbopackGc` defaults to `true`), so the filesystem cache grows with the size of the app rather than with the number of edits. It works only while the filesystem cache is enabled. The same rule applies: leave it unset, and set `turbopackGc: false` only for a demonstrated reason.
+
 References:
 - [Turbopack in Next.js](https://nextjs.org/docs/app/api-reference/turbopack)
 - [Turbopack filesystem cache](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache)
+- [turbopackGc](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc)
