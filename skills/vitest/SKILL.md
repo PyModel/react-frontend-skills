@@ -5,7 +5,7 @@ description: Vitest 5 unit tests and mocking.
 
 # Vitest Best Practices
 
-Vitest 5-compatible testing guide with 47 rules across 8 categories. Vitest 5 requires Node.js 22.12+ and Vite 6.4+. Current: Vitest 5.1 (5.1.0).
+Vitest 5-compatible testing guide with 47 rules across 8 categories. Vitest 5 requires Node.js 22.12+ and Vite 6.4+. Current: Vitest 5.1 (5.1.2).
 
 ## When to Apply
 
