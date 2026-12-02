@@ -17,9 +17,10 @@ tags: prefetch, infinite, infiniteQuery, pagination
 
 Single queries work the same way with `queryClient.query()` (see `prefetch-on-hover`).
 
-**Incorrect (options duplicated between loader and component):**
+**Incorrect (loader omits getNextPageParam and duplicates the component's options):**
 
 ```typescript
+// Type error: getNextPageParam is missing
 await queryClient.infiniteQuery({
   queryKey: ['feed'],
   queryFn: ({ pageParam }) => fetchFeed(pageParam),
@@ -50,7 +51,7 @@ export const feedQueryOptions = infiniteQueryOptions({
 // Best-effort prefetch (hover, route loader): never throws
 void queryClient.infiniteQuery(feedQueryOptions).catch(noop)
 
-// Preload the first three pages (pages requires getNextPageParam)
+// Preload the first three pages
 await queryClient.infiniteQuery({ ...feedQueryOptions, pages: 3 }).catch(noop)
 
 // Use cached data if present, otherwise fetch
@@ -60,6 +61,7 @@ const feed = await queryClient.infiniteQuery({ ...feedQueryOptions, staleTime: '
 The component then reads the same cache entry with `useInfiniteQuery(feedQueryOptions)`.
 
 **Notes:**
+- `getNextPageParam` is required even without `pages`: a stale query can refetch several cached pages and computes their page params with it. Shared `infiniteQueryOptions` supply it.
 - `retry` defaults to `false` for imperative calls. Without `.catch(noop)`, a failed fetch rejects.
 - `select` changes only the returned value; the cache keeps the raw pages.
 - Observer options such as `enabled`, `refetchOnWindowFocus`, `placeholderData`, `throwOnError` and `suspense` are not accepted here.
