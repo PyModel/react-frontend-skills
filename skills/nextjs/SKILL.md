@@ -3,14 +3,14 @@ name: nextjs
 description: Next.js 16 App Router caching and routing.
 ---
 
-# Next.js Community Next.js 16 App Router Best Practices
+# Next.js Community Next.js 16.5 App Router Best Practices
 
-Comprehensive performance optimization guide for Next.js 16 App Router applications, maintained by the Next.js Community. Contains 44 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Next.js 16.5 (16.5.0), where Cache Components with Partial Prefetching is the recommended model and `create-next-app` enables it by default. Three rules cover it (Instant Navigations, Partial Prefetching, `ensureStatic`), gated behind `cacheComponents` and `partialPrefetching`.
+Comprehensive performance optimization guide for Next.js 16.5 App Router applications, maintained by the Next.js Community. Contains 44 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Next.js 16.5 (16.5.0), where Cache Components with Partial Prefetching is the recommended model and `create-next-app` enables it by default. Three rules cover it (Instant Navigations, Partial Prefetching, `ensureStatic`), gated behind `cacheComponents` and `partialPrefetching`.
 
 ## When to Apply
 
 Reference these guidelines when:
-- Writing new Next.js 16 App Router code
+- Writing new Next.js 16.5 App Router code
 - Configuring caching strategies with 'use cache' directive
 - Implementing server components and data fetching
 - Setting up routing with parallel and intercepting routes
