@@ -98,10 +98,24 @@ async function Recommendations() {
 }
 ```
 
-- `await navigation()`: content renders only when the user actually navigates. Use it so `<Link prefetch={true}>` does not load an expensive tail (for example a whole message thread) for every visible link.
+- `await navigation()`: content renders only when the user actually navigates, or when a `<Link prefetch="navigation">` prefetches it (below). Use it so `<Link prefetch={true}>` does not load an expensive tail (for example a whole message thread) for every visible link.
 - `await prefetch()`: content stays out of the shared App Shell but can load in a per-link `prefetch={true}` or on navigation.
 - Unlike `connection()`, neither marks the subtree request-dependent, so work below them can still use `'use cache'`. Put the directive on a function called below the await.
 - To enforce a stage across a whole route instead of per subtree, see [route-ensure-static](route-ensure-static.md).
+
+**Prefetch deferred content for the one link the user will likely click (16.5):**
+
+```tsx
+// The inbox list keeps prefetch={true}, so threads behind `await navigation()`
+// stay out of every list prefetch. "Next unread" also prefetches its thread.
+<Link href={`/message/${nextUnreadId}`} prefetch="navigation">
+  Next unread
+</Link>
+```
+
+- `prefetch="navigation"` also renders the content below `await navigation()` when the link enters the viewport, so it is ready on click. Without Partial Prefetching it behaves like `prefetch={true}`.
+- Keep it to a few likely links (next post, next unread), not lists: when the deferred content reads request data such as cookies, each prefetch is a server render for one user and one link.
+- `router.prefetch(href, { kind: 'navigation' })` is the imperative form, for example on hover. The `"shell"` and `"prefetch"` values are aliases for the default and `prefetch={true}`; only `"navigation"` adds behavior.
 
 **Notes:**
 
@@ -109,3 +123,5 @@ async function Recommendations() {
 - Actual prefetching happens only in production builds; in development the Inspector simulates it.
 - Because shells are reused across links, they are the foundation for upcoming offline navigation support.
 - Pair with [route-instant-navigations](route-instant-navigations.md) (Stream / Cache / Block) so each route actually has an instant shell to prefetch.
+
+Reference: [navigation()](https://nextjs.org/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation) · [Link prefetch](https://nextjs.org/docs/app/api-reference/components/link#prefetch) · [Next.js 16.5](https://nextjs.org/blog/next-16-5#per-link-navigation-prefetching)
