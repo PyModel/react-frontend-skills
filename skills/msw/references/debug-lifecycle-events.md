@@ -32,9 +32,9 @@ server.events.on('request:start', ({ request }) => {
   console.log('MSW intercepted:', request.method, request.url)
 })
 
-// Log when a handler matches
-server.events.on('request:match', ({ request }) => {
-  console.log('MSW matched:', request.method, request.url)
+// Log when a handler matches, and which one (handler: MSW 3.0.5+)
+server.events.on('request:match', ({ request, handler }) => {
+  console.log('MSW matched:', request.method, request.url, 'via', handler.info.header)
 })
 
 // Log mocked responses (request:end carries no response)
@@ -75,7 +75,7 @@ if (process.env.DEBUG_MSW) {
 
 **Event types:**
 - `request:start` - Request intercepted by MSW
-- `request:match` - Handler found for request
+- `request:match` - Handler found for request; the event also carries the matching `handler`
 - `request:unhandled` - No handler matched
 - `request:end` - Response sent (mocked or passthrough)
 - `response:mocked` - Mocked response sent

@@ -5,7 +5,7 @@ description: MSW 3 API mocking for tests.
 
 # MSW Best Practices
 
-Comprehensive API mocking guide for MSW 3 applications (current: MSW 3.0.4), designed for AI agents and LLMs. Contains 51 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Comprehensive API mocking guide for MSW 3 applications (current: MSW 3.0.8), designed for AI agents and LLMs. Contains 51 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## Version
 
