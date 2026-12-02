@@ -136,21 +136,21 @@ The `skills` CLI supports dozens of agents beyond the table above, among them Gi
 
 ### Audited version baseline
 
-This repository contains guidance, not runtime dependencies. Last re-audited on 2026-11-09 against these releases:
+This repository contains guidance, not runtime dependencies. Last re-audited on 2026-12-02 against these releases:
 
 | Area | Audited line |
 | --- | --- |
 | React | 19.3 (`react` 19.3.1) |
-| Next.js | 16.4 (`next` 16.4.5) |
+| Next.js | 16.5 (`next` 16.5.0) |
 | TypeScript | 7.0 (`typescript` 7.0.2) |
 | Tailwind CSS | 4.3 (`tailwindcss` 4.3.5) |
-| Vitest | 5.1 (`vitest` 5.1.0) |
-| Playwright | 1.65 (`@playwright/test` 1.65.0) |
-| MSW | 3.0 (`msw` 3.0.4) |
-| TanStack Query | 5.x (`@tanstack/react-query` 5.107.1) |
-| React Hook Form | 7.x (`react-hook-form` 7.91.0) |
+| Vitest | 5.1 (`vitest` 5.1.2) |
+| Playwright | 1.65 (`@playwright/test` 1.65.2) |
+| MSW | 3.0 (`msw` 3.0.8) |
+| TanStack Query | 5.x (`@tanstack/react-query` 5.108.4) |
+| React Hook Form | 7.x (`react-hook-form` 7.92.0) |
 | Zod | 4.6 (`zod` 4.6.7) |
-| nuqs | 2.10 (`nuqs` 2.10.2) |
+| nuqs | 2.10 (`nuqs` 2.10.3) |
 
 The rules teach only these versions: deprecated APIs, migration guides and notes for older majors were removed in 4.0.0. For each package that changed since the previous baseline, every API its release notes list as deprecated, removed, renamed or given a new default was searched for across the rule files, and each matching section was read. New features the rules don't cover yet are not part of the audit. If your project pins an older version, upgrade first or use that version's official docs.
 

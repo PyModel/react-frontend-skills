@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- nextjs (16.5): `<Link prefetch="navigation">` and `router.prefetch(href, { kind: 'navigation' })` for one likely link, in `route-partial-prefetching` and `route-prefetching`. `cache-use-cache-directive` covers `'use cache: remote'` entries that carry over across deployments, and the static `process.env.NAME` read that keeps them. `build-turbopack-config` notes Turbopack garbage collection is on by default; `build-optimize-package-imports` uses `next build --analyze`.
+- msw `debug-lifecycle-events`: the `request:match` event carries the matching `handler` (MSW 3.0.5).
+
+### Changed
+
+- Audit baseline re-checked on 2026-12-02 against Next.js 16.5.0, Vitest 5.1.2, Playwright 1.65.2, MSW 3.0.8, TanStack Query 5.108.4, React Hook Form 7.92.0 and nuqs 2.10.3. React 19.3.1, TypeScript 7.0.2, Tailwind CSS 4.3.5 and Zod 4.6.7 are unchanged. The Vitest, Playwright, React Hook Form and nuqs releases are fixes that change no API the rules use. Cross-deployment `'use cache: remote'` keys are taken from the `next@16.5.0` source (`durableUseCacheEntries`, on by default) and the 16.5 release post; the docs bundled in 16.5.0 and on nextjs.org still say entries do not persist across deploys. New Next.js 16.5 options checked against the `next@16.5.0` type definitions; experimental `goRoutes` and `imgOptSafeMode` are not covered.
+- `web-design-guidelines` pin moves to `434b7f9`, which adds one guideline (desktop `overscroll-behavior: none` inside `@media (pointer: fine)`) and no instructions aimed at the agent. Vercel `agent-skills` rules are unchanged since `063bee9`; last compared at `5a37a63`.
+
+### Fixed
+
+- tanstack-query `prefetch-infinite-query`: `getNextPageParam` is required for `queryClient.infiniteQuery` even without `pages` (TanStack Query 5.108.1 types); the incorrect example now shows the resulting type error.
+
 ## [4.0.0] - 2026-11-09
 
 The pack now teaches only the current major of each library. MCP package: 3.0.0.
