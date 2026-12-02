@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 Release Please writes new entries from Conventional Commits; every release bumps the minor version.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0](https://github.com/PyModel/react-frontend-skills/compare/v4.2.0...v4.3.0) (2026-12-02)
+
+
+### Fixed
+
+* **mcp:** update cross-spawn to 7.1.2 for command injection advisory ([22eb165](https://github.com/PyModel/react-frontend-skills/commit/22eb165cd3990eb5eab16e5ebb301d6815970866))
+
 ## [4.2.0](https://github.com/PyModel/react-frontend-skills/compare/v4.1.0...v4.2.0) (2026-12-02)
 
 
