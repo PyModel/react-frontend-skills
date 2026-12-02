@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 Release Please writes new entries from Conventional Commits; every release bumps the minor version.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0](https://github.com/PyModel/react-frontend-skills/compare/v4.0.0...v4.1.0) (2026-12-02)
+
+
+### Fixed
+
+* **tanstack-query:** require getNextPageParam in infiniteQuery prefetch (5.108.1) ([19e0b96](https://github.com/PyModel/react-frontend-skills/commit/19e0b96b219af43fa7d29908fc18d1b6d7174b47))
+
+
+### Changed
+
+* **msw:** log the matching handler from request:match, baseline 3.0.8 ([93c7e27](https://github.com/PyModel/react-frontend-skills/commit/93c7e27beb41d443cc94f891b5315a723cad4cab))
+* **nextjs:** cover cross-deployment 'use cache: remote' keys (16.5) ([3a77746](https://github.com/PyModel/react-frontend-skills/commit/3a77746653b6f01e0194ff7a2734c10401f539c8))
+* **nextjs:** note turbopackGc default and next build --analyze (16.5) ([8f0454e](https://github.com/PyModel/react-frontend-skills/commit/8f0454ed9ec50b275f8a0678d761f227318a6d9b))
+* **nextjs:** set baseline to Next.js 16.5.0 ([03c68ab](https://github.com/PyModel/react-frontend-skills/commit/03c68ab72b12eacf5a200e3a46d3f5ce442b8804))
+* **nextjs:** teach prefetch="navigation" for likely links (16.5) ([177953a](https://github.com/PyModel/react-frontend-skills/commit/177953a14a8caeac630fb37fcc1e940d027efc37))
+* **playwright:** set baseline to Playwright 1.65.2 ([83dcf5c](https://github.com/PyModel/react-frontend-skills/commit/83dcf5cb35cc6b5101140eecec17c1bdcf127cf3))
+* re-audit baseline 2026-12-02 in README and CHANGELOG ([0fd21e8](https://github.com/PyModel/react-frontend-skills/commit/0fd21e825bb0221b2f1d70c2dc1cd2a88c3f0c18))
+* **vitest:** set baseline to Vitest 5.1.2 ([e46b5da](https://github.com/PyModel/react-frontend-skills/commit/e46b5da2ba77959ec44cc17e84dedc4ed188a0e7))
+
 ## [4.0.0] - 2026-11-09
 
 The pack now teaches only the current major of each library. MCP package: 3.0.0.
