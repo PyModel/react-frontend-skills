@@ -29,7 +29,7 @@ React Frontend Skills is a collection of 18 AI agent skills for the React ecosys
 
 Each skill is a portable `SKILL.md` folder that indexes detailed `references/` or `rules/` files, loaded only when a task needs them. The layout follows the open agent-skills convention, so it works across major AI coding agents. A zero-dependency [companion CLI](#companion-cli) handles the deterministic step: checking that the project is on the versions the skills target.
 
-Coverage: React 19 and Next.js 16 performance, Tailwind CSS v4 and shadcn/ui, testing with Vitest, Playwright and MSW, data handling with TanStack Query, Zod, React Hook Form and nuqs, plus feature-based architecture.
+Coverage: React 19 and Next.js 16.5 performance, Tailwind CSS v4 and shadcn/ui, testing with Vitest, Playwright and MSW, data handling with TanStack Query, Zod, React Hook Form and nuqs, plus feature-based architecture.
 
 ## Quick start
 
@@ -159,7 +159,7 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
 | [react](skills/react) | 44 | React 19 concurrent rendering, Server Components, hook optimization |
-| [nextjs](skills/nextjs) | 44 | Next.js 16 App Router, caching, server components, routing |
+| [nextjs](skills/nextjs) | 44 | Next.js 16.5 App Router, Cache Components, Partial Prefetching, routing |
 | [typescript](skills/typescript) | 44 | TypeScript 7 compiler config, type safety, async patterns |
 
 ### UI and styling
@@ -220,13 +220,13 @@ Each rule spells out the correct pattern with code, the anti-pattern to avoid, t
 
 ```text
 react-frontend-skills/
-├── .github/workflows/         # CI: npm test, package smoke + MCP check on Node 22, 24 and 26, Windows, macOS
+├── .github/workflows/         # ci.yml: tests on Node 22, 24, 26, Windows, macOS · release-please.yml: release PR + npm publish
 ├── bin/                       # Companion CLI (detect, lint)
 ├── mcp/                       # Publishable read-only MCP server
 ├── scripts/                   # Shared dev-only npm-pack helper
 ├── skills/
 │   ├── react/                # React 19 patterns
-│   ├── nextjs/               # Next.js 16 App Router
+│   ├── nextjs/               # Next.js 16.5 App Router
 │   ├── typescript/           # TypeScript optimization
 │   ├── tailwind/             # Tailwind CSS v4
 │   ├── shadcn/               # shadcn/ui components
@@ -245,9 +245,11 @@ react-frontend-skills/
 │   └── web-design-guidelines/
 ├── test/                      # CLI and packaging tests
 ├── UPSTREAM.md                # Vercel-sourced skills: local patches, sync steps
+├── AGENTS.md                  # Instructions for coding agents working in this repo
+├── release-please-config.json # Release Please config (minor bump per release)
 ├── README.md
 ├── LICENSE
-└── CHANGELOG.md
+└── CHANGELOG.md               # Written by Release Please
 ```
 
 Every skill folder contains `SKILL.md`, which indexes that skill's `references/` or `rules/` files. `npm test` runs `react-frontend-skills lint`, which fails on unindexed rule files, broken links, stale rule counts, and descriptions over the pack-wide resident budget (280 tokens, 120 words, 15 list items across all skills).
@@ -276,9 +278,14 @@ Contributions are welcome.
 1. Fork the repo
 2. Add a skill folder under `skills/your-skill/` with `SKILL.md` and its `references/` or `rules/` files
 3. Run `npm test`. CI runs it on every pull request
-4. Open a pull request
+4. Commit with [Conventional Commits](https://www.conventionalcommits.org/), scoped to the skill: `docs(nextjs): ...`, `fix(msw): ...`, `feat(zod): ...`
+5. Open a pull request
 
-Improving an existing skill counts just as much. New rules, corrections, version bumps: open a PR. For the three Vercel-sourced skills, follow [UPSTREAM.md](UPSTREAM.md) so upstream syncs keep this repo's patches.
+Improving an existing skill counts just as much. New rules, corrections, version bumps: open a PR.
+
+### Releases
+
+Releases are automated with [Release Please](https://github.com/googleapis/release-please). Every `feat`, `fix` or `docs` commit on `main` updates one open release PR, which bumps the minor version and writes `CHANGELOG.md` from the commit subjects. Merging that PR tags `vX.Y.0`, creates the GitHub release and publishes both npm packages at the same version with provenance (npm trusted publishing). `chore`, `ci` and `test` commits do not trigger a release. Do not edit `CHANGELOG.md` or package versions by hand. For the three Vercel-sourced skills, follow [UPSTREAM.md](UPSTREAM.md) so upstream syncs keep this repo's patches.
 
 ## License
 
