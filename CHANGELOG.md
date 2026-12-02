@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 Release Please writes new entries from Conventional Commits; every release bumps the minor version.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0](https://github.com/PyModel/react-frontend-skills/compare/v4.1.0...v4.2.0) (2026-12-02)
+
+
+### Changed
+
+* add agent instructions for content checks, commits and releases ([32c8130](https://github.com/PyModel/react-frontend-skills/commit/32c8130b042689668f61fff20f34a0eb07e725c7))
+* document Next.js 16.5 coverage and the Release Please flow in README ([35b2fcd](https://github.com/PyModel/react-frontend-skills/commit/35b2fcda6f5d51d5bfcad92780203acfc890cd37))
+* **nextjs:** name Next.js 16.5 in the skill title and scope ([723d772](https://github.com/PyModel/react-frontend-skills/commit/723d772c5b7bc36a1993ef7612701119812e4c46))
+
 ## [4.1.0](https://github.com/PyModel/react-frontend-skills/compare/v4.0.0...v4.1.0) (2026-12-02)
 
 
