@@ -4,9 +4,9 @@ Three skills come from Vercel repositories. Their rule files are copied from ups
 
 | Local skill | Upstream | Tracking |
 | --- | --- | --- |
-| `vercel-react-best-practices` | [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) `skills/react-best-practices/rules/` | Last compared at `063bee9` (2026-08-28) |
-| `vercel-composition-patterns` | [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) `skills/composition-patterns/rules/` | Last compared at `063bee9` (2026-08-28) |
-| `web-design-guidelines` | [`vercel-labs/web-interface-guidelines`](https://github.com/vercel-labs/web-interface-guidelines) `command.md`, fetched at run time | Pinned to `e3d624b` in `SKILL.md` |
+| `vercel-react-best-practices` | [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) `skills/react-best-practices/rules/` | Last compared at `5a37a63` (2026-12-02) |
+| `vercel-composition-patterns` | [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) `skills/composition-patterns/rules/` | Last compared at `5a37a63` (2026-12-02) |
+| `web-design-guidelines` | [`vercel-labs/web-interface-guidelines`](https://github.com/vercel-labs/web-interface-guidelines) `command.md`, fetched at run time | Pinned to `434b7f9` in `SKILL.md` |
 
 Each `SKILL.md` belongs to this repo: its description, index and "How to Use" section. Upstream `AGENTS.md`, `metadata.json`, `README.md`, `_sections.md` and `_template.md` are not copied.
 
