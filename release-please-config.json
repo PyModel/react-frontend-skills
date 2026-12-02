@@ -3,7 +3,6 @@
   "release-type": "node",
   "versioning": "always-bump-minor",
   "bump-minor-pre-major": true,
-  "separate-pull-requests": false,
   "changelog-sections": [
     {
       "type": "feat",
@@ -47,26 +46,23 @@
       "component": "react-frontend-skills",
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
-      "exclude-paths": [
-        "mcp"
-      ]
-    },
-    "mcp": {
-      "package-name": "@pymodel/react-frontend-skills-mcp",
-      "component": "mcp",
-      "include-component-in-tag": true,
-      "tag-separator": "-",
-      "changelog-path": "CHANGELOG.md"
-    }
-  },
-  "plugins": [
-    {
-      "type": "linked-versions",
-      "groupName": "react-frontend-skills",
-      "components": [
-        "react-frontend-skills",
-        "mcp"
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "mcp/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "mcp/package-lock.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "mcp/package-lock.json",
+          "jsonpath": "$.packages[''].version"
+        }
       ]
     }
-  ]
+  }
 }
