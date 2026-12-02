@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "versioning": "always-bump-minor",
+  "bump-minor-pre-major": true,
+  "separate-pull-requests": false,
+  "group-pull-request-title-pattern": "chore: release ${branch}",
+  "changelog-sections": [
+    { "type": "feat", "section": "Added" },
+    { "type": "fix", "section": "Fixed" },
+    { "type": "perf", "section": "Changed" },
+    { "type": "docs", "section": "Changed" },
+    { "type": "refactor", "section": "Changed" },
+    { "type": "chore", "section": "Maintenance", "hidden": true },
+    { "type": "test", "section": "Maintenance", "hidden": true },
+    { "type": "ci", "section": "Maintenance", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "package-name": "@pymodel/react-frontend-skills",
+      "component": "react-frontend-skills",
+      "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md",
+      "exclude-paths": ["mcp"]
+    },
+    "mcp": {
+      "package-name": "@pymodel/react-frontend-skills-mcp",
+      "component": "mcp",
+      "include-component-in-tag": true,
+      "tag-separator": "-",
+      "changelog-path": "CHANGELOG.md",
+      "additional-paths": ["skills"]
+    }
+  }
+}
