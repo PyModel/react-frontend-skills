@@ -20,11 +20,11 @@ function AccountForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <select {...register('type')}>
+      <select aria-label="Account type" {...register('type')}>
         <option value="personal">Personal</option>
         <option value="business">Business</option>
       </select>
-      {type === 'business' && <input {...register('company')} />}
+      {type === 'business' && <input aria-label="Company" {...register('company')} />}
     </form>
   )
 }
@@ -41,11 +41,11 @@ function AccountForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <select {...register('type')}>
+      <select aria-label="Account type" {...register('type')}>
         <option value="personal">Personal</option>
         <option value="business">Business</option>
       </select>
-      {type === 'business' && <input {...register('company', { shouldUnregister: true })} />}
+      {type === 'business' && <input aria-label="Company" {...register('company', { shouldUnregister: true })} />}
     </form>
   )
 }

@@ -26,7 +26,7 @@ function ContactForm() {
 
 function NameInput() {
   const { register } = useFormContext<ContactFormValues>()
-  return <input {...register('name')} />
+  return <label>Name <input {...register('name')} /></label>
 }
 ```
 
@@ -44,7 +44,7 @@ function ContactForm() {
 }
 
 function NameInput({ register }: { register: UseFormRegister<ContactFormValues> }) {
-  return <input {...register('name')} />
+  return <label>Name <input {...register('name')} /></label>
 }
 ```
 

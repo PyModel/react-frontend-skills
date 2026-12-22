@@ -7,7 +7,7 @@ tags: valid, native-validation, browser, accessibility
 
 ## Consider Native Validation for Simple Forms
 
-With `shouldUseNativeValidation: true`, React Hook Form still runs your rules, but it gives the message to the browser. The browser shows it in its own bubble at the field and moves the focus there. This saves error markup, not validation work. Each rule needs a message string.
+With `shouldUseNativeValidation: true`, React Hook Form still runs your rules, up to the first invalid field, and gives that message to the browser. The browser shows it in its own bubble at the field and moves the focus there. This saves error markup, not validation work. Each rule needs a message string.
 
 **Incorrect (no message: the form does not submit, and the user sees nothing):**
 
@@ -20,7 +20,7 @@ function NewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="email" {...register('email', { required: true })} />
+      <input type="email" aria-label="Email" {...register('email', { required: true })} />
       <button>Subscribe</button>
     </form>
   )
@@ -38,7 +38,7 @@ function NewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="email" {...register('email', { required: 'Enter your email address' })} />
+      <input type="email" aria-label="Email" {...register('email', { required: 'Enter your email address' })} />
       <button>Subscribe</button>
     </form>
   )

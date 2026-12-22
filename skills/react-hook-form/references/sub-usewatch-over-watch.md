@@ -20,7 +20,7 @@ function CheckoutForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <select {...register('shippingMethod')}>
+      <select aria-label="Shipping method" {...register('shippingMethod')}>
         <option value="standard">Standard</option>
         <option value="express">Express</option>
       </select>
@@ -41,7 +41,7 @@ function CheckoutForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <select {...register('shippingMethod')}>
+      <select aria-label="Shipping method" {...register('shippingMethod')}>
         <option value="standard">Standard</option>
         <option value="express">Express</option>
       </select>

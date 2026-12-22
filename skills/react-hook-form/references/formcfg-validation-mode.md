@@ -15,7 +15,7 @@ tags: formcfg, validation-mode, re-renders, useForm
 | `onTouched` | On the first blur, then on every change | Long forms with early feedback |
 | `onBlur` | On every blur | Expensive validation with early feedback |
 | `onChange` | On every change | Live feedback, such as password rules |
-| `all` | On blur and on change | Rarely needed |
+| `all` | On blur and on change, also after the submit | Rarely needed |
 
 **Incorrect (an error after the first letter of an email address):**
 
@@ -28,7 +28,8 @@ function RegistrationForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
+      <label htmlFor="email">Email</label>
+      <input id="email" {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
       {errors.email && <span role="alert">{errors.email.message}</span>}
     </form>
   )
@@ -46,7 +47,8 @@ function RegistrationForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
+      <label htmlFor="email">Email</label>
+      <input id="email" aria-invalid={!!errors.email} {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
       {errors.email && <span role="alert">{errors.email.message}</span>}
     </form>
   )

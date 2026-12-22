@@ -13,16 +13,16 @@ tags: valid, errors, optional-chaining, nested-fields
 
 ```tsx
 function AddressFields() {
-  const { register, formState: { errors } } = useForm<AddressForm>({
+  const { register, handleSubmit, formState: { errors } } = useForm<AddressForm>({
     defaultValues: { address: { street: '', city: '' } },
   })
 
   return (
-    <form>
-      <input {...register('address.street', { required: 'Required' })} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Street" {...register('address.street', { required: 'Required' })} />
       <span>{errors.address.street.message}</span>
 
-      <input {...register('address.city', { required: 'Required' })} />
+      <input aria-label="City" {...register('address.city', { required: 'Required' })} />
       <span>{errors.address.city.message}</span>
     </form>
   )
@@ -33,17 +33,17 @@ function AddressFields() {
 
 ```tsx
 function AddressFields() {
-  const { register, formState: { errors } } = useForm<AddressForm>({
+  const { register, handleSubmit, formState: { errors } } = useForm<AddressForm>({
     defaultValues: { address: { street: '', city: '' } },
   })
 
   return (
-    <form>
-      <input {...register('address.street', { required: 'Required' })} />
-      <span>{errors.address?.street?.message}</span>
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Street" {...register('address.street', { required: 'Required' })} />
+      <span role="alert">{errors.address?.street?.message}</span>
 
-      <input {...register('address.city', { required: 'Required' })} />
-      <span>{errors.address?.city?.message}</span>
+      <input aria-label="City" {...register('address.city', { required: 'Required' })} />
+      <span role="alert">{errors.address?.city?.message}</span>
     </form>
   )
 }
@@ -55,14 +55,15 @@ function AddressFields() {
 import { useForm, ErrorMessage } from 'react-hook-form'
 
 function AddressFields() {
-  const { register, control } = useForm<AddressForm>({
+  const { register, handleSubmit, control } = useForm<AddressForm>({
     defaultValues: { address: { street: '', city: '' } },
   })
 
   return (
-    <form>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <input
         {...register('address.street', { required: 'Street is required' })}
+        aria-label="Street"
         aria-describedby="street-error"
       />
       {/* Subscribes to this field's error only; renders nothing when there is none */}
@@ -83,4 +84,4 @@ Notes on the built-in component:
 - `name` also accepts `'root'` and `'root.serverError'` for form-level errors.
 - For a lookup by path in plain code, `react-hook-form` exports `get`, so lodash is not needed.
 
-Reference: [React Hook Form - ErrorMessage](https://react-hook-form.com/docs/useformstate/errormessage) · [Advanced Usage](https://react-hook-form.com/advanced-usage)
+Reference: [React Hook Form - ErrorMessage](https://react-hook-form.com/docs/useformstate/errormessage) · [Error messages](https://react-hook-form.com/advanced-usage/error-messages)

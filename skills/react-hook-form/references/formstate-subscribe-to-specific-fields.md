@@ -22,6 +22,7 @@ function PasswordHint({ control }: { control: Control<SignupValues> }) {
 **Correct (re-renders only for the password field):**
 
 ```tsx
+// The form uses mode: 'onChange'. In onSubmit mode there is no error before the first submit
 function PasswordHint({ control }: { control: Control<SignupValues> }) {
   const { errors, dirtyFields } = useFormState({ control, name: 'password', exact: true })
 

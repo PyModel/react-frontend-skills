@@ -55,7 +55,7 @@ function SignupForm() {
     fieldErrors: {},
   })
 
-  // The errors option needs a stable object: a new one on each render updates the form each time
+  // The errors option needs a stable object: a new one on each render causes endless renders
   const errors = useMemo<FieldErrors<SignupValues>>(
     () => (state.fieldErrors.email ? { email: { type: 'server', message: state.fieldErrors.email } } : {}),
     [state]
@@ -65,7 +65,7 @@ function SignupForm() {
 
   return (
     <form onSubmit={form.handleSubmit((values) => startTransition(() => submitAction(values)))}>
-      <input {...form.register('email', { required: 'Email is required' })} />
+      <input aria-label="Email" aria-invalid={!!emailError} {...form.register('email', { required: 'Email is required' })} />
       {emailError && <p role="alert">{emailError.message}</p>}
       <button disabled={isPending}>Sign up</button>
     </form>

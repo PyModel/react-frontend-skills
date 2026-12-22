@@ -25,7 +25,7 @@ const removeItems = (indexes: number[]) => {
 }
 ```
 
-**Correct (one operation, one render):**
+**Correct (one operation):**
 
 ```typescript
 const { control } = useForm<{ items: Item[] }>({ defaultValues: { items: [] } })

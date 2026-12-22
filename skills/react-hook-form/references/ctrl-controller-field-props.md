@@ -19,7 +19,7 @@ function NewsletterField({ control }: { control: Control<SettingsValues> }) {
     <Controller
       name="newsletter"
       control={control}
-      render={({ field }) => <Switch.Root {...field} />}
+      render={({ field }) => <Switch.Root aria-label="Newsletter" {...field} />}
     />
   )
 }
@@ -36,7 +36,7 @@ function NewsletterField({ control }: { control: Control<SettingsValues> }) {
       name="newsletter"
       control={control}
       render={({ field: { value, onChange, ...field } }) => (
-        <Switch.Root {...field} checked={value} onCheckedChange={onChange}>
+        <Switch.Root aria-label="Newsletter" {...field} checked={value} onCheckedChange={onChange}>
           <Switch.Thumb />
         </Switch.Root>
       )}

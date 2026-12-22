@@ -50,3 +50,9 @@ test('a spread field never receives the selected value; onValueChange does, and 
   expect(await run(spread)).toEqual({ focusedOnError: false, value: '' })
   expect(await run(wired)).toEqual({ focusedOnError: true, value: 'us' })
 })
+
+test('Select.Root itself gives the user nothing to focus: only a hidden native select in a form', () => {
+  const { container } = render(<form><Select.Root name="country" /></form>)
+  const elements = [...container.querySelectorAll('form > *')]
+  expect(elements.map((element) => [element.tagName, element.getAttribute('aria-hidden'), element.getAttribute('tabindex')])).toEqual([['SELECT', 'true', '-1']])
+})

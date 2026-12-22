@@ -7,7 +7,7 @@ tags: adv, testing, FormProvider, vitest, react-testing-library
 
 ## Test Forms Through the UI and Wrap Field Components in FormProvider
 
-Render the form, use it as a user does, and assert on messages and on the submitted values. `useForm` needs no provider. Only a component that calls `useFormContext` needs one: `FormProvider`.
+Render the form, use it as a user does, and assert on messages and on the submitted values. `useForm` needs no provider. Only a component that calls `useFormContext` needs one: `FormProvider`. The matchers `toHaveTextContent` and `toHaveValue` come from `@testing-library/jest-dom/vitest`, imported in a setup file.
 
 **Incorrect (tests React Hook Form itself: labels, rules and messages stay untested):**
 

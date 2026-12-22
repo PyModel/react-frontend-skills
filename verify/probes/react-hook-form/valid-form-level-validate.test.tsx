@@ -35,3 +35,8 @@ test('with a resolver, validate does not run', async () => {
   expect((await submit(validate, async (values) => ({ values, errors: {} }))).valid).toBe(true)
   expect(validate).not.toHaveBeenCalled()
 })
+
+test('false blocks the submit too', async () => {
+  expect((await submit(() => true)).valid).toBe(true)
+  expect((await submit((() => false) as unknown as ValidateForm<Values>)).valid).toBe(false)
+})

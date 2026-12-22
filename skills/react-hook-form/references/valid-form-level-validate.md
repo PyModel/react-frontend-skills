@@ -25,8 +25,8 @@ function PasswordForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="password" {...register('password')} />
-      <input type="password" {...register('confirm')} />
+      <input type="password" aria-label="Password" {...register('password')} />
+      <input type="password" aria-label="Confirm password" {...register('confirm')} />
     </form>
   )
 }
@@ -43,9 +43,11 @@ function PasswordForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       {/* deps: a change of password validates confirm again */}
-      <input type="password" {...register('password', { deps: 'confirm' })} />
+      <input type="password" aria-label="Password" {...register('password', { deps: 'confirm' })} />
       <input
         type="password"
+        aria-label="Confirm password"
+        aria-invalid={!!errors.confirm}
         {...register('confirm', {
           validate: (value, values) => value === values.password || 'Passwords do not match',
         })}
@@ -69,8 +71,8 @@ function DateRangeForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="date" {...register('start')} />
-      <input type="date" {...register('end')} />
+      <label>Start <input type="date" {...register('start')} /></label>
+      <label>End <input type="date" {...register('end')} /></label>
       {errors.form && <p role="alert">{errors.form.message}</p>}
     </form>
   )

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { Controller, useForm } from 'react-hook-form'
-import { act, render } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import { type } from './harness'
 
 const run = async (withDefaults: boolean) => {
@@ -37,4 +37,23 @@ test('without defaultValues a controlled input starts uncontrolled and an emptie
   const user = { name: 'Ada', city: 'Rome' }
   expect(await run(false)).toEqual({ warned: true, dirtyAfterClearing: true, afterReset: user })
   expect(await run(true)).toEqual({ warned: false, dirtyAfterClearing: false, afterReset: user })
+})
+
+test('a class instance in defaultValues is not cloned, and isDirty compares its own properties', () => {
+  class Money {
+    constructor(public cents: number) {}
+  }
+  const price = new Money(1)
+  const plain = { city: 'Rome' }
+  const { result } = renderHook(() => {
+    const form = useForm<{ price: Money; plain: { city: string } }>({ defaultValues: { price, plain } })
+    void form.formState.isDirty
+    return form
+  })
+  expect(result.current.getValues('price')).toBe(price)
+  expect(result.current.getValues('plain')).not.toBe(plain)
+  act(() => result.current.setValue('price', new Money(1), { shouldDirty: true }))
+  expect(result.current.formState.isDirty).toBe(false)
+  act(() => result.current.setValue('price', new Money(2), { shouldDirty: true }))
+  expect(result.current.formState.isDirty).toBe(true)
 })

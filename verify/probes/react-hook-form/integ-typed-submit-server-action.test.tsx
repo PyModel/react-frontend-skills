@@ -48,3 +48,23 @@ test('client errors stop the action; its field errors reach formState through th
   await type(input, 'b@example.com')
   screen.getByText('no error')
 })
+
+test('a new errors object on every render renders without end; a stable one does not', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const rendersWith = async (stable: boolean) => {
+    const same: FieldErrors<{ email: string }> = { email: { type: 'server', message: 'In use' } }
+    let renders = 0
+    function Form() {
+      renders++
+      const { register, formState } = useForm<{ email: string }>({ defaultValues: { email: '' }, errors: stable || renders > 200 ? same : { ...same } })
+      return <><input {...register('email')} />{formState.errors.email?.message}</>
+    }
+    const view = render(<Form />)
+    await settle()
+    view.unmount()
+    return renders
+  }
+  expect(await rendersWith(true)).toBeLessThan(10)
+  expect(await rendersWith(false)).toBeGreaterThan(200) // The probe itself stops the loop there
+  error.mockRestore()
+})

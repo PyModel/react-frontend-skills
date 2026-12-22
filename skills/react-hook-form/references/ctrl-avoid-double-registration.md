@@ -22,7 +22,7 @@ function EmailInput() {
 
   return (
     <div>
-      <input {...field} {...register('email')} />
+      <input aria-label="Email" {...field} {...register('email')} />
       {fieldState.error && <span role="alert">{fieldState.error.message}</span>}
     </div>
   )
@@ -42,7 +42,7 @@ function EmailInput() {
 
   return (
     <div>
-      <input {...field} />
+      <input aria-label="Email" aria-invalid={fieldState.invalid} {...field} />
       {fieldState.error && <span role="alert">{fieldState.error.message}</span>}
     </div>
   )

@@ -7,20 +7,21 @@ tags: valid, schema, factory, dynamic, react-compiler
 
 ## Use Schema Factory for Dynamic Validation
 
-`useForm` uses the resolver of the latest render, so a schema may depend on props. Build it in a function outside the component, and memoize the call by its inputs. React Compiler memoizes it for you; without the compiler, use `useMemo`. The factory also gives you a type and a schema that you can test alone.
+`useForm` uses the resolver of the latest render, so a schema may depend on props. Build it in a function outside the component, and memoize the call by its inputs. React Compiler memoizes it for you; without the compiler, use `useMemo`. The factory also gives you a named type and a schema that you can test alone.
 
-**Incorrect (a new schema on every render, and no type for the form values):**
+**Incorrect (a new schema on every render, and nothing to import into a test):**
 
 ```tsx
 function OrderForm({ maxQuantity }: { maxQuantity: number }) {
-  const { register, handleSubmit } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: { quantity: 1 },
     resolver: zodResolver(z.object({ quantity: z.number().max(maxQuantity) })),
   })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="number" {...register('quantity', { valueAsNumber: true })} />
+      <label>Quantity <input type="number" aria-invalid={!!errors.quantity} {...register('quantity', { valueAsNumber: true })} /></label>
+      {errors.quantity && <p role="alert">{errors.quantity.message}</p>}
     </form>
   )
 }
@@ -36,14 +37,15 @@ type OrderFormValues = z.infer<ReturnType<typeof createOrderSchema>>
 
 function OrderForm({ maxQuantity }: { maxQuantity: number }) {
   const resolver = useMemo(() => zodResolver(createOrderSchema(maxQuantity)), [maxQuantity])
-  const { register, handleSubmit } = useForm<OrderFormValues>({
+  const { register, handleSubmit, formState: { errors } } = useForm<OrderFormValues>({
     defaultValues: { quantity: 1 },
     resolver,
   })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input type="number" {...register('quantity', { valueAsNumber: true })} />
+      <label>Quantity <input type="number" aria-invalid={!!errors.quantity} {...register('quantity', { valueAsNumber: true })} /></label>
+      {errors.quantity && <p role="alert">{errors.quantity.message}</p>}
     </form>
   )
 }

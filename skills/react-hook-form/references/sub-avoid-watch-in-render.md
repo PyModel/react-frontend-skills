@@ -13,11 +13,11 @@ A call to `watch('email')` subscribes the form component, also when you call it 
 
 ```tsx
 function SignupForm() {
-  const { register, watch } = useForm({ defaultValues: { email: '' } })
+  const { register, handleSubmit, watch } = useForm({ defaultValues: { email: '' } })
 
   return (
-    <form>
-      <input {...register('email')} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <label>Email <input {...register('email')} /></label>
       <button type="button" onClick={() => sendCode(watch('email'))}>Send code</button>
     </form>
   )
@@ -28,11 +28,11 @@ function SignupForm() {
 
 ```tsx
 function SignupForm() {
-  const { register, getValues } = useForm({ defaultValues: { email: '' } })
+  const { register, handleSubmit, getValues } = useForm({ defaultValues: { email: '' } })
 
   return (
-    <form>
-      <input {...register('email')} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <label>Email <input {...register('email')} /></label>
       <button type="button" onClick={() => sendCode(getValues('email'))}>Send code</button>
     </form>
   )

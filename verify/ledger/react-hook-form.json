@@ -1,101 +1,118 @@
 {
   "adv-devtools-performance": {
     "verdict": "PROVEN",
-    "evidence": "The 7.94.0 package exports ./devtools with DevTool (dist/devtools/index.d.ts), and the snippet type-checks against it. The FormProvider performance guide says that DevTools subscribes to the whole form state and re-renders on every change.",
-    "source": "node_modules/react-hook-form/dist/devtools/index.d.ts",
-    "refuted": "Imported the separate package @hookform/devtools; since 7.93 the DevTool is part of react-hook-form. The import now uses the subpath, and the two variants became one lazy import.",
-    "hash": "688218e5d68f",
-    "against": "react-hook-form@7.94.0"
+    "evidence": "The 7.94.0 package exports ./devtools with DevTool (dist/devtools/index.d.ts), and the snippet type-checks against it. The FormProvider performance guide says that DevTools subscribes to the whole form state and re-renders on every change. Probe: Enter in the filter of a DevTool inside the form submits the form, next to the form it does not.",
+    "source": "probes/react-hook-form/adv-devtools-performance.test.tsx",
+    "refuted": "Imported the separate package @hookform/devtools; since 7.93 the DevTool is part of react-hook-form. The import now uses the subpath, and the two variants became one lazy import. Second pass: DevTool was inside the form, so Enter in its filter submitted the form. The examples had no defaultValues and no label.",
+    "hash": "cceb54c5a448",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Pressed Enter in the DevTool filter with the panel inside the form: it submitted the form."
   },
   "adv-formprovider-memo": {
     "verdict": "PROVEN",
     "evidence": "Probe: when the host reads no form state, typing gives a context consumer 0 renders; when it reads isDirty the consumer re-renders, also inside memo. With a memoized provider element, as React Compiler 1.0.0 emits it (compiled in a scratch directory), context formState stays false while useFormState becomes true.",
     "source": "probes/react-hook-form/adv-formprovider-memo.test.tsx",
-    "refuted": "The Incorrect comments said that children re-render on any form state change, but that host read no form state (0 renders). The Correct block used memo to stop context updates, which its own prose says is impossible. Rewritten around a lean host.",
-    "hash": "69ebc0047792",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "The Incorrect comments said that children re-render on any form state change, but that host read no form state (0 renders). The Correct block used memo to stop context updates, which its own prose says is impossible. Rewritten around a lean host. Second pass: The inputs had no accessible name.",
+    "hash": "c1c26bb345d0",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: when the host does not read isDirty the consumer renders 0 times and the test goes red."
   },
   "adv-opaque-types": {
     "verdict": "PROVEN",
     "evidence": "Checker: with the module augmentation, the path 'price.cents' is a type error under @ts-expect-error; without it register('price.cents') compiles.",
     "source": "node_modules/react-hook-form/dist/types/utils.d.ts",
     "hash": "906010b8b067",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Put a class instance in defaultValues: it is kept by reference and compared by its properties, which agrees with a leaf value; both blocks type-check as described."
   },
   "adv-testing-wrapper": {
     "verdict": "PROVEN",
     "evidence": "Probe runs both Correct tests: the form shows the required message, then submits the values with the event as second argument; a useFormContext field renders inside FormProvider and throws without it.",
     "source": "probes/react-hook-form/adv-testing-wrapper.test.tsx",
-    "refuted": "Claimed that useForm tests need QueryClient and AuthProvider wrappers. useForm needs no provider, and the test only checked setValue and getValues. The testing guide renders the form and uses it by role; the only wrapper a field component needs is FormProvider.",
-    "hash": "57c99f1d75d6",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that useForm tests need QueryClient and AuthProvider wrappers. useForm needs no provider, and the test only checked setValue and getValues. The testing guide renders the form and uses it by role; the only wrapper a field component needs is FormProvider. Second pass: The example used jest-dom matchers and did not say where they come from.",
+    "hash": "7ca7cf7dd387",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Removed FormProvider from the wrapper: the probe goes red; looked for the source of toHaveTextContent in the example and found none."
   },
   "array-complete-default-objects": {
     "verdict": "PROVEN",
     "evidence": "Probe: append({}) stores { title: '' } for the registered input and nothing for the property without an input. The useFieldArray docs forbid append({}). Checker: append({}) is a type error with typed values.",
     "source": "probes/react-hook-form/array-complete-default-objects.test.tsx",
-    "hash": "1239c5905e09",
-    "against": "react-hook-form@7.94.0"
+    "hash": "b2e8cb87c090",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The inputs had no accessible name.",
+    "audited": "Broke the probe: a complete first row changes the stored value and the test goes red."
   },
   "array-separate-crud-operations": {
     "verdict": "PROVEN",
     "evidence": "Probes: remove(0) then append in one handler gives consistent values, fields and DOM inputs, but the new row is last; removing [0, 1] in a loop leaves the wrong row, remove([0, 1]) the right one; update changes the row id, setValue does not.",
     "source": "probes/react-hook-form/array-separate-crud-operations.test.tsx",
-    "refuted": "Claimed that append plus remove in one handler corrupts state and must be deferred with useEffect. The docs still advise against stacking, but in 7.94.0 the probe shows consistent state, so source wins. The real harm is the changed order and shifted indexes; removed the useEffect workaround.",
-    "hash": "29eb6918e9ee",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that append plus remove in one handler corrupts state and must be deferred with useEffect. The docs still advise against stacking, but in 7.94.0 the probe shows consistent state, so source wins. The real harm is the changed order and shifted indexes; removed the useEffect workaround. Second pass: The Correct label said 'one operation, one render'; React batches the stacked calls into one render too.",
+    "hash": "9e89c0cc17cf",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Counted renders of remove plus append and of update: one each, so the label claimed a benefit that does not exist."
   },
   "array-unique-fieldarray-per-name": {
     "verdict": "PROVEN",
     "evidence": "Probe: after append through one instance, a second instance with the same name still has 0 fields and useWatch has 1. The docs state the same limit.",
     "source": "probes/react-hook-form/array-unique-fieldarray-per-name.test.tsx",
     "hash": "0fc8d318d3bd",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: useWatch in place of the second useFieldArray sees the row and the test goes red."
   },
   "array-use-field-id-as-key": {
     "verdict": "PROVEN",
-    "evidence": "Probe: after remove(0) with index keys, the uncontrolled note of the removed row shows on the next row, while the registered value is correct; with field.id both are correct.",
+    "evidence": "Probe: after remove(0) with index keys, the uncontrolled note of the removed row shows on the next row, while the registered value is correct; with field.id both are correct. Probe: with the index as key the next row takes over the focus of the removed row, with field.id it does not.",
     "source": "probes/react-hook-form/array-use-field-id-as-key.test.tsx",
-    "hash": "aabebb74f01e",
-    "against": "react-hook-form@7.94.0"
+    "hash": "e5aedb450a77",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The inputs had no accessible name.",
+    "audited": "Removed the focused row with both keys: with the index the focus stays and lands in the next row."
   },
   "array-virtualization-resolver": {
     "verdict": "PROVEN",
-    "evidence": "Probe: without FormProvider an unmounted row keeps its typed value and shows it again on remount; its required rule does not run and the form submits; with a resolver the same form is invalid. The virtualized-lists guide states both facts.",
+    "evidence": "Probe: without FormProvider an unmounted row keeps its typed value and shows it again on remount; its required rule does not run and the form submits; with a resolver the same form is invalid. The virtualized-lists guide states both facts. Second probe (array-virtualization-resolver.list): a submit scrolls to an invalid row that was never mounted and shows its error at a named input.",
     "source": "probes/react-hook-form/array-virtualization-resolver.test.tsx",
-    "refuted": "Was array-virtualization-formprovider and claimed that rows lose state without FormProvider. The probe shows that values stay. The real problem is that built-in rules skip unmounted rows, so the rule now teaches a resolver, and the file has a new name.",
-    "hash": "38c18829af23",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Was array-virtualization-formprovider and claimed that rows lose state without FormProvider. The probe shows that values stay. The real problem is that built-in rules skip unmounted rows, so the rule now teaches a resolver, and the file has a new name. Second pass: The Correct block never rendered the error, and the inputs had no accessible name.",
+    "hash": "fe4ee38271f3",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Rendered a virtual list of 200 rows with an invalid row 151: the submit scrolled there, but the old block had no message to show."
   },
   "ctrl-avoid-double-registration": {
     "verdict": "PROVEN",
     "evidence": "Probe: a controlled field with a required rule blocks an empty submit; after a second register(name) without rules the empty form submits.",
     "source": "probes/react-hook-form/ctrl-avoid-double-registration.test.tsx",
-    "hash": "15838a37ff1a",
-    "against": "react-hook-form@7.94.0"
+    "hash": "218004e99577",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The inputs had no accessible name.",
+    "audited": "Broke the probe: without the second register the empty form is blocked in both arms and the test goes red."
   },
   "ctrl-controller-field-props": {
     "verdict": "PROVEN",
     "evidence": "Probe with radix-ui 1.9.1: a click on a Switch that got {...field} leaves the form value false; with checked and onCheckedChange it becomes true and blur marks it touched. Checker: the spread is a type error for a boolean field.",
     "source": "probes/react-hook-form/ctrl-controller-field-props.test.tsx",
-    "refuted": "Claimed 'eliminates silent failures in 100% of UI library integrations' without a source, and passed onBlur to a Select root, which has no such prop in Radix. Now a Switch example, and the mapping list says where ref and onBlur go.",
-    "hash": "359f7b4ef421",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed 'eliminates silent failures in 100% of UI library integrations' without a source, and passed onBlur to a Select root, which has no such prop in Radix. Now a Switch example, and the mapping list says where ref and onBlur go. Second pass: The switch had no accessible name.",
+    "hash": "8c46d8bc1b60",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: without onCheckedChange the form value stays false and the test goes red."
   },
   "ctrl-local-state-combination": {
     "verdict": "PROVEN",
     "evidence": "Probe: a display toggle stored in the form value sets isDirty, the same toggle in useState does not. The transform-and-parse guide also keeps display text in local state.",
     "source": "probes/react-hook-form/ctrl-local-state-combination.test.tsx",
-    "refuted": "Claimed '50%+' fewer re-renders without a source. The Correct block showed the formatted text as the input value, so the next keystroke wrote the formatted text into the form. The preview is now separate from the input.",
-    "hash": "46584f866ccb",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed '50%+' fewer re-renders without a source. The Correct block showed the formatted text as the input value, so the next keystroke wrote the formatted text into the form. The preview is now separate from the input. Second pass: The inputs had no accessible name.",
+    "hash": "e1e2d7c21c19",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: when the local toggle also writes the form, isDirty becomes true and the test goes red."
   },
   "ctrl-single-usecontroller-per-component": {
     "verdict": "JUDGEMENT",
-    "evidence": "Opened the useController docs: 'It's best to use a single useController call per component', with renaming or Controller as the alternative when a component needs more. The rule keeps the split as a choice by ownership and isolation; the extra re-render is measured in the ctrl-usecontroller-isolation probe.",
+    "evidence": "Opened the useController docs: 'It's best to use a single useController call per component', with renaming or Controller as the alternative when a component needs more. The rule keeps the split as a choice by ownership and isolation; the extra re-render is measured in the ctrl-usecontroller-isolation probe. Probe (ctrl-single-usecontroller-per-component): with {...field} the input is focused on an error and touched after a blur; with value and onChange only, neither happens.",
     "source": "https://react-hook-form.com/docs/usecontroller",
-    "hash": "534e0b1d7505",
-    "against": "react-hook-form@7.94.0"
+    "hash": "369be9ac7ba5",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: Both examples dropped field.onBlur and field.ref. They now spread field.",
+    "audited": "Passed only value and onChange to an input: it never became touched and got no focus on an error."
   },
   "ctrl-usecontroller-isolation": {
     "verdict": "PROVEN",
@@ -103,93 +120,107 @@
     "source": "probes/react-hook-form/ctrl-usecontroller-isolation.test.tsx",
     "refuted": "Claimed that an inline Controller causes parent re-renders. The probe shows 0 for Controller, which is itself a component around useController. The Incorrect block is now the hook in the form component.",
     "hash": "63721e06767d",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: with a Controller in place of the hook the form renders 0 times and the test goes red."
   },
   "formcfg-async-default-values": {
     "verdict": "PROVEN",
-    "evidence": "Probe: async defaultValues run once, a new prop does not load again and a new key does; a rejected promise leaves isLoading true and surfaces as an unhandled rejection; values with keepDirtyValues updates clean fields and keeps the typed one.",
+    "evidence": "Probe: async defaultValues run once, a new prop does not load again and a new key does; a rejected promise leaves isLoading true and surfaces as an unhandled rejection; values with keepDirtyValues updates clean fields and keeps the typed one. Probe: reset in an effect overwrites typed text and isLoading stays false.",
     "source": "probes/react-hook-form/formcfg-async-default-values.test.tsx",
-    "refuted": "The Correct block ignored changes of userId and the failure case, and its note told readers to call reset() for new data. Added key={userId}, the rejection note and the values option. Impact CRITICAL to HIGH.",
-    "hash": "19c4264dc4d6",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "The Correct block ignored changes of userId and the failure case, and its note told readers to call reset() for new data. Added key={userId}, the rejection note and the values option. Impact CRITICAL to HIGH. Second pass: The inputs had no accessible name.",
+    "hash": "4cdff427af89",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Typed before the fetch in the Incorrect effect ended: the reset overwrote the text, and isLoading was never true."
   },
   "formcfg-default-values": {
     "verdict": "PROVEN",
-    "evidence": "Probe: without defaultValues React warns about an uncontrolled input and a field that is filled and emptied stays dirty; with defaults neither happens. In both cases reset(user) followed by reset() returns to user.",
+    "evidence": "Probe: without defaultValues React warns about an uncontrolled input and a field that is filled and emptied stays dirty; with defaults neither happens. In both cases reset(user) followed by reset() returns to user. Probe: a class instance is kept by reference, a plain object is cloned, and isDirty compares the properties of the instance.",
     "source": "probes/react-hook-form/formcfg-default-values.test.tsx",
-    "refuted": "Claimed that reset() after reset(user) restores the original defaultValues. reset(user) replaces the defaults. Both examples called useForm at module level, outside a component. Rewritten around the two proven harms. Impact CRITICAL to HIGH.",
-    "hash": "c1a4fc58c218",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that reset() after reset(user) restores the original defaultValues. reset(user) replaces the defaults. Both examples called useForm at module level, outside a component. Rewritten around the two proven harms. Impact CRITICAL to HIGH. Second pass: Forbade objects with prototype methods, against adv-opaque-types. The note now says to replace them and never mutate them. The inputs had no label.",
+    "hash": "3d026dd0296f",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Put a class instance in defaultValues: it works, against the note, but it is not cloned."
   },
   "formcfg-revalidate-mode": {
     "verdict": "PROVEN",
-    "evidence": "Probe counts validations after a submit: onChange validates on each change, onBlur on blur, onSubmit on neither; it also applies to a field that has no error.",
+    "evidence": "Probe counts validations after a submit: onChange validates on each change, onBlur on blur, onSubmit on neither; it also applies to a field that has no error. Probe: with 'onBlur' the resolver runs on every blur, also without an edit.",
     "source": "probes/react-hook-form/formcfg-validation-mode.test.tsx",
-    "refuted": "Claimed that only fields with errors revalidate. The probe shows that every edited field does. The examples called useForm outside the component and differed in one option only; now short blocks with a real Incorrect. Impact CRITICAL to LOW-MEDIUM: it is a feedback choice with a good default.",
-    "hash": "e5e4efcb17a2",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that only fields with errors revalidate. The probe shows that every edited field does. The examples called useForm outside the component and differed in one option only; now short blocks with a real Incorrect. Impact CRITICAL to LOW-MEDIUM: it is a feedback choice with a good default. Second pass: Said 'One request per edit'; it is one per blur.",
+    "hash": "33312a142d87",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Blurred the field twice without an edit: the resolver ran twice."
   },
   "formcfg-should-unregister": {
     "verdict": "PROVEN",
     "evidence": "Probe: a value typed into a field that is then unmounted is still submitted; with register(name, { shouldUnregister: true }) it is not. The useFieldArray docs state that shouldUnregister: true is not supported there.",
     "source": "probes/react-hook-form/formcfg-should-unregister.test.tsx",
-    "refuted": "The Correct block set shouldUnregister on a multi-step form, the case that its own 'When NOT to use' list excludes: every step would lose its values. It also gave memory as the impact. The example is now a conditional field; the old block did not parse.",
-    "hash": "f30fea6e20a8",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "The Correct block set shouldUnregister on a multi-step form, the case that its own 'When NOT to use' list excludes: every step would lose its values. It also gave memory as the impact. The example is now a conditional field; the old block did not parse. Second pass: The inputs had no accessible name.",
+    "hash": "3003441a9fc9",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: with shouldUnregister false in both arms the hidden value is submitted and the test goes red."
   },
   "formcfg-useeffect-dependency": {
     "verdict": "PROVEN",
     "evidence": "Probe: useForm returns the same object on every render and an effect with [form] runs once; it misses isSubmitSuccessful, while the value as dependency fires.",
     "source": "probes/react-hook-form/formcfg-useeffect-dependency.test.tsx",
-    "refuted": "Claimed that the form object changes on every render and causes an infinite loop. In 7.94.0 the reference is stable (the docs still carry the warning; source wins). The real harm is the opposite: the effect never runs again. Rewritten; impact CRITICAL to MEDIUM.",
-    "hash": "c1e4eebb2c06",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that the form object changes on every render and causes an infinite loop. In 7.94.0 the reference is stable (the docs still carry the warning; source wins). The real harm is the opposite: the effect never runs again. Rewritten; impact CRITICAL to MEDIUM. Second pass: The inputs had no accessible name.",
+    "hash": "563f7752a6b7",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: an effect without a dependency list sees the submit and the test goes red."
   },
   "formcfg-validation-mode": {
     "verdict": "PROVEN",
-    "evidence": "Probe counts validations per mode: onSubmit none, onChange on each change, onBlur on blur, onTouched on the first blur and then on each change. The all mode is in the UseFormProps type.",
+    "evidence": "Probe counts validations per mode: onSubmit none, onChange on each change, onBlur on blur, onTouched on the first blur and then on each change. The all mode is in the UseFormProps type. Probe: after a submit, mode 'all' ignores reValidateMode.",
     "source": "probes/react-hook-form/formcfg-validation-mode.test.tsx",
-    "refuted": "Described onTouched as 'like onBlur but only after first interaction'; after the first blur it validates on every change. The examples rendered errors.email.message for required: true, which has an empty message. Now a table and one realistic pair. Impact CRITICAL to MEDIUM.",
-    "hash": "49927a6e07e9",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Described onTouched as 'like onBlur but only after first interaction'; after the first blur it validates on every change. The examples rendered errors.email.message for required: true, which has an empty message. Now a table and one realistic pair. Impact CRITICAL to MEDIUM. Second pass: The 'all' row did not say that it also applies after the submit. The inputs had no label.",
+    "hash": "998b328a2b8f",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Submitted a form with mode 'all' and reValidateMode 'onSubmit': it still validated on change and on blur."
   },
   "formstate-avoid-isvalid-with-onsubmit": {
     "verdict": "PROVEN",
-    "evidence": "Probe counts resolver calls in an onSubmit form: 0 on mount and per change without isValid, at least one on mount and one per change when the component reads isValid.",
+    "evidence": "Probe counts resolver calls in an onSubmit form: 0 on mount and per change without isValid, at least one on mount and one per change when the component reads isValid. Probe: isSubmitting is true only while the returned promise is pending.",
     "source": "probes/react-hook-form/formstate-avoid-isvalid-with-onsubmit.test.tsx",
-    "hash": "e72f1fc2b36c",
-    "against": "react-hook-form@7.94.0"
+    "hash": "6d8b7d6495a3",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The Correct block depends on isSubmitting and did not say that onSubmit must return its promise.",
+    "audited": "Returned and did not return the request from onSubmit: without the return the button is enabled at once."
   },
   "formstate-destructure-formstate": {
     "verdict": "PROVEN",
     "evidence": "Probe: destructured and plain property reads both enable the button after the first valid input; !formState.isDirty || !formState.isValid leaves it disabled, because isValid was not read while isDirty was false. The formState docs show the same conditional case.",
     "source": "probes/react-hook-form/formstate-destructure-formstate.test.tsx",
-    "refuted": "Claimed that assigning the formState object disables the Proxy and that formState.isValid in JSX is wrong. The probe shows the same subscription as destructuring. The harm is a read behind a condition. Its examples also called useForm in the button, which creates a second form.",
-    "hash": "2e42c0596680",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that assigning the formState object disables the Proxy and that formState.isValid in JSX is wrong. The probe shows the same subscription as destructuring. The harm is a read behind a condition. Its examples also called useForm in the button, which creates a second form. Second pass: The disabled button gave no reason, against formstate-avoid-isvalid-with-onsubmit. The label now says that the name is required.",
+    "hash": "51190b1fe994",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Swapped the two operands: the button stays disabled, so the harm does not depend on the order."
   },
   "formstate-getfieldstate-for-single-field": {
     "verdict": "PROVEN",
-    "evidence": "Probe: with getFieldState(name, root formState), a blur on another field re-renders the form; with useFormState({ name, exact: true }) it causes 0 renders and the own field still updates. getErrors is in the 7.94.0 types.",
+    "evidence": "Probe: with getFieldState(name, root formState), a blur on another field re-renders the form; with useFormState({ name, exact: true }) it causes 0 renders and the own field still updates. Probe: getErrors in the onBlur option returns the error of the previous validation, after trigger it is current; getFieldState(name) in a handler is current without a subscription.",
     "source": "probes/react-hook-form/formstate-getfieldstate-for-single-field.test.tsx",
-    "refuted": "Claimed that getFieldState(name, formState) subscribes only to the state of that field. It reads the shared error, dirty, touched and validating maps, so any field re-renders the form. That pattern is now the Incorrect block.",
-    "hash": "6e3732d2b336",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that getFieldState(name, formState) subscribes only to the state of that field. It reads the shared error, dirty, touched and validating maps, so any field re-renders the form. That pattern is now the Incorrect block. Second pass: The Correct block called getErrors in the onBlur option, which runs before the validation, so it never tracked the first error. It now calls trigger first, and the hint shows the error.",
+    "hash": "4a8e1bc8f00d",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Read getErrors in the onBlur option, as the Correct block did: the first blur returned no error."
   },
   "formstate-subscribe-to-specific-fields": {
     "verdict": "PROVEN",
-    "evidence": "Probe: with name 'password' a change of email causes 0 renders, but passwordConfirm still re-renders it; with exact: true it does not.",
+    "evidence": "Probe: with name 'password' a change of email causes 0 renders, but passwordConfirm still re-renders it; with exact: true it does not. Probe: the hint is right in onChange mode and wrong in onSubmit mode; the name of a group matches its fields and no other field.",
     "source": "probes/react-hook-form/formstate-subscribe-to-specific-fields.test.tsx",
-    "refuted": "The comment 'Only re-renders on password state changes' is false without exact: names match by prefix, so passwordConfirm triggers it too. Added exact: true and the rule for groups.",
-    "hash": "52f10d1fb4a7",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "The comment 'Only re-renders on password state changes' is false without exact: names match by prefix, so passwordConfirm triggers it too. Added exact: true and the rule for groups. Second pass: The hint needs mode: 'onChange', and the block did not say so.",
+    "hash": "09523549084a",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Typed a short password in both modes: in onSubmit mode the hint praises it."
   },
   "formstate-useformstate-isolation": {
     "verdict": "PROVEN",
     "evidence": "Probe: reading isDirty next to useForm re-renders the form on the first change; useFormState in a child shows the same text with 0 renders of the form.",
     "source": "probes/react-hook-form/formstate-useformstate-isolation.test.tsx",
-    "hash": "07f66bfdfd99",
-    "against": "react-hook-form@7.94.0"
+    "hash": "56bd1f6ac481",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The inputs had no accessible name.",
+    "audited": "Broke the probe: when the form also reads isDirty it renders and the test goes red."
   },
   "integ-mui-controller-pattern": {
     "verdict": "PROVEN",
@@ -197,68 +228,80 @@
     "source": "probes/react-hook-form/integ-mui-controller-pattern.test.tsx",
     "refuted": "Claimed that register does not work with TextField. The probe submits the typed value. The real harm is the label after reset or setValue. The Correct block passed ref to the outer div, so focus on error failed; it now uses inputRef, as the RHF FAQ shows.",
     "hash": "0cb1c0ecf27f",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: without inputRef the input gets no focus on an error and the test goes red."
   },
   "integ-shadcn-form-import": {
     "verdict": "JUDGEMENT",
     "evidence": "Opened the shadcn page: its anatomy is Controller plus Field with data-invalid, FieldLabel htmlFor, aria-invalid on the control and FieldError errors={[fieldState.error]}, the same as the Correct block. The RHF site still shows the older FormField components; shadcn's own page is the authority.",
     "source": "https://ui.shadcn.com/docs/forms/react-hook-form",
-    "hash": "216a319d74cf",
-    "against": "react-hook-form@7.94.0"
+    "hash": "8e7ae30c867b",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The Correct block rendered an error that no rule could cause. Added a required rule.",
+    "audited": "Read the example for the path to its error message: the field had no rule, so FieldError could never show one."
   },
   "integ-shadcn-select-wiring": {
     "verdict": "PROVEN",
-    "evidence": "Probe with radix-ui 1.9.1 Select, which shadcn wraps: {...field} leaves the form value empty after a selection; onValueChange stores it, and ref on the trigger receives focus on a required error. The shadcn page shows the same name, value and onValueChange wiring.",
+    "evidence": "Probe with radix-ui 1.9.1 Select, which shadcn wraps: {...field} leaves the form value empty after a selection; onValueChange stores it, and ref on the trigger receives focus on a required error. The shadcn page shows the same name, value and onValueChange wiring. Probe: Select.Root in a form renders only a native select with aria-hidden and tabindex -1.",
     "source": "probes/react-hook-form/integ-shadcn-select-wiring.test.tsx",
-    "refuted": "The Correct block dropped ref and onBlur, so a required error did not focus the control and the field never became touched. Both are now on SelectTrigger. The snippets also missed their imports.",
-    "hash": "1c7ccf78c45d",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "The Correct block dropped ref and onBlur, so a required error did not focus the control and the field never became touched. Both are now on SelectTrigger. The snippets also missed their imports. Second pass: Claimed that Select renders no DOM element of its own.",
+    "hash": "6161932f739e",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Rendered Select.Root in a form and read the DOM: Radix adds a hidden native select."
   },
   "integ-typed-submit-server-action": {
     "verdict": "PROVEN",
-    "evidence": "Probe: handleSubmit(fn) returns a function whose promise has the result, is undefined when invalid and rejects when fn throws; with useActionState the action runs only after client validation, its field error appears through the errors option and clears on edit. The pattern is the one in the RHF Server Actions guide.",
+    "evidence": "Probe: handleSubmit(fn) returns a function whose promise has the result, is undefined when invalid and rejects when fn throws; with useActionState the action runs only after client validation, its field error appears through the errors option and clears on edit. The pattern is the one in the RHF Server Actions guide. Probe: a new errors object per render causes endless renders, a stable one does not.",
     "source": "probes/react-hook-form/integ-typed-submit-server-action.test.tsx",
-    "refuted": "Taught useForm({ action }), which is not in UseFormProps (type error), awaited handleSubmit(fn) without calling it, and defined an inline 'use server' function in client code, which Next.js does not support. Also dropped the v8 note. Rewritten with useActionState.",
-    "hash": "21a0ef3d2796",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Taught useForm({ action }), which is not in UseFormProps (type error), awaited handleSubmit(fn) without calling it, and defined an inline 'use server' function in client code, which Next.js does not support. Also dropped the v8 note. Rewritten with useActionState. Second pass: The comment said that a new object updates the form each time; the renders do not end. The input had no name.",
+    "hash": "73f9d1bf4fba",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Passed a new errors object on each render: the form rendered until the probe stopped it at 200."
   },
   "integ-value-transform": {
     "verdict": "PROVEN",
-    "evidence": "Probe: after 5 is typed and deleted, valueAsNumber submits NaN and setValueAs submits null; setValueAs also handles the null default and 12.5. The transform-and-parse guide recommends the same split and local text for controlled inputs. Probe: with zodResolver and z.number(), register with valueAsNumber submits 5 and a plain input fails validation.",
+    "evidence": "Probe: after 5 is typed and deleted, valueAsNumber submits NaN and setValueAs submits null; setValueAs also handles the null default and 12.5. The transform-and-parse guide recommends the same split and local text for controlled inputs. Probe: with zodResolver and z.number(), register with valueAsNumber submits 5 and a plain input fails validation. Probe: the controlled price keeps \"12.\" as text, stores 12, stores null for blanks and reports \"12,5\" as an error; required also rejects the NaN of an empty valueAsNumber field, against the docs, so source wins.",
     "source": "probes/react-hook-form/integ-value-transform.test.tsx",
-    "refuted": "Claimed '100% of numeric/date form fields' without a source and told readers to avoid valueAsNumber in favour of a Controller with parseInt, which cuts decimals and dropped name and ref. The RHF guide recommends register options for native inputs. Said that a form with a schema must convert in the schema, against valid-dynamic-schema-factory. A resolver receives the converted value, so both work.",
-    "hash": "94d365c5b77e",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed '100% of numeric/date form fields' without a source and told readers to avoid valueAsNumber in favour of a Controller with parseInt, which cuts decimals and dropped name and ref. The RHF guide recommends register options for native inputs. Said that a form with a schema must convert in the schema, against valid-dynamic-schema-factory. A resolver receives the converted value, so both work. Second pass: The controlled input stored text that is not a number as null, so a typing error was saved as an empty price. The error is now shown.",
+    "hash": "f67ad65109c3",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Typed \"12,5\" into the controlled price: the form submitted null without a word."
   },
   "sub-avoid-watch-in-render": {
     "verdict": "PROVEN",
-    "evidence": "Probe: after one watch(name) in a click handler, further typing re-renders the form; with getValues it does not. The scratch compile showed that the compiler caches getValues(name) on the stable function reference.",
+    "evidence": "Probe: after one watch(name) in a click handler, further typing re-renders the form; with getValues it does not. The scratch compile showed that the compiler caches getValues(name) on the stable function reference. The Enter submit without a handler is probed in sub-subscribe-side-effects.",
     "source": "probes/react-hook-form/sub-avoid-watch-in-render.test.tsx",
-    "refuted": "Both examples called useForm inside SubmitButton. That creates a second, empty form, so the button would never read or submit the user's data. The title also spoke of render while the example is a handler.",
-    "hash": "acc6f492d67a",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Both examples called useForm inside SubmitButton. That creates a second, empty form, so the button would never read or submit the user's data. The title also spoke of render while the example is a handler. Second pass: The form had no onSubmit, so Enter reloaded the page. The input had no label.",
+    "hash": "f4b6da9f8289",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Pressed Enter in the text input of a form without onSubmit: nothing prevents the submit, so the browser reloads the page."
   },
   "sub-deep-subscription": {
     "verdict": "PROVEN",
     "evidence": "Probe: useWatch in the parent re-renders an unrelated sibling section, useWatch in the leaf causes 0 renders of it.",
     "source": "probes/react-hook-form/sub-deep-subscription.test.tsx",
-    "hash": "4fd21a2093f5",
-    "against": "react-hook-form@7.94.0"
+    "hash": "ebe8d2cf36bf",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The select had no accessible name.",
+    "audited": "Broke the probe: with the subscription in the parent in both arms the sibling renders and the test goes red."
   },
   "sub-subscribe-side-effects": {
     "verdict": "PROVEN",
-    "evidence": "New rule. Probe: three keystrokes cause 0 renders with subscribe, and the callback receives the current values; watch() renders the form each time. With name, only that field calls back. The isolating-subscriptions guide shows the same autosave effect.",
+    "evidence": "New rule. Probe: three keystrokes cause 0 renders with subscribe, and the callback receives the current values; watch() renders the form each time. With name, only that field calls back. The isolating-subscriptions guide shows the same autosave effect. Probe: without clearTimeout in the cleanup the pending save runs after unmount, with it the edit is lost; an effect on watch() saves per keystroke; Enter in a form without onSubmit is not prevented.",
     "source": "probes/react-hook-form/sub-subscribe-side-effects.test.tsx",
-    "refuted": "Replaces sub-usewatch-with-getvalues, which claimed that a setValue before the useWatch subscription is lost. A probe (sub-subscribe-side-effects.setvalue) shows no lost update from the same component, a child, a parent or before a late mount in 7.94.0. That rule also defined a hook inside a component.",
-    "hash": "477d7b80a669",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Replaces sub-usewatch-with-getvalues, which claimed that a setValue before the useWatch subscription is lost. A probe (sub-subscribe-side-effects.setvalue) shows no lost update from the same component, a child, a parent or before a late mount in 7.94.0. That rule also defined a hook inside a component. Second pass: The cleanup cleared the timer and lost the last edit, and the form had no onSubmit, so Enter reloaded the page.",
+    "hash": "b3adc4b5e9db",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Unmounted the form with a save pending: the cleanup of the Correct block lost the last edit."
   },
   "sub-useformcontext-sparingly": {
     "verdict": "JUDGEMENT",
     "evidence": "Opened the useFormContext docs: the hook is 'intended to be used in deeply nested structures', where passing props is inconvenient. The arbitrary '3+ levels' is gone. That a consumer throws without FormProvider is in the adv-testing-wrapper probe.",
     "source": "https://react-hook-form.com/docs/useformcontext",
-    "hash": "035ddac9139a",
-    "against": "react-hook-form@7.94.0"
+    "hash": "4c70d89cf06c",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The inputs had no accessible name.",
+    "audited": "Looked for a claim beyond the docs and for a typed gap: the generic argument is unchecked, and the rule already says so."
   },
   "sub-usewatch-default-value": {
     "verdict": "PROVEN",
@@ -266,83 +309,97 @@
     "source": "probes/react-hook-form/sub-usewatch-default-value.test.tsx",
     "refuted": "Taught a defaultValue in useWatch against a 'flash of loading state'. There is no flash with useForm defaultValues, and the local default hides that the form submits undefined. That is now the Incorrect block.",
     "hash": "4cba89648128",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: with a useForm default for price the local default is not used and the test goes red."
   },
   "sub-usewatch-over-watch": {
     "verdict": "PROVEN",
     "evidence": "Probe counts renders of the form component: watch and useWatch next to useForm re-render it, useWatch in a child does not. In a scratch build, babel-plugin-react-compiler 1.0.0 skipped the component with watch ('Use of incompatible library') and compiled the one with useWatch; the RHF FAQ gives the same advice.",
     "source": "probes/react-hook-form/sub-usewatch-over-watch.test.tsx",
-    "refuted": "Claimed '10-50x' fewer re-renders without a source. Replaced with the mechanism, and added why watch blocks React Compiler.",
-    "hash": "0656cc64fe89",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed '10-50x' fewer re-renders without a source. Replaced with the mechanism, and added why watch blocks React Compiler. Second pass: The select had no accessible name.",
+    "hash": "f83586c297ed",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: with watch in the child arm the form renders and the test goes red."
   },
   "sub-watch-specific-fields": {
     "verdict": "PROVEN",
-    "evidence": "Probe: without a name every field re-renders the total; with names or compute a change of the customer does not, and compute also skips a change that gives the same result.",
+    "evidence": "Probe: without a name every field re-renders the total; with names or compute a change of the customer does not, and compute also skips a change that gives the same result. Probe: compute with a name skips other fields and changes that give the same total.",
     "source": "probes/react-hook-form/sub-watch-specific-fields.test.tsx",
     "refuted": "The Correct block taught watch([...]) at the form root, which sub-usewatch-over-watch calls Incorrect: it still re-renders the whole form. Correct now uses useWatch with names or compute in a child.",
     "hash": "834e93c27794",
-    "against": "react-hook-form@7.94.0"
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: useWatch without names renders on the customer field and the test goes red. Added the name plus compute example as a test."
   },
   "valid-delay-error": {
     "verdict": "PROVEN",
     "evidence": "Probe: the error appears only after a pause, a correction within the delay shows nothing, a visible error disappears at once, and a submit shows the error without delay.",
     "source": "probes/react-hook-form/valid-delay-error.test.tsx",
-    "refuted": "Claimed that errors flash on and off rapidly. The error appears once at the first character and stays until the rule is met; the harm is that it comes too early. Impact MEDIUM to LOW-MEDIUM.",
-    "hash": "a2b2391604e2",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that errors flash on and off rapidly. The error appears once at the first character and stays until the rule is met; the harm is that it comes too early. Impact MEDIUM to LOW-MEDIUM. Second pass: Recommended 'onTouched' when an error need not appear during typing at all; it does appear after the first blur. The form had no onSubmit.",
+    "hash": "0f92f0508656",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: without delayError the message shows at once. Checked the alternative: 'onTouched' also shows errors during typing after the first blur."
   },
   "valid-dynamic-schema-factory": {
     "verdict": "PROVEN",
-    "evidence": "Probe (valid-resolver-caching): after a prop change the next submit uses the schema of the latest render, so a prop-dependent schema works, and it is rebuilt on every render without memoization. Checker: z.infer over the factory type gives the form values.",
+    "evidence": "Probe (valid-resolver-caching): after a prop change the next submit uses the schema of the latest render, so a prop-dependent schema works, and it is rebuilt on every render without memoization. Checker: z.infer over the factory type gives the form values. Checker: the inline zodResolver form infers quantity: number.",
     "source": "probes/react-hook-form/valid-resolver-caching.test.tsx",
-    "refuted": "Said that the Incorrect schema is recreated 'when maxQuantity changes' (it is on every render) and that the factory runs outside render (it runs in useMemo). Corrected, with the React Compiler case; impact HIGH to LOW-MEDIUM.",
-    "hash": "76401c2e7840",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Said that the Incorrect schema is recreated 'when maxQuantity changes' (it is on every render) and that the factory runs outside render (it runs in useMemo). Corrected, with the React Compiler case; impact HIGH to LOW-MEDIUM. Second pass: The Incorrect label claimed 'no type for the form values'. The error was never rendered.",
+    "hash": "8e8dda53e695",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Asked tsc for the values type of the Incorrect block: zodResolver infers it, so the label was false."
   },
   "valid-error-message-strategy": {
     "verdict": "PROVEN",
-    "evidence": "Probe: ErrorMessage shows the nested message and clears it with no render of the form after mount, throws without control and FormProvider, and get reads a path; required: true gives an empty message. Checker: the unsafe access is a type error.",
+    "evidence": "Probe: ErrorMessage shows the nested message and clears it with no render of the form after mount, throws without control and FormProvider, and get reads a path; required: true gives an empty message. Checker: the unsafe access is a type error. Probe: with criteriaMode 'all' render gets every message, and name accepts root.serverError.",
     "source": "probes/react-hook-form/valid-error-message-strategy.test.tsx",
-    "hash": "2a6dcdfdee02",
-    "against": "react-hook-form@7.94.0"
+    "hash": "12b27ba6e328",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: The forms had no onSubmit, so no error could appear. The Advanced Usage link did not mention ErrorMessage; it now goes to the error-messages page.",
+    "audited": "Read the three examples for the path to the first error: no form had a submit handler, so none could appear."
   },
   "valid-form-level-validate": {
     "verdict": "PROVEN",
-    "evidence": "Probes: form-level validate receives { formValues }, must return true, a string or a field map, stores errors under errors.form, blocks on undefined and does not run with a resolver; setError in an effect does not stop a submit; deps clears the dependent error when the other field changes.",
+    "evidence": "Probes: form-level validate receives { formValues }, must return true, a string or a field map, stores errors under errors.form, blocks on undefined and does not run with a resolver; setError in an effect does not stop a submit; deps clears the dependent error when the other field changes. Probe: false blocks the submit.",
     "source": "probes/react-hook-form/valid-form-level-validate.test.tsx",
-    "refuted": "Taught validate: (values) => ... returning { field: 'message' } or undefined when valid, and said that it composes with resolvers. The callback gets an object, undefined blocks every submit, errors go to errors.form, and a resolver disables it. Rewritten, with field-level validate plus deps for errors of one field.",
-    "hash": "f23af0220ccc",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Taught validate: (values) => ... returning { field: 'message' } or undefined when valid, and said that it composes with resolvers. The callback gets an object, undefined blocks every submit, errors go to errors.form, and a resolver disables it. Rewritten, with field-level validate plus deps for errors of one field. Second pass: The inputs had no accessible name.",
+    "hash": "12c6118e5174",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Returned false in place of undefined: it blocks the submit too, as must return true says."
   },
   "valid-inline-vs-resolver": {
     "verdict": "PROVEN",
-    "evidence": "Probe: with a resolver, required and validate from register do not run, so mixing the two loses rules. The docs agree: the Zod guide says to keep the rules in the schema instead of duplicating them in register, and the FAQ says that a resolver keeps every rule in one schema while register rules stay available for small forms.",
+    "evidence": "Probe: with a resolver, required and validate from register do not run, so mixing the two loses rules. The docs agree: the Zod guide says to keep the rules in the schema instead of duplicating them in register, and the FAQ says that a resolver keeps every rule in one schema while register rules stay available for small forms. Probe: the refine reports the missing street together with the invalid email.",
     "source": "probes/react-hook-form/valid-inline-vs-resolver.test.tsx",
-    "hash": "58626888204d",
-    "against": "react-hook-form@7.94.0"
+    "hash": "f3c29f06203c",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: Neither block rendered an error, and the inputs had no names.",
+    "audited": "Submitted the schema form with a bad email and no street: zod reports both, so refine hides nothing here."
   },
   "valid-native-validation": {
     "verdict": "PROVEN",
-    "evidence": "Probe: with shouldUseNativeValidation the validate function still runs; the message string is set as the input's validationMessage and reported; with required: true the submit is blocked and the message is empty. The useForm docs state the mode limit and that messages must be strings.",
+    "evidence": "Probe: with shouldUseNativeValidation the rules run up to the first invalid field (executeBuiltInValidation breaks there), and a later validate runs only when the fields before it are valid; the message string is set as the input's validationMessage and reported; with required: true the submit is blocked and the message is empty. The useForm docs state the mode limit and that messages must be strings.",
     "source": "probes/react-hook-form/valid-native-validation.test.tsx",
-    "refuted": "Claimed that native validation eliminates JavaScript validation overhead. React Hook Form runs the same rules and only delegates the display. The Correct block used required: true, which shows no message; it is now the Incorrect block. Impact MEDIUM to LOW-MEDIUM.",
-    "hash": "cff6c3981ffa",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that native validation eliminates JavaScript validation overhead. React Hook Form runs the same rules and only delegates the display. The Correct block used required: true, which shows no message; it is now the Incorrect block. Impact MEDIUM to LOW-MEDIUM. Second pass: The text did not say that the validation stops at the first invalid field. The inputs had no name.",
+    "hash": "34ce2fe7252b",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Asserted the rulesRan flag that the probe recorded and never checked: it was false, because a failed field stops the loop."
   },
   "valid-resolver-caching": {
     "verdict": "PROVEN",
     "evidence": "Probe: a schema built in the component is built again on each render. The 7.94.0 source has no resolver cache: it calls _options.resolver of the latest render.",
     "source": "probes/react-hook-form/valid-resolver-caching.test.tsx",
-    "refuted": "Claimed that a module-level schema enables 'resolver caching'. No such cache exists; the cost is only the repeated schema construction. Reason and title corrected; impact HIGH to MEDIUM, the same as zod/perf-cache-schemas.",
-    "hash": "5c5b49cf3ddd",
-    "against": "react-hook-form@7.94.0"
+    "refuted": "Claimed that a module-level schema enables 'resolver caching'. No such cache exists; the cost is only the repeated schema construction. Reason and title corrected; impact HIGH to MEDIUM, the same as zod/perf-cache-schemas. Second pass: Said that the schema is built on every render; React Compiler can cache it. The error was never rendered.",
+    "hash": "e76b2cae694c",
+    "against": "react-hook-form@7.94.0",
+    "audited": "Broke the probe: with one resolver in state the schema is built once and the test goes red."
   },
   "valid-trigger-should-touch": {
     "verdict": "PROVEN",
-    "evidence": "Probe: trigger reports the error and leaves the fields untouched; with shouldTouch: true the named field is touched, and all fields without a name.",
+    "evidence": "Probe: trigger reports the error and leaves the fields untouched; with shouldTouch: true the named field is touched, and all fields without a name. Probe: shouldFocus focuses the first invalid field, without it the focus does not move.",
     "source": "probes/react-hook-form/valid-trigger-should-touch.test.tsx",
-    "hash": "4f6f17501af9",
-    "against": "react-hook-form@7.94.0"
+    "hash": "47a716650e61",
+    "against": "react-hook-form@7.94.0",
+    "refuted": "Second pass: Both blocks had no defaultValues, against formcfg-default-values.",
+    "audited": "Called trigger with shouldFocus and two fields: the focus goes to the first invalid one."
   }
 }

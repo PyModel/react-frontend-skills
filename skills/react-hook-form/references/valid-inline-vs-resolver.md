@@ -13,21 +13,22 @@ Inline rules in `register()` are good for a few independent fields. When rules d
 
 ```tsx
 function CheckoutForm() {
-  const { register, handleSubmit, watch } = useForm({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
     defaultValues: { email: '', billingAddressSame: true, billingStreet: '' },
   })
   const billingAddressSame = watch('billingAddressSame')
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', {
+      <input aria-label="Email" {...register('email', {
         required: 'Email required',
         pattern: { value: /^\S+@\S+$/i, message: 'Invalid email' },
       })} />
-      <input {...register('billingAddressSame')} type="checkbox" />
-      <input {...register('billingStreet', {
+      <label><input {...register('billingAddressSame')} type="checkbox" /> Billing address is the same</label>
+      <input aria-label="Billing street" {...register('billingStreet', {
         required: !billingAddressSame && 'Street required',
       })} />
+      {errors.billingStreet && <p role="alert">{errors.billingStreet.message}</p>}
     </form>
   )
 }
@@ -45,19 +46,19 @@ const checkoutSchema = z.object({
   { error: 'Street required', path: ['billingStreet'] }
 )
 
-type CheckoutFormValues = z.infer<typeof checkoutSchema>
-
 function CheckoutForm() {
-  const { register, handleSubmit } = useForm<CheckoutFormValues>({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(checkoutSchema),
     defaultValues: { email: '', billingAddressSame: true, billingStreet: '' },
   })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
-      <input {...register('billingAddressSame')} type="checkbox" />
-      <input {...register('billingStreet')} />
+      <input aria-label="Email" aria-invalid={!!errors.email} {...register('email')} />
+      {errors.email && <p role="alert">{errors.email.message}</p>}
+      <label><input {...register('billingAddressSame')} type="checkbox" /> Billing address is the same</label>
+      <input aria-label="Billing street" aria-invalid={!!errors.billingStreet} {...register('billingStreet')} />
+      {errors.billingStreet && <p role="alert">{errors.billingStreet.message}</p>}
     </form>
   )
 }

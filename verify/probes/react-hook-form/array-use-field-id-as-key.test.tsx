@@ -38,3 +38,20 @@ test('with the index as key, the DOM state of the removed row moves to the next 
   const indexed = await removeFirst(false)
   expect(indexed).toEqual({ inputs: ['B', 'note a'], values: ['B'] })
 })
+
+test('with the index as key, the next row takes over the focus of the removed row', () => {
+  for (const [byId, expected] of [[true, undefined], [false, 'b']] as const) {
+    let remove: (index: number) => void = () => {}
+    function Form() {
+      const { control, register } = useForm({ defaultValues: { items: [{ name: 'a' }, { name: 'b' }] } })
+      const array = useFieldArray({ control, name: 'items' })
+      remove = array.remove
+      return <>{array.fields.map((field, index) => <input key={byId ? field.id : index} {...register(`items.${index}.name`)} />)}</>
+    }
+    const view = render(<Form />)
+    view.container.querySelector('input')!.focus()
+    act(() => remove(0))
+    expect((document.activeElement as HTMLInputElement).value).toBe(expected)
+    view.unmount()
+  }
+})

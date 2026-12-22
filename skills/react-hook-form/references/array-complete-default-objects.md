@@ -20,8 +20,8 @@ function TasksForm() {
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <input {...register(`tasks.${index}.title`)} />
-          <input {...register(`tasks.${index}.priority`)} />
+          <input aria-label={`Title ${index + 1}`} {...register(`tasks.${index}.title`)} />
+          <input aria-label={`Priority ${index + 1}`} {...register(`tasks.${index}.priority`)} />
         </div>
       ))}
       <button type="button" onClick={() => append({})}>Add Task</button>
@@ -49,8 +49,8 @@ function TasksForm() {
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <input {...register(`tasks.${index}.title`)} />
-          <select {...register(`tasks.${index}.priority`)}>
+          <input aria-label={`Title ${index + 1}`} {...register(`tasks.${index}.title`)} />
+          <select aria-label={`Priority ${index + 1}`} {...register(`tasks.${index}.priority`)}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>

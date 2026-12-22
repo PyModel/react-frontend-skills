@@ -19,7 +19,7 @@ function SignupForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: 'Email is required' })} />
+      <input aria-label="Email" aria-invalid={!!errors.email} {...register('email', { required: 'Email is required' })} />
       {errors.email && <p role="alert">{errors.email.message}</p>}
       <button disabled={!isValid}>Sign up</button>
     </form>
@@ -37,13 +37,15 @@ function SignupForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: 'Email is required' })} />
+      <input aria-label="Email" aria-invalid={!!errors.email} {...register('email', { required: 'Email is required' })} />
       {errors.email && <p role="alert">{errors.email.message}</p>}
       <button disabled={isSubmitting}>{isSubmitting ? 'Signing up…' : 'Sign up'}</button>
     </form>
   )
 }
 ```
+
+`isSubmitting` stays `true` only until the promise that `onSubmit` returns settles, so return the promise of the request.
 
 If the product requires a disabled button until the form is valid, use `mode: 'onChange'` or `'onTouched'`, and show next to the button what is still missing.
 

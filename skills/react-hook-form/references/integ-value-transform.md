@@ -13,7 +13,7 @@ Native inputs hold strings. `register` can convert the value when it reads the i
 
 ```tsx
 function DiscountInput({ register }: { register: UseFormRegister<PriceValues> }) {
-  return <input type="number" step="any" {...register('discount', { valueAsNumber: true })} />
+  return <input aria-label="Discount" type="number" step="any" {...register('discount', { valueAsNumber: true })} />
 }
 ```
 
@@ -25,7 +25,7 @@ const toNumberOrNull = (value: string | number | null) =>
   value === '' || value === null ? null : Number(value)
 
 function DiscountInput({ register }: { register: UseFormRegister<PriceValues> }) {
-  return <input type="number" step="any" {...register('discount', { setValueAs: toNumberOrNull })} />
+  return <input aria-label="Discount" type="number" step="any" {...register('discount', { setValueAs: toNumberOrNull })} />
 }
 ```
 
@@ -33,22 +33,29 @@ function DiscountInput({ register }: { register: UseFormRegister<PriceValues> })
 
 ```tsx
 function PriceInput({ control }: { control: Control<PriceValues> }) {
-  const { field } = useController({ name: 'price', control })
+  const { field, fieldState } = useController({
+    name: 'price',
+    control,
+    // "12,5" becomes NaN: report it, do not store it as an empty price
+    rules: { validate: (value) => !Number.isNaN(value) || 'Enter a number' },
+  })
   const [text, setText] = useState(String(field.value ?? ''))
 
   return (
-    <input
-      inputMode="decimal"
-      name={field.name}
-      ref={field.ref}
-      onBlur={field.onBlur}
-      value={text} // Formatting field.value instead would delete the dot of "12."
-      onChange={(e) => {
-        setText(e.target.value)
-        const number = Number(e.target.value)
-        field.onChange(e.target.value === '' || Number.isNaN(number) ? null : number)
-      }}
-    />
+    <div>
+      <input
+        {...field}
+        aria-label="Price"
+        aria-invalid={fieldState.invalid}
+        inputMode="decimal"
+        value={text} // Formatting field.value instead would delete the dot of "12."
+        onChange={(e) => {
+          setText(e.target.value)
+          field.onChange(e.target.value.trim() === '' ? null : Number(e.target.value))
+        }}
+      />
+      {fieldState.error && <span role="alert">{fieldState.error.message}</span>}
+    </div>
   )
 }
 ```

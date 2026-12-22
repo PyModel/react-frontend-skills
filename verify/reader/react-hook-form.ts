@@ -20,7 +20,7 @@ export interface AccountValues { type: 'personal' | 'business'; company?: string
 export declare const checkUsernameOnServer: Resolver<{ username: string }>
 export interface SettingsValues { newsletter: boolean }
 export interface BookingValues { startDate: string; endDate: string }
-export declare function DatePicker(props: { label: string; value: string; onChange: (value: string) => void; error?: string }): ReactNode
+export declare function DatePicker(props: ControllerRenderProps<BookingValues> & { label: string; error?: string }): ReactNode
 export interface PaymentValues { amount: string; currency: string }
 export declare function CurrencyInput(props: ControllerRenderProps<PaymentValues, 'amount'>): ReactNode
 export declare function CurrencySelect(props: ControllerRenderProps<PaymentValues, 'currency'>): ReactNode

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { expect, test, vi } from 'vitest'
 import { useForm } from 'react-hook-form'
 import { render } from '@testing-library/react'
@@ -49,4 +50,20 @@ test('values updates the form when the data changes, and keepDirtyValues keeps w
   await type(inputs[0], 'Grace')
   await settle(() => view.rerender(<Form user={{ name: 'Ada', city: 'Oslo' }} />))
   expect([inputs[0].value, inputs[1].value]).toEqual(['Grace', 'Oslo'])
+})
+
+test('a fetch in an effect overwrites what the user typed, and isLoading is never true', async () => {
+  const loading: boolean[] = []
+  let respond: (user: { name: string }) => void = () => {}
+  function Form() {
+    const { register, reset, formState: { isLoading } } = useForm({ defaultValues: { name: '' } })
+    loading.push(isLoading)
+    useEffect(() => { void new Promise<{ name: string }>((resolve) => { respond = resolve }).then((user) => reset(user)) }, [reset])
+    return <input {...register('name')} />
+  }
+  const view = render(<Form />)
+  await type(view.container.querySelector('input')!, 'typed')
+  await settle(() => respond({ name: 'server' }))
+  expect(view.container.querySelector('input')!.value).toBe('server')
+  expect(loading).not.toContain(true)
 })

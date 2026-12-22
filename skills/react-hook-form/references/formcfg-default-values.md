@@ -17,8 +17,8 @@ function ProfileForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('firstName')} />
-      <Controller control={control} name="lastName" render={({ field }) => <input {...field} />} />
+      <label>First name <input {...register('firstName')} /></label>
+      <Controller control={control} name="lastName" render={({ field }) => <label>Last name <input {...field} /></label>} />
     </form>
   )
 }
@@ -34,14 +34,14 @@ function ProfileForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('firstName')} />
-      <Controller control={control} name="lastName" render={({ field }) => <input {...field} />} />
+      <label>First name <input {...register('firstName')} /></label>
+      <Controller control={control} name="lastName" render={({ field }) => <label>Last name <input {...field} /></label>} />
     </form>
   )
 }
 ```
 
 - `reset(user)` makes `user` the new defaults. A later `reset()` returns to `user`, not to the original `defaultValues`.
-- Use plain objects and primitives. Do not use objects with prototype methods, such as Moment or Luxon.
+- Prefer plain objects and primitives. A class instance, such as a Dayjs or Moment object, is not cloned: replace it, never mutate it (see `adv-opaque-types`).
 
 Reference: [useForm - defaultValues](https://react-hook-form.com/docs/useform)

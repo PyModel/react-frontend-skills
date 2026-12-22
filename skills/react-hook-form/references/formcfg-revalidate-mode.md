@@ -32,7 +32,7 @@ const { register, handleSubmit } = useForm({
 const { register, handleSubmit } = useForm({
   defaultValues: { username: '' },
   resolver: checkUsernameOnServer,
-  reValidateMode: 'onBlur', // One request per edit instead of one per keystroke
+  reValidateMode: 'onBlur', // One request per blur instead of one per keystroke
 })
 ```
 

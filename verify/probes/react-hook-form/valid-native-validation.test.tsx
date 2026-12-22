@@ -3,11 +3,11 @@ import { useForm } from 'react-hook-form'
 import { fireEvent, render } from '@testing-library/react'
 import { settle } from './harness'
 
-const submitEmpty = async (required: true | string) => {
+const submit = async (required: true | string, email = '') => {
   const onValid = vi.fn()
   const validate = vi.fn(() => true)
   function Form() {
-    const { register, handleSubmit } = useForm({ defaultValues: { email: '', name: 'Ada' }, shouldUseNativeValidation: true })
+    const { register, handleSubmit } = useForm({ defaultValues: { email, name: 'Ada' }, shouldUseNativeValidation: true })
     return <form onSubmit={handleSubmit(onValid)}><input {...register('email', { required })} /><input {...register('name', { validate })} /></form>
   }
   const view = render(<Form />)
@@ -19,7 +19,8 @@ const submitEmpty = async (required: true | string) => {
   return result
 }
 
-test('React Hook Form still runs its rules and hands the message to the browser; without a message the user sees nothing', async () => {
-  expect(await submitEmpty('Enter your email')).toMatchObject({ submitted: 0, message: 'Enter your email', reported: true })
-  expect(await submitEmpty(true)).toMatchObject({ submitted: 0, message: '' })
+test('React Hook Form runs its rules up to the first invalid field and hands the message to the browser; without a message the user sees nothing', async () => {
+  expect(await submit('Enter your email')).toEqual({ submitted: 0, message: 'Enter your email', reported: true, rulesRan: false })
+  expect(await submit(true)).toMatchObject({ submitted: 0, message: '' })
+  expect(await submit('Enter your email', 'ada@example.com')).toMatchObject({ submitted: 1, message: '', rulesRan: true })
 })

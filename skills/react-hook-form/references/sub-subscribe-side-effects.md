@@ -13,7 +13,7 @@ tags: sub, subscribe, useEffect, autosave, side-effects
 
 ```tsx
 function DraftForm() {
-  const { register, watch } = useForm<DraftValues>({ defaultValues: { title: '', body: '' } })
+  const { register, handleSubmit, watch } = useForm<DraftValues>({ defaultValues: { title: '', body: '' } })
   const values = watch()
 
   useEffect(() => {
@@ -21,19 +21,19 @@ function DraftForm() {
   }, [values])
 
   return (
-    <form>
-      <input {...register('title')} />
-      <textarea {...register('body')} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Title" {...register('title')} />
+      <textarea aria-label="Body" {...register('body')} />
     </form>
   )
 }
 ```
 
-**Correct (no render, and one save after the user pauses):**
+**Correct (no render, and one save after the user pauses, also if the form unmounts):**
 
 ```tsx
 function DraftForm() {
-  const { register, subscribe } = useForm<DraftValues>({ defaultValues: { title: '', body: '' } })
+  const { register, handleSubmit, subscribe } = useForm<DraftValues>({ defaultValues: { title: '', body: '' } })
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
@@ -44,16 +44,13 @@ function DraftForm() {
         timer = setTimeout(() => saveDraft(values), 500)
       },
     })
-    return () => {
-      clearTimeout(timer)
-      unsubscribe()
-    }
+    return unsubscribe // Keep the timer: a pending save still runs after unmount
   }, [subscribe])
 
   return (
-    <form>
-      <input {...register('title')} />
-      <textarea {...register('body')} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Title" {...register('title')} />
+      <textarea aria-label="Body" {...register('body')} />
     </form>
   )
 }

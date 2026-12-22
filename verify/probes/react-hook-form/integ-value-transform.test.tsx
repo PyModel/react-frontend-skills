@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
-import { useForm, type RegisterOptions } from 'react-hook-form'
+import { useState } from 'react'
+import { useController, useForm, type Control, type RegisterOptions } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { fireEvent, render } from '@testing-library/react'
 import { z } from 'zod'
@@ -49,4 +50,32 @@ test('a resolver receives the converted value: valueAsNumber fits z.number(), an
 
 test('required rejects an empty valueAsNumber field', async () => {
   expect(await submit({ valueAsNumber: true, required: true }, '')).toBe('invalid')
+})
+
+test('the controlled price keeps the typed text, stores the number, and reports text that is not a number', async () => {
+  for (const [text, submitted] of [['12.5', 12.5], ['12.', 12], [' ', null], ['12,5', 'invalid']] as const) {
+    const onValid = vi.fn()
+    function PriceInput({ control }: { control: Control<{ price: number | null }> }) {
+      const { field, fieldState } = useController({ name: 'price', control, rules: { validate: (value) => !Number.isNaN(value) || 'Enter a number' } })
+      const [shown, setShown] = useState(String(field.value ?? ''))
+      return (
+        <>
+          <input {...field} value={shown} onChange={(e) => { setShown(e.target.value); field.onChange(e.target.value.trim() === '' ? null : Number(e.target.value)) }} />
+          {fieldState.error && <p role="alert">{fieldState.error.message}</p>}
+        </>
+      )
+    }
+    function Form() {
+      const { control, handleSubmit } = useForm<{ price: number | null }>({ defaultValues: { price: 5 } })
+      return <form onSubmit={handleSubmit(onValid)}><PriceInput control={control} /></form>
+    }
+    const view = render(<Form />)
+    const input = view.container.querySelector('input')!
+    await settle(() => { fireEvent.change(input, { target: { value: text } }) })
+    expect(input.value).toBe(text)
+    await settle(() => { fireEvent.submit(view.container.querySelector('form')!) })
+    expect(onValid.mock.calls.length ? onValid.mock.calls[0][0].price : 'invalid').toBe(submitted)
+    expect(view.container.querySelector('[role=alert]')?.textContent).toBe(submitted === 'invalid' ? 'Enter a number' : undefined)
+    view.unmount()
+  }
 })

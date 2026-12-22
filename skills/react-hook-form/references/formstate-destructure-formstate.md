@@ -17,7 +17,7 @@ function NameForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('name', { required: true })} />
+      <label>Name (required) <input {...register('name', { required: true })} /></label>
       <button disabled={!formState.isDirty || !formState.isValid}>Save</button>
     </form>
   )
@@ -36,7 +36,7 @@ function NameForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('name', { required: true })} />
+      <label>Name (required) <input {...register('name', { required: true })} /></label>
       <button disabled={!isDirty || !isValid}>Save</button>
     </form>
   )

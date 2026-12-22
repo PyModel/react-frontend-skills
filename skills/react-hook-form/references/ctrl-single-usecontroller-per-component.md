@@ -22,18 +22,9 @@ function DateRangeInput({ control }: { control: Control<BookingValues> }) {
 
   return (
     <div>
-      <DatePicker
-        label="Start Date"
-        value={startField.field.value}
-        onChange={startField.field.onChange}
-        error={startField.fieldState.error?.message}
-      />
-      <DatePicker
-        label="End Date"
-        value={endField.field.value}
-        onChange={endField.field.onChange}
-        error={endField.fieldState.error?.message}
-      />
+      {/* field has name, value, onChange, onBlur and ref: touched state and focus on error need the last two */}
+      <DatePicker label="Start Date" {...startField.field} error={startField.fieldState.error?.message} />
+      <DatePicker label="End Date" {...endField.field} error={endField.fieldState.error?.message} />
     </div>
   )
 }
@@ -60,14 +51,7 @@ type DateInputProps = {
 function DateInput({ control, name, label }: DateInputProps) {
   const { field, fieldState } = useController({ name, control })
 
-  return (
-    <DatePicker
-      label={label}
-      value={field.value}
-      onChange={field.onChange}
-      error={fieldState.error?.message}
-    />
-  )
+  return <DatePicker label={label} {...field} error={fieldState.error?.message} />
 }
 ```
 

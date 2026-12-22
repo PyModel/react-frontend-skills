@@ -13,14 +13,14 @@ In `onChange` mode an error appears at the first character, before the user can 
 
 ```tsx
 function SearchForm() {
-  const { register, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: { query: '' },
     mode: 'onChange',
   })
 
   return (
-    <form>
-      <input {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Search" aria-invalid={!!errors.query} {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
       {errors.query && <span role="alert">{errors.query.message}</span>}
     </form>
   )
@@ -31,21 +31,21 @@ function SearchForm() {
 
 ```tsx
 function SearchForm() {
-  const { register, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: { query: '' },
     mode: 'onChange',
     delayError: 500, // Milliseconds after the last change; a submit shows errors at once
   })
 
   return (
-    <form>
-      <input {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Search" aria-invalid={!!errors.query} {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
       {errors.query && <span role="alert">{errors.query.message}</span>}
     </form>
   )
 }
 ```
 
-If the error does not have to appear during typing at all, use `mode: 'onTouched'` instead (see `formcfg-validation-mode`).
+If the first error can wait until the user leaves the field, use `mode: 'onTouched'` instead (see `formcfg-validation-mode`).
 
 Reference: [useForm - delayError](https://react-hook-form.com/docs/useform)

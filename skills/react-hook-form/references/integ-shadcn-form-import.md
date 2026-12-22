@@ -52,6 +52,7 @@ function LoginForm() {
         <Controller
           name="email"
           control={form.control}
+          rules={{ required: 'Enter your email address' }}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Email</FieldLabel>

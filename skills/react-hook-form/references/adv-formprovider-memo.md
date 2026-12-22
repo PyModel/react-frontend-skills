@@ -32,8 +32,8 @@ const NameSection = memo(function NameSection() {
   const { register } = useFormContext<ProfileValues>()
   return (
     <div>
-      <input {...register('firstName')} />
-      <input {...register('lastName')} />
+      <label>First name <input {...register('firstName')} /></label>
+      <label>Last name <input {...register('lastName')} /></label>
     </div>
   )
 })

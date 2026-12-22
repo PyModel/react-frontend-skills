@@ -25,8 +25,8 @@ function EditUserForm({ userId }: { userId: string }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
-      <input {...register('name')} />
+      <label>Email <input {...register('email')} /></label>
+      <label>Name <input {...register('name')} /></label>
     </form>
   )
 }
@@ -48,8 +48,8 @@ function EditUserForm({ userId }: { userId: string }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
-      <input {...register('name')} />
+      <label>Email <input {...register('email')} /></label>
+      <label>Name <input {...register('name')} /></label>
     </form>
   )
 }
@@ -70,8 +70,8 @@ function EditUserForm({ user }: { user: User | undefined }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
-      <input {...register('name')} />
+      <label>Email <input {...register('email')} /></label>
+      <label>Name <input {...register('name')} /></label>
     </form>
   )
 }

@@ -30,3 +30,40 @@ test('name limits the subscription, and exact keeps out fields that share the pr
   expect(await renders('passwordConfirm', { name: 'password', exact: true })).toBe(0)
   expect(await renders('password', { name: 'password', exact: true })).toBeGreaterThan(0)
 })
+
+test('the password hint is right with onChange; in onSubmit mode it praises an invalid password', async () => {
+  for (const [mode, expected] of [['onChange', ''], ['onSubmit', 'Password looks good!']] as const) {
+    function Hint({ control }: { control: Control<{ password: string }> }) {
+      const { errors, dirtyFields } = useFormState({ control, name: 'password', exact: true })
+      return <p>{dirtyFields.password && !errors.password ? 'Password looks good!' : null}</p>
+    }
+    function Form() {
+      const { control, register } = useForm({ defaultValues: { password: '' }, mode })
+      return <><input {...register('password', { minLength: 8 })} /><Hint control={control} /></>
+    }
+    const view = render(<Form />)
+    await type(view.container.querySelector('input')!, 'a')
+    expect(view.container.querySelector('p')!.textContent).toBe(expected)
+    view.unmount()
+  }
+})
+
+test('the name of a group covers its fields', async () => {
+  let count = 0
+  type Address = { address: { street: string }; other: string }
+  function Group({ control }: { control: Control<Address> }) {
+    count++
+    return <p>{String(useFormState({ control, name: 'address' }).dirtyFields.address?.street)}</p>
+  }
+  function Form() {
+    const { control, register } = useForm<Address>({ defaultValues: { address: { street: '' }, other: '' } })
+    return <><input {...register('address.street')} /><input {...register('other')} /><Group control={control} /></>
+  }
+  const view = render(<Form />)
+  const [street, other] = view.container.querySelectorAll('input')
+  const before = count
+  await type(other, 'x')
+  expect(count).toBe(before)
+  await type(street, 'x')
+  expect(view.container.querySelector('p')!.textContent).toBe('true')
+})

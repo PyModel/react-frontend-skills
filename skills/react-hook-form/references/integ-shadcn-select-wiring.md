@@ -7,7 +7,7 @@ tags: integ, shadcn, select, radix
 
 ## Wire shadcn Select with onValueChange Instead of Spread
 
-shadcn's `Select` renders no DOM element of its own. It reports a new value through `onValueChange`, not `onChange`. Pass `name`, `value`, `disabled` and `onValueChange` to `Select`. Put `ref`, `onBlur`, `id` and `aria-invalid` on `SelectTrigger`, which is the element that receives focus.
+shadcn's `Select` renders no element that the user can focus. It reports a new value through `onValueChange`, not `onChange`. Pass `name`, `value`, `disabled` and `onValueChange` to `Select`. Put `ref`, `onBlur`, `id` and `aria-invalid` on `SelectTrigger`, which is the element that receives focus.
 
 **Incorrect (Select ignores onChange, so the form value never changes):**
 

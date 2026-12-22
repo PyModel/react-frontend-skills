@@ -12,7 +12,7 @@ Multi-step forms call `trigger()` before moving to the next step. By default, `t
 **Incorrect (errors stay hidden, or touched state is faked with setValue):**
 
 ```typescript
-const { trigger, setValue, getValues } = useForm<{ firstName: string; lastName: string }>()
+const { trigger, setValue, getValues } = useForm({ defaultValues: { firstName: '', lastName: '' } })
 
 async function goToNextStep() {
   const valid = await trigger(['firstName', 'lastName'])
@@ -27,7 +27,7 @@ setValue('firstName', getValues('firstName'), { shouldTouch: true, shouldValidat
 **Correct (validate and touch in one call):**
 
 ```typescript
-const { register, trigger } = useForm<{ firstName: string; lastName: string; plan: string }>()
+const { register, trigger } = useForm({ defaultValues: { firstName: '', lastName: '', plan: '' } })
 
 async function goToNextStep() {
   const valid = await trigger(['firstName', 'lastName'], { shouldTouch: true })

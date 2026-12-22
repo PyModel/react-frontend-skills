@@ -15,12 +15,15 @@ tags: adv, devtools, performance, debugging
 import { DevTool } from 'react-hook-form/devtools'
 
 function ProfileForm() {
-  const { control, register, handleSubmit } = useForm()
+  const { control, register, handleSubmit } = useForm({ defaultValues: { email: '' } })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
-      <DevTool control={control} />    </form>
+    <>
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <label>Email <input {...register('email')} /></label>
+      </form>
+      <DevTool control={control} />
+    </>
   )
 }
 ```
@@ -28,22 +31,27 @@ function ProfileForm() {
 **Correct (loaded only in development):**
 
 ```tsx
+type ProfileValues = { email: string }
+
 const DevTool = lazy(() =>
-  import('react-hook-form/devtools').then((module) => ({ default: module.DevTool }))
+  import('react-hook-form/devtools').then((module) => ({ default: module.DevTool<ProfileValues> }))
 )
 
 function ProfileForm() {
-  const { control, register, handleSubmit } = useForm()
+  const { control, register, handleSubmit } = useForm<ProfileValues>({ defaultValues: { email: '' } })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
+    <>
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <label>Email <input {...register('email')} /></label>
+      </form>
+      {/* Outside the form: Enter in its filter would submit yours */}
       {process.env.NODE_ENV === 'development' && (
         <Suspense fallback={null}>
           <DevTool control={control} />
         </Suspense>
       )}
-    </form>
+    </>
   )
 }
 ```

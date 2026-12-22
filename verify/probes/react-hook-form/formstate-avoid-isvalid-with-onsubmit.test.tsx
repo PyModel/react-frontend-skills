@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { useForm } from 'react-hook-form'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { settle, type } from './harness'
 
 const validations = async (readIsValid: boolean) => {
@@ -24,4 +24,21 @@ test('reading isValid runs the resolver on mount and on every change, although m
   const [onMount, onChange] = await validations(true)
   expect(onMount).toBe(true)
   expect(onChange).toBeGreaterThanOrEqual(2)
+})
+
+test('isSubmitting is true only while the promise that onSubmit returns is pending', async () => {
+  for (const returned of [true, false]) {
+    let respond: () => void = () => {}
+    function Form() {
+      const { register, handleSubmit, formState: { isSubmitting } } = useForm({ defaultValues: { email: 'a' } })
+      const request = () => new Promise<void>((resolve) => { respond = resolve })
+      return <form onSubmit={handleSubmit(returned ? () => request() : () => { void request() })}><input {...register('email')} /><button disabled={isSubmitting}>Save</button></form>
+    }
+    const view = render(<Form />)
+    await settle(() => { fireEvent.submit(view.container.querySelector('form')!) })
+    expect(view.container.querySelector('button')!.disabled).toBe(returned)
+    await settle(() => respond())
+    expect(view.container.querySelector('button')!.disabled).toBe(false)
+    view.unmount()
+  }
 })

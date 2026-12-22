@@ -41,3 +41,20 @@ test('reValidateMode decides after a submit, also for a field without an error',
   expect(await trace({ reValidateMode: 'onBlur' }, true)).toEqual([0, 1, 0])
   expect(await trace({ reValidateMode: 'onSubmit' }, true)).toEqual([0, 0, 0])
 })
+
+test("mode 'all' keeps validating on blur and change after a submit, whatever reValidateMode says", async () => {
+  expect(await trace({ mode: 'all', reValidateMode: 'onSubmit' }, true)).toEqual([1, 1, 1])
+})
+
+test("reValidateMode 'onBlur' validates on every blur, also when nothing changed", async () => {
+  const resolver = vi.fn(async (values: { email: string }) => ({ values, errors: {} }))
+  function Form() {
+    const { register, handleSubmit } = useForm({ defaultValues: { email: '' }, resolver, reValidateMode: 'onBlur' })
+    return <form onSubmit={handleSubmit(() => {})}><input {...register('email')} /></form>
+  }
+  const view = render(<Form />)
+  await settle(() => { fireEvent.submit(view.container.querySelector('form')!) })
+  resolver.mockClear()
+  for (let i = 0; i < 2; i++) await settle(() => { fireEvent.blur(view.container.querySelector('input')!) })
+  expect(resolver).toHaveBeenCalledTimes(2)
+})

@@ -58,7 +58,7 @@ function PaymentSection({ register, control }: PaymentSectionProps) {
 
   return (
     <div>
-      <select {...register('paymentMethod')}>
+      <select aria-label="Payment method" {...register('paymentMethod')}>
         <option value="card">Credit Card</option>
         <option value="paypal">PayPal</option>
       </select>

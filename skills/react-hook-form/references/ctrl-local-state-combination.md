@@ -20,10 +20,12 @@ function PhoneInput({ control }: { control: Control<ContactValues> }) {
   return (
     <div>
       <input
+        aria-label="Phone"
         value={field.value.number}
         onChange={(e) => field.onChange({ ...field.value, number: e.target.value })}
       />
       <input
+        aria-label="Show preview"
         type="checkbox"
         checked={field.value.showPreview}
         onChange={(e) => field.onChange({ ...field.value, showPreview: e.target.checked })}
@@ -45,8 +47,9 @@ function PhoneInput({ control }: { control: Control<ContactValues> }) {
 
   return (
     <div>
-      <input {...field} />
+      <input aria-label="Phone" {...field} />
       <input
+        aria-label="Show preview"
         type="checkbox"
         checked={showPreview}
         onChange={(e) => setShowPreview(e.target.checked)}

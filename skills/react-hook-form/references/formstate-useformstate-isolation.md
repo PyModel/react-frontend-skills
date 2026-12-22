@@ -19,9 +19,9 @@ function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: 'Email is required' })} />
+      <input aria-label="Email" {...register('email', { required: 'Email is required' })} />
       {errors.email && <span role="alert">{errors.email.message}</span>}
-      <textarea {...register('message')} />
+      <textarea aria-label="Message" {...register('message')} />
       {isDirty && <span>Unsaved changes</span>}
     </form>
   )
@@ -40,9 +40,9 @@ function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: 'Email is required' })} />
+      <input aria-label="Email" {...register('email', { required: 'Email is required' })} />
       <EmailError control={control} />
-      <textarea {...register('message')} />
+      <textarea aria-label="Message" {...register('message')} />
       <SaveIndicator control={control} />
     </form>
   )

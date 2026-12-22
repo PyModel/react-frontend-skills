@@ -21,7 +21,7 @@ function ContactForm() {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <input {...form.register('email')} />
+      <label>Email <input {...form.register('email')} /></label>
     </form>
   )
 }
@@ -44,7 +44,7 @@ function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
+      <label>Email <input {...register('email')} /></label>
     </form>
   )
 }

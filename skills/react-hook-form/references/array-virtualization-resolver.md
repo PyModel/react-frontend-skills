@@ -13,7 +13,7 @@ A virtualizer unmounts the rows outside the viewport. With the default `shouldUn
 
 ```tsx
 function QuantityRow({ register, index }: { register: UseFormRegister<InventoryValues>; index: number }) {
-  return <input {...register(`items.${index}.sku`, { required: 'Enter a SKU' })} />
+  return <input aria-label={`SKU ${index + 1}`} {...register(`items.${index}.sku`, { required: 'Enter a SKU' })} />
 }
 ```
 
@@ -29,7 +29,7 @@ type InventoryValues = z.infer<typeof schema>
 
 function InventoryForm({ items }: { items: InventoryValues['items'] }) {
   const parentRef = useRef<HTMLDivElement>(null)
-  const { control, register, handleSubmit } = useForm<InventoryValues>({
+  const { control, register, handleSubmit, formState: { errors } } = useForm<InventoryValues>({
     resolver: zodResolver(schema),
     defaultValues: { items },
   })
@@ -50,13 +50,15 @@ function InventoryForm({ items }: { items: InventoryValues['items'] }) {
     <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
       <div ref={parentRef} style={{ height: 480, overflow: 'auto' }}>
         <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-          {virtualizer.getVirtualItems().map((row) => (
-            <input
-              key={fields[row.index]?.id}
-              style={{ position: 'absolute', top: 0, transform: `translateY(${row.start}px)` }}
-              {...register(`items.${row.index}.sku`)}
-            />
-          ))}
+          {virtualizer.getVirtualItems().map(({ index, start }) => {
+            const error = errors.items?.[index]?.sku
+            return (
+              <div key={fields[index]?.id} style={{ position: 'absolute', top: 0, transform: `translateY(${start}px)` }}>
+                <input aria-label={`SKU ${index + 1}`} aria-invalid={!!error} {...register(`items.${index}.sku`)} />
+                {error && <span role="alert">{error.message}</span>}
+              </div>
+            )
+          })}
         </div>
       </div>
       <button>Save</button>

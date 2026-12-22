@@ -20,7 +20,7 @@ function IngredientsForm() {
     <div>
       {fields.map((field, index) => (
         <div key={index}>
-          <input {...register(`ingredients.${index}.name`)} />
+          <input aria-label={`Ingredient ${index + 1}`} {...register(`ingredients.${index}.name`)} />
           <button type="button" onClick={() => remove(index)}>Remove</button>
         </div>
       ))}
@@ -41,7 +41,7 @@ function IngredientsForm() {
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <input {...register(`ingredients.${index}.name`)} />
+          <input aria-label={`Ingredient ${index + 1}`} {...register(`ingredients.${index}.name`)} />
           <button type="button" onClick={() => remove(index)}>Remove</button>
         </div>
       ))}

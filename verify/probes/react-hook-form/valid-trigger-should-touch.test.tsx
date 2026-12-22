@@ -23,3 +23,17 @@ test('trigger validates without touching; shouldTouch marks the fields, all of t
   expect(await run(true, 'first')).toEqual([false, 'true first'])
   expect(await run(true)).toEqual([false, 'true first,last'])
 })
+
+test('shouldFocus moves the focus to the first invalid field', async () => {
+  for (const shouldFocus of [true, false]) {
+    let form: ReturnType<typeof useForm<{ first: string; last: string }>>
+    function Form() {
+      form = useForm<{ first: string; last: string }>({ defaultValues: { first: 'x', last: '' } })
+      return <><input {...form.register('first', { required: true })} /><input {...form.register('last', { required: true })} /></>
+    }
+    const view = render(<Form />)
+    await act(async () => { await form.trigger(['first', 'last'], { shouldTouch: true, shouldFocus }) })
+    expect(document.activeElement?.getAttribute('name') ?? null).toBe(shouldFocus ? 'last' : null)
+    view.unmount()
+  }
+})

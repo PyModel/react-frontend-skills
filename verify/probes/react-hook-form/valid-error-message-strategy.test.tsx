@@ -42,3 +42,27 @@ test('without control and FormProvider it throws; get reads a path; required: tr
   await settle(() => { fireEvent.submit(view.container.querySelector('form')!) })
   expect(message).toBe('')
 })
+
+test("render receives all messages with criteriaMode 'all', and name accepts root.serverError", async () => {
+  for (const criteriaMode of ['all', 'firstError'] as const) {
+    let messages: unknown
+    let fail: () => void = () => {}
+    function Form() {
+      const { control, register, handleSubmit, setError } = useForm({ defaultValues: { code: 'x' }, criteriaMode })
+      fail = () => setError('root.serverError', { message: 'Server down' })
+      return (
+        <form onSubmit={handleSubmit(() => {})}>
+          <input {...register('code', { minLength: { value: 3, message: 'Too short' }, pattern: { value: /\d/, message: 'Add a digit' } })} />
+          <ErrorMessage control={control} name="code" render={(data) => { messages = data.messages; return null }} />
+          <ErrorMessage control={control} name="root.serverError" render={({ message }) => <p>{message}</p>} />
+        </form>
+      )
+    }
+    const view = render(<Form />)
+    await settle(() => { fireEvent.submit(view.container.querySelector('form')!) })
+    expect(messages).toEqual(criteriaMode === 'all' ? { minLength: 'Too short', pattern: 'Add a digit' } : undefined)
+    await settle(() => fail())
+    expect(view.container.querySelector('p')!.textContent).toBe('Server down')
+    view.unmount()
+  }
+})
