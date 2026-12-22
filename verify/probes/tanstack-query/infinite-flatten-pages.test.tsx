@@ -48,3 +48,19 @@ test('an effect that loads the next page repeats a failing request until it chec
   expect(await run(true)).toBe(2)
   await run(false) // Waits until more than four requests went out
 })
+
+test('after a failed page, fetchNextPage from a button loads it and clears the error flag', async () => {
+  let fail = true
+  const observer = new InfiniteQueryObserver(newClient(), {
+    queryKey: ['posts'],
+    queryFn: async ({ pageParam }) => { if (pageParam === 1 && fail) throw new Error('down'); return pageParam },
+    initialPageParam: 0,
+    getNextPageParam: (last) => last + 1,
+  })
+  observer.subscribe(() => {})
+  await wait(5)
+  expect((await observer.fetchNextPage()).isFetchNextPageError).toBe(true)
+  fail = false
+  const result = await observer.fetchNextPage()
+  expect([result.isFetchNextPageError, result.data?.pages]).toEqual([false, [0, 1]])
+})

@@ -16,10 +16,13 @@ test('refetch() runs an enabled: false query and rejects for skipToken', async (
 })
 
 test('invalidateQueries does not refetch a disabled query', async () => {
-  const client = newClient()
-  const queryFn = vi.fn(async () => 1)
-  new QueryObserver(client, { queryKey: ['a'], queryFn, enabled: false }).subscribe(() => {})
-  await client.invalidateQueries({ queryKey: ['a'] })
-  await wait(2)
-  expect(queryFn).not.toHaveBeenCalled()
+  for (const enabled of [true, false]) {
+    const client = newClient({ staleTime: Infinity })
+    client.setQueryData(['a'], 0)
+    const queryFn = vi.fn(async () => 1)
+    new QueryObserver(client, { queryKey: ['a'], queryFn, enabled }).subscribe(() => {})
+    await client.invalidateQueries({ queryKey: ['a'] })
+    await wait(2)
+    expect(queryFn).toHaveBeenCalledTimes(enabled ? 1 : 0)
+  }
 })

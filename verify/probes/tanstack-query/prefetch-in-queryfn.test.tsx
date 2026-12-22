@@ -44,3 +44,12 @@ test('a prefetch in queryFn starts before a lazy child has loaded', async () => 
     view.unmount()
   }
 })
+
+test('a second hover within the staleTime sends no request', async () => {
+  for (const [staleTime, expected] of [[0, 2], [60_000, 1]] as const) {
+    const client = newClient()
+    const queryFn = vi.fn(async () => 1)
+    for (let hover = 0; hover < 2; hover++) await client.query({ queryKey: ['project', 1], queryFn, staleTime })
+    expect(queryFn).toHaveBeenCalledTimes(expected)
+  }
+})

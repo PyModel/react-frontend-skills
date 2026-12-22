@@ -20,3 +20,11 @@ test('MutationCache.onError receives (error, variables, onMutateResult, mutation
   const [error, variables, onMutateResult, mutation, context] = onError.mock.calls[0]
   expect([error.message, variables, onMutateResult, mutation.meta, context.client]).toEqual(['no', 7, 'snapshot', { a: 1 }, client])
 })
+
+test('QueryCache.onError waits for the last retry', async () => {
+  const onError = vi.fn()
+  const queryFn = vi.fn(async () => { throw new Error('down') })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 1 } }, queryCache: new QueryCache({ onError }) })
+  await new QueryObserver(client, { queryKey: ['a'], queryFn }).refetch()
+  expect([queryFn.mock.calls.length, onError.mock.calls.length]).toEqual([3, 1])
+})

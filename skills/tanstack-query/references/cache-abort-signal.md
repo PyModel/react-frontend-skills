@@ -36,6 +36,6 @@ const { data } = useQuery({
 ```
 
 - An aborted query goes back to its previous state, so nothing is cached. Omit the signal for a slow request whose result is worth keeping after the user leaves.
-- `useSuspenseQuery`, `useSuspenseQueries` and `useSuspenseInfiniteQuery` do not cancel.
+- `useSuspenseQuery`, `useSuspenseQueries` and `useSuspenseInfiniteQuery` do not abort a first load when the user leaves.
 
 Reference: [Query Cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation)

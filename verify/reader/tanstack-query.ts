@@ -83,6 +83,7 @@ export const graphQuery = (id: string) => queryOptions({ queryKey: ['graph', id]
 
 export declare function getUserByName(username: string): Promise<User>
 export declare function getProjectsByUser(userId: string): Promise<Project[]>
+export declare function canReadProjects(request: Request, userId: string): Promise<boolean>
 export declare function getProjectsByUsername(username: string): Promise<Project[]>
 export declare function fetchProject(id: string): Promise<Project>
 export declare function ProjectList(props: { projects: Project[] }): ReactNode

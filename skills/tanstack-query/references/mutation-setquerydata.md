@@ -40,13 +40,14 @@ const mutation = useMutation({
 
 ```typescript
 const mutation = useMutation({
-  mutationFn: (data: { todoId: string; completed: boolean }) =>
-    patchTodo(data.todoId, { completed: data.completed }),
+  mutationFn: (data: { todoId: string; title: string }) =>
+    patchTodo(data.todoId, { title: data.title }),
   onSuccess: (updatedTodo) => {
     // Update the detail cache
     queryClient.setQueryData(['todos', 'detail', updatedTodo.id], updatedTodo)
 
-    // Update the todo within list caches
+    // Safe only because no list filters or sorts by title. A completed todo
+    // would stay in the { status: 'active' } list: invalidate the lists then
     queryClient.setQueriesData<Todo[]>({ queryKey: ['todos', 'list'] }, (old) =>
       old?.map((t) => (t.id === updatedTodo.id ? updatedTodo : t))
     )

@@ -1,5 +1,7 @@
+import { act } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { hashKey, partialMatchKey } from '@tanstack/react-query'
+import { hashKey, partialMatchKey, useQuery } from '@tanstack/react-query'
+import { mount, newClient, wait } from './harness'
 
 test('functions, Map, Set and undefined vanish from the hash, so different keys share one entry', () => {
   expect(hashKey(['users', { filter: (n: number) => n > 1 }])).toBe(hashKey(['users', { filter: (n: number) => n < 1 }]))
@@ -34,4 +36,18 @@ test('a Date hashes to its ISO string by value; a new Date per render is a new k
 test('bigint throws, object key order does not matter', () => {
   expect(() => hashKey(['a', 1n])).toThrow(TypeError)
   expect(hashKey(['a', { b: 1, c: 2 }])).toBe(hashKey(['a', { c: 2, b: 1 }]))
+})
+
+test('a new Date per render never stops fetching; a stable date fetches once', async () => {
+  const stable = new Date(0)
+  const requests = async (date: () => Date) => {
+    let count = 0
+    const Events = () => <p>{useQuery({ queryKey: ['e', { date: date() }], staleTime: Infinity, queryFn: async () => { count++; await wait(2); return count } }).data}</p>
+    const view = mount(newClient(), <Events />)
+    for (let i = 0; i < 100 && count < 10; i++) await act(() => wait(10))
+    view.unmount()
+    return count
+  }
+  expect(await requests(() => stable)).toBe(1)
+  expect(await requests(() => new Date())).toBeGreaterThanOrEqual(10)
 })

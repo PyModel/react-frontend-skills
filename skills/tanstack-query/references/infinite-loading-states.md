@@ -47,7 +47,7 @@ function PostsList() {
   } = useInfiniteQuery(postsQuery)
 
   if (isPending) return <FullPageSpinner />
-  if (isLoadingError) return <p>{error.message}</p>
+  if (isLoadingError) return <p role="alert">{error.message}</p>
 
   return (
     <div>
@@ -57,7 +57,7 @@ function PostsList() {
         <PostCard key={post.id} post={post} />
       ))}
 
-      {isFetchNextPageError && <p>Could not load more posts.</p>}
+      {isFetchNextPageError && <p role="alert">Could not load more posts.</p>}
       {hasNextPage ? (
         // Disabled during a refetch too: fetchNextPage cancels it
         <button onClick={() => fetchNextPage()} disabled={isFetching}>

@@ -20,7 +20,7 @@ function UserStatus({ userId }: { userId: string }) {
 
   // Component re-renders when ANY user field changes
   // (name, email, avatar, preferences, etc.)
-  return <span>{user?.isOnline ? '🟢' : '⚪'}</span>
+  return <span>{user?.isOnline ? 'Online' : 'Offline'}</span>
 }
 ```
 
@@ -35,7 +35,7 @@ function UserStatus({ userId }: { userId: string }) {
   })
 
   // Component only re-renders when isOnline value changes
-  return <span>{isOnline ? '🟢' : '⚪'}</span>
+  return <span>{isOnline ? 'Online' : 'Offline'}</span>
 }
 ```
 

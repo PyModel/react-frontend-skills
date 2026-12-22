@@ -1,7 +1,7 @@
 ---
 title: Place Suspense Boundaries Strategically
 impact: MEDIUM
-impactDescription: controls loading granularity, prevents layout shift
+impactDescription: controls which content waits for which query
 tags: suspense, boundaries, loading, ux
 ---
 
@@ -77,7 +77,7 @@ function Dashboard() {
 }
 ```
 
-**Nested boundaries for progressive loading:**
+**Nested boundaries for progressive loading (add error boundaries as above):**
 
 ```tsx
 function ProjectPage() {

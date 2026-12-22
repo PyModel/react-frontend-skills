@@ -53,8 +53,8 @@ class ApiError extends Error {
 }
 
 async function fetchUser(id: string): Promise<User> {
-  const response = await fetch(`/api/users/${id}`)
-  if (!response.ok) throw new ApiError(response.status, response.statusText)
+  const response = await fetch(`/api/users/${encodeURIComponent(id)}`)
+  if (!response.ok) throw new ApiError(response.status, `Request failed: ${response.status}`) // statusText is empty on HTTP/2
   return response.json()
 }
 ```

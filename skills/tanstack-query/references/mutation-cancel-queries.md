@@ -61,7 +61,7 @@ const mutation = useMutation({
 
 ```typescript
 onMutate: async (newTodo: Todo) => {
-  // Only cancel the specific item's query, not all todos
+  // Enough only when the update writes no other entry: cancel every query that you write
   await queryClient.cancelQueries({
     queryKey: ['todos', 'detail', newTodo.id],
   })

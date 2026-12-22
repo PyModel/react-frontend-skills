@@ -30,15 +30,16 @@ const { data } = useQuery({
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
-  const { data, isPlaceholderData } = useQuery({
+  const { data, error, isPlaceholderData } = useQuery({
     queryKey: ['users', 'detail', userId],
     queryFn: () => fetchUser(userId),
     placeholderData: { name: 'Loading...', id: userId },
     staleTime: 5 * 60 * 1000,
   })
 
-  // data is undefined when the first fetch fails: the placeholder is gone
-  return <div className={isPlaceholderData ? 'opacity-50' : ''}>{data?.name}</div>
+  // When the first fetch fails, the placeholder is gone
+  if (!data) return <p role="alert">{error?.message}</p>
+  return <div className={isPlaceholderData ? 'opacity-50' : ''}>{data.name}</div>
 }
 ```
 
@@ -50,14 +51,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 const { data, isPlaceholderData } = useQuery({
   queryKey: ['users', 'list', { page }],
   queryFn: () => fetchUserList({ page }),
-  placeholderData: keepPreviousData, // Without it, each page change shows the loading state
+  placeholderData: keepPreviousData, // Without it, each page that is not cached shows the loading state
 })
 ```
 
 **When to use initialData:**
 
 ```typescript
-// Cache-to-cache: use detail from list
+// Cache-to-cache: only when a list item has every field of the detail.
+// For a partial item use placeholderData: initialData is stored as the real detail
 const { data: user } = useQuery({
   queryKey: ['users', 'detail', userId],
   queryFn: () => fetchUser(userId),

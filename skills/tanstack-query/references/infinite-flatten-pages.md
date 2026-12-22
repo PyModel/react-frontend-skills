@@ -92,9 +92,11 @@ function VirtualizedPostsList() {
           return (
             <div
               key={post?.id ?? 'loader'}
-              style={{ position: 'absolute', top: 0, width: '100%', transform: `translateY(${row.start}px)` }}
+              style={{ position: 'absolute', top: 0, width: '100%', height: row.size, transform: `translateY(${row.start}px)` }}
             >
-              {post ? <PostCard post={post} /> : 'Loading more...'}
+              {post && <PostCard post={post} />}
+              {!post && !isFetchNextPageError && 'Loading more...'}
+              {!post && isFetchNextPageError && <button onClick={() => fetchNextPage()}>Could not load more. Retry</button>}
             </div>
           )
         })}

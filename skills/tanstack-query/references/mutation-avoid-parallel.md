@@ -21,11 +21,11 @@ function TodoItem({ todo }: { todo: Todo }) {
   return (
     <div>
       <input
-        value={todo.title}
+        aria-label="Title"
+        defaultValue={todo.title}
         onChange={(e) => mutation.mutate({ ...todo, title: e.target.value })}
         // User types fast: "H" "He" "Hel" "Hell" "Hello"
-        // 5 parallel mutations, responses arrive out of order
-        // Final state might be "Hel" instead of "Hello"!
+        // 5 parallel mutations: the final title can be "Hel" instead of "Hello"
       />
     </div>
   )
@@ -38,6 +38,7 @@ function TodoItem({ todo }: { todo: Todo }) {
 import { useDebouncedCallback } from 'use-debounce'
 
 function TodoItem({ todo }: { todo: Todo }) {
+  // Render with key={todo.id}: without it, a pending edit is saved to the next todo
   const [title, setTitle] = useState(todo.title)
   const mutation = useMutation({
     mutationFn: updateTodo,
@@ -51,6 +52,7 @@ function TodoItem({ todo }: { todo: Todo }) {
 
   return (
     <input
+      aria-label="Title"
       value={title}
       onChange={(e) => {
         setTitle(e.target.value)

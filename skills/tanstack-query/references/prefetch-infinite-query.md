@@ -62,8 +62,8 @@ The component then reads the same cache entry with `useInfiniteQuery(feedQueryOp
 
 **Notes:**
 - `getNextPageParam` is required even without `pages`: a stale query can refetch several cached pages and computes their page params with it. Shared `infiniteQueryOptions` supply it.
-- `retry` defaults to `false` for imperative calls. Without `.catch(noop)`, a failed fetch rejects.
+- An imperative call does not retry unless its options or the client defaults set `retry`. Without `.catch(noop)`, a failed fetch rejects.
 - `select` changes only the returned value; the cache keeps the raw pages.
-- Observer options such as `enabled`, `refetchOnWindowFocus`, `placeholderData`, `throwOnError` and `suspense` are not accepted here.
+- Observer options such as `enabled`, `placeholderData` and `throwOnError` have no effect here: shared options with `enabled: false` still fetch.
 
 Reference: [QueryClient reference](https://tanstack.com/query/latest/docs/framework/react/reference/classes/QueryClient)

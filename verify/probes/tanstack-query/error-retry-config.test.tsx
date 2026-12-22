@@ -28,3 +28,14 @@ test('the default backoff waits 1s, 2s and 4s', async () => {
   expect(at).toEqual([0, 1000, 3000, 7000])
   vi.useRealTimers()
 })
+
+test('with retry: 5 the default backoff sends the last request after 31 seconds', async () => {
+  vi.useFakeTimers()
+  let last = 0
+  const start = Date.now()
+  const done = newClient().query({ queryKey: ['a'], retry: 5, queryFn: async () => { last = Date.now() - start; throw new Error('no') } }).catch(() => {})
+  await vi.advanceTimersByTimeAsync(60_000)
+  await done
+  expect(last).toBe(31_000)
+  vi.useRealTimers()
+})

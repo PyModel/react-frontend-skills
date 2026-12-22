@@ -24,7 +24,7 @@ const { data: search } = useQuery({
   queryFn: () => searchUsers({ q: term }),
 })
 
-// A new Date on each render is a new key and a new request on each render
+// A new Date on each render is a new key: each result renders again, so the requests never stop
 const { data: events } = useQuery({
   queryKey: ['events', { date: new Date() }],
   queryFn: () => fetchEvents(new Date()),

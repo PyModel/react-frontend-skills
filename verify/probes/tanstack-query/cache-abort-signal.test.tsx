@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
+import { act } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { QueryObserver } from '@tanstack/react-query'
-import { newClient, wait } from './harness'
+import { QueryObserver, useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { mount, newClient, wait } from './harness'
 
 const search = async (consume: boolean) => {
   const client = newClient()
@@ -26,4 +28,17 @@ const search = async (consume: boolean) => {
 test('a key change aborts the old request only when queryFn reads the signal, and nothing is cached for it', async () => {
   expect(await search(true)).toEqual([['a'], undefined, 'ab'])
   expect(await search(false)).toEqual([[], 'a', 'ab'])
+})
+
+test('a first load is aborted when the user leaves with useQuery, and not with useSuspenseQuery', async () => {
+  for (const [suspense, expected] of [[false, 1], [true, 0]] as const) {
+    let aborts = 0
+    const options = { queryKey: ['u'], queryFn: async ({ signal }: { signal: AbortSignal }) => { signal.addEventListener('abort', () => aborts++); await wait(20); return 'Ada' } }
+    const Name = () => <p>{suspense ? useSuspenseQuery(options).data : useQuery(options).data}</p>
+    const view = mount(newClient(), <Suspense fallback="..."><Name /></Suspense>)
+    await act(() => wait(5))
+    view.unmount()
+    await wait(25)
+    expect(aborts).toBe(expected)
+  }
 })

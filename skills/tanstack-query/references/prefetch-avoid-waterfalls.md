@@ -7,7 +7,7 @@ tags: prefetch, waterfalls, parallel, performance
 
 ## Avoid Request Waterfalls
 
-A query starts when its component renders for the first time. When a parent renders its child only after its own data arrives, the child's request waits for the parent's request, and the latencies add up.
+A query starts when its component mounts. When a parent renders its child only after its own data arrives, the child's request waits for the parent's request, and the latencies add up.
 
 **Incorrect (the comments request starts only after the article arrives):**
 
@@ -42,7 +42,7 @@ function Comments({ articleId }: { articleId: string }) {
 
 ```tsx
 function Article({ id }: { id: string }) {
-  // Both requests start on the first render
+  // Both requests start when Article mounts
   const { data: article } = useQuery({
     queryKey: ['article', id],
     queryFn: () => fetchArticle(id),

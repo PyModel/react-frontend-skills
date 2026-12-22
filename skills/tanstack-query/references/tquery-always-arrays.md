@@ -7,7 +7,7 @@ tags: query, keys, arrays, consistency
 
 ## Always Use Array Query Keys
 
-TanStack Query hashes the key exactly as you pass it. It does not wrap a string in an array, so `'currentUser'` and `['currentUser']` are two cache entries, and an array filter never matches the string entry. TypeScript rejects a string key; untyped JavaScript does not.
+TanStack Query hashes the key exactly as you pass it. It does not wrap a string in an array, so `'currentUser'` and `['currentUser']` are two cache entries, and an array filter never matches the string entry. TypeScript rejects a string key. Untyped JavaScript runs, and only logs an error in development.
 
 **Incorrect (invalidation misses the string key):**
 

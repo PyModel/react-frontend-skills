@@ -1,7 +1,7 @@
 ---
 title: Prefetch in Server Components
 impact: HIGH
-impactDescription: the first HTML contains the data instead of a spinner
+impactDescription: the data arrives with the HTML instead of after hydration
 tags: prefetch, server-components, ssr, next.js
 ---
 

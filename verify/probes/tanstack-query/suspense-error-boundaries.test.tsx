@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { expect, test, vi } from 'vitest'
-import { QueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query'
+import { QueryErrorResetBoundary, useQueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query'
 import { act, screen } from '@testing-library/react'
 import { Boundary, mount, newClient, wait } from './harness'
 
@@ -46,4 +46,28 @@ test('queryClient.clear() drops every other query and mutation too', () => {
   client.setQueryData(['unrelated'], 1)
   client.clear()
   expect(client.getQueryData(['unrelated'])).toBeUndefined()
+})
+
+test('a remounted widget throws the cached error again; useQueryErrorResetBoundary lets Try again fetch', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  let calls = 0
+  let show: (visible: boolean) => void = () => {}
+  const Data = () => <p>{useSuspenseQuery({ queryKey: ['w'], queryFn: async () => { if (++calls === 1) throw new Error('down'); return 'Ada' } }).data}</p>
+  function Widget() {
+    const { reset } = useQueryErrorResetBoundary()
+    return <Boundary onReset={reset}><React.Suspense fallback="..."><Data /></React.Suspense></Boundary>
+  }
+  function Page() {
+    const [visible, setVisible] = React.useState(true)
+    show = setVisible
+    return visible ? <Widget /> : null
+  }
+  mount(newClient(), <Page />)
+  await screen.findByText('retry: down')
+  await act(async () => show(false))
+  await act(async () => { show(true); await wait(10) })
+  const button = screen.getByText('retry: down')
+  expect(calls).toBe(1)
+  await act(async () => { button.click(); await wait(10) })
+  screen.getByText('Ada')
 })

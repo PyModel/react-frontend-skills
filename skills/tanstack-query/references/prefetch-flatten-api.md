@@ -49,8 +49,10 @@ export async function GET(request: Request) {
   const username = new URL(request.url).searchParams.get('username')
   if (!username) return Response.json({ error: 'username is required' }, { status: 400 })
 
-  // Check here that the caller may read these projects
   const user = await getUserByName(username)
+  // Anyone can call this endpoint: canReadProjects is your own authorization check
+  if (!(await canReadProjects(request, user.id))) return Response.json({ error: 'Forbidden' }, { status: 403 })
+
   return Response.json(await getProjectsByUser(user.id))
 }
 ```

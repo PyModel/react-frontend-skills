@@ -46,7 +46,7 @@ const { data } = useQuery({
 const { data: config } = useQuery({
   queryKey: ['appConfig'],
   queryFn: fetchConfig,
-  staleTime: Infinity, // Refetches only after an invalidation
+  staleTime: Infinity, // Stale only after an invalidation
 })
 ```
 

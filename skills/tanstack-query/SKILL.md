@@ -110,7 +110,7 @@ Run in the project root first:
 npx -y @pymodel/react-frontend-skills detect                       # installed vs. targeted versions
 ```
 
-Read `references/<rule-id>.md` for each rule above that matches the task: why it matters, then incorrect vs. correct code.
+Read `references/<rule-id>.md` for each rule above that matches the task: why it matters, then incorrect vs. correct code. An example about another topic can leave out the error UI: add it as `error-display-patterns` shows.
 
 ## Related Skills
 

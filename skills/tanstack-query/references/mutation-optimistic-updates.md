@@ -66,9 +66,12 @@ If the user can start a second mutation before the first one settles, its refetc
 **Simpler (one component shows the change, no cache write and no rollback):**
 
 ```tsx
+import { toast } from 'sonner'
+
 function TodoItem({ todo }: { todo: Todo }) {
   const mutation = useMutation({
     mutationFn: updateTodo,
+    onError: () => toast.error('Failed to update'), // The old value comes back
     // Return the promise: isPending stays true until the new data is there
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
   })

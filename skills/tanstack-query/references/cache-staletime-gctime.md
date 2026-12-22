@@ -9,7 +9,7 @@ tags: cache, staleTime, gcTime, configuration, fundamentals
 
 `staleTime` decides when data refetches. `gcTime` decides when unused data is deleted. Confusing them causes excessive refetching or lost cache entries.
 
-**staleTime**: How long data stays "fresh." Fresh data won't trigger background refetches.
+**staleTime**: How long data stays "fresh." Fresh data does not refetch on mount, focus or reconnect.
 
 **gcTime**: How long *unused* queries stay in memory before garbage collection. The timer starts when the last component that uses the query unmounts.
 
@@ -34,7 +34,8 @@ const { data } = useQuery({
 const { data: config } = useQuery({
   queryKey: ['appConfig'],
   queryFn: fetchConfig,
-  staleTime: Infinity, // Refetches only after an invalidation; 'static' ignores that too
+  staleTime: Infinity, // Stale only after an invalidation; 'static' ignores that too
+  gcTime: Infinity,    // Otherwise deleted 5 minutes after the last use, and fetched again
 })
 
 // User data - may change, but not every second
@@ -44,7 +45,7 @@ const { data: user } = useQuery({
   staleTime: 5 * 60 * 1000, // Fresh for 5 minutes
 })
 
-// Real-time data - always fresh from server
+// Near real-time data
 const { data: notifications } = useQuery({
   queryKey: ['notifications'],
   queryFn: fetchNotifications,

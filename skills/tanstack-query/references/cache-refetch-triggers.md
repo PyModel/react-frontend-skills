@@ -30,6 +30,7 @@ const { data: report } = useQuery({
   queryKey: ['heavyReport'],
   queryFn: fetchHeavyReport,
   staleTime: 30 * 60 * 1000,
+  gcTime: 30 * 60 * 1000, // The default deletes it 5 minutes after the last use
   refetchOnWindowFocus: false,
 })
 
@@ -38,7 +39,7 @@ const { data: notifications } = useQuery({
   queryKey: ['notifications'],
   queryFn: fetchNotifications,
   refetchOnWindowFocus: 'always', // Refetch even if fresh
-  refetchInterval: 30_000,         // Poll every 30 seconds
+  refetchInterval: 30_000,         // Poll every 30 seconds while the tab is visible
 })
 
 // User-specific data - refetch on focus if stale

@@ -51,28 +51,29 @@ function App() {
 }
 ```
 
-Without `onReset={reset}`, the retry throws the cached error again and sends no request. Do not use `queryClient.clear()` for this: it deletes every query and mutation in the app.
+Without `onReset={reset}`, a retry or a remount throws the cached error again and sends no request. Do not use `queryClient.clear()` for this: it deletes every query and mutation in the app.
 
 **Granular error boundaries:**
 
 ```tsx
+import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { ErrorBoundary } from 'react-error-boundary'
+
+function Widget({ children }: { children: ReactNode }) {
+  const { reset } = useQueryErrorResetBoundary()
+  return (
+    <ErrorBoundary FallbackComponent={ErrorFallback} onReset={reset}>
+      <Suspense fallback={<WidgetSkeleton />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
 
 function Dashboard() {
   return (
     <div className="grid grid-cols-2 gap-4">
-      <ErrorBoundary fallback={<WidgetError />}>
-        <Suspense fallback={<WidgetSkeleton />}>
-          <RevenueWidget />
-        </Suspense>
-      </ErrorBoundary>
-
-      <ErrorBoundary fallback={<WidgetError />}>
-        <Suspense fallback={<WidgetSkeleton />}>
-          <UsersWidget />
-        </Suspense>
-      </ErrorBoundary>
       {/* One widget failing doesn't break the other */}
+      <Widget><RevenueWidget /></Widget>
+      <Widget><UsersWidget /></Widget>
     </div>
   )
 }

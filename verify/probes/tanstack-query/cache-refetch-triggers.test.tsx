@@ -23,9 +23,11 @@ test('a refetchOnWindowFocus function that returns true still refetches only sta
 test('a refetchInterval function stops polling when it returns false', async () => {
   let calls = 0
   const observer = new QueryObserver(newClient(), { queryKey: ['job'], queryFn: async () => (++calls < 3 ? 'running' : 'done'), refetchInterval: (query) => (query.state.data === 'done' ? false : 5) })
-  observer.subscribe(() => {})
-  await wait(60)
+  const unsubscribe = observer.subscribe(() => {})
+  await vi.waitFor(() => expect(calls).toBe(3), { timeout: 5000 })
+  await wait(40) // eight more intervals
   expect(calls).toBe(3)
+  unsubscribe()
 })
 
 test('refetchOnMount: false keeps stale cached data but still fetches when the cache is empty', async () => {
@@ -38,4 +40,16 @@ test('refetchOnMount: false keeps stale cached data but still fetches when the c
   new QueryObserver(client, options).subscribe(() => {})()
   await wait(5)
   expect(queryFn).toHaveBeenCalledTimes(1)
+})
+
+test('refetchInterval stops while the tab is hidden', async () => {
+  let calls = 0
+  const unsubscribe = new QueryObserver(newClient(), { queryKey: ['p'], queryFn: async () => ++calls, refetchInterval: 5 }).subscribe(() => {})
+  await vi.waitFor(() => expect(calls).toBeGreaterThan(2), { timeout: 5000 })
+  focusManager.setFocused(false)
+  await wait(10)
+  const whenHidden = calls
+  await wait(40)
+  expect(calls).toBe(whenHidden)
+  unsubscribe()
 })

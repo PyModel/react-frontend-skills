@@ -7,7 +7,7 @@ tags: query, queryOptions, typescript, prefetching
 
 ## Use queryOptions for Type-Safe Sharing
 
-When sharing query configuration between `useQuery`, `queryClient.query`, and `getQueryData`, inline objects lose type inference. The `queryOptions` helper preserves types across all usage sites.
+When `useQuery`, `queryClient.query` and `getQueryData` repeat the same configuration inline, the copies can drift and `getQueryData` returns `unknown`. The `queryOptions` helper shares one typed definition.
 
 **Incorrect (repeated configuration, lost types):**
 

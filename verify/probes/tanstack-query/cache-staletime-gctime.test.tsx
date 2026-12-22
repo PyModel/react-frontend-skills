@@ -29,3 +29,21 @@ test("invalidation refetches staleTime Infinity but not 'static'", async () => {
     unsubscribe()
   }
 })
+
+test('staleTime Infinity does not keep unused data: the default gcTime deletes it, and the next mount fetches again', async () => {
+  vi.useFakeTimers()
+  for (const [gcTime, requests] of [[undefined, 2], [Infinity, 1]] as const) {
+    const queryFn = vi.fn(async () => 1)
+    const client = newClient()
+    const visit = async () => {
+      const leave = new QueryObserver(client, { queryKey: ['config'], queryFn, staleTime: Infinity, gcTime }).subscribe(() => {})
+      await vi.advanceTimersByTimeAsync(10)
+      leave()
+    }
+    await visit()
+    await vi.advanceTimersByTimeAsync(301_000)
+    await visit()
+    expect(queryFn).toHaveBeenCalledTimes(requests)
+  }
+  vi.useRealTimers()
+})

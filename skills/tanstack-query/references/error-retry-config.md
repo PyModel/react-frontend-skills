@@ -41,8 +41,7 @@ useQuery({
 useQuery({
   queryKey: ['analytics'],
   queryFn: fetchAnalytics,
-  retry: 5,
-  retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 60000),
+  retry: 5, // With the default backoff the last request goes out after 31 seconds
 })
 ```
 
@@ -69,8 +68,7 @@ useQuery({
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 2,
-      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
+      retry: 2, // The default backoff stays: 1s, 2s
     },
   },
 })

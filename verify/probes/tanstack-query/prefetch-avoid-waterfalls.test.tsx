@@ -1,8 +1,10 @@
 import * as React from 'react'
 import { expect, test } from 'vitest'
 import { useQuery } from '@tanstack/react-query'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { mount, newClient, wait } from './harness'
+
+const never = new Promise<void>(() => {})
 
 const run = async (prefetch: boolean) => {
   const log: string[] = []
@@ -39,6 +41,31 @@ test('without a staleTime the child fetches the prefetched data again when it mo
     await screen.findByText('comments')
     await wait(5)
     expect(requests).toBe(expected)
+    view.unmount()
+  }
+})
+
+test('a query starts when its component mounts, not when it renders: a suspended sibling holds it back', async () => {
+  for (const suspended of [true, false]) {
+    const log: string[] = []
+    const Sibling = () => { if (suspended) React.use(never); return null }
+    const Reader = () => { log.push('render'); useQuery({ queryKey: ['a'], queryFn: async () => { log.push('request'); return 1 } }); return null }
+    const view = mount(newClient(), <React.Suspense fallback="..."><Reader /><Sibling /></React.Suspense>)
+    await act(() => wait(10))
+    expect(log).toContain('render')
+    expect(log.includes('request')).toBe(!suspended)
+    view.unmount()
+  }
+})
+
+test('notifyOnChangeProps [] keeps the result from rendering the parent', async () => {
+  for (const [notifyOnChangeProps, expected] of [[[], 0], ['all', 1]] as [[] | 'all', number][]) {
+    let renders = 0
+    const Parent = () => { renders++; useQuery({ queryKey: ['a'], queryFn: async () => { await wait(2); return 1 }, notifyOnChangeProps }); return null }
+    const view = mount(newClient(), <Parent />)
+    const before = renders
+    await act(() => wait(15))
+    expect(Math.min(renders - before, 1)).toBe(expected)
     view.unmount()
   }
 })

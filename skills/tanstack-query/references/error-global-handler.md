@@ -1,13 +1,13 @@
 ---
 title: Use Global Error Handler for Common Errors
 impact: MEDIUM
-impactDescription: one toast per failed request instead of one per component
+impactDescription: one toast per failed query instead of one per component
 tags: error, global, handler, toast, redirect
 ---
 
 ## Use Global Error Handler for Common Errors
 
-An effect that shows a toast runs in every component that uses the query, so one failed request shows several toasts. The `onError` of `QueryCache` and `MutationCache` runs once per failed request.
+An effect that shows a toast runs in every component that uses the query, so one failed query shows several toasts. The `onError` of `QueryCache` and `MutationCache` runs once per failure, after the last retry.
 
 **Incorrect (one toast per component that uses the query):**
 
@@ -30,12 +30,14 @@ function useCurrentUser() {
 ```typescript
 import { toast } from 'sonner'
 
-const isUnauthorized = (error: Error) => error instanceof ApiError && error.status === 401
+// Not on the login page: a 401 there would reload it forever
+const needsLogin = (error: Error) =>
+  error instanceof ApiError && error.status === 401 && window.location.pathname !== '/login'
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
-      if (isUnauthorized(error)) {
+      if (needsLogin(error)) {
         window.location.assign('/login')
         return
       }
@@ -47,7 +49,7 @@ const queryClient = new QueryClient({
   }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _onMutateResult, mutation) => {
-      if (isUnauthorized(error)) window.location.assign('/login')
+      if (needsLogin(error)) window.location.assign('/login')
       else if (!mutation.meta?.silent) toast.error('Failed to save. Please try again.')
     },
   }),
