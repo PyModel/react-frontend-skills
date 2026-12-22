@@ -58,11 +58,9 @@ function ComposerProvider({
   actions,
   meta,
 }: ComposerContextValue & { children: React.ReactNode }) {
-  return (
-    <ComposerContext value={{ state, actions, meta }}>
-      {children}
-    </ComposerContext>
-  )
+  // A new object here would re-render every consumer. React Compiler does this for you
+  const value = useMemo(() => ({ state, actions, meta }), [state, actions, meta])
+  return <ComposerContext value={value}>{children}</ComposerContext>
 }
 
 function ComposerFrame({ children }: { children: React.ReactNode }) {

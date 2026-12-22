@@ -14,9 +14,12 @@ describe('schema rules', () => {
     expect(z.object({ a: z.unknown() }).safeParse({}).success).toBe(false)
   })
 
-  test('schema-avoid-optional-abuse: omit then partial leaves id out of the update', () => {
-    const user = z.object({ id: z.uuid(), name: z.string().min(1) })
-    expect(user.omit({ id: true }).partial().parse({ id: 'x', name: 'Ada' })).toEqual({ name: 'Ada' })
+  test('schema-avoid-optional-abuse: omit(id) lets a client set the role, pick does not', () => {
+    const user = z.object({ id: z.uuid(), name: z.string().min(1), role: z.enum(['admin', 'user']) })
+    const input = { id: 'x', name: 'Ada', role: 'admin' }
+    expect(user.omit({ id: true }).parse(input)).toEqual({ name: 'Ada', role: 'admin' })
+    expect(user.pick({ name: true }).parse(input)).toEqual({ name: 'Ada' })
+    expect(user.pick({ name: true }).partial().parse({})).toEqual({})
   })
 
   test('schema-string-validations: scheme, order, code points, datetime', () => {

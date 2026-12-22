@@ -47,6 +47,8 @@ function Dashboard() {
 // Analytics failure doesn't affect Orders
 ```
 
+In Next.js, build the boundary with `catchError` from `next/error` (see the `nextjs` skill). A generic boundary also catches `redirect()` and `notFound()`.
+
 **With retry capability (a Client Component, because it passes functions):**
 
 ```typescript

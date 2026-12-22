@@ -10,8 +10,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: parts under one provider share state without props, and a part outside a provider throws the named error from the hook. With a typed context value the original block failed with TS2339, because use() returns ComposerContextValue | null, and with TS2314, because ProviderProps is a generic React type.",
     "source": "probes/vercel-composition-patterns/composer.test.tsx",
-    "refuted": "The Correct block destructured use(ComposerContext) although the context can be null, so it fails under strict and crashes outside a provider. Added a useComposer hook with a guard and typed the provider props.",
-    "hash": "bf81185a703e",
+    "refuted": "The Correct block destructured use(ComposerContext) although the context can be null, so it fails under strict and crashes outside a provider. Added a useComposer hook with a guard and typed the provider props. The provider passed an inline object as context value. Probe: after two parent renders without a state change a consumer of the inline value rendered 3 times and a consumer of the memoized value once. react.dev useContext recommends useMemo for object values. The value is now memoized.",
+    "hash": "521c0ef3b563",
     "against": null
   },
   "patterns-children-over-render-props": {
@@ -37,26 +37,26 @@
   },
   "state-context-interface": {
     "verdict": "PROVEN",
-    "evidence": "Probe: the same input and preview work under two providers with different state, and components outside the form read the state. The installed RefObject<T> type is { current: T }, so the interface needs RefObject<TextInput | null>.",
+    "evidence": "Probe: the same input and preview work under two providers with different state, and components outside the form read the state. The installed RefObject<T> type is { current: T }, so the interface needs RefObject<TextInput | null>. Probe: a memoized value re-renders its consumers only when the state changes, and then all of them, so action-only parts can need their own context.",
     "source": "probes/vercel-composition-patterns/composer.test.tsx",
-    "refuted": "Three blocks destructured the nullable context and fail under strict once the context is typed, and inputRef used the pre-19 RefObject type without null. Added useComposer and the null.",
-    "hash": "8d2de0f44b46",
+    "refuted": "Three blocks destructured the nullable context and fail under strict once the context is typed, and inputRef used the pre-19 RefObject type without null. Added useComposer and the null. The provider passed an inline object as context value. Probe: after two parent renders without a state change a consumer of the inline value rendered 3 times and a consumer of the memoized value once. react.dev useContext recommends useMemo for object values. Both providers now memoize it.",
+    "hash": "b628cf1f4f9d",
     "against": null
   },
   "state-decouple-implementation": {
     "verdict": "PROVEN",
     "evidence": "Probe: the same parts run under two providers, and a provider without meta crashes an input that reads meta.inputRef.",
     "source": "probes/vercel-composition-patterns/composer.test.tsx",
-    "refuted": "Both providers in the last block left out meta, which the shared Composer.Input reads, so the taught code crashes. The Incorrect block called an undefined sync object instead of the hook results it had destructured.",
-    "hash": "9a3a72a4e2b7",
+    "refuted": "Both providers in the last block left out meta, which the shared Composer.Input reads, so the taught code crashes. The Incorrect block called an undefined sync object instead of the hook results it had destructured. The providers passed inline actions and meta objects, which defeat the memoized context value of Composer.Provider (see architecture-compound-components). Both are now memoized.",
+    "hash": "18b1ce02ce57",
     "against": null
   },
   "state-lift-state": {
     "verdict": "PROVEN",
     "evidence": "Probe: a preview and a submit button outside the form read and submit the state of the provider around them.",
     "source": "probes/vercel-composition-patterns/composer.test.tsx",
-    "refuted": "Read use(Composer.Context), but the Composer object that this skill defines has no Context member. Now uses useComposer.",
-    "hash": "dba2153e291d",
+    "refuted": "Read use(Composer.Context), but the Composer object that this skill defines has no Context member. Now uses useComposer. It passed inline actions and meta objects, which defeat the memoized context value of Composer.Provider (see architecture-compound-components). Both are now memoized.",
+    "hash": "bd7dd234f04d",
     "against": null
   }
 }

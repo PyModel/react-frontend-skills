@@ -51,10 +51,11 @@ function greetUser(user: z.infer<typeof userSchema>) {
 **Derive the variants instead of loosening the base schema:**
 
 ```typescript
-const createUserSchema = userSchema.omit({ id: true })
-const updateUserSchema = userSchema.omit({ id: true }).partial()
+// pick() lists what a client may send, so nobody can set their own role
+const createUserSchema = userSchema.pick({ name: true, email: true, nickname: true })
+const updateUserSchema = createUserSchema.partial()
 ```
 
-See `object-partial-for-updates` for PATCH bodies and `object-optional-vs-nullable` for `null`.
+See `object-pick-omit` for client input, `object-partial-for-updates` for PATCH bodies and `object-optional-vs-nullable` for `null`.
 
 Reference: [Zod API - Optionals](https://zod.dev/api#optionals)

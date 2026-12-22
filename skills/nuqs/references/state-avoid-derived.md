@@ -38,16 +38,16 @@ export function Pagination() {
 'use client'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
-const PAGE_SIZE = 10
+const PAGE_COUNT = 20
 
 export function Pagination() {
   const [page, setPage] = useQueryState(
     'page',
     parseAsInteger.withDefault(1).withOptions({ history: 'push' })
   )
-  const firstRow = (page - 1) * PAGE_SIZE + 1
+  const isLastPage = page >= PAGE_COUNT
 
-  return <button onClick={() => setPage(p => p + 1)}>Page {page}, from row {firstRow}</button>
+  return <button disabled={isLastPage} onClick={() => setPage(p => p + 1)}>Page {page}</button>
 }
 ```
 

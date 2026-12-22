@@ -51,7 +51,8 @@ type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 type SixDigitCode = `${Digit}${Digit}${Digit}${Digit}${Digit}${Digit}`
 
 // Check long patterns at runtime and brand the result instead
-type VerifiedCode = string & { readonly __brand: 'VerifiedCode' }
+declare const brand: unique symbol
+type VerifiedCode = string & { readonly [brand]: 'VerifiedCode' }
 ```
 
 Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#preferring-base-types-over-unions)

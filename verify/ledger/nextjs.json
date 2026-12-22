@@ -32,18 +32,18 @@
   },
   "action-server-action-forms": {
     "verdict": "PROVEN",
-    "evidence": "The data security guide states that an action is reachable by a direct POST and that a page check does not cover it. The snippet check verifies the action, zod and form types. The mutating-data guide documents forms with actions.",
+    "evidence": "The data security guide states that an action is reachable by a direct POST and that a page check does not cover it. The snippet check verifies the action, zod and form types. The mutating-data guide documents forms with actions. The text now says when parse() may throw: the form constraints stop a person, so only a direct POST reaches the error. zod/parse-use-safeparse covers input that a person can get wrong.",
     "source": "node_modules/next/dist/docs/app/guides/data-security.md:281",
     "refuted": "Claimed Server Actions are \"type-safe\" and showed one that stored unvalidated FormData with no user check. FormData is untyped network input and the action is a public endpoint. The Correct example now validates and authorizes.",
-    "hash": "9c61de317b52",
+    "hash": "2df79ab1258e",
     "against": "next@16.5.3"
   },
   "build-barrel-files": {
     "verdict": "PROVEN",
-    "evidence": "Probe: a Turbopack production build of a barrel import drops the unused module without side effects and keeps the one with a top-level side effect. The local-development guide gives the reason for the compile cost.",
+    "evidence": "Probe: a Turbopack production build of a barrel import drops the unused module without side effects and keeps the one with a top-level side effect. The local-development guide gives the reason for the compile cost. The exception for a small public index of a feature matches typescript/module-avoid-barrel-imports and feature-arch/import-public-api.",
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Claimed that barrels prevent tree-shaking and that direct imports make dev startup \"2-10x faster\". The probe shows unused side-effect-free modules are dropped. Fixed the reason, removed the number, lowered CRITICAL to MEDIUM.",
-    "hash": "cc5bf75ad651",
+    "hash": "bcf11ba4a80a",
     "against": "next@16.5.3"
   },
   "build-dynamic-imports": {
@@ -97,15 +97,16 @@
     "verdict": "PROVEN",
     "evidence": "revalidate.js warns that a dynamic path without a type has no effect. The reference states the literal versus file path meaning, the route group requirement and that other pages with the same data are not refreshed.",
     "source": "node_modules/next/dist/docs/app/api-reference/functions/revalidatePath.md",
-    "hash": "222c4b859425",
+    "refuted": "The Correct action had no user check and cast FormData values to string, against action-server-action-forms. It now calls requireUser() and parses the input.",
+    "hash": "4d950a0aaebc",
     "against": "next@16.5.3"
   },
   "cache-revalidate-tag": {
     "verdict": "PROVEN",
     "evidence": "next/dist/server/web/spec-extension/revalidate.js warns on the single-argument form and throws for updateTag in a route handler; the snippet check rejects the single argument. The reference states that only expire is read from the profile.",
     "source": "node_modules/next/dist/docs/app/api-reference/functions/revalidateTag.md",
-    "refuted": "Listed \"max, hours, days, weeks\" as the built-in profiles (seconds, minutes and default are missing) and had no Incorrect block. Replaced the list with the rule that only expire is read, and added the single-argument mistake.",
-    "hash": "70bd4708d59c",
+    "refuted": "Listed \"max, hours, days, weeks\" as the built-in profiles (seconds, minutes and default are missing) and had no Incorrect block. Replaced the list with the rule that only expire is read, and added the single-argument mistake. The publish action had no check of the caller, against action-server-action-forms. It now calls requirePostOwner().",
+    "hash": "cb163e56ac81",
     "against": "next@16.5.3"
   },
   "cache-segment-config": {
@@ -124,24 +125,24 @@
   },
   "client-children-pattern": {
     "verdict": "PROVEN",
-    "evidence": "The bundled guides state that components passed as children are rendered on the server and stay out of the client module graph, and that the rendered output travels in the RSC payload.",
+    "evidence": "The bundled guides state that components passed as children are rendered on the server and stay out of the client module graph, and that the rendered output travels in the RSC payload. The toggle now uses a functional update, as react/rstate-functional-updates asks.",
     "source": "node_modules/next/dist/docs/app/guides/server-and-client-boundary.md:168",
-    "hash": "d20f80729c5a",
+    "hash": "42af527496ff",
     "against": "next@16.5.3"
   },
   "client-hydration-mismatch": {
     "verdict": "PROVEN",
     "evidence": "Probe: new Date() in a Client Component outside Suspense fails next build with Cache Components, even with suppressHydrationWarning. react.dev states the one-level scope and that mismatched text is not patched. react-dom exports browser().",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "Offered suppressHydrationWarning around new Date() as an alternative; with Cache Components that fails the build. Replaced with a date formatted from a prop, and stated that React keeps the server text.",
-    "hash": "1b3498a80e8d",
+    "refuted": "Offered suppressHydrationWarning around new Date() as an alternative; with Cache Components that fails the build. Replaced with a date formatted from a prop, and stated that React keeps the server text. The first Correct block was a null state that an effect fills, which react/effect-use-browser-only shows as Incorrect because it renders twice. Removed; use(browser()) remains.",
+    "hash": "a7146d1a3501",
     "against": "next@16.5.3"
   },
   "client-reset-hidden-state": {
     "verdict": "PROVEN",
-    "evidence": "Probe in Chrome against a built app with Cache Components: after a client navigation the open menu is still in the DOM and open on return; the menu with a useLayoutEffect cleanup is closed. The bundled guide states the limit of 3 routes.",
+    "evidence": "Probe in Chrome against a built app with Cache Components: after a client navigation the open menu is still in the DOM and open on return; the menu with a useLayoutEffect cleanup is closed. The bundled guide states the limit of 3 routes. The toggle now uses a functional update, as react/rstate-functional-updates asks.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "hash": "f2b2185e4f91",
+    "hash": "d477a423c4b7",
     "against": "next@16.5.3"
   },
   "client-third-party-scripts": {
@@ -302,10 +303,10 @@
   },
   "server-preload-pattern": {
     "verdict": "PROVEN",
-    "evidence": "The guide says preloading helps a component that renders after other blocking work and needs a deduplicated read. The cache() probe shows repeated calls in one render share one run.",
+    "evidence": "The guide says preloading helps a component that renders after other blocking work and needs a deduplicated read. The cache() probe shows repeated calls in one render share one run. Probe (probes/nextjs/preload-rejection.test.ts): a preload that rejects while the parent waits raises unhandledRejection; with an attached catch it does not, and the later await still throws.",
     "source": "node_modules/next/dist/docs/app/getting-started/fetching-data.md:606",
-    "refuted": "The example preloaded a child of a parent that awaits nothing, so the request started no earlier than without it, and it used a relative URL that throws on the server. Rewritten around blocking work in the parent.",
-    "hash": "9a73a6df9578",
+    "refuted": "The example preloaded a child of a parent that awaits nothing, so the request started no earlier than without it, and it used a relative URL that throws on the server. Rewritten around blocking work in the parent. preloadItem started the promise without a handler, which typescript/async-defer-await forbids. It now attaches a catch.",
+    "hash": "1caf7d1a44a8",
     "against": "next@16.5.3"
   },
   "stream-error-tsx": {

@@ -20,8 +20,9 @@ const orderSchema = z.object({
 })
 
 export async function handleOrder(formData: FormData) {
-  const order = orderSchema.parse(Object.fromEntries(formData))
-  return createOrder(order)
+  const result = orderSchema.safeParse(Object.fromEntries(formData))
+  if (!result.success) return { issues: result.error.issues }
+  return createOrder(result.data)
 }
 
 async function createOrder(input: unknown) {
@@ -42,7 +43,9 @@ const orderSchema = z.object({
 type OrderInput = z.infer<typeof orderSchema>
 
 export async function handleOrder(formData: FormData) {
-  return createOrder(orderSchema.parse(Object.fromEntries(formData)))
+  const result = orderSchema.safeParse(Object.fromEntries(formData))
+  if (!result.success) return { issues: result.error.issues }
+  return createOrder(result.data)
 }
 
 async function createOrder(order: OrderInput) {

@@ -7,9 +7,9 @@ tags: object, partial, exactPartial, update, patch, default
 
 ## Use partial() for Update Schemas
 
-In a PATCH body every field is optional. Derive that schema with `.partial()` from the base schema, so that a new field appears in both. Start from the fields that the user may change. For PUT, which replaces the whole object, use the full schema.
+In a PATCH body every field is optional. Derive that schema from the base schema, so that the checks of a field stay the same in both: `.pick()` the fields that the caller may change, then call `.partial()`. For PUT, which replaces the whole object, use the full schema.
 
-**Incorrect (a hand-written copy that misses `role`):**
+**Incorrect (a hand-written copy that lost the `min(1)` of `name`):**
 
 ```typescript
 import { z } from 'zod'
@@ -22,14 +22,14 @@ const userSchema = z.object({
 })
 
 const updateUserSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z.string().optional(),
   email: z.email().optional(),
 })
 
-updateUserSchema.parse({ role: 'viewer' }) // {}: the change is dropped
+updateUserSchema.parse({ name: '' }) // passes, and the update clears the name
 ```
 
-**Correct (derived from the base schema, without `id`):**
+**Correct (derived from the base schema, only the fields that the caller may change):**
 
 ```typescript
 import { z } from 'zod'
@@ -41,9 +41,10 @@ const userSchema = z.object({
   role: z.enum(['editor', 'viewer']),
 })
 
-const updateUserSchema = userSchema.omit({ id: true }).partial()
+const updateUserSchema = userSchema.pick({ name: true, email: true }).partial()
 
-updateUserSchema.parse({ role: 'viewer' }) // { role: 'viewer' }
+updateUserSchema.safeParse({ name: '' }).success // false
+updateUserSchema.parse({ name: 'Ada', role: 'editor' }) // { name: 'Ada' }
 ```
 
 **Do not call `.partial()` on fields with `.default()`.** The default still fills a missing key, so a PATCH that changes the title also resets the status:

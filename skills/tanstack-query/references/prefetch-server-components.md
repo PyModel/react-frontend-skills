@@ -32,9 +32,21 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
 ```tsx
 // app/projects/[id]/page.tsx
+import { Suspense } from 'react'
 import { dehydrate, HydrationBoundary, noop, QueryClient } from '@tanstack/react-query'
 
-export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }> }
+
+// With Cache Components, an await at the top of the page fails next build
+export default function ProjectPage({ params }: Props) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Project params={params} />
+    </Suspense>
+  )
+}
+
+async function Project({ params }: Props) {
   const { id } = await params
   const queryClient = new QueryClient() // One per request
 

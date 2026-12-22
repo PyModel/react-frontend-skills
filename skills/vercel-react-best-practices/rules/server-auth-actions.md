@@ -66,27 +66,28 @@ const updateProfileSchema = z.object({
 })
 
 export async function updateProfile(data: unknown) {
-  // Validate input first
-  const validated = updateProfileSchema.parse(data)
-  
-  // Then authenticate
+  // Authenticate first
   const session = await verifySession()
   if (!session) {
     throw new Error('Unauthorized')
   }
   
+  // Then validate. Users make mistakes, so return the issues
+  const result = updateProfileSchema.safeParse(data)
+  if (!result.success) {
+    return { success: false, issues: result.error.issues }
+  }
+  const { userId, name, email } = result.data
+  
   // Then authorize
-  if (session.user.id !== validated.userId) {
+  if (session.user.id !== userId) {
     throw new Error('Can only update own profile')
   }
   
   // Finally perform the mutation
   await db.user.update({
-    where: { id: validated.userId },
-    data: {
-      name: validated.name,
-      email: validated.email
-    }
+    where: { id: userId },
+    data: { name, email }
   })
   
   return { success: true }

@@ -32,12 +32,13 @@ import { expect, it, vi } from 'vitest'
 import { Pagination } from './pagination'
 
 it('goes to the next page', async () => {
+  const user = userEvent.setup()
   const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
   render(<Pagination />, {
     wrapper: withNuqsTestingAdapter({ searchParams: '?page=5', onUrlUpdate })
   })
 
-  await userEvent.click(screen.getByRole('button', { name: 'Page 5' }))
+  await user.click(screen.getByRole('button', { name: 'Page 5' }))
 
   expect(screen.getByRole('button').textContent).toBe('Page 6')
   expect(onUrlUpdate).toHaveBeenCalledOnce()

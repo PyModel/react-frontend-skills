@@ -1,6 +1,6 @@
 ---
 title: Use useTransition for Non-Blocking Updates
-impact: HIGH
+impact: MEDIUM
 impactDescription: keeps UI responsive while a slow update renders
 tags: conc, useTransition, concurrent, non-blocking
 ---

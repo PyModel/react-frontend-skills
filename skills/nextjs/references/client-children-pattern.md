@@ -22,7 +22,7 @@ export function ProductPanel({ product }: { product: Product }) {
 
   return (
     <>
-      <button onClick={() => setIsOpen(!isOpen)}>Details</button>
+      <button onClick={() => setIsOpen((open) => !open)}>Details</button>
       {isOpen && <ProductDetails product={product} />}
     </>
   )
@@ -42,7 +42,7 @@ export function Panel({ label, children }: { label: string; children: ReactNode 
 
   return (
     <>
-      <button onClick={() => setIsOpen(!isOpen)}>{label}</button>
+      <button onClick={() => setIsOpen((open) => !open)}>{label}</button>
       {isOpen && children}
     </>
   )

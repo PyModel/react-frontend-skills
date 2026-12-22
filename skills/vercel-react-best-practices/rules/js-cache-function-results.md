@@ -7,7 +7,7 @@ tags: javascript, cache, memoization, performance
 
 ## Cache Repeated Function Calls
 
-Use a module-level Map to cache function results when the same function is called repeatedly with the same inputs during render.
+Use a module-level Map to cache function results when the same function is called repeatedly with the same inputs during render. Limit its size: a module-level Map lives as long as the page or the server process, and it never evicts.
 
 **Incorrect (redundant computation):**
 
@@ -30,13 +30,15 @@ function ProjectList({ projects }: { projects: Project[] }) {
 
 ```typescript
 // Module-level cache
+const MAX_ENTRIES = 1000
 const slugifyCache = new Map<string, string>()
 
 function cachedSlugify(text: string): string {
-  if (slugifyCache.has(text)) {
-    return slugifyCache.get(text)!
-  }
+  const cached = slugifyCache.get(text)
+  if (cached !== undefined) return cached
+
   const result = slugify(text)
+  if (slugifyCache.size >= MAX_ENTRIES) slugifyCache.clear()
   slugifyCache.set(text, result)
   return result
 }

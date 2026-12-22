@@ -57,4 +57,6 @@ async function loadContent(userId: string) {
 }
 ```
 
+When a request must start before the code that uses it, for example a preload, attach the handler in the same step: `void load(id).catch(() => {})`. A later `await` of the same promise still throws.
+
 Reference: [Node.js unhandled rejections](https://nodejs.org/api/process.html#event-unhandledrejection)

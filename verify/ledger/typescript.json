@@ -33,10 +33,10 @@
   },
   "async-defer-await": {
     "verdict": "PROVEN",
-    "evidence": "Probe: a promise that rejects while another await is pending raises unhandledRejection, the same pair in Promise.all does not. The first half (await in the branch that uses the value) is plain control flow; the snippets type-check with real Order and rates types.",
+    "evidence": "Probe: a promise that rejects while another await is pending raises unhandledRejection, the same pair in Promise.all does not. The first half (await in the branch that uses the value) is plain control flow; the snippets type-check with real Order and rates types. Probe: a promise started early with an attached catch raises no unhandledRejection, and the later await still rejects.",
     "source": "probes/typescript/async-module-rules.test.ts",
-    "refuted": "The old Correct block started one request and then awaited it at once, and its comment said the inventory check \"could have started earlier\" although it needs order.items. It also taught starting promises early and awaiting them later, which crashes Node on rejection (probe).",
-    "hash": "566ee84a3e3a",
+    "refuted": "The old Correct block started one request and then awaited it at once, and its comment said the inventory check \"could have started earlier\" although it needs order.items. It also taught starting promises early and awaiting them later, which crashes Node on rejection (probe). Forbade every early start, although nextjs/server-preload-pattern needs one. The rule now names the handler that makes it safe.",
+    "hash": "1564d6ec5f55",
     "against": "typescript@7.1.2"
   },
   "async-explicit-return-types": {
@@ -299,8 +299,8 @@
     "verdict": "JUDGEMENT",
     "evidence": "The wiki section \"Preferring Base Types Over Unions\" says members are compared pairwise when a union is reduced, that more than a dozen elements can cause real problems, and recommends subtypes of a base type. The TS2590 limit for template literal unions is executed in probes/typescript/type-rules.test.ts (10^4 members pass, 10^6 fail).",
     "source": "https://github.com/microsoft/TypeScript/wiki/Performance#preferring-base-types-over-unions",
-    "refuted": "The Incorrect example was a union of 35 number literals with \"1000+ pairwise comparisons\". Measured with tsc 7.1.2 --extendedDiagnostics: 1000 assignments to a 1000-member string literal union cost the same check time as the empty baseline. Example replaced with object types, literal unions listed as fine.",
-    "hash": "c298fc5df405",
+    "refuted": "The Incorrect example was a union of 35 number literals with \"1000+ pairwise comparisons\". Measured with tsc 7.1.2 --extendedDiagnostics: 1000 assignments to a 1000-member string literal union cost the same check time as the empty baseline. Example replaced with object types, literal unions listed as fine. The brand used a __brand property, against advanced-branded-types. It now uses a unique symbol key.",
+    "hash": "abec165ec97d",
     "against": "typescript@7.1.2"
   },
   "type-explicit-return-types": {

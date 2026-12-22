@@ -25,6 +25,8 @@ describe('object rules', () => {
   test('object-partial-for-updates: defaults, exactPartial, depth, refinements', () => {
     const base = z.object({ title: z.string(), status: z.enum(['draft', 'published']).default('draft') })
     expect(base.partial().parse({ title: 'New' })).toEqual({ title: 'New', status: 'draft' })
+    const update = z.object({ name: z.string().min(1), role: z.string() }).pick({ name: true }).partial()
+    expect([update.safeParse({ name: '' }).success, update.parse({ name: 'Ada', role: 'editor' })]).toEqual([false, { name: 'Ada' }])
     expect(z.object({ title: z.string() }).partial().safeParse({ title: undefined }).success).toBe(true)
     expect(z.object({ title: z.string() }).exactPartial().safeParse({ title: undefined }).success).toBe(false)
     const nested = z.object({ address: z.object({ city: z.string() }) })

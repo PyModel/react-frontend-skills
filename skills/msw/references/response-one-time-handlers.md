@@ -13,6 +13,7 @@ Use `{ once: true }` for a handler that answers one request and then steps aside
 
 ```typescript
 it('retries after failure', async () => {
+  const user = userEvent.setup()
   server.use(
     http.get('/api/user', () => {
       return new HttpResponse(null, { status: 500 })
@@ -21,7 +22,7 @@ it('retries after failure', async () => {
 
   render(<UserProfile />)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
   expect(await screen.findByText('John')).toBeInTheDocument() // never appears
 })
 ```
@@ -32,6 +33,7 @@ it('retries after failure', async () => {
 import { http, HttpResponse } from 'msw/http'
 
 it('retries after failure and succeeds', async () => {
+  const user = userEvent.setup()
   server.use(
     http.get(
       '/api/user',
@@ -48,7 +50,7 @@ it('retries after failure and succeeds', async () => {
   expect(await screen.findByText('Error loading user')).toBeInTheDocument()
 
   // Retry succeeds (uses baseline happy-path handler)
-  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
   expect(await screen.findByText('John')).toBeInTheDocument()
 })
 ```

@@ -262,10 +262,10 @@
   },
   "response-one-time-handlers": {
     "verdict": "PROVEN",
-    "evidence": "Executed: once handlers answer one request each in list order and then the next handler answers; a generator yields one response per request and repeats the returned one; resetHandlers() restarts it. The polling page recommends generators.",
+    "evidence": "Executed: once handlers answer one request each in list order and then the next handler answers; a generator yields one response per request and repeats the returned one; resetHandlers() restarts it. The polling page recommends generators. The user-event introduction recommends the methods of the instance from userEvent.setup(), as vitest/async-act-wrapper does; the direct API is for migration and simple tests.",
     "source": "probes/msw/responses.test.ts",
     "refuted": "The \"sequential state changes\" block labelled an instant response a \"slow response\" and ended without an assertion. Replaced by the documented generator form.",
-    "hash": "82c15612a746",
+    "hash": "84bd1da1706a",
     "against": "msw@3.0.13"
   },
   "response-streaming": {
@@ -366,7 +366,8 @@
     "verdict": "PROVEN",
     "evidence": "Executed with it.concurrent: with server.boundary() a 500 override stays in its own test; with aroundEach the same holds for every test; without a boundary the neighbour test sees the 500.",
     "source": "probes/msw/test-concurrent-boundary.test.ts",
-    "hash": "61226fa6f471",
+    "refuted": "The Correct block called server.listen() without options, which setup-unhandled-requests shows as Incorrect. It now passes onUnhandledFrame: 'error'.",
+    "hash": "fd5b4e53a834",
     "against": "msw@3.0.13"
   },
   "test-fake-timers-config": {

@@ -15,10 +15,10 @@ Use `revalidatePath` to invalidate one page or layout. It does not touch other p
 'use server'
 
 export async function createPost(formData: FormData) {
-  const title = formData.get('title') as string
-  const content = formData.get('content') as string
+  const user = await requireUser()
+  const input = PostInput.parse(Object.fromEntries(formData)) // see action-server-action-forms
 
-  await db.posts.create({ data: { title, content } })
+  await db.posts.create({ data: { ...input, authorId: user.id } })
 
   // User doesn't see new post until cache expires!
 }
@@ -33,10 +33,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 export async function createPost(formData: FormData) {
-  const title = formData.get('title') as string
-  const content = formData.get('content') as string
+  const user = await requireUser()
+  const input = PostInput.parse(Object.fromEntries(formData)) // see action-server-action-forms
 
-  const post = await db.posts.create({ data: { title, content } })
+  const post = await db.posts.create({ data: { ...input, authorId: user.id } })
 
   revalidatePath('/posts')  // Invalidate posts list
   redirect(`/posts/${post.id}`)  // Navigate to new post

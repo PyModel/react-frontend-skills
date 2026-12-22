@@ -1,7 +1,7 @@
 ---
 title: Distinguish transform() from refine() and coerce()
 impact: MEDIUM
-impactDescription: check, convert before the check, or convert after it: each needs another method
+impactDescription: a check, a conversion before it and a conversion after it need different methods
 tags: refine, transform, overwrite, coerce, conversion
 ---
 

@@ -17,7 +17,7 @@ tags: cache, placeholderData, initialData, loading, ux
 ```typescript
 // Using initialData for a preview - BAD!
 const { data } = useQuery({
-  queryKey: ['user', userId],
+  queryKey: ['users', 'detail', userId],
   queryFn: () => fetchUser(userId),
   initialData: { name: 'Loading...', id: userId }, // Fake data in cache!
   staleTime: 5 * 60 * 1000,
@@ -31,7 +31,7 @@ const { data } = useQuery({
 ```tsx
 function UserName({ userId }: { userId: string }) {
   const { data, isPlaceholderData } = useQuery({
-    queryKey: ['user', userId],
+    queryKey: ['users', 'detail', userId],
     queryFn: () => fetchUser(userId),
     placeholderData: { name: 'Loading...', id: userId },
     staleTime: 5 * 60 * 1000,
@@ -59,16 +59,16 @@ const { data, isPlaceholderData } = useQuery({
 ```typescript
 // Cache-to-cache: use detail from list
 const { data: user } = useQuery({
-  queryKey: ['user', userId],
+  queryKey: ['users', 'detail', userId],
   queryFn: () => fetchUser(userId),
   initialData: () => {
     // Get from cached list if available
-    const users = queryClient.getQueryData<User[]>(['users'])
+    const users = queryClient.getQueryData<User[]>(['users', 'list'])
     return users?.find(u => u.id === userId)
   },
   initialDataUpdatedAt: () => {
     // Use list's updatedAt for staleTime calculation
-    return queryClient.getQueryState(['users'])?.dataUpdatedAt
+    return queryClient.getQueryState(['users', 'list'])?.dataUpdatedAt
   },
 })
 ```

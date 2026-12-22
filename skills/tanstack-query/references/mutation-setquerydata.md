@@ -16,7 +16,7 @@ const mutation = useMutation({
   mutationFn: updateUser,
   onSuccess: () => {
     // Refetches the user that updateUser just returned
-    queryClient.invalidateQueries({ queryKey: ['user', userId] })
+    queryClient.invalidateQueries({ queryKey: ['users', 'detail', userId] })
   },
 })
 ```
@@ -28,7 +28,7 @@ const mutation = useMutation({
   mutationFn: updateUser,
   onSuccess: (updatedUser) => {
     // Update cache directly with response
-    queryClient.setQueryData(['user', updatedUser.id], updatedUser)
+    queryClient.setQueryData(['users', 'detail', updatedUser.id], updatedUser)
 
     // Only invalidate related queries that might be affected
     queryClient.invalidateQueries({ queryKey: ['users', 'list'] })

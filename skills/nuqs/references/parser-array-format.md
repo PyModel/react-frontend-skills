@@ -22,7 +22,7 @@ export default function TagFilter() {
   )
   // URL: ?tags=react,nextjs
 
-  return <button onClick={() => setTags([...tags, 'new-tag'])}>{tags.join(', ')}</button>
+  return <button onClick={() => setTags(t => [...t, 'new-tag'])}>{tags.join(', ')}</button>
 }
 ```
 
@@ -43,7 +43,7 @@ export default function TagFilter() {
   return (
     <div>
       Tags: {tags.join(', ')}
-      <button onClick={() => setTags([...tags, 'new-tag'])}>Add</button>
+      <button onClick={() => setTags(t => [...t, 'new-tag'])}>Add</button>
     </div>
   )
 }

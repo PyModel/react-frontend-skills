@@ -5,7 +5,7 @@ import { settle, type, wait } from './harness'
 
 test('delayError waits after the last change; a correction in time shows nothing, and an error disappears at once', async () => {
   function Form() {
-    const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { query: '' }, mode: 'onChange', delayError: 80 })
+    const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { query: '' }, mode: 'onChange', delayError: 500 })
     return (
       <form onSubmit={handleSubmit(() => {})}>
         <input {...register('query', { minLength: { value: 3, message: 'Min 3' } })} />
@@ -20,11 +20,11 @@ test('delayError waits after the last change; a correction in time shows nothing
   await type(input, 'ab')
   expect(text()).toBe('none')
   await type(input, 'abc')
-  await act(() => wait(120))
+  await act(() => wait(600))
   expect(text()).toBe('none')
   await type(input, 'ab')
   expect(text()).toBe('none')
-  await act(() => wait(120))
+  await act(() => wait(600))
   expect(text()).toBe('Min 3')
   await type(input, 'abc')
   expect(text()).toBe('none')

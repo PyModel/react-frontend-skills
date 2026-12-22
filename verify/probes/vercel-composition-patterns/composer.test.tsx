@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { createContext, type ReactNode, type RefObject, use, useRef, useState } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createContext, memo, type ReactNode, type RefObject, use, useMemo, useRef, useState } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 interface Value {
@@ -54,6 +54,36 @@ test('without a provider, reading the raw context fails on null; the hook names 
   const Raw = () => <p>{(use(Context) as Value).state.input}</p>
   expect(() => render(<Raw />)).toThrow(/null/)
   expect(() => render(<Preview />)).toThrow('Composer parts must be inside a composer provider')
+})
+
+test('an inline value re-renders consumers with each provider render, a memoized value does not; a state change re-renders both', () => {
+  const inline = vi.fn()
+  const stable = vi.fn()
+  const Reader = memo(({ onRender }: { onRender: () => void }) => {
+    onRender()
+    return <button onClick={useComposer().actions.submit}>send</button>
+  })
+  const submit = () => {}
+  let type = (_text: string) => {}
+  function Inline({ children }: { children: ReactNode }) {
+    const [state, setState] = useState({ input: '' })
+    const inputRef = useRef(null)
+    return <Context value={{ state, actions: { update: setState, submit }, meta: { inputRef } }}>{children}</Context>
+  }
+  function Stable({ children }: { children: ReactNode }) {
+    const [state, setState] = useState({ input: '' })
+    const inputRef = useRef(null)
+    type = (input) => setState({ input })
+    const value = useMemo(() => ({ state, actions: { update: setState, submit }, meta: { inputRef } }), [state, submit])
+    return <Context value={value}>{children}</Context>
+  }
+  const app = () => <><Inline><Reader onRender={inline} /></Inline><Stable><Reader onRender={stable} /></Stable></>
+  const view = render(app())
+  view.rerender(app())
+  view.rerender(app())
+  expect([inline.mock.calls.length, stable.mock.calls.length]).toEqual([3, 1])
+  act(() => type('hello'))
+  expect(stable).toHaveBeenCalledTimes(2)
 })
 
 test('a provider without meta crashes an input that reads meta.inputRef', () => {

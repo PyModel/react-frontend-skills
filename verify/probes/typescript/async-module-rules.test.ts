@@ -75,6 +75,8 @@ describe('async-defer-await', () => {
       await expect(late()).rejects.toBe('late')
       expect(seen).toHaveBeenCalledTimes(1)
       await expect(Promise.all([settle(30, 'user'), settle(1, 'all', true)])).rejects.toBe('all')
+      const preloaded = async () => { const load = settle(1, 'preload', true); void load.catch(() => {}); await settle(30, 'user'); return load }
+      await expect(preloaded()).rejects.toBe('preload')
       await settle(40, null)
       expect(seen).toHaveBeenCalledTimes(1)
     } finally {

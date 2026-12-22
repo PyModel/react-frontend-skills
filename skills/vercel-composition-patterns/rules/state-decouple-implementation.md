@@ -44,13 +44,11 @@ function ChannelProvider({
 }) {
   const { state, update, submit } = useGlobalChannel(channelId)
   const inputRef = useRef(null)
+  const actions = useMemo(() => ({ update, submit }), [update, submit])
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider
-      state={state}
-      actions={{ update, submit }}
-      meta={{ inputRef }}
-    >
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
@@ -87,13 +85,14 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
   const forwardMessage = useForwardMessage()
   const inputRef = useRef(null)
+  const actions = useMemo(
+    () => ({ update: setState, submit: forwardMessage }),
+    [forwardMessage]
+  )
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider
-      state={state}
-      actions={{ update: setState, submit: forwardMessage }}
-      meta={{ inputRef }}
-    >
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
@@ -109,13 +108,11 @@ function ChannelProvider({
 }) {
   const { state, update, submit } = useGlobalChannel(channelId)
   const inputRef = useRef(null)
+  const actions = useMemo(() => ({ update, submit }), [update, submit])
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider
-      state={state}
-      actions={{ update, submit }}
-      meta={{ inputRef }}
-    >
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
@@ -123,4 +120,5 @@ function ChannelProvider({
 ```
 
 The same `Composer.Input` component works with both providers because it only
-depends on the context interface, not the implementation.
+depends on the context interface, not the implementation. The memoized `actions`
+and `meta` keep the context value stable; React Compiler does this for you.

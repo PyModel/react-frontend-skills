@@ -36,7 +36,9 @@ export const getItem = cache(async (id: string) => {
 })
 
 export const preloadItem = (id: string) => {
-  void getItem(id) // start it, do not await
+  // Start it, do not await. The catch prevents an unhandled rejection
+  // while the parent waits; Item still receives the error
+  void getItem(id).catch(() => {})
 }
 
 // app/item/[id]/item-section.tsx

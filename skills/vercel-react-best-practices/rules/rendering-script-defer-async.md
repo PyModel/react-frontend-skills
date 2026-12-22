@@ -53,7 +53,7 @@ export default function Document() {
 **Note:** In Next.js, prefer the `next/script` component with `strategy` prop instead of raw script tags:
 
 ```tsx
-// app/layout.tsx - `beforeInteractive` is only for the root layout
+// app/layout.tsx
 import Script from 'next/script'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -62,11 +62,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
-        <Script src="/scripts/utils.js" strategy="beforeInteractive" />
+        <Script src="/scripts/chat-widget.js" strategy="lazyOnload" />
       </body>
     </html>
   )
 }
 ```
+
+Use `strategy="beforeInteractive"` only for a critical script that the whole site needs before hydration. It works only in the root layout.
 
 Reference: [MDN - Script element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer)

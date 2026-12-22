@@ -224,10 +224,10 @@
   },
   "integ-value-transform": {
     "verdict": "PROVEN",
-    "evidence": "Probe: after 5 is typed and deleted, valueAsNumber submits NaN and setValueAs submits null; setValueAs also handles the null default and 12.5. The transform-and-parse guide recommends the same split and local text for controlled inputs.",
+    "evidence": "Probe: after 5 is typed and deleted, valueAsNumber submits NaN and setValueAs submits null; setValueAs also handles the null default and 12.5. The transform-and-parse guide recommends the same split and local text for controlled inputs. Probe: with zodResolver and z.number(), register with valueAsNumber submits 5 and a plain input fails validation.",
     "source": "probes/react-hook-form/integ-value-transform.test.tsx",
-    "refuted": "Claimed '100% of numeric/date form fields' without a source and told readers to avoid valueAsNumber in favour of a Controller with parseInt, which cuts decimals and dropped name and ref. The RHF guide recommends register options for native inputs.",
-    "hash": "ebf2dc576af7",
+    "refuted": "Claimed '100% of numeric/date form fields' without a source and told readers to avoid valueAsNumber in favour of a Controller with parseInt, which cuts decimals and dropped name and ref. The RHF guide recommends register options for native inputs. Said that a form with a schema must convert in the schema, against valid-dynamic-schema-factory. A resolver receives the converted value, so both work.",
+    "hash": "94d365c5b77e",
     "against": "react-hook-form@7.94.0"
   },
   "sub-avoid-watch-in-render": {

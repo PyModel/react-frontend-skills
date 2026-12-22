@@ -42,6 +42,6 @@ A path alias keeps direct imports short:
 }
 ```
 
-For a third-party package that only offers a barrel, see [build-optimize-package-imports](build-optimize-package-imports.md).
+A small index that is the deliberate public API of a feature is fine: it lists named exports and does not re-export a whole folder. For a third-party package that only offers a barrel, see [build-optimize-package-imports](build-optimize-package-imports.md).
 
 Reference: [Local development: barrel files](https://nextjs.org/docs/app/guides/local-development#barrel-files)

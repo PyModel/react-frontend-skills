@@ -8,10 +8,10 @@
   },
   "advanced-event-handler-refs": {
     "verdict": "PROVEN",
-    "evidence": "Probe over three renders: the direct version subscribes three times, the ref and useEffectEvent versions once, and all run the latest handler.",
+    "evidence": "Probe over three renders: the direct version subscribes three times, the ref and useEffectEvent versions once, and all run the latest handler. react.dev useEffectEvent: Effect Events can only be called from Effects or other Effect Events.",
     "source": "probes/vercel-react-best-practices/advanced.test.tsx",
-    "refuted": "The handler parameter had no type (e), which is an error under strict. Typed as Event.",
-    "hash": "2baad03d5b97",
+    "refuted": "The handler parameter had no type (e), which is an error under strict. Typed as Event. The ref version was the Correct block and useEffectEvent an alternative for the \"latest React\", against advanced-use-latest and react/effect-use-effect-event. useEffectEvent is now the Correct block, and the ref is limited to handlers that other code also calls.",
+    "hash": "1f8eaf823927",
     "against": null
   },
   "advanced-init-once": {
@@ -117,7 +117,8 @@
     "verdict": "PROVEN",
     "evidence": "Scratch build on Next.js 16.5.3 confirms the typeof window claim (see bundle-conditional). The lazy-loading guide has a section on loading code before the interaction.",
     "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
-    "hash": "d1f7cc28da7c",
+    "refuted": "Rendered <FlagsContext.Provider>. The other skills use the React 19 <Context> form.",
+    "hash": "2a9bd8e9672c",
     "against": null
   },
   "client-event-listeners": {
@@ -160,17 +161,18 @@
   },
   "js-cache-function-results": {
     "verdict": "JUDGEMENT",
-    "evidence": "Opened the linked Vercel post: slugify took 1-3 ms and ran hundreds of times per render, and isLoggedIn read document.cookie over 400 times in one render; both were cached at module level. The snippets type-check.",
+    "evidence": "Opened the linked Vercel post: slugify took 1-3 ms and ran hundreds of times per render, and isLoggedIn read document.cookie over 400 times in one render; both were cached at module level. The snippets type-check. The post does not limit the cache size.",
     "source": "https://vercel.com/blog/how-we-made-the-vercel-dashboard-twice-as-fast",
-    "hash": "3daaa11d24f4",
+    "refuted": "The module-level Map had no limit, which typescript/mem-avoid-global-state shows as a leak on a server. Added a maximum size and removed the non-null assertion.",
+    "hash": "ef4a5ae96c56",
     "against": null
   },
   "js-cache-property-access": {
     "verdict": "PROVEN",
-    "evidence": "Probe: the getter runs 50 times inside a 50-step loop and once when it is read before the loop. A Node 24 benchmark over 10,000 plain property reads shows almost no gain (3.1 against 2.8 microseconds), so the rule is worth it only in a measured hot path.",
+    "evidence": "Probe: a getter runs 50 times inside a 50-step loop and once when it is read before the loop. A Node 24 benchmark over 10,000 plain property reads shows almost no gain (3.1 against 2.8 microseconds). The rule is now limited to reads that run code.",
     "source": "probes/vercel-react-best-practices/js.test.tsx",
-    "refuted": "The snippet called process(...), which is the Node.js global object and not a function. Renamed to processValue.",
-    "hash": "bec4050d4c8a",
+    "refuted": "The snippet called process(...), which is the Node.js global object and not a function. Renamed to processValue. It cached arr.length and a plain nested property, which the benchmark shows to be useless and which typescript/runtime-cache-property-access forbids. The example is now a getter that sums all lines.",
+    "hash": "1644263b39b3",
     "against": null
   },
   "js-cache-storage": {
@@ -305,10 +307,10 @@
   },
   "rendering-hydration-suppress-warning": {
     "verdict": "PROVEN",
-    "evidence": "Probe: with suppressHydrationWarning there is no report and the page keeps the server text; without it React recovers and shows the client text.",
+    "evidence": "Probe: with suppressHydrationWarning there is no report and the page keeps the server text; without it React recovers and shows the client text. A nextjs probe shows that new Date() in a Client Component outside Suspense fails next build with Cache Components, also with suppressHydrationWarning. A react probe shows that use(browser()) renders once without a hydration error.",
     "source": "probes/vercel-react-best-practices/rendering.test.tsx",
-    "refuted": "Did not say that the server text stays on the page. For a date in the server time zone the user then sees the wrong value.",
-    "hash": "f407c9a37f3f",
+    "refuted": "Did not say that the server text stays on the page. For a date in the server time zone the user then sees the wrong value. The Correct block called new Date() during render, which fails that build, and the text recommended state after hydration, which renders twice. The date is now a prop and the text names use(browser()).",
+    "hash": "8a6fdb8d9318",
     "against": null
   },
   "rendering-resource-hints": {
@@ -321,10 +323,10 @@
   },
   "rendering-script-defer-async": {
     "verdict": "JUDGEMENT",
-    "evidence": "The bundled Script page says that beforeInteractive scripts must be placed in the root layout and shows that layout. MDN describes defer and async as the rule does.",
+    "evidence": "The bundled Script page says that beforeInteractive scripts must be placed in the root layout and shows that layout. MDN describes defer and async as the rule does. The same page says that beforeInteractive should only be used for critical scripts that need to be fetched as soon as possible.",
     "source": "node_modules/next/dist/docs/app/api-reference/components/script.md",
-    "refuted": "Used strategy=\"beforeInteractive\" in a page component. The docs require the root layout.",
-    "hash": "0c6043150a73",
+    "refuted": "Used strategy=\"beforeInteractive\" in a page component. The docs require the root layout. The example loaded an ordinary utility script with beforeInteractive, against that page and nextjs/client-third-party-scripts. It now shows lazyOnload, and the text limits beforeInteractive.",
+    "hash": "4d7d10f4d893",
     "against": null
   },
   "rendering-svg-precision": {
@@ -463,18 +465,18 @@
   },
   "server-auth-actions": {
     "verdict": "JUDGEMENT",
-    "evidence": "The quoted sentence is in the bundled authentication guide word for word, and the Proxy page says to verify authentication inside each Server Function instead of relying on Proxy alone. The snippets type-check with zod 4.6.7.",
+    "evidence": "The quoted sentence is in the bundled authentication guide word for word, and the Proxy page says to verify authentication inside each Server Function instead of relying on Proxy alone. The snippets type-check with zod 4.6.7. The bundled authentication guide checks the session as the first statement of its serverAction example (authentication.md:1477), and its forms return safeParse errors (authentication.md:167).",
     "source": "node_modules/next/dist/docs/app/guides/authentication.md",
-    "refuted": "Named middleware, which is Proxy in Next.js 16.",
-    "hash": "33271e10b0a5",
+    "refuted": "Named middleware, which is Proxy in Next.js 16. It told readers to validate before the authentication and used parse(), which throws for a typing mistake. The session check now comes first, and safeParse returns the issues.",
+    "hash": "1cbdebcbf131",
     "against": null
   },
   "server-cache-lru": {
     "verdict": "PROVEN",
-    "evidence": "Probe with lru-cache 11.6.4: an entry is returned across calls and is gone after its ttl. The Vercel Fluid compute page says that several invocations can share one instance and its global state.",
+    "evidence": "Probe with lru-cache 11.6.4: an entry is returned across calls and is gone after its ttl. The Vercel Fluid compute page says that several invocations can share one instance and its global state. The bundled docs say that 'use cache' keeps runtime entries in in-memory LRU storage (use-cache.md:256, cacheHandlers.md:66). With a typed db the checker requires the null check before set().",
     "source": "probes/vercel-react-best-practices/server.test.ts",
-    "refuted": "Said that each serverless invocation runs in isolation, which contradicts server-hoist-static-io: a warm instance keeps module state between invocations.",
-    "hash": "80b1af89269d",
+    "refuted": "Said that each serverless invocation runs in isolation, which contradicts server-hoist-static-io: a warm instance keeps module state between invocations. Typed the cache as LRUCache<string, any> and stored null for an unknown user. It did not name 'use cache', which nextjs/cache-react-cache recommends across requests.",
+    "hash": "a5da0d390569",
     "against": null
   },
   "server-cache-react": {

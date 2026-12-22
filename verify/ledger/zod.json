@@ -104,10 +104,10 @@
   },
   "object-partial-for-updates": {
     "verdict": "PROVEN",
-    "evidence": "Probe: partial() on a field with default() returns the default for a missing key; exactPartial() rejects undefined; partial() leaves nested objects required and z.deepPartial() does not; partial() throws on a refined object.",
+    "evidence": "Probe: partial() on a field with default() returns the default for a missing key; exactPartial() rejects undefined; partial() leaves nested objects required and z.deepPartial() does not; partial() throws on a refined object. Probe: pick({ name: true }).partial() rejects an empty name and drops role.",
     "source": "probes/zod/object-compose-rules.test.ts",
-    "refuted": "The rule applied partial() to PUT as well, which replaces the whole object. It did not know that defaults fill missing keys, so a PATCH resets data.",
-    "hash": "229dcb525e6a",
+    "refuted": "The rule applied partial() to PUT as well, which replaces the whole object. It did not know that defaults fill missing keys, so a PATCH resets data. The update schema used omit(), so that each new field is writable, against object-pick-omit. It now picks the editable fields, and the Incorrect block shows a copy that lost a check.",
+    "hash": "13ddccb5dd60",
     "against": "zod@4.6.7"
   },
   "object-pick-omit": {
@@ -137,8 +137,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: a schema with a string-to-number transform rejects its own output with \"expected string, received number\".",
     "source": "probes/zod/schema-parse-rules.test.ts",
-    "refuted": "The rule justified itself with CPU time (\"measurable latency\") without a number. For one object the cost is microseconds; the real defect is that transformed output fails the second parse. HIGH lowered to MEDIUM.",
-    "hash": "8e9b019b621e",
+    "refuted": "The rule justified itself with CPU time (\"measurable latency\") without a number. For one object the cost is microseconds; the real defect is that transformed output fails the second parse. HIGH lowered to MEDIUM. The Correct block called parse() on FormData, against parse-use-safeparse in this skill. It now uses safeParse and returns the issues.",
+    "hash": "0142b804cb46",
     "against": "zod@4.6.7"
   },
   "parse-handle-all-issues": {
@@ -248,7 +248,7 @@
     "evidence": "Probe: overwrite() keeps the array schema and leaves the input array alone, transform() returns a ZodPipe, the cents example prints $19.99.",
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The table sent \"trim before the check\" to z.preprocess; .trim() does it and keeps the string methods.",
-    "hash": "b5809f785c77",
+    "hash": "c0a7dc8d0666",
     "against": "zod@4.6.7"
   },
   "refine-use-codec": {
@@ -269,10 +269,10 @@
   },
   "schema-avoid-optional-abuse": {
     "verdict": "PROVEN",
-    "evidence": "Probe: omit({ id: true }).partial() drops id from the update body. The empty object passes the all-optional schema and fails the other one.",
+    "evidence": "Probe: omit({ id: true }) keeps role: \"admin\" from the input, pick() drops it, and pick().partial() accepts {}. The empty object passes the all-optional schema and fails the other one.",
     "source": "probes/zod/schema-parse-rules.test.ts",
-    "refuted": "The update example used userSchema.partial() and kept id in the PATCH body, so a client could send another id.",
-    "hash": "e292e70191b7",
+    "refuted": "The update example used userSchema.partial() and kept id in the PATCH body, so a client could send another id. The create schema then used omit({ id: true }) on a user with an admin role, which object-pick-omit shows as mass assignment. Both variants now start from pick().",
+    "hash": "1036fe901e20",
     "against": "zod@4.6.7"
   },
   "schema-coercion-for-form-data": {

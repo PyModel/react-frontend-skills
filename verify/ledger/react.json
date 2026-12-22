@@ -27,16 +27,16 @@
     "verdict": "PROVEN",
     "evidence": "Probe: for one keystroke a plain slow child renders twice (old query in the urgent pass, then the new query); the memo-wrapped child renders once, with the new query. The useDeferredValue page has the same memo requirement as a Pitfall.",
     "source": "probes/react/conc-use-deferred-value.test.tsx",
-    "refuted": "The Correct block passed the deferred value to an unmemoized child, so the child still rendered in the urgent pass. Added memo. Also lowered from CRITICAL to HIGH: it matters only when a subtree is slow to render.",
-    "hash": "582388aec265",
+    "refuted": "The Correct block passed the deferred value to an unmemoized child, so the child still rendered in the urgent pass. Added memo. Also lowered from CRITICAL to HIGH: it matters only when a subtree is slow to render. Lowered from HIGH to MEDIUM for the same reason, which matches rerender-use-deferred-value in vercel-react-best-practices.",
+    "hash": "bc334ebc38b9",
     "against": "react@19.3.1"
   },
   "conc-use-transition": {
     "verdict": "PROVEN",
     "evidence": "Probes: a suspended Transition does not hold up a separate one, updates in one callback commit together, the callback runs synchronously, and a state update after an await shows the fallback unless it is wrapped in startTransition again.",
     "source": "probes/react/conc-use-transition.test.tsx",
-    "refuted": "The Incorrect block blamed the filter call, but the Correct block runs the same filter synchronously, so it did not fix that harm. The harm is now the render of the long list. Lowered from CRITICAL to HIGH.",
-    "hash": "60a0dcd22080",
+    "refuted": "The Incorrect block blamed the filter call, but the Correct block runs the same filter synchronously, so it did not fix that harm. The harm is now the render of the long list. Lowered from CRITICAL to HIGH. Lowered from HIGH to MEDIUM: it helps only when a re-render is slow, the same condition as the MEDIUM memo rules of this skill and as rerender-transitions in vercel-react-best-practices.",
+    "hash": "720bebc30165",
     "against": "react@19.3.1"
   },
   "conc-view-transitions": {
@@ -57,10 +57,10 @@
   },
   "data-error-boundaries": {
     "verdict": "PROVEN",
-    "evidence": "Probe: an uncaught render error empties the root; the same error inside ErrorBoundary leaves the sibling on screen. react-error-boundary 6.1.7 types FallbackProps.error as unknown and exports getErrorMessage.",
+    "evidence": "Probe: an uncaught render error empties the root; the same error inside ErrorBoundary leaves the sibling on screen. react-error-boundary 6.1.7 types FallbackProps.error as unknown and exports getErrorMessage. The Next.js note rests on the browser probe of nextjs/server-error-handling: react-error-boundary replaces a streamed notFound() with its fallback, a catchError boundary lets it through.",
     "source": "probes/react/data-error-boundaries.test.tsx",
     "refuted": "The fallback read error.message from untyped props; the installed types make error unknown. Now uses FallbackProps and getErrorMessage.",
-    "hash": "41cb853fad19",
+    "hash": "6d81ae31325e",
     "against": "react@19.3.1"
   },
   "data-parallel-fetching": {
@@ -134,10 +134,10 @@
   },
   "form-actions": {
     "verdict": "PROVEN",
-    "evidence": "Probe: a client function action server-renders as action=\"javascript:throw\", a successful action resets uncontrolled fields, and a throwing action reaches the error boundary. The form page says a Server Function form submits before JavaScript loads.",
+    "evidence": "Probe: a client function action server-renders as action=\"javascript:throw\", a successful action resets uncontrolled fields, and a throwing action reaches the error boundary. The form page says a Server Function form submits before JavaScript loads. react-hook-form/integ-typed-submit-server-action has a probe for the exception: handleSubmit on onSubmit validates first and dispatches the action in startTransition.",
     "source": "probes/react/form-actions.test.tsx",
     "refuted": "Claimed that every form action works without JavaScript. Only a Server Function does. Also encoded the search query in the URL and replaced the deprecated React.FormEvent type.",
-    "hash": "dcb96fc061ca",
+    "hash": "49eb907a77a3",
     "against": "react@19.3.1"
   },
   "form-use-action-state": {
@@ -215,8 +215,8 @@
     "verdict": "JUDGEMENT",
     "evidence": "Opened \"Passing Data Deeply with Context\": it says to extract components and pass JSX as children before using context, so that fewer layers forward props they do not use. The snippets type-check.",
     "source": "https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context",
-    "refuted": "Listed \"TypeScript infers children correctly\" as a benefit. Function components must declare children themselves, as the snippet does.",
-    "hash": "1008e2f590ff",
+    "refuted": "Listed \"TypeScript infers children correctly\" as a benefit. Function components must declare children themselves, as the snippet does. Offered children and render props as equal choices, against rcomp-render-props and vercel patterns-children-over-render-props. A render prop is now only for data that goes back to the caller.",
+    "hash": "01caa0158581",
     "against": "react@19.3.1"
   },
   "rcomp-controlled-components": {
@@ -261,9 +261,9 @@
   },
   "rsc-composition-pattern": {
     "verdict": "PROVEN",
-    "evidence": "Probe: a Server Component passed as children to a client reference is rendered on the server, and the Flight payload holds its output. The use client page says that modules imported below the directive run on the client.",
+    "evidence": "Probe: a Server Component passed as children to a client reference is rendered on the server, and the Flight payload holds its output. The use client page says that modules imported below the directive run on the client. The toggle now uses a functional update, as rstate-functional-updates asks.",
     "source": "probes/react/rsc.test.ts",
-    "hash": "5dbb046f41ee",
+    "hash": "f556eeee54fb",
     "against": "react@19.3.1"
   },
   "rsc-context-provider": {

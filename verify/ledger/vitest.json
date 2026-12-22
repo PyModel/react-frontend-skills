@@ -28,7 +28,7 @@
     "evidence": "Executed: a boolean comparison fails with \"expected false to be true\", toHaveLength() prints the received length, and toThrow(\"\") passes for any message.",
     "source": "probes/vitest/assertions.test.ts",
     "refuted": "Recommended toBeTruthy() instead of toBe(true) and toBeFalsy() instead of toBe(false), which accept more values and are weaker. It also named toBeEmpty(), which Vitest does not have, and printed failure messages that Vitest does not produce.",
-    "hash": "82082876807d",
+    "hash": "24efa7862fe2",
     "against": "vitest@5.1.2"
   },
   "assert-toequal-vs-tobe": {
@@ -118,10 +118,10 @@
   },
   "env-setup-files": {
     "verdict": "PROVEN",
-    "evidence": "The setupFiles page says they run before each test file in the same process, and globalSetup once in the main thread. Executed: the jest-dom entry without /vitest fails without globals. The vi.mock docs state that modules imported by a setup file are not mocked.",
+    "evidence": "The setupFiles page says they run before each test file in the same process, and globalSetup once in the main thread. Executed: the jest-dom entry without /vitest fails without globals. The vi.mock docs state that modules imported by a setup file are not mocked. Scratch run on Vitest 5.1.2: with a node and a dom project, only the dom project has document and the state of its setup file.",
     "source": "probes/vitest/environment.test.ts",
-    "refuted": "Said that setup files \"run once before tests\"; they run before every test file. The Correct file called expect.extend(matchers) and vi.mock without importing matchers or vi, and imported the jest-dom entry that needs globals.",
-    "hash": "36e8ebc9aa2b",
+    "refuted": "Said that setup files \"run once before tests\"; they run before every test file. The Correct file called expect.extend(matchers) and vi.mock without importing matchers or vi, and imported the jest-dom entry that needs globals. The Correct config set jsdom for the whole suite, which env-per-file-override and perf-happy-dom show as Incorrect. It now puts the environment and the setup file in a dom project.",
+    "hash": "c92c6a595f75",
     "against": "vitest@5.1.2"
   },
   "mock-avoid-overmocking": {
@@ -278,8 +278,8 @@
     "verdict": "PROVEN",
     "evidence": "Executed: base.extend() gives each test a fresh fixture value. improving-performance.md states that isolation is per test file. sequence.shuffle is documented and reorders tests.",
     "source": "probes/vitest/isolation.test.ts",
-    "refuted": "Said the dependent test \"may have 1 or 2 users depending on test order\"; Vitest runs tests in definition order, so it fails only alone, shuffled or concurrent. Also used Math.random() for ids.",
-    "hash": "657bcaa1cf0e",
+    "refuted": "Said the dependent test \"may have 1 or 2 users depending on test order\"; Vitest runs tests in definition order, so it fails only alone, shuffled or concurrent. Also used Math.random() for ids. The Correct block created the data that decides the result in beforeEach, which tdd/org-setup-teardown shows as Incorrect. The data is now in each test.",
+    "hash": "5babccedc9a5",
     "against": "vitest@5.1.2"
   },
   "setup-beforeall-expensive": {

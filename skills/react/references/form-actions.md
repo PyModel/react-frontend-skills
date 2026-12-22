@@ -7,7 +7,7 @@ tags: form, actions, progressive-enhancement, mutation
 
 ## Use Form Actions Instead of onSubmit
 
-Pass a function to the form's `action` prop. React runs it in a Transition, tracks the pending state, sends errors to the nearest error boundary, and resets uncontrolled fields after success. When the action is a Server Function, the form also submits before JavaScript loads.
+Pass a function to the form's `action` prop. React runs it in a Transition, tracks the pending state, sends errors to the nearest error boundary, and resets uncontrolled fields after success. When the action is a Server Function, the form also submits before JavaScript loads. A form library that validates in the browser first, such as React Hook Form, keeps its own `onSubmit` and dispatches the action inside `startTransition` (see the `react-hook-form` skill).
 
 **Incorrect (`onSubmit` requires JavaScript and manual pending state):**
 

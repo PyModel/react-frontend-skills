@@ -17,6 +17,7 @@ tags: cache, revalidate-tag, cache-life, invalidation
 import { revalidateTag } from 'next/cache'
 
 export async function publishPost(id: string) {
+  await requirePostOwner(id)
   await db.posts.publish(id)
   revalidateTag('posts') // TypeScript error; expires the data immediately
 }
@@ -30,6 +31,7 @@ export async function publishPost(id: string) {
 import { revalidateTag } from 'next/cache'
 
 export async function publishPost(id: string) {
+  await requirePostOwner(id)
   await db.posts.publish(id)
   revalidateTag('posts', 'max')
 }

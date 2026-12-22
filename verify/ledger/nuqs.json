@@ -3,8 +3,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: the example parser is bijective and returns null for \":up\" and \"secret:asc\".",
     "source": "probes/nuqs/hooks.test.tsx",
-    "refuted": "The Correct parser accepted any string, so ?sort=x gave a sort by an unknown column. It now returns null for a value that it does not accept.",
-    "hash": "5a65e3b9c7a8",
+    "refuted": "The Correct parser accepted any string, so ?sort=x gave a sort by an unknown column. It now returns null for a value that it does not accept. The toggle read sort from the closure, against state-functional-updates. Now a functional update.",
+    "hash": "5e52f075034e",
     "against": "nuqs@2.10.3"
   },
   "advanced-eq-function": {
@@ -49,9 +49,9 @@
   },
   "debug-testing": {
     "verdict": "PROVEN",
-    "evidence": "Probe: the example test passes as written with withNuqsTestingAdapter; without an adapter the hook throws; without hasMemory a second update does not include the first.",
+    "evidence": "Probe: the example test passes as written with withNuqsTestingAdapter; without an adapter the hook throws; without hasMemory a second update does not include the first. The user-event introduction recommends the methods of the instance from userEvent.setup(), as vitest/async-act-wrapper does; the direct API is for migration and simple tests.",
     "source": "probes/nuqs/hooks.test.tsx",
-    "hash": "a8005f871999",
+    "hash": "17848f3a763c",
     "against": "nuqs@2.10.3"
   },
   "history-push-navigation": {
@@ -81,8 +81,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: parseAsArrayOf parses 1,x,3 to [1,3] and parseAsNativeArrayOf has the default []. The PHP manual (faq.html) states that repeated keys without [] overwrite each other.",
     "source": "probes/nuqs/hooks.test.tsx",
-    "refuted": "Recommended parseAsNativeArrayOf for \"PHP/Rails backends\"; PHP keeps only the last value unless the key ends in []. Added withDefault([]) to a parser that already has it. Fixed.",
-    "hash": "7272a55a7066",
+    "refuted": "Recommended parseAsNativeArrayOf for \"PHP/Rails backends\"; PHP keeps only the last value unless the key ends in []. Added withDefault([]) to a parser that already has it. Fixed. The button appended with setTags([...tags, x]), against state-functional-updates. Now a functional update.",
+    "hash": "25378160bae6",
     "against": "nuqs@2.10.3"
   },
   "parser-date-format": {
@@ -110,10 +110,10 @@
   },
   "parser-index-offset": {
     "verdict": "PROVEN",
-    "evidence": "Probe: parseAsIndex reads \"1\" as 0, writes 4 as \"5\" and reads \"0\" as -1.",
+    "evidence": "Probe: parseAsIndex reads \"1\" as 0, writes 4 as \"5\" and reads \"0\" as -1. The rule now states its scope: an index or an offset, not an API that takes the page number.",
     "source": "probes/nuqs/hooks.test.tsx",
     "refuted": "Promised \"no off-by-one bugs\"; ?page=0 gives -1. Added the clamp note, HIGH lowered to MEDIUM.",
-    "hash": "d4a6491be88f",
+    "hash": "68e18f27d188",
     "against": "nuqs@2.10.3"
   },
   "parser-json-validation": {
@@ -261,8 +261,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe with the React adapter: after history.back() the hook shows page 2 and a useState copy keeps its first value. react.dev recommends computing derived values during render.",
     "source": "probes/nuqs/hooks.test.tsx",
-    "refuted": "Recommended useMemo for a comparison and an addition, claimed the sync effect \"can cause loops\", and allowed a debounced local copy that contradicts perf-debounce-search. Fixed; history-back-sync merged into this rule.",
-    "hash": "da47bc15f2ca",
+    "refuted": "Recommended useMemo for a comparison and an addition, claimed the sync effect \"can cause loops\", and allowed a debounced local copy that contradicts perf-debounce-search. Fixed; history-back-sync merged into this rule. The Correct block calculated (page - 1) * PAGE_SIZE from parseAsInteger, which parser-index-offset shows as Incorrect. The derived value is now the last-page check.",
+    "hash": "cb6e546d0e0a",
     "against": "nuqs@2.10.3"
   },
   "state-clear-with-null": {

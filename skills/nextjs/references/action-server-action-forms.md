@@ -72,6 +72,6 @@ export default function NewPostPage() {
 }
 ```
 
-A check in the page or in `proxy.ts` does not cover the action. To show validation errors in the form, return them instead of throwing (see [action-error-handling](action-error-handling.md)). Keep Route Handlers for callers outside your app, such as webhooks.
+A check in the page or in `proxy.ts` does not cover the action. `parse` may throw here, because `required` and `minLength` already stop a person who uses the form. When a person can submit invalid input, use `safeParse` and return the errors (see [action-error-handling](action-error-handling.md)). Keep Route Handlers for callers outside your app, such as webhooks.
 
 Reference: [Mutating data](https://nextjs.org/docs/app/getting-started/mutating-data) · [Data security](https://nextjs.org/docs/app/guides/data-security)

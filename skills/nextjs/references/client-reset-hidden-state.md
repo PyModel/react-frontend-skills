@@ -22,7 +22,7 @@ export function AccountMenu() {
 
   return (
     <>
-      <button onClick={() => setIsOpen(!isOpen)}>Account</button>
+      <button onClick={() => setIsOpen((open) => !open)}>Account</button>
       {isOpen && <Link href="/settings">Settings</Link>}
     </>
   )
@@ -46,7 +46,7 @@ export function AccountMenu() {
 
   return (
     <>
-      <button onClick={() => setIsOpen(!isOpen)}>Account</button>
+      <button onClick={() => setIsOpen((open) => !open)}>Account</button>
       {isOpen && <Link href="/settings">Settings</Link>}
     </>
   )

@@ -7,7 +7,7 @@ tags: parser, parseAsIndex, pagination, zero-indexed, one-indexed
 
 ## Use parseAsIndex for 1-Based URL Display
 
-Arrays start at 0, but a URL for people starts at page 1. `parseAsIndex` adds 1 when it writes the URL and subtracts 1 when it reads it.
+Arrays start at 0, but a URL for people starts at page 1. `parseAsIndex` adds 1 when it writes the URL and subtracts 1 when it reads it. Use it when the code needs an index or an offset. When the code uses the page number itself, for example for an API that starts at page 1, keep `parseAsInteger`.
 
 **Incorrect (each array access must remember `- 1`):**
 

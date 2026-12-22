@@ -7,7 +7,7 @@ tags: setup, isolation, shared-state, test-independence, flaky-tests
 
 ## Avoid Shared Mutable State Between Tests
 
-Vitest isolates files, not the tests inside one file. Create mutable state in `beforeEach` or in the test, so each test passes alone and in any order.
+Vitest isolates files, not the tests inside one file. Create mutable state in the test, so each test passes alone and in any order. Use `beforeEach` for state that says nothing about the result, such as a fake clock or a temporary directory.
 
 **Incorrect (the last test passes only after the second one):**
 
@@ -33,20 +33,16 @@ it('lists all users', () => {
 **Correct (fresh state per test):**
 
 ```typescript
-import { beforeEach, expect, it } from 'vitest'
-
-let users: User[]
-
-beforeEach(() => {
-  users = [{ id: 1, name: 'Alice', email: 'alice@test.com' }]
-})
+import { expect, it } from 'vitest'
 
 it('adds a user', () => {
+  const users: User[] = [{ id: 1, name: 'Alice', email: 'alice@test.com' }]
   users.push({ id: 2, name: 'Bob', email: 'bob@test.com' })
   expect(users).toHaveLength(2)
 })
 
 it('lists all users', () => {
+  const users: User[] = [{ id: 1, name: 'Alice', email: 'alice@test.com' }]
   expect(users.map((user) => user.name)).toEqual(['Alice'])
 })
 ```

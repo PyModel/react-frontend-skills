@@ -1,6 +1,6 @@
 ---
 title: Use useDeferredValue for Derived Expensive Values
-impact: HIGH
+impact: MEDIUM
 impactDescription: typing stays responsive while a slow child re-renders
 tags: conc, useDeferredValue, concurrent, performance
 ---

@@ -23,31 +23,6 @@ export function Greeting() {
 // Server renders "10:30:00", client hydrates with "10:30:01" → mismatch!
 ```
 
-**Correct (defer client-only values):**
-
-```typescript
-'use client'
-
-import { useState, useEffect } from 'react'
-
-export function Greeting() {
-  const [time, setTime] = useState<string | null>(null)
-
-  useEffect(() => {
-    setTime(new Date().toLocaleTimeString())
-    const interval = setInterval(() => {
-      setTime(new Date().toLocaleTimeString())
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [])
-
-  // Render nothing or placeholder on server
-  if (!time) return <p>Loading time...</p>
-
-  return <p>Current time: {time}</p>
-}
-```
-
 **Correct (skip server rendering for the component):**
 
 ```typescript
@@ -77,7 +52,7 @@ export function Greeting() {
 }
 ```
 
-This drops the `null` state. The effect remains only for the interval. See the react skill's `effect-use-browser-only`.
+Do not use a mounted flag or a `null` state that an effect fills: it renders the component twice. The effect here is only for the interval. See the react skill's `effect-use-browser-only`.
 
 **Alternative (`suppressHydrationWarning` for a value formatted in the user's locale):**
 

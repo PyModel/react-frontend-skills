@@ -28,6 +28,7 @@ export declare const db: {
 }
 
 export declare function requireUser(): Promise<User>
+export declare const PostInput: { parse(input: unknown): { title: string; content: string } }
 export declare function requirePostOwner(postId: string): Promise<void>
 export declare function saveLike(postId: string, userId: string): Promise<boolean>
 

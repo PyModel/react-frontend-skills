@@ -40,7 +40,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: with staleTime 60 s, initialData is stored and no request runs; placeholderData is not stored and one request runs. The placeholder disappears when the first fetch fails. keepPreviousData returns the old page with isPlaceholderData true.",
     "source": "probes/tanstack-query/cache-placeholder-vs-initial.test.tsx",
-    "hash": "3267d2046422",
+    "refuted": "Mixed the roots ['user', id] and ['users'] for one entity, against tquery-hierarchical-keys. Now ['users', 'detail', id] and ['users', 'list'].",
+    "hash": "fb04549e35c2",
     "against": "@tanstack/react-query@5.108.9"
   },
   "cache-refetch-triggers": {
@@ -164,7 +165,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: setQueryData updates the observer with no request, invalidateQueries sends one; a value that is changed in place notifies no reader. The type-checked example uses setQueriesData for the list caches.",
     "source": "probes/tanstack-query/mutation-setquerydata.test.tsx",
-    "hash": "3c5db27929a5",
+    "refuted": "Used ['user', id] for the detail and ['users', 'list'] for the lists of one entity, so no prefix covers both, against tquery-hierarchical-keys. Now ['users', 'detail', id].",
+    "hash": "b612cf59ea69",
     "against": "@tanstack/react-query@5.108.9"
   },
   "prefetch-avoid-waterfalls": {
@@ -211,8 +213,8 @@
     "verdict": "PROVEN",
     "evidence": "Probe: hydrated data is present on the first render; the default staleTime 0 fetches it again on mount and 60 s does not; a failed or pending prefetch is not dehydrated unless shouldDehydrateQuery includes pending. The structure follows the advanced SSR guide.",
     "source": "probes/tanstack-query/prefetch-server-components.test.tsx",
-    "refuted": "Claimed that the client fetch is eliminated entirely; with the default staleTime the browser requests the same data again. The client component read data.name although a failed prefetch leaves it undefined. Added the staleTime note, the undefined case and streaming.",
-    "hash": "9a8c1e1b9870",
+    "refuted": "Claimed that the client fetch is eliminated entirely; with the default staleTime the browser requests the same data again. The client component read data.name although a failed prefetch leaves it undefined. Added the staleTime note, the undefined case and streaming. The page awaited params and uncached queries at its top level. The nextjs probe (cache-components.test.ts) shows that next build rejects that with Cache Components. The work moved below Suspense.",
+    "hash": "2899fbcefb12",
     "against": "@tanstack/react-query@5.108.9"
   },
   "render-notify-props": {

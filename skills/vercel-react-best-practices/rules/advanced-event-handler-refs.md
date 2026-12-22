@@ -1,13 +1,13 @@
 ---
-title: Store Event Handlers in Refs
+title: Subscribe Once and Call the Latest Handler
 impact: LOW
 impactDescription: stable subscriptions
-tags: advanced, hooks, refs, event-handlers, optimization
+tags: advanced, hooks, useEffectEvent, refs, event-handlers, optimization
 ---
 
-## Store Event Handlers in Refs
+## Subscribe Once and Call the Latest Handler
 
-Store callbacks in refs when used in effects that shouldn't re-subscribe on callback changes.
+Wrap a callback in `useEffectEvent` when an effect must not re-subscribe each time the callback changes.
 
 **Incorrect (re-subscribes on every render):**
 
@@ -23,23 +23,6 @@ function useWindowEvent(event: string, handler: (e: Event) => void) {
 **Correct (stable subscription):**
 
 ```tsx
-function useWindowEvent(event: string, handler: (e: Event) => void) {
-  const handlerRef = useRef(handler)
-  useEffect(() => {
-    handlerRef.current = handler
-  }, [handler])
-
-  useEffect(() => {
-    const listener = (e: Event) => handlerRef.current(e)
-    window.addEventListener(event, listener)
-    return () => window.removeEventListener(event, listener)
-  }, [event])
-}
-```
-
-**Alternative: use `useEffectEvent` if you're on latest React:**
-
-```tsx
 import { useEffectEvent } from 'react'
 
 function useWindowEvent(event: string, handler: (e: Event) => void) {
@@ -52,4 +35,6 @@ function useWindowEvent(event: string, handler: (e: Event) => void) {
 }
 ```
 
-`useEffectEvent` provides a cleaner API for the same pattern: calling it inside the effect always runs the latest version of the handler. Its identity changes on every render, so keep it out of dependency arrays (see `advanced-effect-event-deps`).
+Calling it inside the effect always runs the latest version of the handler. Its identity changes on every render, so keep it out of dependency arrays (see `advanced-effect-event-deps`).
+
+An Effect Event may be called only from effects. When other code must also call the latest handler, store the handler in a ref that an effect updates.

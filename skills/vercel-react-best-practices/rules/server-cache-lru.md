@@ -7,14 +7,14 @@ tags: server, cache, lru, cross-request
 
 ## Cross-Request LRU Caching
 
-`React.cache()` only works within one request. For data shared across sequential requests (user clicks button A then button B), use an LRU cache.
+`React.cache()` only works within one request. For data shared across sequential requests (user clicks button A then button B), use an LRU cache. In Next.js with Cache Components, use `'use cache'` with `cacheLife` instead: it adds tags, and its default storage is an in-memory LRU cache too.
 
 **Implementation:**
 
 ```typescript
 import { LRUCache } from 'lru-cache'
 
-const cache = new LRUCache<string, any>({
+const cache = new LRUCache<string, User>({
   max: 1000,
   ttl: 5 * 60 * 1000  // 5 minutes
 })
@@ -24,7 +24,7 @@ export async function getUser(id: string) {
   if (cached) return cached
 
   const user = await db.user.findUnique({ where: { id } })
-  cache.set(id, user)
+  if (user) cache.set(id, user)
   return user
 }
 

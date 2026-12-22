@@ -1,7 +1,7 @@
 ---
 title: Use Specific Matchers Over Booleans
 impact: MEDIUM
-impactDescription: "expected false to be true" does not say what the value was
+impactDescription: a boolean comparison does not say what the value was
 tags: assert, matchers, specificity, error-messages, toThrow
 ---
 
