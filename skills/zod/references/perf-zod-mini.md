@@ -41,9 +41,11 @@ const result = userSchema.safeParse(input)
 | `schema.optional()` | `z.optional(schema)` |
 | `schema.default(1)` | `z._default(schema, 1)` |
 | `schema.extend({ ... })` | `z.extend(schema, { ... })` |
+| `schema.refine(fn)` | `schema.check(z.refine(fn))` |
+| `codec.encode(value)` | `z.encode(codec, value)` |
 
 **Before you switch:**
-- Mini loads no language. Every message is `Invalid input` until you call `z.config(z.locales.en())`.
+- Mini loads no language. Every message is `Invalid input` until you call `z.config(en())` with `import { en } from 'zod/locales'`. Do not use `z.locales.en()`: Turbopack and esbuild then bundle every language.
 - Do not use `zod` and `zod/mini` in the same client bundle: the first one brings all its methods.
 - To keep Zod out of the first load without another syntax, load it with the form (see `perf-lazy-loading`).
 

@@ -40,7 +40,7 @@ const signupSchema = z.object({
 })
 ```
 
-The message on the schema (`z.string('...')`) is for a missing value or a wrong type. The message on a check (`.min(8, '...')`) is for that check only. An empty string is not a missing value: it fails `.min(1)`.
+The message on a check (`.min(8, '...')`) is for that check only. The message on the schema (`z.string('...')`) is for a missing value or a wrong type, and also for each check without its own message: `z.string('Enter a password').min(8)` says "Enter a password" for `'abc'`. An empty string is not a missing value: it fails `.min(1)`.
 
 **For consistent wording in the whole application,** set one error function at startup. Return `undefined` to keep the default message:
 

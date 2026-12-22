@@ -8,6 +8,8 @@ export declare const db: {
     findByEmail(email: string): Promise<UserRecord | undefined>
   }
 }
+export declare function requireCustomer(request: Request): Promise<string>
+export declare function priceOf(order: { productId: string; quantity: number }): Promise<number>
 export declare function chargeCustomer(customerId: string, total: number): Promise<void>
 export declare function saveOrder(order: object): Promise<SavedOrder>
 export declare function isTaken(name: string): Promise<boolean>

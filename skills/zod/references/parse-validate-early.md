@@ -15,18 +15,19 @@ Validate external data once, where it enters: request handlers, form actions, qu
 import { z } from 'zod'
 
 export async function POST(request: Request) {
+  const customerId = await requireCustomer(request)
   const body = await request.json()
-  await chargeCustomer(body.customerId, body.total)
-  return Response.json(await createOrder(body))
+  await chargeCustomer(customerId, await priceOf(body))
+  return Response.json(await createOrder(customerId, body))
 }
 
-async function createOrder(data: unknown) {
-  return saveOrder(orderSchema.parse(data)) // throws after the charge
+async function createOrder(customerId: string, data: unknown) {
+  return saveOrder({ customerId, ...orderSchema.parse(data) }) // throws after the charge
 }
 
 const orderSchema = z.object({
-  customerId: z.uuid(),
-  total: z.number().positive(),
+  productId: z.uuid(),
+  quantity: z.int().min(1).max(100),
 })
 ```
 
@@ -36,23 +37,24 @@ const orderSchema = z.object({
 import { z } from 'zod'
 
 const orderSchema = z.object({
-  customerId: z.uuid(),
-  total: z.number().positive(),
+  productId: z.uuid(),
+  quantity: z.int().min(1).max(100),
 })
 type Order = z.infer<typeof orderSchema>
 
 export async function POST(request: Request) {
+  const customerId = await requireCustomer(request)
   const body: unknown = await request.json().catch(() => null)
   const result = orderSchema.safeParse(body)
   if (!result.success) {
     return Response.json({ issues: result.error.issues }, { status: 400 })
   }
-  return Response.json(await placeOrder(result.data))
+  return Response.json(await placeOrder(customerId, result.data))
 }
 
-async function placeOrder(order: Order) {
-  await chargeCustomer(order.customerId, order.total)
-  return saveOrder(order)
+async function placeOrder(customerId: string, order: Order) {
+  await chargeCustomer(customerId, await priceOf(order))
+  return saveOrder({ customerId, ...order })
 }
 ```
 
@@ -61,12 +63,12 @@ async function placeOrder(order: Order) {
 ```typescript
 const envSchema = z.object({
   DATABASE_URL: z.url(),
-  PORT: z.coerce.number().int().default(3000),
+  PORT: z.coerce.number().int().min(1).default(3000), // without min(1), an empty PORT becomes 0
 })
 
 export const env = envSchema.parse(process.env)
 ```
 
-A schema checks the shape, not the permission. Still check that the user may use this `customerId`, and take prices from your own data.
+A schema checks the shape, not the permission. Take the customer from the session and the price from your own data, never from the body.
 
 Reference: [OWASP Input Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)

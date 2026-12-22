@@ -5,7 +5,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The Correct block combined three plain objects with .and(), which the docs advise against, and its withAudit(withVersioning()) example did not compile (TS2740).",
     "hash": "0b318815aaae",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed the checkout example with a missing token and an extra key, and one key with two different checks: both sides must pass."
   },
   "compose-lazy-recursive": {
     "verdict": "PROVEN",
@@ -13,7 +14,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "\"TypeScript cannot infer recursive Zod schema types\" is false: the docs define recursive objects with getters and infer the type. The hand-written JSON schema is replaced by z.json().",
     "hash": "cfd3c7c603c8",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Searched the depth at which safeParse throws: 500 levels pass and 1000 throw a RangeError; the un-annotated optional getter also compiles, so the TS7023 advice is a fallback only."
   },
   "compose-pipe": {
     "verdict": "PROVEN",
@@ -21,15 +23,17 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The Correct block threw inside a transform, which escapes safeParse. The rule also said that coerce().min() checks the raw input; it checks the converted value.",
     "hash": "7860ee258d99",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Round-tripped about 143,000 amounts through the cents example without a rounding error, and tried -1, 1e3, .5 and an empty string."
   },
   "compose-preprocess": {
     "verdict": "PROVEN",
-    "evidence": "Probe: String(value) turns undefined into the valid text \"undefined\"; the optional age example gives undefined for \"\" and 42 for \"42\" and rejects \"x\". The annotated parameter is the documented way to narrow the input type.",
+    "evidence": "Probe: String(value) turns undefined into the valid text \"undefined\"; the optional age example gives undefined for \"\" and 42 for \"42\" and rejects \"x\". A JSON text transform piped into an object schema reports invalid JSON and a missing field (type-error-rules.test.ts). The annotated parameter is the documented way to narrow the input type.",
     "source": "probes/zod/object-compose-rules.test.ts",
-    "refuted": "The rule advised preprocess for trimming, numbers, booleans and dates, where trim, coerce and stringbool exist, and printed the String(val) form as a good example.",
-    "hash": "83cd0f7ffd15",
-    "against": "zod@4.6.7"
+    "refuted": "The rule advised preprocess for trimming, numbers, booleans and dates, where trim, coerce and stringbool exist, and printed the String(val) form as a good example. Second pass: The table had no entry for JSON in a string field, which the older text covered. Restored as a row that uses the jsonText transform and pipe().",
+    "hash": "2edc8d2bd83f",
+    "against": "zod@4.6.7",
+    "audited": "Compared the table with the older text and found that JSON inside a string was lost."
   },
   "compose-shared-schemas": {
     "verdict": "JUDGEMENT",
@@ -37,7 +41,8 @@
     "source": "https://zod.dev/api#extend",
     "refuted": "The rule recommended a schemas/index.ts with export *, against module-avoid-barrel-imports, and called two different IDs \"duplicated\" because both are uuids.",
     "hash": "fe854aa09143",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Opened the extend() documentation and checked that the advice on where to put schemas agrees with module-avoid-barrel-imports."
   },
   "error-avoid-throwing-in-refine": {
     "verdict": "PROVEN",
@@ -45,23 +50,26 @@
     "source": "probes/zod/type-error-rules.test.ts",
     "refuted": "The rule said safeParse then shows only \"Passwords do not match\". There is no result at all: safeParse itself throws.",
     "hash": "ee974556441d",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Piped the jsonText example into an object schema: bad JSON gives one issue and nothing throws."
   },
   "error-custom-messages": {
     "verdict": "PROVEN",
-    "evidence": "Probe asserts the three default messages, the split between schema message and check message, and the order schema > per parse > customError.",
+    "evidence": "Probe asserts the three default messages, the split between schema message and check message, the schema message as fallback for a check without its own, and the order schema > per parse > customError.",
     "source": "probes/zod/type-error-rules.test.ts",
-    "refuted": "The quoted default messages were not those of Zod 4, and the global error map returned \"Must be text\" for every wrong type, also for numbers.",
-    "hash": "420e52dd0564",
-    "against": "zod@4.6.7"
+    "refuted": "The quoted default messages were not those of Zod 4, and the global error map returned \"Must be text\" for every wrong type, also for numbers. Second pass: The rule said the schema message is only for a missing value or a wrong type. It is also the text of every check without its own message (docs: Error precedence).",
+    "hash": "530f47477e9d",
+    "against": "zod@4.6.7",
+    "audited": "Parsed z.string('Enter a password').min(8) with 'abc'."
   },
   "error-i18n": {
     "verdict": "PROVEN",
     "evidence": "Probe: fr().localeError passed as { error } gives the French text for that parse only; a message in the schema wins; a config change between safeParse and the read changes the message.",
     "source": "probes/zod/type-error-rules.test.ts",
-    "refuted": "The rule set a per-user locale with z.config() at startup. The setting is global, so on a server concurrent users change each other's language. The comment for an empty name said \"required\", but the map returns the length message.",
-    "hash": "af169282abd3",
-    "against": "zod@4.6.7"
+    "refuted": "The rule set a per-user locale with z.config() at startup. The setting is global, so on a server concurrent users change each other's language. The comment for an empty name said \"required\", but the map returns the length message. Second pass: Both handlers answered an invalid body with status 200, against parse-use-safeparse. They now return 400.",
+    "hash": "647c172c3c3e",
+    "against": "zod@4.6.7",
+    "audited": "Read the handler as an endpoint that people copy."
   },
   "error-path-for-nested": {
     "verdict": "PROVEN",
@@ -69,14 +77,17 @@
     "source": "probes/zod/type-error-rules.test.ts",
     "refuted": "The treeifyError example read .properties on a type without that member (TS2339 in the checker) and duplicated error-use-flatten.",
     "hash": "eaca2da2f5f9",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Executed the documented output for a nested quantity: it is items[0].quantity: Quantity must be positive."
   },
   "error-use-flatten": {
     "verdict": "PROVEN",
-    "evidence": "Probe: flattenError on a nested array gives { items: [...] } without the index, treeifyError keeps items[1].quantity. error.flatten and error.format carry @deprecated in classic/errors.d.ts.",
+    "evidence": "Probe: flattenError on a nested array gives { items: [...] } without the index, its second argument maps each issue to a code, and treeifyError keeps items[1].quantity. error.flatten and error.format carry @deprecated in classic/errors.d.ts.",
     "source": "probes/zod/type-error-rules.test.ts",
-    "hash": "c8aef7873d43",
-    "against": "zod@4.6.7"
+    "hash": "08754ae680eb",
+    "against": "zod@4.6.7",
+    "refuted": "The second argument of flattenError, which returns codes instead of messages, was dropped in the rewrite. Restored in one sentence.",
+    "audited": "Compared the rule with the older text and found that the mapper argument was lost."
   },
   "object-discriminated-unions": {
     "verdict": "PROVEN",
@@ -84,7 +95,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The rule said TypeScript does not narrow the result of z.union(). It does, for literal tags. The real difference is the error report.",
     "hash": "d1eb1004e46e",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed a known tag with a missing field and an unknown tag: the issue path is the field and the tag."
   },
   "object-extend-for-composition": {
     "verdict": "PROVEN",
@@ -92,7 +104,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "\"extend() throws when used on a schema that contains refinements\" is too broad: zod 4.6.7 throws only when a key is replaced. impactDescription said merging by hand loses type information, which is false.",
     "hash": "8a529bc5f1f4",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Broke the date range in a schema made with safeExtend(): the refinement still reports on `to`. The docs confirm that a spread costs the type checker less."
   },
   "object-optional-vs-nullable": {
     "verdict": "PROVEN",
@@ -100,7 +113,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The comments quoted \"Required at nickname\", which is a Zod 3 message. The Incorrect block showed a matter of taste; it now shows null rejected by optional().",
     "hash": "5788b86cb079",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the probe: it executes each cell of the table, so a wrong cell fails."
   },
   "object-partial-for-updates": {
     "verdict": "PROVEN",
@@ -108,7 +122,8 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The rule applied partial() to PUT as well, which replaces the whole object. It did not know that defaults fill missing keys, so a PATCH resets data. The update schema used omit(), so that each new field is writable, against object-pick-omit. It now picks the editable fields, and the Incorrect block shows a copy that lost a check.",
     "hash": "13ddccb5dd60",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Executed both PATCH schemas: only the one with the default writes status."
   },
   "object-pick-omit": {
     "verdict": "PROVEN",
@@ -116,14 +131,16 @@
     "source": "probes/zod/object-compose-rules.test.ts",
     "refuted": "The Correct create schema used omit() and accepted isAdmin from the client, which is mass assignment.",
     "hash": "6d31736bd20e",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed a full user with both derived schemas: isAdmin and passwordHash do not pass; omit() and pick() throw on a refined object and on an unknown key."
   },
   "object-strict-vs-strip": {
     "verdict": "PROVEN",
     "evidence": "Probe: a misspelled key is stripped by z.object() and reported by z.strictObject(); the policy covers one level; looseObject keeps and catchall checks extra keys.",
     "source": "probes/zod/object-compose-rules.test.ts",
     "hash": "aa1faa354050",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the probe for the four policies and the one-level limit; the quoted messages are the real ones."
   },
   "parse-async-for-async-refinements": {
     "verdict": "PROVEN",
@@ -131,7 +148,8 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The quoted error text does not exist in Zod 4, and \"silently fails\" is wrong: it throws. The examples ran the database lookup for malformed addresses.",
     "hash": "11aeae39efcf",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Counted the lookups of the Correct schema: none for a malformed email, and both fields report for a taken one."
   },
   "parse-avoid-double-validation": {
     "verdict": "PROVEN",
@@ -139,23 +157,26 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The rule justified itself with CPU time (\"measurable latency\") without a number. For one object the cost is microseconds; the real defect is that transformed output fails the second parse. HIGH lowered to MEDIUM. The Correct block called parse() on FormData, against parse-use-safeparse in this skill. It now uses safeParse and returns the issues.",
     "hash": "0142b804cb46",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the probe: it parses the output of the schema again and gets the quoted error."
   },
   "parse-handle-all-issues": {
     "verdict": "PROVEN",
-    "evidence": "Probe: two bad fields give two issues; an object refine is skipped while a field is missing and runs when only format checks fail.",
+    "evidence": "Probe: two bad fields give two issues; a null body and an unknown key are in formErrors only; an object refine is skipped while a field is missing and runs when only format checks fail.",
     "source": "probes/zod/schema-parse-rules.test.ts",
-    "refuted": "The comments showed messages Zod 4 does not produce (\"Required\", \"Expected number, received undefined\"). The React Hook Form claim that all errors are shown is false: by default it keeps the first error of each field.",
-    "hash": "6b7441277be2",
-    "against": "zod@4.6.7"
+    "refuted": "The comments showed messages Zod 4 does not produce (\"Required\", \"Expected number, received undefined\"). The React Hook Form claim that all errors are shown is false: by default it keeps the first error of each field. Second pass: The Correct function returned only fieldErrors, so a null body or an unknown key gave { errors: {} } and the user saw nothing. It now returns formErrors as well.",
+    "hash": "fc30e6f7b541",
+    "against": "zod@4.6.7",
+    "audited": "Parsed null and an unknown key with the Correct function."
   },
   "parse-never-trust-json": {
     "verdict": "PROVEN",
-    "evidence": "lib.es5.d.ts declares JSON.parse as any and lib.dom.d.ts declares json(): Promise<any>, also under strict; the Incorrect block compiles with an implicit any item. Probe: undefined from invalid JSON fails the schema.",
+    "evidence": "lib.es5.d.ts declares JSON.parse as any and lib.dom.d.ts declares json(): Promise<any>, also under strict; the Incorrect block compiles without an error in a run of its own. Probe: undefined from invalid JSON fails the schema.",
     "source": "probes/zod/schema-parse-rules.test.ts",
-    "refuted": "\"JSON.parse returns unknown in strict mode\" is false. The Correct getCart() called JSON.parse without a guard, so corrupt storage threw on each visit.",
-    "hash": "c60f33f17867",
-    "against": "zod@4.6.7"
+    "refuted": "\"JSON.parse returns unknown in strict mode\" is false. The Correct getCart() called JSON.parse without a guard, so corrupt storage threw on each visit. Second pass: The Incorrect block used untyped reduce parameters, which strict reports as TS7006, although the rule says the compiler accepts the access. It now reads readCart()[0].quantity, which compiles.",
+    "hash": "ac2e46fbf52f",
+    "against": "zod@4.6.7",
+    "audited": "Compiled the Incorrect block alone under strict."
   },
   "parse-use-safeparse": {
     "verdict": "PROVEN",
@@ -163,30 +184,34 @@
     "source": "https://zod.dev/basics#handling-errors",
     "refuted": "The rule claimed the response contains a stack trace; the certain harm is a 500 for a client error. The Correct block still threw on malformed JSON, because request.json() was not guarded.",
     "hash": "1b8db109f3bb",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Sent a malformed JSON body through request.json().catch(() => null): the value is null, which the schema rejects."
   },
   "parse-validate-early": {
     "verdict": "JUDGEMENT",
-    "evidence": "OWASP Input Validation Cheat Sheet: input validation checks whether data meets the requirements before the application uses it, and lowers the risk of malformed data and invalid business operations. The snippets type-check, the env schema included.",
+    "evidence": "OWASP Input Validation Cheat Sheet: input validation checks whether data meets the requirements before the application uses it. The snippets type-check. The PORT schema is executed in probes/zod/schema-parse-rules.test.ts.",
     "source": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
-    "refuted": "The old \"boundaries\" block called safeParse and ignored the result, and the reference was a third-party blog post.",
-    "hash": "41a7c008ba64",
-    "against": "zod@4.6.7"
+    "refuted": "The old \"boundaries\" block called safeParse and ignored the result, and the reference was a third-party blog post. Second pass: The Correct handler charged the customer and the amount that the client sent, against its own last paragraph. The customer now comes from the session and the price from the server. An empty PORT became 0; it now fails.",
+    "hash": "70dd28b361b7",
+    "against": "zod@4.6.7",
+    "audited": "Read the Correct handler as a public endpoint and parsed an empty PORT."
   },
   "parse-validate-for-boolean-checks": {
     "verdict": "PROVEN",
     "evidence": "Probe: validate() narrows to the input type and page + 1 is \"21\"; it throws on an async schema; validateAsync() resolves to a boolean.",
     "source": "probes/zod/schema-parse-rules.test.ts",
     "hash": "027db9d6b6be",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Validated an object with a default field: the result is true and the input stays unchanged. core/parse.js returns a boolean and builds no error."
   },
   "perf-arrays": {
     "verdict": "PROVEN",
-    "evidence": "Probe: .max(2) on 10 items reports without running the item checks; 100 bad items give 100 issues. Own run on Node 24: 100,000 items of two fields parse in about 5 ms.",
+    "evidence": "Probe: .max(2) on 100 items of the wrong type gives only the length issue; without the limit 100 bad items give 100 issues. Own run on Node 24: 100,000 items of two fields parse in about 5 ms.",
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "\"10,000 items take ~100ms, 100,000 ~1000ms\" is wrong by a factor of about 200. The sampling advice accepted unchecked rows as valid data. z.SafeParseReturnType does not exist in Zod 4.",
     "hash": "9c8f7f7abd18",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Replaced the mock-only check by items of a wrong type, because the mock could not show that the items are skipped."
   },
   "perf-cache-schemas": {
     "verdict": "PROVEN",
@@ -194,15 +219,17 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The cache example used an unbounded Map typed with any. Merged with perf-avoid-dynamic-creation, which gave the same advice with the same example; its WeakMap cache is kept.",
     "hash": "5faf663e97bc",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the timing probe: it compares a new schema per parse with one schema after a warm-up."
   },
   "perf-compile-schemas": {
     "verdict": "PROVEN",
-    "evidence": "Probe: strict throws for recursive, xor, catch(fn), async and top-level coerce schemas and accepts an object with a coerced field; withParser results are not checked again; z.INVALID falls back. Docs compile: 1.8x to 10.2x by object size, about 7 KB gzip.",
+    "evidence": "Probe: with strict, an object with a recursive field, .catch(fn) or an async check throws, and without strict the same instance comes back; an object with a z.coerce, z.xor or `when` field compiles. withParser results are not checked again; z.INVALID falls back. Docs compile: 1.8x (5 keys) to 10.2x (50 keys), about 7 KB gzip.",
     "source": "probes/zod/refine-perf-rules.test.ts",
-    "refuted": "The rule listed z.coerce.* as a reason for the whole schema to stay uncompiled. Inside an object only that field uses the normal parser. The withParser example did not type-check.",
-    "hash": "fb99876d8214",
-    "against": "zod@4.6.7"
+    "refuted": "The rule listed z.coerce.* as a reason for the whole schema to stay uncompiled. Inside an object only that field uses the normal parser. The withParser example did not type-check. Second pass: The list treated z.xor() and a custom `when` like async checks. Inside an object they run on the normal parser and the object stays compiled; an async check, a recursive schema or .catch(fn) at any depth leaves the whole schema uncompiled. \"Several times faster\" is now the documented measurement.",
+    "hash": "e8366c73a7d5",
+    "against": "zod@4.6.7",
+    "audited": "Compiled each unsupported feature inside an object, not only at the top level."
   },
   "perf-lazy-loading": {
     "verdict": "PROVEN",
@@ -210,22 +237,25 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The rule loaded a schema in useEffect and state, and a registry kept every schema behind a Map. Both add code and no benefit over an import in the action. The Next.js link was an old path.",
     "hash": "0756c2c4f2e7",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the Vite probe: it measures the entry chunk of both forms, so it fails if Zod stays in it."
   },
   "perf-zod-mini": {
     "verdict": "PROVEN",
-    "evidence": "Docs packages/mini: 4.0kb against 13.1kb gzip for an object schema, \"In general you should probably use regular Zod\". The checker compiles the Mini block and verifies that .min() does not exist. Probe runs check, optional, _default and extend.",
+    "evidence": "Docs packages/mini: 4.0kb against 13.1kb gzip for an object schema, \"In general you should probably use regular Zod\"; docs error-customization: esbuild and Turbopack do not tree-shake z.locales. The checker verifies that .min() does not exist. Probe runs check, refine, optional, _default, extend and encode, and shows \"Invalid input\" before the locale is set in a process without zod.",
     "source": "https://zod.dev/packages/mini",
-    "refuted": "All Mini examples used z.pipe(z.string(), z.minLength(1)), which does not type-check or work: checks go into .check(). LOW-MEDIUM lowered to LOW, as the docs advise regular Zod.",
-    "hash": "063494b98ebe",
-    "against": "zod@4.6.7"
+    "refuted": "All Mini examples used z.pipe(z.string(), z.minLength(1)), which does not type-check or work: checks go into .check(). LOW-MEDIUM lowered to LOW, as the docs advise regular Zod. Second pass: z.config(z.locales.en()) puts every language in a Turbopack or esbuild bundle: 238.5 kB against 201.6 kB gzip for the page in a scratch build. The rule now imports en from zod/locales. The old probe loaded zod beside Mini, so it could not show the missing locale. Restored: encode is a function in Mini.",
+    "hash": "401391b28091",
+    "against": "zod@4.6.7",
+    "audited": "Built the locale advice with Next.js 16.5.3 (Turbopack) and esbuild, and ran Mini in its own process."
   },
   "refine-add-path": {
     "verdict": "PROVEN",
     "evidence": "Probe: without path the message is in formErrors; while age is missing the password rule is silent, and with `when` it reports. Docs section \"when\" has the same example.",
     "source": "probes/zod/refine-perf-rules.test.ts",
     "hash": "63dd54d15f93",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Tried a nested path: the issue has the path shippingAddress, city as the rule says."
   },
   "refine-catch": {
     "verdict": "PROVEN",
@@ -233,7 +263,8 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The rule recommended z.email().catch(\"invalid@example.com\") and .catch(0) for an age, which stores invented user data.",
     "hash": "ee27405be68d",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Executed the list example with a bad item, null and a value that is not a list; only bad items disappear."
   },
   "refine-defaults": {
     "verdict": "PROVEN",
@@ -241,15 +272,17 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The rule claimed that .nullish().default(\"fallback\") replaces null. The probe returns null.",
     "hash": "19dd27ab6351",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Executed the object default as a function: two parses get different arrays."
   },
   "refine-transform-coerce": {
     "verdict": "PROVEN",
-    "evidence": "Probe: overwrite() keeps the array schema and leaves the input array alone, transform() returns a ZodPipe, the cents example prints $19.99.",
+    "evidence": "Probe: overwrite() and a refine that sorts both leave the input array alone, but the refine changes the output; transform() returns a ZodPipe; the cents example prints $19.99.",
     "source": "probes/zod/refine-perf-rules.test.ts",
-    "refuted": "The table sent \"trim before the check\" to z.preprocess; .trim() does it and keeps the string methods.",
-    "hash": "c0a7dc8d0666",
-    "against": "zod@4.6.7"
+    "refuted": "The table sent \"trim before the check\" to z.preprocess; .trim() does it and keeps the string methods. Second pass: The comment said the refine changes the caller's array. Zod passes a copy, so the parsed output changes and the input does not.",
+    "hash": "ca74bfdfec97",
+    "against": "zod@4.6.7",
+    "audited": "Sorted a list inside refine and compared the input array."
   },
   "refine-use-codec": {
     "verdict": "PROVEN",
@@ -257,7 +290,8 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "The rule said an async codec needs \"awaiting the decode/encode call\". decode() throws; decodeAsync() and encodeAsync() are required.",
     "hash": "49bd1b5de70b",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Sent an event through encode, JSON text and parse: it is equal to the original, and Date.toString() fails the next read as the rule says."
   },
   "refine-vs-check": {
     "verdict": "PROVEN",
@@ -265,7 +299,8 @@
     "source": "probes/zod/refine-perf-rules.test.ts",
     "refuted": "\"refine() can only report one error at a time\" is false for chained refines. The Correct block wrote three built-in checks by hand with check(), and the inventory example printed a boolean in \"Only ${available} units available\".",
     "hash": "bb6c66d4b46a",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Executed the duplicate-product example with three equal products: each repeat reports at its own index."
   },
   "schema-avoid-optional-abuse": {
     "verdict": "PROVEN",
@@ -273,7 +308,8 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The update example used userSchema.partial() and kept id in the PATCH body, so a client could send another id. The create schema then used omit({ id: true }) on a user with an admin role, which object-pick-omit shows as mass assignment. Both variants now start from pick().",
     "hash": "1036fe901e20",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed a role and an id with the create schema: both are dropped, and the update schema still rejects an empty name."
   },
   "schema-coercion-for-form-data": {
     "verdict": "PROVEN",
@@ -281,15 +317,17 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The Correct block itself used z.coerce.boolean() for a query parameter, so ?showDeleted=false returned true.",
     "hash": "820b4fdd9c60",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed a real query string, a missing page and an empty page: the result is as stated, and an empty page is an error."
   },
   "schema-string-validations": {
     "verdict": "PROVEN",
     "evidence": "Probe covers each claim: z.url() accepts javascript:, z.httpUrl() rejects it and localhost, the order of trim and min, pipe into z.email(), code points, iso.datetime precision and offset, IBAN normalization.",
     "source": "probes/zod/schema-parse-rules.test.ts",
-    "refuted": "impactDescription said validation at schema level stops SQL injection and XSS, which the body denied. Input order was ignored: min(1) without trim accepts spaces. The scheme refine is replaced with z.httpUrl(). z.cuid() is deprecated.",
-    "hash": "55dd313baa5c",
-    "against": "zod@4.6.7"
+    "refuted": "impactDescription said validation at schema level stops SQL injection and XSS, which the body denied. Input order was ignored: min(1) without trim accepts spaces. The scheme refine is replaced with z.httpUrl(). z.cuid() is deprecated. Second pass: The Correct schema rejects a blank optional website, because a form sends '' and .optional() accepts only undefined. The rule now shows .or(z.literal('')).",
+    "hash": "2b0828a32ccb",
+    "against": "zod@4.6.7",
+    "audited": "Parsed a blank website field as a form sends it."
   },
   "schema-use-enums": {
     "verdict": "PROVEN",
@@ -297,7 +335,8 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The comments quoted \"Invalid enum value\", which is not a Zod 4 message. The database advice said not to use an enum when more values may come; refine-catch handles that case.",
     "hash": "4587714b8cc3",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Checked the quoted message for the four values of the example and an object with numeric values: options lists only the values."
   },
   "schema-use-primitives-correctly": {
     "verdict": "PROVEN",
@@ -305,7 +344,8 @@
     "source": "probes/zod/schema-parse-rules.test.ts",
     "refuted": "The primitive list described email, url and uuid as options of z.string(). Those methods are deprecated in Zod 4; the formats are top-level schemas. impactDescription said z.unknown() loses all type safety, against the sibling rule.",
     "hash": "7751038d0d36",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the probe: each surprising detail has an accepted or a rejected value."
   },
   "schema-use-unknown-not-any": {
     "verdict": "PROVEN",
@@ -313,7 +353,8 @@
     "source": "node_modules/zod/v4/classic/schemas.d.ts",
     "refuted": "The Correct block contained a line that does not compile and then did nothing with the payload. It now parses the payload.",
     "hash": "41acbca079bc",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Parsed undefined and a function with z.json() and undefined with the payload schema: all are rejected."
   },
   "type-branded-types": {
     "verdict": "PROVEN",
@@ -321,7 +362,8 @@
     "source": "probes/zod/type-error-rules.test.ts",
     "refuted": "\"Brand adds tiny overhead\" is false. The comment \"cannot accidentally swap these\" stood on two parameters with the same brand, which can be swapped. The type is z.$brand<...>, not { __brand }.",
     "hash": "352a99299725",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Checked that brand() returns the same instance and that the snippet's @ts-expect-error is needed."
   },
   "type-enable-strict-mode": {
     "verdict": "PROVEN",
@@ -329,15 +371,17 @@
     "source": "probes/zod/type-error-rules.test.ts",
     "refuted": "The rule proved the error with `processUser(undefined as any)`, which compiles in every mode. It also said that without noImplicitAny parse() is bypassed; parse() checks at runtime in any mode.",
     "hash": "133993a61ad8",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the probe: the same file has two errors with strict and none without it."
   },
   "type-export-schemas-and-types": {
     "verdict": "JUDGEMENT",
-    "evidence": "Docs basics, \"Inferring types\", shows a named type beside the schema. That `import type` is erased is proven in probes/typescript/tsconfig.test.ts. Naming and placement are design advice.",
+    "evidence": "Docs basics, \"Inferring types\", shows a named type beside the schema. Probe probes/typescript/tsconfig.test.ts: an import used only in `typeof` stays in the output with verbatimModuleSyntax and is erased without it. Naming and placement are design advice.",
     "source": "https://zod.dev/basics#inferring-types",
-    "refuted": "The rule recommended a schemas/index.ts barrel, against module-avoid-barrel-imports in the typescript skill. HIGH lowered to MEDIUM: repeating z.infer is boilerplate, not a defect.",
-    "hash": "5252bfe5882d",
-    "against": "zod@4.6.7"
+    "refuted": "The rule recommended a schemas/index.ts barrel, against module-avoid-barrel-imports in the typescript skill. HIGH lowered to MEDIUM: repeating z.infer is boilerplate, not a defect. Second pass: The harm in the Incorrect block exists only with verbatimModuleSyntax. Without it the compiler and Vite erase an import that is used only in a type. The label now states the condition.",
+    "hash": "b1aedc4ddd77",
+    "against": "zod@4.6.7",
+    "audited": "Built the Incorrect component with and without verbatimModuleSyntax."
   },
   "type-input-vs-output": {
     "verdict": "PROVEN",
@@ -345,13 +389,15 @@
     "source": "probes/zod/type-error-rules.test.ts",
     "refuted": "The rule said dateSchema.parse(date) is a TypeScript error. parse() accepts unknown, so it compiles and fails at runtime.",
     "hash": "7424a2665e6c",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Re-read the type probe: it compares the input and output types for equality, so a wrong side fails."
   },
   "type-use-z-infer": {
     "verdict": "PROVEN",
     "evidence": "The checker compiles both blocks: a schema with an extra key is assignable to the older interface without an error, and `satisfies z.ZodType<ApiUser>` accepts the matching schema. Docs basics, \"Inferring types\", recommends z.infer.",
     "source": "https://zod.dev/basics#inferring-types",
     "hash": "951a52182b9c",
-    "against": "zod@4.6.7"
+    "against": "zod@4.6.7",
+    "audited": "Compiled satisfies z.ZodType<ApiUser> with a missing required key (TS1360) and with an extra key (accepted)."
   }
 }

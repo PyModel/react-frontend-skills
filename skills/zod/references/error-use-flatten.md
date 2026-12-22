@@ -15,7 +15,7 @@ tags: error, flattenError, treeifyError, prettifyError, forms
 | `z.treeifyError(error)` | Nested objects and arrays |
 | `z.prettifyError(error)` | Text for logs and command-line tools |
 
-The methods `error.flatten()` and `error.format()` are deprecated.
+The methods `error.flatten()` and `error.format()` are deprecated. A second argument maps each issue: `z.flattenError(error, (issue) => issue.code)` returns codes that the client can translate.
 
 **Incorrect (`flattenError` loses the position in a nested form):**
 

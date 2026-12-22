@@ -1,15 +1,15 @@
 ---
 title: Compile Hot-Path Schemas with z.compile
 impact: LOW-MEDIUM
-impactDescription: a compiled schema parses valid input several times faster, but only the finished schema stays compiled
+impactDescription: valid input runs through generated flat code instead of the runtime parser, but only the finished schema stays compiled
 tags: perf, compile, withParser, csp
 ---
 
 ## Compile Hot-Path Schemas with z.compile
 
-`z.compile(schema)` (Zod 4.5+) returns a compiled copy of a schema that parses faster. The original schema is unchanged. On invalid input the compiled copy falls back to the normal parser, so the issues are identical.
+`z.compile(schema)` (Zod 4.5+) returns a compiled copy of a schema that parses faster: the Zod documentation measures 1.8x for an object with 5 keys and 10.2x with 50. The original schema is unchanged. On invalid input the compiled copy falls back to the normal parser, so the issues are identical.
 
-It fails soft. A schema it cannot model comes back uncompiled, with no error: async checks, recursive schemas, `z.xor()`, `.catch(fn)`, and checks with a custom `when`. A `z.coerce.*` field inside an object runs on the normal parser while the object around it stays compiled. Pass `{ strict: true }` to make an unsupported schema throw.
+It fails soft. A schema that contains an async check, a recursive schema or `.catch(fn)` at any depth comes back uncompiled, with no error. A field with `z.coerce.*`, `z.xor()` or a custom `when` runs on the normal parser, and the object around it stays compiled. Pass `{ strict: true }` to make a schema that stays uncompiled throw.
 
 **Incorrect (compiling before the schema is finished, or on every call):**
 

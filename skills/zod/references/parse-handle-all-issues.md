@@ -38,15 +38,15 @@ const signupSchema = z.object({
 
 function validateSignup(input: unknown) {
   const result = signupSchema.safeParse(input)
-  if (!result.success) return { errors: z.flattenError(result.error).fieldErrors }
+  if (!result.success) return { errors: z.flattenError(result.error) }
   return { data: result.data }
 }
 
 validateSignup({ email: 'ada', password: '123' })
-// { errors: { email: ['Enter a valid email address'], password: ['Use at least 8 characters'] } }
+// { errors: { formErrors: [], fieldErrors: { email: ['Enter a valid email address'], password: [...] } } }
 ```
 
-For nested objects and arrays, use `z.treeifyError()` (see `error-use-flatten`).
+Show `formErrors` too. They hold the issues without a field, such as an unknown key or a body that is not an object. For nested objects and arrays, use `z.treeifyError()` (see `error-use-flatten`).
 
 **Issues that are still missing:** a `refine` on the object, such as "passwords match", does not run while a field is absent or has the wrong type. Its message appears after those are corrected (see `refine-add-path`).
 

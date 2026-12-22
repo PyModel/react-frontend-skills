@@ -16,7 +16,7 @@ function readCart() {
   return JSON.parse(localStorage.getItem('cart') ?? '[]')
 }
 
-const total = readCart().reduce((sum, item) => sum + item.price, 0)
+const quantity = readCart()[0].quantity // no type error, throws for an empty cart
 ```
 
 **Correct (shape and syntax are checked):**

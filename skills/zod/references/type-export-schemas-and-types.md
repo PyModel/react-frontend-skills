@@ -9,7 +9,7 @@ tags: type, export, module, organization
 
 Export the inferred type beside a shared schema. Consumers then import one name instead of repeating `z.infer<typeof ...>`. A component that needs only the type uses `import type`, which is erased, so the schema and Zod stay out of its bundle.
 
-**Incorrect (a component imports the schema to get a type):**
+**Incorrect (with `verbatimModuleSyntax`, this import puts the schema and Zod in the component's bundle):**
 
 ```tsx
 // schemas/user.ts

@@ -31,6 +31,8 @@ describe('schema rules', () => {
     expect(z.string().trim().min(1).safeParse('   ').success).toBe(false)
     expect(z.email().trim().safeParse(' ada@example.com ').success).toBe(false)
     expect(z.string().trim().toLowerCase().pipe(z.email()).parse('  Ada@Example.com ')).toBe('ada@example.com')
+    const website = z.httpUrl('Enter an http or https URL').or(z.literal('')).optional()
+    expect([z.httpUrl().optional().safeParse('').success, website.parse(''), messages(website.safeParse('ada'))]).toEqual([false, '', [['', 'Enter an http or https URL']]])
     expect(z.string().max(1).safeParse('\u{1F600}').success).toBe(true)
     expect(z.string().max(1).safeParse('\u{1F468}\u200D\u{1F469}').success).toBe(false)
     expect(z.iso.datetime().safeParse('2020-01-01T06:15Z').success).toBe(false)
@@ -77,6 +79,10 @@ describe('parse rules', () => {
   test('parse-handle-all-issues: every field, but no object refine while a field is missing', () => {
     const schema = z.object({ email: z.email(), password: z.string().min(8) })
     expect(messages(schema.safeParse({ email: 'ada', password: '123' }))).toHaveLength(2)
+    // Issues without a field are in formErrors only
+    const expected = ['Invalid input: expected object, received null']
+    expect(z.flattenError(schema.safeParse(null).error!)).toEqual({ formErrors: expected, fieldErrors: {} })
+    expect(z.flattenError(z.strictObject({ a: z.string() }).safeParse({ a: 'x', b: 1 }).error!)).toEqual({ formErrors: ['Unrecognized key: "b"'], fieldErrors: {} })
     const refined = schema.refine(() => false, 'cross-field')
     expect(messages(refined.safeParse({ email: 'ada' })).flat()).not.toContain('cross-field')
     expect(messages(refined.safeParse({ email: 'ada', password: '123' })).flat()).toContain('cross-field')
@@ -85,6 +91,13 @@ describe('parse rules', () => {
   test('parse-avoid-double-validation: transformed output fails its own schema', () => {
     const schema = z.object({ quantity: z.string().transform(Number).pipe(z.number().int().positive()) })
     expect(messages(schema.safeParse(schema.parse({ quantity: '2' })))).toEqual([['quantity', 'Invalid input: expected string, received number']])
+  })
+
+  test('parse-validate-early: an empty PORT is 0 without a minimum', () => {
+    expect(z.coerce.number().int().default(3000).parse('')).toBe(0)
+    const env = z.object({ DATABASE_URL: z.url(), PORT: z.coerce.number().int().min(1).default(3000) })
+    expect(env.parse({ DATABASE_URL: 'postgres://user@localhost:5432/app' }).PORT).toBe(3000)
+    expect(messages(env.safeParse({ DATABASE_URL: 'postgres://user@localhost:5432/app', PORT: '' })).map(([path]) => path)).toEqual(['PORT'])
   })
 
   test('parse-never-trust-json: undefined from invalid JSON fails an object or array schema', () => {

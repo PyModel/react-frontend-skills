@@ -60,6 +60,7 @@ ibanSchema.parse('de89 3704 0044 0532 0130 00') // 'DE89370400440532013000'
 
 **Details that surprise:**
 - `min`, `max` and `length` count Unicode code points, not UTF-16 units. One visible character can be several code points; use `Intl.Segmenter` in a `refine` to limit visible characters.
+- A blank form field sends `''`, which `.optional()` does not accept. Write `z.httpUrl('...').or(z.literal('')).optional()`.
 - `z.iso.datetime()` requires seconds and rejects an offset. Options: `{ precision: -1 }` for minutes, `{ offset: true }` for `+02:00`.
 
 Reference: [Zod API - Strings](https://zod.dev/api#strings) · [Zod API - URLs](https://zod.dev/api#urls)

@@ -21,7 +21,7 @@ const signupSchema = z.object({ email: z.email() })
 export async function POST(request: Request) {
   z.config(locales[localeOf(request)]())
   const result = signupSchema.safeParse(await request.json().catch(() => null))
-  return Response.json({ issues: result.error?.issues })
+  return Response.json({ issues: result.error?.issues }, { status: result.success ? 200 : 400 })
 }
 ```
 
@@ -37,7 +37,7 @@ const signupSchema = z.object({ email: z.email() })
 export async function POST(request: Request) {
   const error = messages[localeOf(request)]
   const result = signupSchema.safeParse(await request.json().catch(() => null), { error })
-  return Response.json({ issues: result.error?.issues })
+  return Response.json({ issues: result.error?.issues }, { status: result.success ? 200 : 400 })
 }
 ```
 

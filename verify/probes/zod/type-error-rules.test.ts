@@ -48,6 +48,8 @@ describe('error rules', () => {
     expect(messages(schema.safeParse({ email: 'bad', password: '123', age: 15 }))).toEqual(['Invalid email address', 'Too small: expected string to have >=8 characters', 'Too small: expected number to be >=18'])
     const password = z.string('Enter a password').min(8, 'Use at least 8 characters')
     expect([messages(password.safeParse(undefined)), messages(password.safeParse('')), messages(password.safeParse(5))]).toEqual([['Enter a password'], ['Use at least 8 characters'], ['Enter a password']])
+    // The schema message is also the text of a check without its own message
+    expect(messages(z.string('Enter a password').min(8).safeParse('abc'))).toEqual(['Enter a password'])
     z.config({ customError: () => 'global' })
     expect(messages(z.string().safeParse(1))).toEqual(['global'])
     expect(messages(z.string().safeParse(1, { error: () => 'per parse' }))).toEqual(['per parse'])
@@ -58,6 +60,7 @@ describe('error rules', () => {
     const schema = z.object({ items: z.array(z.object({ quantity: z.number().positive('Must be positive') })) })
     const { error } = schema.safeParse({ items: [{ quantity: 1 }, { quantity: -1 }] })
     expect(z.flattenError(error!).fieldErrors).toEqual({ items: ['Must be positive'] })
+    expect(z.flattenError(error!, (issue) => issue.code).fieldErrors).toEqual({ items: ['too_small'] })
     expect(z.treeifyError(error!).properties?.items?.items?.[1]?.properties?.quantity?.errors).toEqual(['Must be positive'])
     expect(z.core.toDotPath(error!.issues[0]!.path)).toBe('items[1].quantity')
     expect(z.prettifyError(error!)).toContain('at items[1].quantity')
@@ -80,6 +83,8 @@ describe('error rules', () => {
       try { return JSON.parse(text) as unknown } catch { ctx.addIssue({ code: 'custom', message: 'Not valid JSON' }); return z.NEVER }
     })
     expect([json.parse('[1]'), messages(json.safeParse('{'))]).toEqual([[1], ['Not valid JSON']])
+    const config = json.pipe(z.object({ theme: z.string() }))
+    expect([config.parse('{"theme":"dark"}'), messages(config.safeParse('{')), config.safeParse('{}').error?.issues[0]?.path]).toEqual([{ theme: 'dark' }, ['Not valid JSON'], ['theme']])
     expect(messages(z.string().min(8, 'length').regex(/[A-Z]/, 'upper').regex(/[0-9]/, 'digit').safeParse('weak'))).toEqual(['length', 'upper', 'digit'])
   })
 })

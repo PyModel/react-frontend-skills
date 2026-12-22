@@ -26,7 +26,7 @@ const quantity = z.number().transform((value) => {
 })
 
 const tags = z.array(z.string()).refine((list) => {
-  list.sort() // changes the caller's array and returns nothing useful
+  list.sort() // a hidden change of the parsed output
   return true
 })
 ```

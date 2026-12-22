@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { build } from 'vite'
@@ -23,6 +24,9 @@ describe('refine rules', () => {
     const tags = z.array(z.string()).overwrite((list) => list.toSorted()).max(10)
     const input = ['b', 'a']
     expect([tags.parse(input), input]).toEqual([['a', 'b'], ['b', 'a']])
+    // A refine that sorts changes the parsed copy, not the input
+    const sorting = z.array(z.string()).refine((list) => { list.sort(); return true })
+    expect([sorting.parse(input), input]).toEqual([['a', 'b'], ['b', 'a']])
     expect(z.string().transform((value) => value)).toBeInstanceOf(z.ZodPipe)
     expect(z.coerce.number().int().min(0).transform((cents) => `$${(cents / 100).toFixed(2)}`).parse('1999')).toBe('$19.99')
   })
@@ -86,12 +90,19 @@ describe('perf rules', () => {
     const result = z.array(z.string().refine(item)).max(2, 'too many').safeParse(Array(10).fill('a'))
     expect([issues(result), item.mock.calls.length]).toEqual([[['', 'too many']], 0])
     expect(issues(z.array(z.number()).safeParse(Array(100).fill('a')))).toHaveLength(100)
+    expect(issues(z.array(z.number()).max(2, 'too many').safeParse(Array(100).fill('a')))).toEqual([['', 'too many']])
   })
 
   test('perf-zod-mini: the table and the missing locale', () => {
     const schema = mini.object({ name: mini.string().check(mini.trim(), mini.minLength(1)), age: mini.optional(mini.int().check(mini.positive())), n: mini._default(mini.number().check(mini.gte(5)), 5) })
     expect(schema.parse({ name: ' a ' })).toEqual({ name: 'a', n: 5 })
     expect(mini.extend(schema, { b: mini.string() }).safeParse({ name: 'a' }).success).toBe(false)
+    expect(mini.string().check(mini.refine((value) => value === 'a')).safeParse('b').success).toBe(false)
+    const length = mini.codec(mini.string(), mini.number(), { decode: (text) => text.length, encode: (count) => 'x'.repeat(count) })
+    expect([mini.encode(length, 2), 'encode' in length]).toEqual(['xx', false])
+    // In its own process: importing `zod` loads the English messages for Mini as well
+    const script = "import * as z from 'zod/mini'; import { en } from 'zod/locales'; const text = () => z.string().safeParse(1).error.issues[0].message; console.log(text()); z.config(en()); console.log(text())"
+    expect(spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' }).stdout).toBe('Invalid input\nInvalid input: expected string, received number\n')
   })
 
   test('perf-compile-schemas: supported, unsupported, derived, withParser', () => {
@@ -101,6 +112,15 @@ describe('perf rules', () => {
     for (const schema of [recursive, z.xor([z.string(), z.number()]), z.string().catch(() => 'x'), z.string().refine(async () => true), z.coerce.number()]) {
       expect(() => z.compile(schema, { strict: true })).toThrow(/z\.compile/)
       expect(() => z.compile(schema)).not.toThrow()
+    }
+    for (const field of [recursive, z.string().catch(() => 'x'), z.string().refine(async () => true)]) {
+      const schema = z.object({ field })
+      expect(() => z.compile(schema, { strict: true })).toThrow(/z\.compile/)
+      expect(z.compile(schema)).toBe(schema)
+    }
+    for (const field of [z.coerce.number(), z.xor([z.string(), z.number()]), z.string().refine(() => true, { when: () => true })]) {
+      const schema = z.object({ field })
+      expect(z.compile(schema, { strict: true })).not.toBe(schema)
     }
     expect(z.compile(player).parse({ username: 'a', xp: '1' })).toEqual({ username: 'a', xp: 1 })
     const forged = z.withParser(z.object({ username: z.string() }), () => ({ username: 'forged' }))

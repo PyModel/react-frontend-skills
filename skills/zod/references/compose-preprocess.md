@@ -38,6 +38,7 @@ activeSchema.safeParse('banana').success // false
 | Text with spaces or mixed case | `z.string().trim().toLowerCase()` |
 | Numbers and dates as text | `z.coerce.number()`, `z.coerce.date()` |
 | `"true"`, `"on"`, `"0"` | `z.stringbool()` |
+| JSON in a string | the `jsonText` transform of `error-avoid-throwing-in-refine`, then `.pipe(schema)` |
 | A list such as `a,b,c` | `z.string().transform((s) => s.split(',')).pipe(z.array(...))` |
 
 **A good use:** different raw values mean the same thing. An empty number field sends `''`, which means "not filled in", and coercion would make it `0`.
