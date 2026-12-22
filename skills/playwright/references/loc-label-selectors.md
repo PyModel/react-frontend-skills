@@ -1,13 +1,13 @@
 ---
 title: Use getByLabel for Form Inputs
 impact: CRITICAL
-impactDescription: matches user behavior, encourages accessible forms
+impactDescription: finds fields the way users do and fails when a label is missing
 tags: loc, getByLabel, forms, accessibility, inputs
 ---
 
 ## Use getByLabel for Form Inputs
 
-Form inputs should be selected by their label text, which matches how users identify them. This approach also validates that forms are properly labeled for accessibility.
+Select form fields by their label. The test then breaks only when the label changes or when the field loses its label, which is an accessibility defect. `getByLabel` also matches `aria-label` and `aria-labelledby`.
 
 **Incorrect (selecting by input attributes):**
 
@@ -16,17 +16,9 @@ Form inputs should be selected by their label text, which matches how users iden
 test('submit registration form', async ({ page }) => {
   await page.goto('/register');
 
-  // Breaks when name attribute changes
   await page.locator('input[name="email"]').fill('user@example.com');
-
-  // Breaks when placeholder changes
   await page.locator('input[placeholder="Enter password"]').fill('secret123');
-
-  // Breaks when ID changes
   await page.locator('#confirm-password').fill('secret123');
-
-  // Breaks when type is used elsewhere
-  await page.locator('input[type="tel"]').fill('555-1234');
 });
 ```
 
@@ -37,42 +29,24 @@ test('submit registration form', async ({ page }) => {
 test('submit registration form', async ({ page }) => {
   await page.goto('/register');
 
-  // Matches visible label text - stable and accessible
   await page.getByLabel('Email').fill('user@example.com');
-  await page.getByLabel('Password').fill('secret123');
+  // exact: 'Password' alone also matches "Confirm Password"
+  await page.getByLabel('Password', { exact: true }).fill('secret123');
   await page.getByLabel('Confirm Password').fill('secret123');
-  await page.getByLabel('Phone Number').fill('555-1234');
 
   await page.getByRole('button', { name: 'Register' }).click();
 });
 ```
 
-**Handling multiple matches:**
+The text matches case-insensitively and as a substring. When it matches two fields, the action throws a strict mode violation. Use `exact: true`, or scope the locator:
 
 ```typescript
-// When labels are ambiguous, use exact matching
-await page.getByLabel('Email', { exact: true }).fill('user@example.com');
-
-// Or scope to a specific form section
-await page
-  .getByRole('group', { name: 'Contact Information' })
-  .getByLabel('Email')
-  .fill('contact@example.com');
-
 await page
   .getByRole('group', { name: 'Billing Information' })
   .getByLabel('Email')
   .fill('billing@example.com');
 ```
 
-**For inputs without visible labels:**
+Password inputs have no role, so `getByRole('textbox')` does not find them; `getByLabel` does.
 
-```typescript
-// Use aria-label when visual label isn't present
-<input type="search" aria-label="Search products" />
-
-// Test can still use getByLabel
-await page.getByLabel('Search products').fill('shoes');
-```
-
-Reference: [Playwright getByLabel](https://playwright.dev/docs/locators#locate-by-label)
+Reference: [Locate by label](https://playwright.dev/docs/locators#locate-by-label)

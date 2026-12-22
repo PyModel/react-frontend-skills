@@ -1,91 +1,63 @@
 ---
 title: Use Web-First Assertions
 impact: HIGH
-impactDescription: auto-retry eliminates timing failures
+impactDescription: assertions on a locator retry; assertions on a value check once
 tags: wait, assertions, auto-retry, expect, web-first
 ---
 
 ## Use Web-First Assertions
 
-Web-first assertions automatically retry until conditions are met or timeout is reached. Manual assertions check once and fail immediately, causing flakiness.
+`await expect(locator)` retries until the condition is true or the timeout ends. `expect(await locator.isVisible())` reads the page once and compares a value that is already old.
 
-**Incorrect (manual assertions):**
+**Incorrect (checks once):**
 
 ```typescript
-// tests/loading.spec.ts
+// tests/settings.spec.ts
 test('shows success message after save', async ({ page }) => {
   await page.goto('/settings');
   await page.getByLabel('Name').fill('John Doe');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  // WRONG: checks once, fails if element isn't immediately visible
-  const isVisible = await page.getByText('Settings saved').isVisible();
-  expect(isVisible).toBe(true);
+  // Fails if the message is not there yet
+  expect(await page.getByText('Settings saved').isVisible()).toBe(true);
 
-  // WRONG: same problem with getAttribute
-  const text = await page.locator('.status').textContent();
-  expect(text).toBe('Success');
+  // Reads the text before it changes
+  expect(await page.getByRole('status').textContent()).toBe('Success');
 });
 ```
 
 **Correct (web-first assertions):**
 
 ```typescript
-// tests/loading.spec.ts
+// tests/settings.spec.ts
 test('shows success message after save', async ({ page }) => {
   await page.goto('/settings');
   await page.getByLabel('Name').fill('John Doe');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  // Auto-retries until visible or timeout
   await expect(page.getByText('Settings saved')).toBeVisible();
-
-  // Auto-retries text content check
-  await expect(page.locator('.status')).toHaveText('Success');
+  await expect(page.getByRole('status')).toHaveText('Success');
 });
 ```
 
-**Common web-first assertions:**
+**Replace the one-time read:**
+
+| One-time read | Web-first assertion |
+|---------------|---------------------|
+| `isVisible()`, `isHidden()` | `toBeVisible()`, `toBeHidden()` |
+| `isEnabled()`, `isChecked()` | `toBeEnabled()`, `toBeChecked()` |
+| `textContent()`, `innerText()` | `toHaveText()`, `toContainText()` |
+| `inputValue()` | `toHaveValue()` |
+| `getAttribute('href')` | `toHaveAttribute('href', '/home')` |
+| `count()` | `toHaveCount()` |
+| `page.url()`, `page.title()` | `expect(page).toHaveURL()`, `expect(page).toHaveTitle()` |
+
+A missing `await` before `expect(locator)` lets the test pass without the check. Turn on the `@typescript-eslint/no-floating-promises` lint rule.
+
+For a value that is not in the page, retry the read itself:
 
 ```typescript
-// Visibility
-await expect(locator).toBeVisible();
-await expect(locator).toBeHidden();
-
-// Text content
-await expect(locator).toHaveText('Expected');
-await expect(locator).toContainText('partial');
-
-// Attributes
-await expect(locator).toHaveAttribute('href', '/home');
-await expect(locator).toHaveClass(/active/);
-
-// Form state
-await expect(locator).toBeEnabled();
-await expect(locator).toBeDisabled();
-await expect(locator).toBeChecked();
-await expect(locator).toHaveValue('input value');
-
-// Count
-await expect(locator).toHaveCount(5);
-
-// URL
-await expect(page).toHaveURL('/dashboard');
-await expect(page).toHaveTitle('Dashboard');
+await expect.poll(() => getOrderStatus(orderId)).toBe('paid');
 ```
 
-**Configuring assertion timeout:**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  expect: {
-    timeout: 10000, // 10 seconds for slow pages
-  },
-});
-
-// Or per-assertion
-await expect(locator).toBeVisible({ timeout: 15000 });
-```
-
-Reference: [Playwright Assertions](https://playwright.dev/docs/test-assertions)
+Reference: [Playwright assertions](https://playwright.dev/docs/test-assertions) · [Best practices](https://playwright.dev/docs/best-practices#use-web-first-assertions)

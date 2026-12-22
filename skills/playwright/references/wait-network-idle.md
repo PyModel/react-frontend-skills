@@ -7,7 +7,7 @@ tags: wait, networkidle, assertions, readiness, navigation
 
 ## Wait for Observable Readiness, Not Network Idle
 
-Playwright explicitly discourages using `waitUntil: 'networkidle'` for tests. A quiet network is not the same as a ready UI, and polling, analytics, service workers, or long-lived connections can keep a page busy indefinitely. Navigate normally, then assert the state the user needs.
+Playwright's API reference marks `waitUntil: 'networkidle'` as discouraged for tests. A quiet network is not the same as a ready UI, and polling, analytics, service workers, or long-lived connections can keep a page busy indefinitely. Navigate normally, then assert the state the user needs.
 
 **Incorrect (global network heuristic):**
 

@@ -1,13 +1,13 @@
 ---
 title: Use Page Object Model for Complex Pages
-impact: CRITICAL
-impactDescription: reduces selector maintenance by 70%
+impact: MEDIUM
+impactDescription: one place to change when a page changes
 tags: arch, pom, page-object, abstraction, maintenance
 ---
 
 ## Use Page Object Model for Complex Pages
 
-Duplicating selectors across tests creates a maintenance burden. Page objects centralize selectors and actions, so UI changes require updates in one place.
+When several tests drive the same page, put its locators and actions in one class. A UI change then needs one edit. For a page that one test uses, plain locators in the test are easier to read.
 
 **Incorrect (selectors scattered across tests):**
 
@@ -23,11 +23,11 @@ test('successful login', async ({ page }) => {
 
 // tests/logout.spec.ts
 test('logout from dashboard', async ({ page }) => {
-  // Same selectors duplicated
+  // Same selectors duplicated: if one changes, both files need updates
+  await page.goto('/login');
   await page.locator('input[name="email"]').fill('user@example.com');
   await page.locator('input[name="password"]').fill('password123');
   await page.locator('button[type="submit"]').click();
-  // If selector changes, both files need updates
 });
 ```
 
@@ -35,16 +35,14 @@ test('logout from dashboard', async ({ page }) => {
 
 ```typescript
 // pages/LoginPage.ts
-import { Page, Locator, expect } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export class LoginPage {
-  readonly page: Page;
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
+  constructor(private readonly page: Page) {
     this.emailInput = page.getByLabel('Email');
     this.passwordInput = page.getByLabel('Password');
     this.submitButton = page.getByRole('button', { name: 'Sign in' });
@@ -62,19 +60,16 @@ export class LoginPage {
 }
 
 // tests/login.spec.ts
-import { LoginPage } from '../pages/LoginPage';
-
 test('successful login', async ({ page }) => {
   const loginPage = new LoginPage(page);
   await loginPage.goto();
   await loginPage.login('user@example.com', 'password123');
-  await expect(page.getByTestId('dashboard-header')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 ```
 
-**Benefits:**
-- Single source of truth for selectors
-- Readable, domain-specific test code
-- Easy to update when UI changes
+Assign locators in the constructor. A field initializer such as `readonly submit = this.page.getByRole('button')` runs before the `page` parameter property is set and throws (Playwright 1.65+, unless `useDefineForClassFields` is `false`).
 
-Reference: [Playwright Page Object Models](https://playwright.dev/docs/pom)
+Keep assertions in the tests, so that a page object describes the page and not one scenario.
+
+Reference: [Playwright page object models](https://playwright.dev/docs/pom)

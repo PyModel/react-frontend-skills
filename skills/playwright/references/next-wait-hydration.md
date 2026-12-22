@@ -1,103 +1,67 @@
 ---
 title: Wait for Hydration Before Interacting
 impact: MEDIUM
-impactDescription: prevents hydration mismatch errors
+impactDescription: prevents clicks that do nothing because React has not attached its handlers
 tags: next, hydration, ssr, client, interaction
 ---
 
 ## Wait for Hydration Before Interacting
 
-Next.js renders HTML on the server, then hydrates it with JavaScript. Interacting before hydration completes can cause errors or unresponsive elements.
+Next.js sends HTML first and hydrates it later. Between the two, a button is visible and enabled but has no handler: Playwright's actionability checks pass and the click is lost. Playwright is faster than a user, so tests meet this gap more often.
 
-**Incorrect (interact before hydration):**
+**Incorrect (click before hydration):**
 
 ```typescript
-test('submit form', async ({ page }) => {
-  await page.goto('/contact');
-
-  // May interact with server-rendered HTML before JS loads
-  // Button might not have click handler attached yet
-  await page.getByRole('button', { name: 'Submit' }).click();
-
-  // Nothing happens - JS wasn't ready
+test('opens the menu', async ({ page }) => {
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Open menu' }).click(); // may do nothing
+  await expect(page.getByRole('menu')).toBeVisible();
 });
 ```
 
-**Correct (wait for hydration indicators):**
-
-```typescript
-test('submit form', async ({ page }) => {
-  await page.goto('/contact');
-
-  // Prefer a product-specific ready state. If the app exposes an explicit
-  // hydration marker, assert that marker rather than network activity.
-  await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
-
-  await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
-
-  // Now safe to interact
-  await page.getByRole('button', { name: 'Submit' }).click();
-});
-```
-
-**Add hydration marker in your app:**
+**Correct (fix the app: disable the control until it works):**
 
 ```tsx
-// components/HydrationMarker.tsx
+// components/MenuButton.tsx
 'use client';
 
-import { useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
-export function HydrationMarker() {
-  useEffect(() => {
-    document.documentElement.dataset.hydrated = 'true';
-    return () => {
-      delete document.documentElement.dataset.hydrated;
-    };
-  }, []);
+const subscribe = () => () => {};
 
-  return null;
-}
+export function MenuButton({ onOpen }: { onOpen: () => void }) {
+  // false in the server HTML and during hydration, true afterwards
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
-// app/layout.tsx
-export default function RootLayout({ children }) {
   return (
-    <html>
-      <body>
-        {children}
-        <HydrationMarker />
-      </body>
-    </html>
+    <button type="button" disabled={!hydrated} onClick={onOpen}>
+      Open menu
+    </button>
   );
 }
 ```
 
-**Wait for specific interactive behavior:**
+`click()` waits for an enabled button, so the test needs no change, and a user on a slow connection cannot press a dead button either.
+
+**Correct (when you cannot change the app: repeat the action until it has an effect):**
 
 ```typescript
-test('interactive dropdown works', async ({ page }) => {
-  await page.goto('/settings');
+test('opens the menu', async ({ page }) => {
+  await page.goto('/dashboard');
 
-  const dropdown = page.getByRole('combobox', { name: 'Language' });
-
-  // Wait for dropdown to be interactive (hydrated)
-  await dropdown.waitFor({ state: 'visible' });
-
-  // Verify it responds to click (JS attached)
-  await dropdown.click();
-  await expect(page.getByRole('option', { name: 'English' })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.getByRole('menu')).toBeVisible({ timeout: 500 });
+  }).toPass();
 });
 ```
 
-**Incorrect (network quiet is not a hydration contract):**
+Repeat only actions that are safe to run twice: opening a menu, not placing an order.
 
-```typescript
-test('fully hydrated page', async ({ page }) => {
-  await page.goto('/dashboard', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Action' }).click()
-})
-```
+**No wait is needed for:**
+- Links: they work as plain HTML links
+- Forms with a Server Action: React replays a submit that happens before hydration
 
-Do not use `networkidle` as a hydration signal; Playwright discourages it for testing, and network quiet does not prove React attached the required handlers. Prefer an observable product state. Add a dedicated marker only when no user-visible readiness contract exists.
+`networkidle` is not a hydration signal (see [wait-network-idle](wait-network-idle.md)).
 
-Reference: [Next.js Hydration](https://nextjs.org/docs/messages/react-hydration-error)
+Reference: [Playwright navigations: hydration](https://playwright.dev/docs/navigations#hydration)

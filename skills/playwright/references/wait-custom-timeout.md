@@ -1,98 +1,58 @@
 ---
 title: Configure Timeouts Appropriately
 impact: MEDIUM
-impactDescription: balance between flakiness and fast feedback
+impactDescription: raises the limit only where work is slow, and stops a hanging run
 tags: wait, timeout, configuration, playwright-config, timing
 ---
 
 ## Configure Timeouts Appropriately
 
-Default timeouts may be too short for slow pages or too long for fast feedback. Configure timeouts based on your application's actual performance characteristics.
+A test may take 30 s and an assertion may retry for 5 s. Keep these defaults and extend the few places that need more. A high global timeout makes every real failure slow. Actions and navigations have no limit of their own; the test timeout stops them.
 
-**Incorrect (default timeouts causing issues):**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  // Default: 30s test timeout might be too short for slow CI
-  // Default: 5s assertion timeout might miss slow API responses
-});
-
-// tests/heavy-page.spec.ts
-test('loads data visualization', async ({ page }) => {
-  await page.goto('/analytics'); // Times out on slow networks
-  await expect(page.getByTestId('chart')).toBeVisible(); // Times out waiting for data
-});
-```
-
-**Correct (tuned timeouts):**
+**Incorrect (high limits for the whole suite because one page is slow):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
-  // Global test timeout
-  timeout: 60000, // 60s for tests
-
-  // Assertion timeout
-  expect: {
-    timeout: 10000, // 10s for assertions
-  },
-
-  // Navigation timeout
-  use: {
-    navigationTimeout: 30000, // 30s for page loads
-    actionTimeout: 15000, // 15s for actions like click
-  },
+  timeout: 180_000,
+  expect: { timeout: 60_000 }, // every wrong assertion now takes a minute to fail
 });
 ```
 
-**Per-test timeout overrides:**
+**Correct (extend the slow step only):**
 
 ```typescript
-// For a single slow test
+// tests/reports.spec.ts
 test('generates large report', async ({ page }) => {
-  test.setTimeout(120000); // 2 minutes for this test only
+  test.slow(); // triples the test timeout; test.setTimeout(120_000) sets it
 
   await page.goto('/reports/generate');
   await page.getByRole('button', { name: 'Generate Full Report' }).click();
-
-  // This assertion gets extra time
-  await expect(page.getByText('Report ready')).toBeVisible({
-    timeout: 60000,
-  });
+  await expect(page.getByText('Report ready')).toBeVisible({ timeout: 60_000 });
 });
 ```
-
-**Environment-specific timeouts:**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
-  timeout: process.env.CI ? 60000 : 30000,
-
-  expect: {
-    timeout: process.env.CI ? 15000 : 5000,
-  },
-
+  // Stops the whole run, for example when a server hangs
+  globalTimeout: process.env.CI ? 30 * 60_000 : undefined,
   use: {
-    navigationTimeout: process.env.CI ? 45000 : 15000,
+    // Optional: name the slow action instead of "Test timeout exceeded"
+    actionTimeout: 10_000,
+    navigationTimeout: 20_000,
   },
 });
 ```
 
-**Timeout debugging:**
+| Option | Default | Covers |
+|--------|---------|--------|
+| `timeout` | 30 s | test function, fixture setup and `beforeEach` together |
+| `expect.timeout` | 5 s | one retrying assertion |
+| `use.actionTimeout` | none | one action such as `click` |
+| `use.navigationTimeout` | none | one navigation such as `goto` |
+| `globalTimeout` | none | the whole run |
 
-```typescript
-// Add test info to understand where time is spent
-test('slow page investigation', async ({ page }) => {
-  const start = Date.now();
+To see where a slow test spends its time, open its trace (see [debug-trace-viewer](debug-trace-viewer.md)).
 
-  await page.goto('/dashboard');
-  console.log(`Navigation: ${Date.now() - start}ms`);
-
-  await expect(page.getByTestId('content')).toBeVisible();
-  console.log(`Content visible: ${Date.now() - start}ms`);
-});
-```
-
-Reference: [Playwright Timeouts](https://playwright.dev/docs/test-timeouts)
+Reference: [Playwright timeouts](https://playwright.dev/docs/test-timeouts)

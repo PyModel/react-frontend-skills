@@ -1,13 +1,13 @@
 ---
 title: Avoid Hard Waits
 impact: HIGH
-impactDescription: hard waits waste time or cause flakiness
-tags: wait, timeout, waitForTimeout, anti-pattern, timing
+impactDescription: a fixed sleep is too long on a fast run and too short on a slow one
+tags: wait, timeout, waitForTimeout, anti-pattern, timing, clock
 ---
 
 ## Avoid Hard Waits
 
-`waitForTimeout` pauses for a fixed duration regardless of actual state. If the app is faster, you waste time. If slower, tests fail. Use auto-waiting or specific wait conditions instead.
+`waitForTimeout` pauses for a fixed time whatever the page does. Assert the state that you wait for; the assertion continues as soon as it is true.
 
 **Incorrect (hard waits):**
 
@@ -16,75 +16,56 @@ tags: wait, timeout, waitForTimeout, anti-pattern, timing
 test('loads dashboard data', async ({ page }) => {
   await page.goto('/dashboard');
 
-  // WRONG: arbitrary wait, might be too short or too long
   await page.waitForTimeout(3000);
   await expect(page.getByTestId('stats-panel')).toBeVisible();
 
   await page.getByRole('button', { name: 'Refresh' }).click();
-
-  // WRONG: guessing how long refresh takes
   await page.waitForTimeout(2000);
   await expect(page.getByText('Updated')).toBeVisible();
 });
 ```
 
-**Correct (specific wait conditions):**
+**Correct (wait for the state):**
 
 ```typescript
 // tests/dashboard.spec.ts
 test('loads dashboard data', async ({ page }) => {
   await page.goto('/dashboard');
-
-  // Wait for specific element to appear
   await expect(page.getByTestId('stats-panel')).toBeVisible();
 
   await page.getByRole('button', { name: 'Refresh' }).click();
-
-  // Wait for network request to complete
-  await page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/stats') && response.status() === 200
-  );
-
   await expect(page.getByText('Updated')).toBeVisible();
 });
 ```
 
-**Alternative wait strategies:**
+**When the page shows nothing to wait for:** start the wait before the action. If it starts after the click, a fast response is already gone and the wait times out.
 
 ```typescript
-// Wait for loading indicator to disappear
-await expect(page.getByTestId('loading-spinner')).toBeHidden();
+const saved = page.waitForResponse('/api/preferences');
+await page.getByRole('switch', { name: 'Compact view' }).click();
+await saved;
 
-// Wait for specific network request
-await page.waitForResponse('/api/users');
-
-// Wait for navigation to complete
-await page.getByRole('link', { name: 'Profile' }).click();
-await page.waitForURL('**/profile');
-
-// Wait for element state
-await page.getByRole('button', { name: 'Submit' }).waitFor({ state: 'visible' });
-
-// Wait for function condition
-await page.waitForFunction(() => {
-  return document.querySelector('.data-table')?.children.length > 0;
-});
+// Any condition, retried until it passes
+await expect.poll(async () => (await page.request.get('/api/jobs/1')).status()).toBe(200);
 ```
 
-**When hard waits are acceptable (rare):**
+**When the app itself uses time** (debounce, countdown, session expiry): control the clock.
 
 ```typescript
-// Testing debounce behavior (intentional delay)
 test('search debounces input', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00') });
+  await page.goto('/search');
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00'));
+
   await page.getByLabel('Search').fill('test');
-  // Intentional: testing that search doesn't trigger immediately
-  await page.waitForTimeout(100);
+  await page.clock.runFor(299);
   await expect(page.getByTestId('search-results')).toBeHidden();
 
-  // After debounce period, results appear
+  await page.clock.runFor(1); // 300 ms debounce
   await expect(page.getByTestId('search-results')).toBeVisible();
 });
 ```
 
-Reference: [Playwright Auto-Waiting](https://playwright.dev/docs/actionability)
+After `install()` alone, time still runs. `pauseAt()` stops it.
+
+Reference: [page.waitForTimeout](https://playwright.dev/docs/api/class-page#page-wait-for-timeout) · [Playwright clock](https://playwright.dev/docs/clock)

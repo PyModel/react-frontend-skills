@@ -1,81 +1,62 @@
 ---
 title: Use Worker-Scoped Auth for Parallel Tests
 impact: MEDIUM-HIGH
-impactDescription: enables parallel testing with unique sessions
+impactDescription: keeps parallel tests from changing the same account
 tags: auth, parallel, workers, fixtures, isolation
 ---
 
 ## Use Worker-Scoped Auth for Parallel Tests
 
-When running tests in parallel, each worker needs its own authentication to avoid conflicts. Use worker-scoped fixtures to authenticate once per worker with unique test accounts.
+One shared account is fine while tests only read. When tests change server-side state such as a profile or a cart, give each parallel worker its own account with a worker-scoped fixture.
 
-**Incorrect (shared auth in parallel):**
+**Incorrect (all workers edit the same account):**
 
 ```typescript
-// All parallel workers use same auth state
-// Causes conflicts when tests modify user data
+// playwright.config.ts
 export default defineConfig({
-  workers: 4,
+  fullyParallel: true,
   use: {
-    storageState: 'playwright/.auth/user.json', // Same for all workers!
+    storageState: 'playwright/.auth/user.json', // Same account for all workers
   },
 });
 ```
 
-**Correct (worker-scoped auth fixtures):**
+**Correct (one account per worker):**
 
 ```typescript
-// fixtures/auth.ts
-import { test as base } from '@playwright/test';
+// tests/fixtures.ts
+import { test as base, expect } from '@playwright/test';
+import path from 'node:path';
 
-// Test users - one per potential parallel worker
-const testUsers = [
-  { email: 'test1@example.com', password: 'pass1' },
-  { email: 'test2@example.com', password: 'pass2' },
-  { email: 'test3@example.com', password: 'pass3' },
-  { email: 'test4@example.com', password: 'pass4' },
-];
+export { expect };
 
 export const test = base.extend<{}, { workerStorageState: string }>({
-  // Worker-scoped fixture - runs once per worker
+  // All tests in this worker use the worker's state
+  storageState: ({ workerStorageState }, use) => use(workerStorageState),
+
   workerStorageState: [
     async ({ browser }, use, workerInfo) => {
-      // Each worker gets unique user based on parallelIndex
-      const user = testUsers[workerInfo.parallelIndex % testUsers.length];
+      const id = workerInfo.parallelIndex; // 0 to workers - 1, reused after a restart
+      const file = path.join(workerInfo.project.outputDir, `.auth/${id}.json`);
 
-      const fileName = `playwright/.auth/worker-${workerInfo.parallelIndex}.json`;
+      // Without this, the page starts with the state from the config
+      const page = await browser.newPage({ storageState: undefined });
+      const response = await page.request.post('/api/auth/login', {
+        data: { email: `worker${id}@example.com`, password: process.env.TEST_PASSWORD },
+      });
+      expect(response.ok()).toBe(true);
+      await page.context().storageState({ path: file });
+      await page.close();
 
-      // Authenticate this worker's user
-      const context = await browser.newContext();
-      const page = await context.newPage();
-
-      await page.goto('/login');
-      await page.getByLabel('Email').fill(user.email);
-      await page.getByLabel('Password').fill(user.password);
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await page.waitForURL('/dashboard');
-
-      await context.storageState({ path: fileName });
-      await context.close();
-
-      await use(fileName);
+      await use(file);
     },
     { scope: 'worker' },
   ],
-
-  // Override storageState to use worker-specific auth
-  storageState: async ({ workerStorageState }, use) => {
-    await use(workerStorageState);
-  },
 });
 
-export { expect } from '@playwright/test';
-
-// tests/dashboard.spec.ts
-import { test, expect } from '../fixtures/auth';
+// tests/profile.spec.ts imports `test` and `expect` from './fixtures'
 
 test('user can update profile', async ({ page }) => {
-  // Each worker has isolated user - no conflicts
   await page.goto('/profile');
   await page.getByLabel('Bio').fill('Updated bio');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -83,19 +64,8 @@ test('user can update profile', async ({ page }) => {
 });
 ```
 
-**Create test users in setup:**
+Create at least as many accounts as there are workers, in a setup project or in the fixture. With sharding, add the shard number to the account name; `parallelIndex` starts at 0 on every machine.
 
-```typescript
-// global-setup.ts
-export default async function globalSetup() {
-  // Ensure test users exist before tests run
-  for (let i = 0; i < 4; i++) {
-    await createTestUser({
-      email: `test${i + 1}@example.com`,
-      password: `pass${i + 1}`,
-    });
-  }
-}
-```
+Tests must import `test` from this file. With the original `test` they use the config's state.
 
-Reference: [Playwright Worker-Scoped Fixtures](https://playwright.dev/docs/auth#authenticating-in-ui-mode)
+Reference: [One account per parallel worker](https://playwright.dev/docs/auth#moderate-one-account-per-parallel-worker)

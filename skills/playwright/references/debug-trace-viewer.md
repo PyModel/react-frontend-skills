@@ -1,79 +1,65 @@
 ---
 title: Use Trace Viewer for Failed Tests
 impact: LOW-MEDIUM
-impactDescription: 10× faster debugging with step-by-step replay
+impactDescription: replays a CI failure step by step without running it again
 tags: debug, trace, viewer, debugging, failure-analysis
 ---
 
 ## Use Trace Viewer for Failed Tests
 
-Playwright's Trace Viewer shows a step-by-step replay of test execution including screenshots, DOM snapshots, network requests, and console logs. Essential for debugging CI failures.
+A trace records every action with DOM snapshots, network requests, console output and the source line. For a failure on CI it is the first thing to open. Record it only for failures, because it makes tests slower and the files are large.
 
-**Incorrect (no trace capture configured):**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  use: {
-    // No trace configuration
-    // When tests fail in CI, you have no visibility into what happened
-  },
-});
-
-// Test fails in CI - you only see error message
-// No way to see page state, network requests, or console logs
-```
-
-**Correct (trace on failure):**
+**Incorrect (`on` records every test):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
-  use: {
-    // Record a trace on the first retry of a failed test (requires retries > 0)
-    trace: 'on-first-retry',
-
-    // Alternative options:
-    // trace: 'on' - Always capture (large files)
-    // trace: 'retain-on-failure' - Keep only for failures
-    // trace: 'off' - Never capture
-  },
+  use: { trace: 'on' },
 });
 ```
 
-Playwright 1.63 can also record accessibility-tree (aria) snapshots, shown in the trace viewer's "Display Aria" view. Pick which snapshots to record with the object form: `trace: { mode: 'on-first-retry', snapshots: { dom: true, aria: true, screen: true } }`. Steps can carry context into the trace and reporters: `test.step('Checkout', body, { subtitle: 'guest user', params: { sku } })`.
+**Correct (record the first retry):**
 
-**View traces locally:**
+```typescript
+// playwright.config.ts
+export default defineConfig({
+  retries: process.env.CI ? 2 : 0,
+  use: { trace: 'on-first-retry' },
+});
+```
+
+| Mode | Records | Use it when |
+|------|---------|-------------|
+| `on-first-retry` | the first retry | default choice, needs `retries` |
+| `retain-on-failure` | every run, keeps failures | there are no retries |
+| `retain-on-first-failure` | the first run, keeps failures | a flaky test passes on the retry |
+| `retain-on-failure-and-retries` | every run, keeps failures and retries | you compare the failed and the passed attempt |
+
+**Open a trace:**
 
 ```bash
-# After test failure, open trace
-npx playwright show-trace test-results/test-name/trace.zip
-
-# Or view in browser
-npx playwright show-trace --browser
-
-# Opens interactive viewer with:
-# - Timeline of actions
-# - Screenshots at each step
-# - Network requests
-# - Console logs
-# - DOM snapshots
+npx playwright show-report                          # HTML report, then the trace link of the test
+npx playwright show-trace path/to/trace.zip         # own window
+npx playwright show-trace --port 0 path/to/trace.zip  # browser tab
 ```
 
-**Download traces from CI:**
+[trace.playwright.dev](https://trace.playwright.dev) opens a trace by drag and drop. It loads the file in your browser and does not upload it.
 
-```yaml
-# .github/workflows/test.yml
-- name: Run tests
-  run: npx playwright test
+**Name the steps, so that a long trace is easy to read:**
 
-- name: Upload trace artifacts
-  uses: actions/upload-artifact@v4
-  if: failure() # Only upload on failure
-  with:
-    name: playwright-traces
-    path: test-results/
-    retention-days: 7
+```typescript
+await test.step(
+  'Add product to cart',
+  async () => {
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+  },
+  { params: { sku: 'A-1' } } // shown in the trace and reports, Playwright 1.63+
+);
 ```
 
-Reference: [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer)
+To inspect accessibility trees in the viewer, record them too: `trace: { mode: 'on-first-retry', snapshots: { dom: true, aria: true } }` (Playwright 1.63+).
+
+A trace contains request headers, cookies and typed values. Treat it like a credential.
+
+Reference: [Playwright trace viewer](https://playwright.dev/docs/trace-viewer)

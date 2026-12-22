@@ -1,86 +1,52 @@
 ---
-title: Use Playwright Inspector for Interactive Debugging
+title: Debug Locally with UI Mode and the Inspector
 impact: LOW-MEDIUM
-impactDescription: 5× faster test development and debugging
-tags: debug, inspector, breakpoints, interactive, development
+impactDescription: shows the page at every step instead of an error message only
+tags: debug, inspector, ui-mode, breakpoints, interactive, development
 ---
 
-## Use Playwright Inspector for Interactive Debugging
+## Debug Locally with UI Mode and the Inspector
 
-Playwright Inspector lets you step through tests interactively, inspect selectors, and generate code. Use it for developing new tests and debugging failures.
+To write or repair a test on your machine, use UI mode: it runs tests in watch mode and shows the page before and after every action. Use the Inspector to stop at one line and step from there.
 
-**Incorrect (blind debugging):**
-
-```typescript
-// tests/checkout.spec.ts
-test('complete checkout', async ({ page }) => {
-  await page.goto('/checkout');
-
-  // Something fails here but you don't know why
-  await page.getByRole('button', { name: 'Pay' }).click();
-  // Error: locator.click: Target closed
-
-  // Without inspector, you're guessing:
-  // - Is the button there?
-  // - Is it visible?
-  // - Is there an overlay blocking it?
-});
-
-// Run: npx playwright test
-// Output: Error with no visual context
-```
-
-**Correct (interactive debugging):**
+**Incorrect (print debugging):**
 
 ```typescript
 // tests/checkout.spec.ts
 test('complete checkout', async ({ page }) => {
   await page.goto('/checkout');
-
-  // Add breakpoint to pause and inspect
-  await page.pause();
-
-  // Now you can:
-  // - See the actual page state
-  // - Test different selectors
-  // - Step through one action at a time
+  console.log(await page.content()); // one moment, no layout, no overlay
   await page.getByRole('button', { name: 'Pay' }).click();
 });
-
-// Run: npx playwright test --debug
-// Inspector opens with full visibility
 ```
 
-**Launch inspector methods:**
+**Correct (interactive tools):**
 
 ```bash
-# Run all tests with inspector
-npx playwright test --debug
+# UI mode: timeline, DOM snapshots, network, locator picker, watch
+npx playwright test --ui
 
-# Run specific test with inspector
-npx playwright test tests/login.spec.ts --debug
+# Inspector: one test, step by step
+npx playwright test tests/checkout.spec.ts:12 --debug
 
-# Debug specific test by name
-npx playwright test -g "login flow" --debug
+# Only what failed in the last run
+npx playwright test --last-failed --ui
 ```
 
-**VS Code integration:**
+`--debug` runs headed with one worker, without a timeout, and stops after the first failure.
 
-```json
-// .vscode/launch.json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Debug Playwright Tests",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["playwright", "test", "--debug"],
-      "console": "integratedTerminal"
-    }
-  ]
-}
+**Stop at one line:**
+
+```typescript
+await page.goto('/checkout');
+await page.pause(); // opens the Inspector in a headed run; remove it before you commit
+await page.getByRole('button', { name: 'Pay' }).click();
 ```
 
-Reference: [Playwright Inspector](https://playwright.dev/docs/debug#playwright-inspector)
+In VS Code, use the official Playwright extension. It runs and debugs single tests from the editor and needs no `launch.json`.
+
+**In a terminal without a display, and for coding agents:** `--debug=cli` pauses the test and prints the command that attaches to it.
+
+For a failure on CI, open its trace (see [debug-trace-viewer](debug-trace-viewer.md)).
+
+Reference: [Debugging tests](https://playwright.dev/docs/debug) · [UI mode](https://playwright.dev/docs/test-ui-mode)

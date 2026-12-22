@@ -1,13 +1,13 @@
 ---
 title: Select Browsers Strategically
 impact: MEDIUM
-impactDescription: balance coverage vs execution time
+impactDescription: one browser for quick feedback, the supported matrix before release
 tags: perf, browsers, cross-browser, projects, configuration
 ---
 
 ## Select Browsers Strategically
 
-Testing all browsers on every commit is slow. Run quick Chromium tests on PRs, full cross-browser testing on main branch or nightly.
+Every browser project repeats the whole suite. Run one browser on each pull request and the full matrix on the default branch or nightly.
 
 **Incorrect (all browsers on every run):**
 
@@ -18,74 +18,15 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
-    { name: 'mobile-safari', use: { ...devices['iPhone 12'] } },
+    { name: 'mobile-safari', use: { ...devices['iPhone 15'] } },
   ],
-  // Every configured project adds execution and maintenance cost.
 });
 ```
 
-**Correct (tiered browser testing):**
+**Correct (extra projects are configured but off by default, Playwright 1.64+):**
 
 ```typescript
 // playwright.config.ts
-const isCI = process.env.CI;
-const isMainBranch = process.env.GITHUB_REF === 'refs/heads/main';
-
-export default defineConfig({
-  projects: [
-    // Always run Chromium - fastest feedback
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-
-    // Cross-browser only on main or scheduled
-    ...(isMainBranch || process.env.FULL_TEST
-      ? [
-          { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-          { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-        ]
-      : []),
-  ],
-});
-```
-
-**CI workflow with conditional browsers:**
-
-```yaml
-# .github/workflows/test.yml
-name: Tests
-
-on:
-  pull_request:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '0 0 * * *' # Nightly
-
-jobs:
-  test-quick:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci
-      - run: npx playwright test --project=chromium
-
-  test-full:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci
-      - run: npx playwright test --project="*"
-        env:
-          FULL_TEST: true
-```
-
-**Keep extra projects configured but off by default (Playwright 1.64+):**
-
-Set `default: false` on a project to keep it in the config without running it on a plain `npx playwright test`. Select it with `--project`; `--project="*"` runs every project.
-
-```typescript
 export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -97,25 +38,33 @@ export default defineConfig({
 
 ```bash
 npx playwright test                    # chromium only
-npx playwright test --project=firefox  # firefox
-npx playwright test --project="*"      # all three, for example on CI
+npx playwright test --project=firefox  # one more browser
+npx playwright test --project="*"      # every project
 ```
 
-This replaces the `isMainBranch ? [...] : []` project array above when the only difference is which projects run by default.
-
-**Run specific browser locally:**
-
-```bash
-# Quick test on Chromium only
-npx playwright test --project=chromium
-
-# Full cross-browser test (every project, including default: false ones)
-npx playwright test --project="*"
-
-# Test specific browser
-npx playwright test --project=firefox
+```yaml
+# .github/workflows/e2e.yml
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: ${{ github.event_name == 'pull_request' && 'chromium' || '*' }}
+      BROWSERS: ${{ github.event_name == 'pull_request' && 'chromium' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps $BROWSERS
+      - run: npx playwright test --project="$PROJECT"
 ```
 
-Choose the matrix from the product's supported-browser policy and usage data. Chromium-only smoke tests do not prove cross-browser compatibility, and adding projects does not imply a fixed percentage of defects found. Run the full supported matrix often enough to block incompatible releases.
+Take the matrix from the browsers that the product supports. A Chromium run does not prove that Safari works: run WebKit before each release at the latest.
 
-Reference: [Playwright Projects](https://playwright.dev/docs/test-projects)
+Reference: [Playwright projects](https://playwright.dev/docs/test-projects) · [Browsers](https://playwright.dev/docs/browsers)

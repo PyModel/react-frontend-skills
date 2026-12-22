@@ -1,95 +1,58 @@
 ---
-title: Capture Screenshots and Videos on Failure
+title: Capture Screenshots on Failure, Videos Rarely
 impact: LOW-MEDIUM
-impactDescription: faster failure investigation
+impactDescription: shows the final state of the page next to the error in the report
 tags: debug, screenshots, video, failure, artifacts
 ---
 
-## Capture Screenshots and Videos on Failure
+## Capture Screenshots on Failure, Videos Rarely
 
-Visual artifacts provide immediate insight into what the page looked like when a test failed. Configure automatic capture for efficient debugging.
+A screenshot shows the page at the moment of the failure and is cheap to keep. A trace shows everything that a video shows, and also the DOM, network and console. Add video only when people without the trace viewer need to see the run, or for canvas, WebGL and animation problems.
 
-**Incorrect (no artifact capture):**
+**Incorrect (records everything for every test):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
-  use: {
-    // No screenshot or video configuration
-    // When tests fail, you only get error messages
-  },
+  use: { screenshot: 'on', video: 'on' },
 });
-
-// Test failure output:
-// Error: expect(locator).toBeVisible()
-// Locator: getByText('Welcome')
-// - No visual of actual page state
-// - No recording of what led to failure
 ```
 
-**Correct (capture on failure):**
+**Correct (screenshot on failure, trace on retry):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
   use: {
-    // Screenshots on failure
     screenshot: 'only-on-failure',
-
-    // Video on failure
-    video: 'retain-on-failure',
-  },
-});
-
-// Test failure now includes:
-// - Screenshot of final page state
-// - Video of entire test execution
-```
-
-**Video configuration options:**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  use: {
-    video: {
-      mode: 'retain-on-failure',
-      size: { width: 1280, height: 720 }, // Video resolution
-    },
+    trace: 'on-first-retry',
   },
 });
 ```
 
-**CI artifact upload:**
+The HTML report embeds the files. Upload the report, not single images (see [debug-ci-reporters](debug-ci-reporters.md)).
 
-```yaml
-# .github/workflows/test.yml
-- name: Run tests
-  run: npx playwright test
-
-- name: Upload screenshots and videos
-  uses: actions/upload-artifact@v4
-  if: failure()
-  with:
-    name: test-artifacts
-    path: |
-      test-results/**/*.png
-      test-results/**/*.webp
-      test-results/**/*.webm
-    retention-days: 7
-```
-
-**Storage considerations:**
-
-Artifact sizes vary substantially by viewport, duration, assets, and trace settings. Capture screenshots on failure, retain video selectively, and use `trace: 'on-first-retry'` or another deliberate policy. Measure CI artifact volume and apply retention limits rather than relying on fixed size estimates.
-
-**WebP snapshots (Playwright 1.64+):** `toHaveScreenshot` accepts a `.png` or `.webp` snapshot name (both lossless). To make unnamed screenshot assertions use WebP, set the default type:
+**Video for one suite:**
 
 ```typescript
-// playwright.config.ts
-export default defineConfig({
-  expect: { toHaveScreenshot: { type: 'webp' } },
+// tests/canvas-editor.spec.ts
+test.use({ video: 'retain-on-failure' });
+```
+
+The size defaults to the viewport scaled down to fit 800×800. For readable text, set `video: { mode: 'retain-on-failure', size: { width: 1280, height: 720 } }`.
+
+**Attach your own evidence:**
+
+```typescript
+test('exports the chart', async ({ page }, testInfo) => {
+  await page.goto('/chart');
+  await testInfo.attach('chart', {
+    body: await page.getByTestId('chart').screenshot(),
+    contentType: 'image/png',
+  });
 });
 ```
 
-Reference: [Playwright Screenshots](https://playwright.dev/docs/screenshots)
+These screenshots are for people. To compare the page with a stored image, use `await expect(page).toHaveScreenshot()`. The stored image can be lossless WebP instead of PNG: name it `.webp`, or set `expect: { toHaveScreenshot: { type: 'webp' } }` (Playwright 1.64+).
+
+Reference: [Playwright screenshots](https://playwright.dev/docs/screenshots) · [Videos](https://playwright.dev/docs/videos)

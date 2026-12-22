@@ -1,20 +1,17 @@
 ---
 title: Handle Session Storage for Auth
-impact: HIGH
-impactDescription: preserves auth state that uses sessionStorage
-tags: auth, session-storage, storage-state, workaround, tokens
+impact: MEDIUM-HIGH
+impactDescription: restores tokens that storageState does not save
+tags: auth, session-storage, indexeddb, storage-state, tokens
 ---
 
 ## Handle Session Storage for Auth
 
-Playwright's `storageState` saves cookies and localStorage, but NOT sessionStorage (which is tab-specific). For apps using sessionStorage for auth tokens, use workarounds to preserve state.
+`storageState` saves cookies and localStorage. IndexedDB needs an option, and sessionStorage is never saved. If tests start logged out although the state file exists, check where the app keeps its token.
 
-**Incorrect (sessionStorage not persisted):**
+**Incorrect (the token is in sessionStorage, so the file does not contain it):**
 
 ```typescript
-// Your app stores JWT in sessionStorage
-sessionStorage.setItem('authToken', 'jwt-token-here');
-
 // auth.setup.ts
 setup('authenticate', async ({ page }) => {
   await page.goto('/login');
@@ -22,19 +19,16 @@ setup('authenticate', async ({ page }) => {
   await page.getByLabel('Password').fill('password');
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  // This ONLY saves cookies and localStorage, NOT sessionStorage!
   await page.context().storageState({ path: 'playwright/.auth/user.json' });
 });
-
-// Tests fail because sessionStorage auth token is lost
 ```
 
-**Correct (save and restore sessionStorage manually):**
+**Correct (save sessionStorage in the setup, restore it with an init script):**
 
 ```typescript
 // auth.setup.ts
 import { test as setup } from '@playwright/test';
-import fs from 'fs';
+import fs from 'node:fs';
 
 setup('authenticate', async ({ page }) => {
   await page.goto('/login');
@@ -43,64 +37,43 @@ setup('authenticate', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('/dashboard');
 
-  // Save regular storage state
   await page.context().storageState({ path: 'playwright/.auth/user.json' });
-
-  // Save sessionStorage separately
-  const sessionStorage = await page.evaluate(() =>
-    JSON.stringify(sessionStorage)
-  );
-  fs.writeFileSync('playwright/.auth/session.json', sessionStorage);
+  const session = await page.evaluate(() => JSON.stringify(sessionStorage));
+  fs.writeFileSync('playwright/.auth/session.json', session);
 });
+```
 
-// fixtures/auth.ts
-import { test as base } from '@playwright/test';
-import fs from 'fs';
+```typescript
+// tests/fixtures.ts
+import { test as base, type BrowserContext } from '@playwright/test';
+import fs from 'node:fs';
 
-export const test = base.extend({
-  page: async ({ page }, use) => {
-    // Restore sessionStorage before each test
-    const sessionStorageData = fs.readFileSync(
-      'playwright/.auth/session.json',
-      'utf-8'
+export const test = base.extend<{ context: BrowserContext }>({
+  context: async ({ context, baseURL }, use) => {
+    const entries: Record<string, string> = JSON.parse(
+      fs.readFileSync('playwright/.auth/session.json', 'utf8')
     );
-
-    await page.addInitScript((data) => {
-      const entries = JSON.parse(data);
-      for (const [key, value] of Object.entries(entries)) {
-        window.sessionStorage.setItem(key, value as string);
-      }
-    }, sessionStorageData);
-
-    await use(page);
+    // Runs before the page's scripts, on every navigation and in every frame
+    await context.addInitScript(
+      ({ entries, origin }) => {
+        if (window.location.origin !== origin) return;
+        for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, value);
+      },
+      { entries, origin: new URL(baseURL!).origin }
+    );
+    await use(context);
   },
 });
 
-// tests/dashboard.spec.ts
-import { test } from '../fixtures/auth';
-
-test('dashboard loads with session token', async ({ page }) => {
-  await page.goto('/dashboard');
-  await expect(page.getByTestId('user-profile')).toBeVisible();
-});
+export { expect } from '@playwright/test';
 ```
 
-**Alternative: use API to set auth:**
+The origin check keeps the token out of third-party frames.
+
+**Tokens in IndexedDB, for example Firebase Authentication:**
 
 ```typescript
-// If your app accepts auth via API
-test.beforeEach(async ({ page, request }) => {
-  // Get token via API
-  const response = await request.post('/api/auth/login', {
-    data: { email: 'user@example.com', password: 'password' },
-  });
-  const { token } = await response.json();
-
-  // Set token in sessionStorage before navigating
-  await page.addInitScript((authToken) => {
-    window.sessionStorage.setItem('authToken', authToken);
-  }, token);
-});
+await page.context().storageState({ path: 'playwright/.auth/user.json', indexedDB: true });
 ```
 
-Reference: [Playwright Session Storage](https://playwright.dev/docs/auth#session-storage)
+Reference: [Playwright session storage](https://playwright.dev/docs/auth#session-storage)

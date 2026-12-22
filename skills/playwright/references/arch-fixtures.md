@@ -1,13 +1,13 @@
 ---
 title: Use Fixtures for Shared Setup
-impact: CRITICAL
-impactDescription: eliminates setup duplication across tests
+impact: HIGH
+impactDescription: setup and teardown in one place, run only for the tests that ask for it
 tags: arch, fixtures, setup, reusable, dependency-injection
 ---
 
 ## Use Fixtures for Shared Setup
 
-Repeating setup code in every test is error-prone and slow. Fixtures provide reusable, composable setup that Playwright manages automatically.
+A fixture keeps setup and teardown together and hands the result to the test. Playwright runs it only for tests that name it, and always runs its teardown. Prefer it to copied setup code and to `beforeEach` / `afterEach` pairs.
 
 **Incorrect (duplicated setup in each test):**
 
@@ -24,66 +24,40 @@ test('admin can view users', async ({ page }) => {
   await page.goto('/admin/users');
   await expect(page.getByRole('table')).toBeVisible();
 });
-
-test('admin can create user', async ({ page }) => {
-  // Same setup repeated
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('admin@example.com');
-  await page.getByLabel('Password').fill('adminpass');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL('/admin/dashboard');
-
-  await page.goto('/admin/users/new');
-  // ...
-});
 ```
 
 **Correct (custom fixture):**
 
 ```typescript
-// fixtures/admin.ts
-import { test as base, expect } from '@playwright/test';
+// tests/fixtures.ts
+import { test as base, type Page } from '@playwright/test';
 
-type AdminFixtures = {
-  adminPage: Page;
-};
-
-export const test = base.extend<AdminFixtures>({
-  adminPage: async ({ page }, use) => {
-    // Setup: login as admin
-    await page.goto('/login');
-    await page.getByLabel('Email').fill('admin@example.com');
-    await page.getByLabel('Password').fill('adminpass');
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.waitForURL('/admin/dashboard');
-
-    // Provide the authenticated page to the test
-    await use(page);
-
-    // Teardown: logout (optional)
-    await page.goto('/logout');
+export const test = base.extend<{ adminPage: Page }>({
+  adminPage: async ({ browser }, use) => {
+    // State saved once by a setup project, see auth-storage-state
+    const context = await browser.newContext({ storageState: 'playwright/.auth/admin.json' });
+    await use(await context.newPage());
+    await context.close();
   },
 });
 
-export { expect };
+export { expect } from '@playwright/test';
 
-// tests/admin.spec.ts
-import { test, expect } from '../fixtures/admin';
+// tests/admin.spec.ts imports `test` and `expect` from './fixtures'
 
 test('admin can view users', async ({ adminPage }) => {
   await adminPage.goto('/admin/users');
   await expect(adminPage.getByRole('table')).toBeVisible();
 });
 
-test('admin can create user', async ({ adminPage }) => {
-  await adminPage.goto('/admin/users/new');
-  await expect(adminPage.getByRole('form')).toBeVisible();
+test('a user sees what the admin publishes', async ({ adminPage, page }) => {
+  // Two signed-in roles in one test
 });
 ```
 
-**Benefits:**
-- DRY principle enforced
-- Automatic setup and teardown
-- Composable fixtures for complex scenarios
+**Options:**
+- `{ scope: 'worker' }`: set up once per worker process, for expensive resources
+- `{ auto: true }`: run for every test without naming it, for example to attach logs
+- A fixture can use other fixtures; name them in its first argument
 
-Reference: [Playwright Fixtures](https://playwright.dev/docs/test-fixtures)
+Reference: [Playwright fixtures](https://playwright.dev/docs/test-fixtures)

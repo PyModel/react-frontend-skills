@@ -1,100 +1,47 @@
 ---
-title: Use Headless Mode in CI
+title: Keep Headless Mode as the Default
 impact: MEDIUM
-impactDescription: 30-40% faster execution, less resource usage
+impactDescription: no display server on CI, no focus stealing locally, and a smaller browser download
 tags: perf, headless, ci, performance, configuration
 ---
 
-## Use Headless Mode in CI
+## Keep Headless Mode as the Default
 
-Running browsers in headless mode (no visible UI) is faster and uses less memory. Enable it in CI environments.
+Playwright runs headless by default, locally and on CI. Do not switch modes in the config: a suite that runs headed locally and headless on CI can behave differently in the two places. Ask for a visible browser on the command line.
 
-**Incorrect (headed mode in CI):**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  use: {
-    headless: false, // Shows browser UI - slow and resource-intensive
-  },
-});
-```
-
-**Correct (headless in CI, headed locally for debugging):**
+**Incorrect (headed by config):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
   use: {
-    // Headless in CI, headed when debugging locally
-    headless: process.env.CI ? true : false,
+    headless: !!process.env.CI, // every local run opens windows
   },
 });
 ```
 
-**Or use CLI flag:**
+**Correct (default mode, headed on request):**
+
+```typescript
+// playwright.config.ts
+export default defineConfig({
+  use: { baseURL: 'http://localhost:3000' },
+});
+```
 
 ```bash
-# CI: headless by default
-npx playwright test
-
-# Local debugging: headed
-npx playwright test --headed
-
-# Debug with Playwright Inspector
-npx playwright test --debug
+npx playwright test --headed  # watch the browser
+npx playwright test --ui      # UI mode: time travel, watch, locator picker
+npx playwright test --debug   # step through with the Inspector
 ```
 
-**Project-specific headless config:**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        headless: true,
-      },
-    },
-    {
-      name: 'debug',
-      use: {
-        ...devices['Desktop Chrome'],
-        headless: false,
-        launchOptions: {
-          slowMo: 100, // Slow down for visual debugging
-        },
-      },
-    },
-  ],
-});
-
-// Run headless
-// npx playwright test --project=chromium
-
-// Run headed for debugging
-// npx playwright test --project=debug
-```
-
-**Performance comparison:**
-
-| Mode | Speed | Memory | Use Case |
-|------|-------|--------|----------|
-| Headless | 100% | ~100MB | CI, automated runs |
-| Headed | 60-70% | ~300MB | Debugging, demos |
-| Headed + slowMo | 30-50% | ~300MB | Step-by-step debugging |
-
-**CI configuration example:**
+**On CI, install only what headless needs:**
 
 ```yaml
-# .github/workflows/test.yml
-- name: Run tests
-  run: npx playwright test
-  env:
-    CI: true
-    # Playwright automatically runs headless when CI=true
+- run: npx playwright install --with-deps --only-shell chromium
+- run: npx playwright test --project=chromium
 ```
 
-Reference: [Playwright Test Configuration](https://playwright.dev/docs/test-configuration#testing-options)
+`--only-shell` skips the full Chromium build. Leave it out if a project sets `channel` (`'chromium'` is the new headless mode, which is the real browser) or runs headed. Headed runs on Linux CI also need a display: `xvfb-run npx playwright test --headed`.
+
+Reference: [Chromium headless shell](https://playwright.dev/docs/browsers#chromium-headless-shell) · [Running headed on CI](https://playwright.dev/docs/ci#running-headed)

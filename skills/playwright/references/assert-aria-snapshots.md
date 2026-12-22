@@ -1,58 +1,57 @@
 ---
 title: Assert Accessibility Structure with Aria Snapshots
 impact: MEDIUM
-impactDescription: resilient UI structure assertions that survive styling changes
+impactDescription: checks roles, names and nesting in one assertion that survives styling changes
 tags: playwright, aria, snapshot, accessibility, assertions
 ---
 
 ## Assert Accessibility Structure with Aria Snapshots
 
-ARIA snapshots capture a page or element's accessibility tree as YAML — roles, names, and hierarchy without classes or styles. Asserting against them verifies what users and assistive tech actually see, and unlike DOM snapshots they survive CSS refactors.
+An aria snapshot is the accessibility tree of a page or element as YAML: roles, names and nesting, without classes or styles. `toMatchAriaSnapshot` retries like other web-first assertions.
 
 **Incorrect (asserting on implementation details):**
 
 ```typescript
 test('dashboard renders', async ({ page }) => {
-  await page.goto('/dashboard')
-  // Breaks on any markup/styling change; says nothing
-  // about the page's semantic structure
-  await expect(page.locator('div.container > section:nth-child(2)')).toBeVisible()
-})
+  await page.goto('/dashboard');
+  // Breaks on markup changes and says nothing about the content
+  await expect(page.locator('div.container > section:nth-child(2)')).toBeVisible();
+});
 ```
 
 **Correct (inline aria snapshot):**
 
 ```typescript
 test('dashboard renders', async ({ page }) => {
-  await page.goto('https://demo.playwright.dev/todomvc/')
+  await page.goto('/dashboard');
 
-  await expect(page).toMatchAriaSnapshot(`
-    - heading "todos"
-    - textbox "What needs to be done?"
-  `)
-})
+  await expect(page.getByRole('main')).toMatchAriaSnapshot(`
+    - heading "Dashboard" [level=1]
+    - list:
+      - listitem: /Revenue: \\$[\\d,]+/
+      - listitem: /Active users: \\d+/
+  `);
+});
 ```
 
-**Store baselines in separate files:**
+**How matching works:**
+- The template is a subset: leave out nodes, names and attributes that don't matter
+- Order counts, and several nodes on one level must have the same parent
+- A single node matches at any depth
+- `/pattern/` matches a name or text as a regular expression; escape the backslashes in a template literal
+
+**Generate the snapshot, then trim it:** pass an empty template and run once. Playwright writes a patch file with the current structure, or edits the file with `--update-source-method=overwrite`.
 
 ```typescript
-// Saves/loads main.aria.yml next to the test file
-await expect(page.getByRole('main')).toMatchAriaSnapshot({
-  name: 'main.aria.yml',
-})
+await expect(page.getByRole('main')).toMatchAriaSnapshot('');
 ```
 
-**Generate a baseline first, then tighten it:**
+**Store a large snapshot in its own file:**
 
 ```typescript
-// Empty template records the current structure; run with
-// npx playwright test --update-snapshots to write it
-await expect(page.getByRole('main')).toMatchAriaSnapshot('')
+await expect(page.getByRole('main')).toMatchAriaSnapshot({ name: 'main.aria.yml' });
 ```
 
-**Notes:**
+After an intended change, run `npx playwright test --update-snapshots` and review the diff. A snapshot of a whole page fails for every small change; prefer one landmark or component.
 
-- `locator.ariaSnapshot()` captures the YAML string directly; options include `depth` (limit tree size), `boxes` (append bounding boxes), and `mode: "ai"` for AI-optimized output.
-- Snapshot files use the `.aria.yml` extension and are stored in a directory named after the test file by default.
-- Update stale baselines with `npx playwright test --update-snapshots` after intentional structure changes.
-- Combine with [wait-web-first-assertions](wait-web-first-assertions.md) — `toMatchAriaSnapshot` is a web-first assertion that auto-waits.
+Reference: [Playwright aria snapshots](https://playwright.dev/docs/aria-snapshots)

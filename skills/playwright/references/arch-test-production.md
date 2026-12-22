@@ -1,30 +1,25 @@
 ---
 title: Test Against Production Builds
 impact: CRITICAL
-impactDescription: catches build-only bugs, matches real behavior
+impactDescription: catches failures that exist only in the build you ship
 tags: arch, production, build, next-start, configuration
 ---
 
 ## Test Against Production Builds
 
-A development server cannot validate production-only bundling, environment, and runtime behavior. Run CI/release E2E suites against a production build. A separate development-server smoke project may be useful for fast local feedback, but it does not replace the production-mode gate.
+Run CI and release suites against a production build. A development server compiles on demand, adds error overlays and skips prerendering, prefetching and most caching, so it neither fails nor passes for the same reasons as production.
 
-**Incorrect (testing dev server):**
+**Incorrect (CI tests the dev server):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
   webServer: {
-    command: 'npm run dev', // Dev server has different behavior
+    command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
   },
 });
-
-// Tests pass in dev but fail in production due to:
-// - Hot reload interference
-// - Unminified code paths
-// - Development-only error boundaries
 ```
 
 **Correct (testing production build):**
@@ -32,43 +27,18 @@ export default defineConfig({
 ```typescript
 // playwright.config.ts
 export default defineConfig({
+  use: { baseURL: 'http://localhost:3000' },
   webServer: {
     command: 'npm run build && npm run start',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
-    timeout: 120000, // Build can take time
-  },
-});
-
-// package.json
-{
-  "scripts": {
-    "build": "next build",
-    "start": "next start",
-    "test:e2e": "playwright test",
-    "test:e2e:ci": "npm run build && playwright test"
-  }
-}
-```
-
-**Alternative (pre-built for faster local iteration):**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  webServer: {
-    command: process.env.CI
-      ? 'npm run build && npm run start'
-      : 'npm run start', // Assumes build exists locally
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    timeout: 180_000, // The default is 60 s, and this includes the build
   },
 });
 ```
 
-**Benefits:**
-- Tests match production behavior exactly
-- Catches minification and tree-shaking bugs
-- Validates environment variable handling
+If CI builds in an earlier step, use `command: 'npm run start'` and do not build twice. With `output: 'standalone'`, start `node .next/standalone/server.js` instead of `next start`.
 
-Reference: [Next.js Testing with Playwright](https://nextjs.org/docs/pages/guides/testing/playwright)
+A dev-server run is fine for quick local feedback. It does not replace the production run in CI.
+
+Reference: [Next.js testing with Playwright](https://nextjs.org/docs/app/guides/testing/playwright) · [Playwright web server](https://playwright.dev/docs/test-webserver)

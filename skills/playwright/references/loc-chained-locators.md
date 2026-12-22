@@ -1,15 +1,15 @@
 ---
 title: Chain Locators for Specificity
 impact: HIGH
-impactDescription: reduces ambiguity without brittle selectors
-tags: loc, chaining, filter, specificity, locators
+impactDescription: resolves strict mode violations without brittle selectors
+tags: loc, chaining, filter, specificity, strictness, locators
 ---
 
 ## Chain Locators for Specificity
 
-When a single locator matches multiple elements, chain locators to narrow scope. This is more maintainable than complex CSS or XPath selectors.
+Actions and single-element assertions are strict: they throw when a locator matches more than one element. Narrow the locator by its container, its content or its visibility. `.first()` only hides the ambiguity.
 
-**Incorrect (overly specific single selector):**
+**Incorrect (structure-dependent, then ambiguous):**
 
 ```typescript
 // tests/products.spec.ts
@@ -19,83 +19,59 @@ test('add featured product to cart', async ({ page }) => {
   // Brittle: depends on exact DOM structure
   await page.locator('section.featured-products div.product-card:first-child button.add-to-cart').click();
 
-  // Ambiguous: might match wrong element
+  // Throws "strict mode violation" when several products are listed
   await page.getByRole('button', { name: 'Add to Cart' }).click();
 });
 ```
 
-**Correct (chained locators):**
+**Correct (from the container to the element):**
 
 ```typescript
 // tests/products.spec.ts
 test('add featured product to cart', async ({ page }) => {
   await page.goto('/products');
 
-  // Chain from container to specific element
-  const featuredSection = page.getByRole('region', { name: 'Featured Products' });
-  const firstProduct = featuredSection.getByTestId('product-card').first();
-  await firstProduct.getByRole('button', { name: 'Add to Cart' }).click();
+  await page
+    .getByRole('region', { name: 'Featured Products' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Wireless Headphones' })
+    .getByRole('button', { name: 'Add to Cart' })
+    .click();
 });
 ```
 
-**Using filter for conditional matching:**
+**Filters combine:**
 
 ```typescript
-// Find product by name, then interact with it
-const productCard = page
-  .getByTestId('product-card')
-  .filter({ hasText: 'Wireless Headphones' });
+const deals = page
+  .getByRole('listitem')
+  .filter({ has: page.getByText('In Stock') })
+  .filter({ hasNot: page.getByText('Sold Out') });
 
-await productCard.getByRole('button', { name: 'Add to Cart' }).click();
-
-// Filter by child element
-const discountedProducts = page
-  .getByTestId('product-card')
-  .filter({ has: page.getByText('Sale') });
-
-await expect(discountedProducts).toHaveCount(3);
+await expect(deals).toHaveCount(3);
 ```
 
 **Visible elements only (Playwright 1.63+):**
 
-Responsive layouts often render the same control twice, once per breakpoint, with one copy hidden. Use `.visible()` rather than `.first()` or the `:visible` CSS pseudo-class. Visibility is checked each time the locator is used.
+Responsive layouts often render a control twice, once per breakpoint, with one copy hidden. Next.js with Cache Components also keeps previous routes in the DOM, hidden. `getByRole` skips hidden elements; for other locators add `.visible()`.
 
 ```typescript
-await page.getByRole('button', { name: 'Menu' }).visible().click();
-
-// The opposite: match only hidden copies
-page.getByRole('button', { name: 'Menu' }).filter({ visible: false });
+await page.getByLabel('Email').visible().fill('user@example.com');
 ```
+
+To apply this to every locator, set `use: { locateOnlyVisible: true }` in the config (Playwright 1.66+).
 
 **Scope an existing locator with `.within()` (Playwright 1.64+):**
 
-`locator.within(parent)` combines two locators you already have, reading as "this button, within that dialog". Relative locators such as `.nth()` or `.first()` resolve inside each parent separately.
+`locator.within(parent)` combines two locators that you already have. `.nth()` and `.first()` resolve inside each parent separately.
 
 ```typescript
 const saveButton = page.getByRole('button', { name: 'Save' });
-const dialog = page.getByTestId('settings-dialog');
-await saveButton.within(dialog).click();
+await saveButton.within(page.getByRole('dialog')).click();
 
-// nth(2) is the third cell of every row, not the third cell on the page
+// The third cell of every row, not the third cell on the page
 const thirdColumn = page.getByRole('cell').nth(2).within(page.getByRole('row'));
 await expect(thirdColumn).toHaveText(['Apple', 'Banana', 'Cherry']);
 ```
 
-**Combining multiple filters:**
-
-```typescript
-// Products that are both in-stock AND discounted
-const availableDeals = page
-  .getByTestId('product-card')
-  .filter({ has: page.getByText('In Stock') })
-  .filter({ has: page.getByTestId('discount-badge') });
-
-await availableDeals.first().click();
-```
-
-**Benefits:**
-- Each step is readable and debuggable
-- Survives partial DOM changes
-- Self-documenting test intent
-
-Reference: [Playwright Filtering Locators](https://playwright.dev/docs/locators#filtering-locators)
+Reference: [Filtering locators](https://playwright.dev/docs/locators#filtering-locators) · [Strictness](https://playwright.dev/docs/locators#strictness)

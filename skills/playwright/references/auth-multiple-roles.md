@@ -1,111 +1,86 @@
 ---
 title: Use Separate Storage States for Different Roles
 impact: HIGH
-impactDescription: test role-specific features efficiently
+impactDescription: tests each role without logging out and in again
 tags: auth, roles, storage-state, admin, user
 ---
 
 ## Use Separate Storage States for Different Roles
 
-When testing features for different user roles (admin, user, guest), create separate storage states. This avoids re-authentication while testing role-specific functionality.
+Save one storage state per role in the setup project, and select it with `storageState`. Tests never switch accounts in the UI.
 
-**Incorrect (single auth state, role switching):**
+**Incorrect (logout and login inside the test):**
 
 ```typescript
 // tests/admin.spec.ts
 test('admin can delete users', async ({ page }) => {
-  // Logout from default user
   await page.goto('/logout');
-
-  // Login as admin
   await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.com');
   await page.getByLabel('Password').fill('adminpass');
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await page.goto('/admin/users');
-  await page.getByTestId('user-row-1').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('button', { name: 'Delete' }).first()).toBeVisible();
 });
 ```
 
-**Correct (multiple storage states):**
+**Correct (one state per role):**
 
 ```typescript
 // auth.setup.ts
 import { test as setup, expect } from '@playwright/test';
 
-setup('authenticate as user', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('user@example.com');
-  await page.getByLabel('Password').fill('userpass');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL('/dashboard');
-  await page.context().storageState({ path: 'playwright/.auth/user.json' });
-});
+for (const role of ['user', 'admin']) {
+  setup(`authenticate as ${role}`, async ({ request }) => {
+    const response = await request.post('/api/auth/login', {
+      data: { email: `${role}@example.com`, password: process.env.TEST_PASSWORD },
+    });
+    expect(response.ok()).toBe(true);
+    await request.storageState({ path: `playwright/.auth/${role}.json` });
+  });
+}
+```
 
-setup('authenticate as admin', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('admin@example.com');
-  await page.getByLabel('Password').fill('adminpass');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL('/admin');
-  await page.context().storageState({ path: 'playwright/.auth/admin.json' });
-});
-
-// playwright.config.ts
-export default defineConfig({
-  projects: [
-    { name: 'setup', testMatch: /.*\.setup\.ts/ },
-
-    {
-      name: 'user-tests',
-      testDir: './tests/user',
-      use: { storageState: 'playwright/.auth/user.json' },
-      dependencies: ['setup'],
-    },
-
-    {
-      name: 'admin-tests',
-      testDir: './tests/admin',
-      use: { storageState: 'playwright/.auth/admin.json' },
-      dependencies: ['setup'],
-    },
-  ],
-});
-
-// tests/user/dashboard.spec.ts
-test('user sees limited menu', async ({ page }) => {
-  await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: 'Admin' })).toBeHidden();
-});
-
+```typescript
 // tests/admin/users.spec.ts
+import { test, expect } from '@playwright/test';
+
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
 test('admin can delete users', async ({ page }) => {
   await page.goto('/admin/users');
-  await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete' }).first()).toBeVisible();
 });
 ```
 
-**Test unauthenticated flows:**
-
 ```typescript
-// playwright.config.ts
-export default defineConfig({
-  projects: [
-    // No storage state for unauthenticated tests
-    {
-      name: 'guest-tests',
-      testDir: './tests/guest',
-      // No storageState - tests run as logged out user
-    },
-  ],
-});
-
 // tests/guest/login.spec.ts
+import { test, expect } from '@playwright/test';
+
+// Clears the state that the project sets
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test('redirects to login when not authenticated', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page).toHaveURL('/login');
 });
 ```
 
-Reference: [Playwright Testing Multiple Roles](https://playwright.dev/docs/auth#testing-multiple-roles-together)
+If a whole directory belongs to one role, set `testDir` and `use.storageState` on a project instead.
+
+**Two roles in one test:** open a second context, or make a fixture for it (see [arch-fixtures](arch-fixtures.md)).
+
+```typescript
+test('the user sees what the admin publishes', async ({ browser }) => {
+  const admin = await browser.newContext({ storageState: 'playwright/.auth/admin.json' });
+  const user = await browser.newContext({ storageState: 'playwright/.auth/user.json' });
+  const adminPage = await admin.newPage();
+  const userPage = await user.newPage();
+  // ...
+  await admin.close();
+  await user.close();
+});
+```
+
+Reference: [Multiple signed in roles](https://playwright.dev/docs/auth#multiple-signed-in-roles)

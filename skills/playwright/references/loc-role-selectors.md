@@ -1,13 +1,13 @@
 ---
 title: Use Role-Based Selectors Over CSS
 impact: CRITICAL
-impactDescription: 80% reduction in selector-related flakiness
+impactDescription: survives markup and style changes, and tests what assistive technology sees
 tags: loc, getByRole, accessibility, selectors, aria
 ---
 
 ## Use Role-Based Selectors Over CSS
 
-CSS selectors break when class names change or DOM structure shifts. Role-based selectors use accessibility attributes that reflect user perception and are more stable.
+`getByRole` finds an element by its role and accessible name, as users and assistive technology do. It is the first choice for buttons, links, headings, checkboxes and dialogs. CSS selectors depend on classes and nesting that change without any visible effect.
 
 **Incorrect (brittle CSS selectors):**
 
@@ -15,60 +15,35 @@ CSS selectors break when class names change or DOM structure shifts. Role-based 
 // tests/navigation.spec.ts
 test('navigate to about page', async ({ page }) => {
   await page.goto('/');
-  // Breaks when class name changes
-  await page.click('.nav-link.about-link');
-  // Breaks when nesting changes
-  await page.click('div > ul > li:nth-child(2) > a');
-  // Breaks when ID changes
-  await page.click('#about-nav-item');
+  // Breaks when the class name or the nesting changes
+  await page.locator('ul > li:nth-child(2) > a.nav-link').click();
 });
 ```
 
-**Correct (role-based selectors):**
+**Correct (role and accessible name):**
 
 ```typescript
 // tests/navigation.spec.ts
 test('navigate to about page', async ({ page }) => {
   await page.goto('/');
-
-  // Uses ARIA role - stable across CSS/DOM changes
-  await page.getByRole('link', { name: 'About' }).click();
-
-  // For navigation elements
   await page.getByRole('navigation').getByRole('link', { name: 'About' }).click();
-
-  // For buttons (even if styled as links)
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
 });
 ```
 
-**Common role mappings:**
+**Roles by element:**
 
-```typescript
-// Buttons
-page.getByRole('button', { name: 'Save' })
+| Element | Locator |
+|---------|---------|
+| `<button>` | `getByRole('button', { name: 'Save' })` |
+| `<a href>` | `getByRole('link', { name: 'Home' })` |
+| `<h1>` | `getByRole('heading', { name: 'Welcome', level: 1 })` |
+| `<input>`, `<input type="email">`, `<textarea>` | `getByRole('textbox', { name: 'Bio' })` |
+| `<input type="search">` | `getByRole('searchbox', { name: 'Search' })` |
+| `<input type="checkbox">` | `getByRole('checkbox', { name: 'Remember me' })` |
+| `<select>` | `getByRole('combobox', { name: 'Country' })` |
+| `<dialog>` | `getByRole('dialog', { name: 'Confirm' })` |
 
-// Links
-page.getByRole('link', { name: 'Home' })
+`name` matches case-insensitively and as a substring; add `exact: true` to match the whole name. The locator ignores hidden elements. An element that no role locator finds, such as a clickable `<div>`, usually needs better markup, not a CSS selector.
 
-// Headings
-page.getByRole('heading', { name: 'Welcome', level: 1 })
-
-// Form elements
-page.getByRole('textbox', { name: 'Email' })
-page.getByRole('checkbox', { name: 'Remember me' })
-page.getByRole('combobox', { name: 'Country' })
-
-// Lists
-page.getByRole('list').getByRole('listitem')
-
-// Dialogs
-page.getByRole('dialog', { name: 'Confirm' })
-```
-
-**Benefits:**
-- Selectors match how users perceive the page
-- Encourages accessible markup
-- Survives CSS refactors
-
-Reference: [Playwright Locators](https://playwright.dev/docs/locators#locate-by-role)
+Reference: [Locate by role](https://playwright.dev/docs/locators#locate-by-role)
