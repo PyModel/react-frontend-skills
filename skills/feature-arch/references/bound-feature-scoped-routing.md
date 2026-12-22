@@ -1,76 +1,53 @@
 ---
 title: Scope Routing to Feature Concerns
-impact: HIGH
-impactDescription: Enables feature-level code splitting; prevents routing configuration sprawl
-tags: bound, routing, scope, navigation
+impact: MEDIUM
+impactDescription: a changed URL needs one edit, and a feature works under any route
+tags: bound, routing, scope, navigation, react-router
 ---
 
 ## Scope Routing to Feature Concerns
 
-Route definitions belong in the app layer, but route parameters and navigation logic relevant to a feature can be encapsulated within that feature. This keeps routing concerns organized while maintaining the app layer's ownership of the route tree.
+The app layer owns the route tree and reads the URL parameters. A feature gets ids as props. Build paths with functions from one module, so that no component contains a URL as text.
 
-**Incorrect (routing logic scattered):**
+**Incorrect (the feature knows the parameter name and the URL):**
 
 ```typescript
-// src/features/user/components/UserProfile.tsx
-import { useNavigate, useParams } from 'react-router-dom';
+// src/features/user/components/user-profile.tsx
+import { Link, useParams } from 'react-router'
 
 export function UserProfile() {
-  const navigate = useNavigate();
-  const { userId } = useParams();  // Feature assumes route structure
-
-  const goToSettings = () => {
-    navigate(`/users/${userId}/settings`);  // Hardcoded route
-  };
+  const { userId } = useParams()
+  // userId is string | undefined, and is always undefined under another route
+  return <Link to={`/users/${userId}/settings`}>Settings</Link>
 }
 ```
 
-**Correct (feature owns its route utilities):**
+**Correct (path functions and props):**
 
 ```typescript
-// src/features/user/routes.ts
-export const userRoutes = {
-  profile: (userId: string) => `/users/${userId}`,
-  settings: (userId: string) => `/users/${userId}/settings`,
-  orders: (userId: string) => `/users/${userId}/orders`,
-} as const;
-
-// src/features/user/hooks/useUserParams.ts
-import { useParams } from 'react-router-dom';
-
-export function useUserParams() {
-  const { userId } = useParams<{ userId: string }>();
-  if (!userId) throw new Error('userId is required');
-  return { userId };
+// src/shared/config/paths.ts
+export const paths = {
+  user: (userId: string) => `/users/${encodeURIComponent(userId)}`,
+  userSettings: (userId: string) => `/users/${encodeURIComponent(userId)}/settings`,
 }
 
-// src/features/user/components/UserProfile.tsx
-import { useNavigate } from 'react-router-dom';
-import { userRoutes } from '../routes';
-import { useUserParams } from '../hooks/useUserParams';
-
-export function UserProfile() {
-  const navigate = useNavigate();
-  const { userId } = useUserParams();
-
-  const goToSettings = () => {
-    navigate(userRoutes.settings(userId));  // Uses feature's route builder
-  };
+// src/features/user/components/user-profile.tsx
+export function UserProfile({ userId }: { userId: string }) {
+  return <Link to={paths.userSettings(userId)}>Settings</Link>
 }
-
-// src/app/routes/index.tsx
-import { userRoutes } from '@/features/user';
-import { UserProfile, UserSettings } from '@/features/user';
-
-export const routes = [
-  { path: userRoutes.profile(':userId'), element: <UserProfile /> },
-  { path: userRoutes.settings(':userId'), element: <UserSettings /> },
-];
 ```
 
-**Benefits:**
-- Route paths are centralized per feature
-- Refactoring routes only requires changes in one place
-- Type-safe route parameters
+```typescript
+// src/app/pages/user-page.tsx
+import { useParams } from 'react-router'
 
-Reference: [Feature-Sliced Design](https://feature-sliced.design/)
+export function UserPage() {
+  const { userId } = useParams()
+  if (!userId) throw new Error('This page needs a :userId parameter')
+  return <UserProfile userId={userId} />
+}
+```
+
+Import from `react-router`. The `react-router-dom` package has no version 8. In Next.js, `page.tsx` reads `params` and passes the values, and `typedRoutes` checks the `href` of each link.
+
+Reference: [React Router - routing](https://reactrouter.com/start/data/routing) · [Bulletproof React - paths.ts](https://github.com/alan2207/bulletproof-react/blob/master/apps/react-vite/src/config/paths.ts)

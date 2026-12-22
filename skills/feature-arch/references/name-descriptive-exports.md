@@ -1,65 +1,35 @@
 ---
 title: Use Descriptive Export Names
 impact: LOW
-impactDescription: Enables IDE autocomplete; makes imports self-documenting
+impactDescription: search and auto-import find the right component
 tags: name, exports, descriptive, clarity
 ---
 
 ## Use Descriptive Export Names
 
-Export names should be descriptive and unique across the codebase. Generic names like `Card`, `List`, or `Button` cause confusion when multiple features export similar components.
+A name must be clear without its import path. If two features export `Card`, auto-import offers both, and each file that uses both needs an alias.
 
-**Incorrect (generic export names):**
-
-```typescript
-// src/features/user/components/Card.tsx
-export function Card({ user }) { ... }  // Which card?
-
-// src/features/product/components/Card.tsx
-export function Card({ product }) { ... }  // Collision!
-
-// Import confusion
-import { Card } from '@/features/user';    // UserCard? ProductCard?
-import { Card as ProductCard } from '@/features/product';  // Requires alias
-```
-
-**Correct (descriptive export names):**
+**Incorrect (the same name in two features):**
 
 ```typescript
-// src/features/user/components/UserCard.tsx
-export function UserCard({ user }: { user: User }) { ... }
-
-// src/features/product/components/ProductCard.tsx
-export function ProductCard({ product }: { product: Product }) { ... }
-
-// Clear imports
-import { UserCard } from '@/features/user';
-import { ProductCard } from '@/features/product';
+import { Card } from '@/features/user'
+import { Card as ProductCard } from '@/features/product'
 ```
 
-**Naming patterns:**
-
-| Type | Pattern | Example |
-|------|---------|---------|
-| Feature component | `{Feature}{Component}` | `UserProfile`, `CartSummary` |
-| Feature hook | `use{Feature}{Action}` | `useUserAuth`, `useCartItems` |
-| Feature API | `{action}{Feature}` | `getUser`, `updateCart` |
-| Feature store | `use{Feature}Store` | `useCartStore`, `useUserStore` |
-
-**Exception for shared components:**
+**Correct (the name contains the domain):**
 
 ```typescript
-// Shared components can use generic names - they're not feature-specific
-// src/shared/components/Button.tsx
-export function Button({ children, ...props }) { ... }
-
-// src/shared/components/Card.tsx
-export function Card({ children, ...props }) { ... }
+import { ProductCard } from '@/features/product'
+import { UserCard } from '@/features/user'
 ```
 
-**Benefits:**
-- IDE autocomplete shows meaningful options
-- Imports are self-documenting
-- No aliasing required
+| Export | Pattern | Example |
+|---|---|---|
+| Component | domain + thing | `UserProfile`, `CartSummary` |
+| Hook | `use` + domain | `useUser`, `useCartLines` |
+| Request | verb + domain | `getUser`, `submitOrder` |
 
-Reference: [React Naming Conventions](https://react.dev/learn/thinking-in-react)
+- Use named exports. Each import then has the same name, and a rename in the editor changes all of them. Files that a framework reads, such as `page.tsx`, need a default export.
+- Generic UI in `shared/` keeps its short name: `Button`, `Card`.
+
+Reference: [Google TypeScript style guide - exports](https://google.github.io/styleguide/tsguide.html#exports)

@@ -1,64 +1,51 @@
 ---
 title: Use Consistent Path Aliases
-impact: HIGH
-impactDescription: Eliminates ../../../ chains; makes imports self-documenting
-tags: import, aliases, paths, navigation
+impact: MEDIUM
+impactDescription: an import shows its layer, and a file can move without new relative paths
+tags: import, aliases, paths, tsconfig, vite
 ---
 
 ## Use Consistent Path Aliases
 
-Configure path aliases to avoid relative import chains. Aliases make imports self-documenting by showing feature ownership clearly and survive file relocations within the same feature.
+Use an absolute path with an alias between layers and features, and a relative path inside a feature. You then see from the path if an import crosses a boundary.
 
-**Incorrect (deep relative paths):**
-
-```typescript
-// src/features/checkout/components/PaymentForm.tsx
-import { Button } from '../../../shared/components/Button';
-import { useAuth } from '../../../features/auth/hooks/useAuth';  // Also wrong: cross-feature
-import { formatCurrency } from '../../../shared/utils/formatCurrency';
-import { useCheckout } from '../hooks/useCheckout';
-```
-
-**Correct (path aliases):**
+**Incorrect (relative path out of the feature):**
 
 ```typescript
-// src/features/checkout/components/PaymentForm.tsx
-import { Button } from '@/shared/components/Button';
-import { formatCurrency } from '@/shared/utils/formatCurrency';
-import { useCheckout } from '../hooks/useCheckout';  // Same feature = relative OK
+// src/features/checkout/components/payment-form.tsx
+import { Button } from '../../../shared/components/button'
+import { useCheckout } from '@/features/checkout/hooks/use-checkout'
 ```
 
-**tsconfig.json:**
+**Correct (alias to another layer, relative inside):**
+
+```typescript
+// src/features/checkout/components/payment-form.tsx
+import { Button } from '@/shared/components/button'
+import { useCheckout } from '../hooks/use-checkout'
+```
+
+**One alias is sufficient.** Define it in `tsconfig.json`:
 
 ```json
 {
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"],
-      "@/shared/*": ["./src/shared/*"],
-      "@/features/*": ["./src/features/*"],
-      "@/app/*": ["./src/app/*"]
+      "@/*": ["./src/*"]
     }
   }
 }
 ```
 
-**Guidelines:**
-- Use `@/` prefix for absolute imports from src
-- Use relative imports (`./`, `../`) within the same feature
-- Relative imports within a feature make the feature more portable
-
-**Vite configuration:**
+Next.js reads it from there. Vite and Vitest do the same with one option, so you do not have to repeat the alias:
 
 ```typescript
 // vite.config.ts
+import { defineConfig } from 'vite'
+
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-});
+  resolve: { tsconfigPaths: true },
+})
 ```
 
-Reference: [Robin Wieruch - React Folder Structure](https://www.robinwieruch.de/react-folder-structure/)
+Reference: [Vite - resolve.tsconfigPaths](https://vite.dev/config/shared-options#resolve-tsconfigpaths) · [FSD - public API](https://feature-sliced.design/docs/reference/public-api)

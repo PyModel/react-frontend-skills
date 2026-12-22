@@ -1,63 +1,38 @@
 ---
-title: Avoid Deep Barrel File Re-exports
-impact: HIGH
-impactDescription: Prevents tree-shaking failures; reduces bundle size by avoiding unused code
-tags: import, barrel-files, tree-shaking, bundle-size
+title: Avoid Barrel Files Inside Features
+impact: MEDIUM-HIGH
+impactDescription: one import does not load a whole folder in the dev server and in tests
+tags: import, barrel-files, tree-shaking, side-effects, vite
 ---
 
-## Avoid Deep Barrel File Re-exports
+## Avoid Barrel Files Inside Features
 
-While feature index.ts files are useful for public APIs, avoid creating nested barrel files that re-export everything. Deep barrel chains prevent bundlers from tree-shaking unused code and can cause performance issues in development.
+The only index of a feature is its public API. Do not add an `index.ts` to `components/`, `hooks/` or `utils/`, and do not use `export *`. An index loads every module that it re-exports.
 
-**Incorrect (barrel chain):**
+**Incorrect (a chain of indexes that exports everything):**
 
 ```typescript
 // src/features/user/components/index.ts
-export * from './UserProfile';
-export * from './UserSettings';
-export * from './UserAvatar';
-export * from './UserBadge';
-// ... 20 more exports
+export * from './user-avatar'
+export * from './user-activity-chart' // Registers a chart library when it loads
 
 // src/features/user/index.ts
-export * from './components';  // Re-exports everything
-export * from './hooks';
-export * from './utils';
-
-// Consumer imports one component but bundles all
-import { UserAvatar } from '@/features/user';
+export * from './components'
+export * from './hooks'
 ```
 
-**Correct (explicit exports):**
+**Correct (one index, with the names that others need):**
 
 ```typescript
 // src/features/user/index.ts
-// Explicit, named exports - bundler knows exactly what's used
-export { UserProfile } from './components/UserProfile';
-export { UserSettings } from './components/UserSettings';
-export { UserAvatar } from './components/UserAvatar';
-export { useUser } from './hooks/useUser';
-export type { User } from './types';
-
-// Consumer
-import { UserAvatar } from '@/features/user';  // Only UserAvatar bundled
+export { UserAvatar } from './components/user-avatar'
+export { useUser } from './hooks/use-user'
 ```
 
-**Alternative for large features:**
+- **Production:** the bundler removes unused exports from both forms. It must keep a module that does work at the top level, also when nobody uses its exports.
+- **Development and tests:** each module behind the index is loaded and transformed, whether you use it or not.
+- **`export *`** also makes each new helper public without a decision.
 
-```typescript
-// Direct imports for specific needs
-import { UserAvatar } from '@/features/user/components/UserAvatar';
+For a heavy module that few pages use, do not put it in the index. Load the file from the page with a dynamic `import()`.
 
-// This is acceptable when:
-// 1. Feature has 15+ exports
-// 2. Consumer only needs one specific item
-// 3. Bundle size is critical
-```
-
-**When barrel files are OK:**
-- Feature public API (index.ts) with explicit exports
-- Small features with < 10 exports
-- Type-only exports (no runtime impact)
-
-Reference: [Bulletproof React - Project Structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
+Reference: [Bulletproof React - project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) · [FSD - issues with index files](https://feature-sliced.design/docs/reference/public-api#issues-with-index-files)

@@ -1,73 +1,40 @@
 ---
 title: Use Context Sparingly for Feature State
 impact: MEDIUM
-impactDescription: Prevents context re-render cascades; keeps features portable
-tags: state, context, provider, scope
+impactDescription: a component renders only when the part that it reads changes
+tags: fstate, context, provider, zustand, selectors
 ---
 
 ## Use Context Sparingly for Feature State
 
-Context is useful for dependency injection and app-wide configuration, but causes re-render cascades when used for frequently-changing state. Prefer feature stores or local state for dynamic data.
+Every component that reads a context renders again when the context value changes, also if it uses another field of it. Use context for values that change rarely, such as the theme or the current user. Use a store with selectors for state that changes often and has several readers.
 
-**Incorrect (frequently changing data in context):**
+**Incorrect (the badge renders for each change of the cart):**
 
 ```typescript
-// Every context consumer re-renders on any cart change
-const CartContext = createContext<CartContextValue | null>(null);
+const CartContext = createContext<{ lines: CartLine[]; note: string }>({ lines: [], note: '' })
 
-function CartProvider({ children }) {
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-
-  const addItem = (item) => {
-    setItems([...items, item]);  // Re-renders all consumers
-    setTotal(total + item.price);
-  };
-
-  return (
-    <CartContext.Provider value={{ items, total, addItem }}>
-      {children}  {/* Every consumer re-renders */}
-    </CartContext.Provider>
-  );
-}
-
-// Components re-render even if they only use `total`
-function CartIcon() {
-  const { total } = useContext(CartContext);  // Re-renders when items change
-  return <span>{total}</span>;
+function CartBadge() {
+  const { lines } = useContext(CartContext) // Also renders for each letter of the note
+  return <span>{lines.length}</span>
 }
 ```
 
-**Correct (store with selectors):**
+**Correct (a selector for the value that is shown):**
 
 ```typescript
-// src/features/cart/stores/cartStore.ts
-export const useCartStore = create((set, get) => ({
-  items: [],
-  addItem: (item) => set(s => ({ items: [...s.items, item] })),
-  getTotal: () => get().items.reduce((sum, i) => sum + i.price, 0),
-}));
+import { create } from 'zustand'
 
-// Only re-renders when selected state changes
-function CartIcon() {
-  const total = useCartStore(s => s.items.reduce((sum, i) => sum + i.price, 0));
-  return <span>{total}</span>;
-}
+const useCartStore = create<{ lines: CartLine[]; note: string }>()(() => ({ lines: [], note: '' }))
 
-function CartItemCount() {
-  const count = useCartStore(s => s.items.length);  // Only re-renders when count changes
-  return <span>{count}</span>;
+function CartBadge() {
+  const count = useCartStore((state) => state.lines.length)
+  return <span>{count}</span>
 }
 ```
 
-**When context is appropriate:**
-- Dependency injection (API client, auth)
-- Theme/locale (changes rarely)
-- Feature flags (read-only)
+**A selector must return the same reference for the same state.** One that builds an array or object, such as `state.lines.filter(...)`, makes React render without end. Wrap it in `useShallow` from `zustand/shallow`, or select `lines` and filter in the component.
 
-**When to use stores:**
-- Frequently updating state
-- Multiple components need different slices
-- Need fine-grained subscriptions
+First try to pass props or `children` (see `fcomp-composition-over-props`). Most state needs neither a context nor a store.
 
-Reference: [Zustand Documentation](https://zustand-demo.pmnd.rs/)
+Reference: [React - useContext](https://react.dev/reference/react/useContext#caveats) · [Zustand - useShallow](https://zustand.docs.pmnd.rs/learn/guides/prevent-rerenders-with-use-shallow)

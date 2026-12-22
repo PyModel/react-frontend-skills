@@ -1,83 +1,58 @@
 ---
 title: Define Explicit Interface Contracts
-impact: HIGH
-impactDescription: Prevents implicit dependencies; enables parallel feature development
-tags: bound, interfaces, contracts, types
+impact: MEDIUM
+impactDescription: the compiler reports a page that passes the wrong data
+tags: bound, interfaces, contracts, types, props
 ---
 
 ## Define Explicit Interface Contracts
 
-When features need to interact, define explicit interfaces that describe the contract. This makes dependencies visible and allows features to be developed in parallel against the contract.
+The props of the components in the public API are the contract of the feature. Write them as a type that describes every value and each result, also the failure. Do not pass a library object or a server response through.
 
-**Incorrect (implicit interface):**
+**Incorrect (the caller gets whatever the server sends):**
 
 ```typescript
-// src/features/checkout/components/CheckoutForm.tsx
-export function CheckoutForm({ onSuccess }) {
-  // What shape does onSuccess expect?
-  // What data should be passed?
-  const handleSubmit = () => {
-    onSuccess(someData);  // Caller must guess the shape
-  };
+interface CheckoutFormProps {
+  data: any
+  onDone: (response: Response) => void
 }
 ```
 
-**Correct (explicit contract):**
+**Correct (names from the domain, and all outcomes):**
 
 ```typescript
 // src/features/checkout/types.ts
-export interface CheckoutResult {
-  orderId: string;
-  total: number;
-  items: Array<{ id: string; quantity: number }>;
-}
+export type CheckoutResult =
+  | { status: 'placed'; orderId: string }
+  | { status: 'declined'; reason: string }
 
 export interface CheckoutFormProps {
-  userId: string;
-  cartItems: CartItem[];
-  onSuccess: (result: CheckoutResult) => void;
-  onError: (error: CheckoutError) => void;
-}
-
-// src/features/checkout/components/CheckoutForm.tsx
-export function CheckoutForm({ userId, cartItems, onSuccess, onError }: CheckoutFormProps) {
-  const handleSubmit = async () => {
-    try {
-      const result = await processCheckout(userId, cartItems);
-      onSuccess({
-        orderId: result.id,
-        total: result.total,
-        items: result.items.map(i => ({ id: i.id, quantity: i.qty })),
-      });
-    } catch (err) {
-      onError(normalizeError(err));
-    }
-  };
+  items: CheckoutItem[]
+  onResult: (result: CheckoutResult) => void
 }
 ```
-
-**Contract patterns:**
 
 ```typescript
-// Render prop contract
-interface UserListProps {
-  renderUser: (user: User) => ReactNode;
-  renderEmpty?: () => ReactNode;
-}
+// src/app/pages/checkout-page.tsx
+export function CheckoutPage() {
+  const { items } = useCart()
 
-// Slot contract
-interface DashboardProps {
-  header: ReactNode;
-  sidebar: ReactNode;
-  content: ReactNode;
-}
+  function handleResult(result: CheckoutResult) {
+    switch (result.status) {
+      case 'placed':
+        return showMessage(`Order ${result.orderId} is on its way`)
+      case 'declined':
+        return showMessage(result.reason)
+      default:
+        // A new status does not compile until it is handled here
+        return result satisfies never
+    }
+  }
 
-// Data contract
-interface AnalyticsEvent {
-  name: string;
-  properties: Record<string, string | number | boolean>;
-  timestamp: number;
+  return <CheckoutForm items={items} onResult={handleResult} />
 }
 ```
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Validate data that comes from outside, such as the API response, inside the feature (see the `zod` skill). After that, the contract is only types.
+
+Reference: [TypeScript - discriminated unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)

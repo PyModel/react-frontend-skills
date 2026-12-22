@@ -1,85 +1,59 @@
 ---
 title: Lift State Only as High as Necessary
 impact: MEDIUM
-impactDescription: Reduces re-renders; keeps state close to where it's used
-tags: state, lifting, locality, performance
+impactDescription: a keystroke renders one feature instead of the whole page
+tags: fstate, lifting, locality, performance
 ---
 
 ## Lift State Only as High as Necessary
 
-State should live in the lowest common ancestor of components that need it. Lifting state too high causes unnecessary re-renders and makes the state's purpose unclear.
+Keep state in the closest common parent of the components that use it. Each change renders the component with the state and everything below it.
 
-**Incorrect (state lifted too high):**
-
-```typescript
-// State in app root - causes full tree re-render on every keystroke
-function App() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('asc');
-  const [selectedTab, setSelectedTab] = useState('all');
-
-  return (
-    <div>
-      <Header />
-      <Sidebar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
-      <ProductList
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        sortOrder={sortOrder}
-        onSortChange={setSortOrder}
-      />
-      <Footer />  {/* Re-renders on every search keystroke */}
-    </div>
-  );
-}
-```
-
-**Correct (state at lowest necessary level):**
+**Incorrect (search state in the page):**
 
 ```typescript
-function App() {
-  return (
-    <div>
-      <Header />
-      <MainContent />
-      <Footer />  {/* Never re-renders due to search/sort */}
-    </div>
-  );
-}
-
-function MainContent() {
-  const [selectedTab, setSelectedTab] = useState('all');
+export function ShopPage() {
+  const [search, setSearch] = useState('')
 
   return (
     <>
-      <Sidebar selectedTab={selectedTab} onSelectTab={setSelectedTab} />
-      <ProductList selectedTab={selectedTab} />
+      <SiteHeader />
+      <SearchInput value={search} onChange={setSearch} />
+      <ProductGrid search={search} />
+      <SiteFooter />
     </>
-  );
+  )
+}
+// Header and footer render again for each letter
+```
+
+**Correct (search state in the feature):**
+
+```typescript
+export function ShopPage() {
+  return (
+    <>
+      <SiteHeader />
+      <ProductSearch />
+      <SiteFooter />
+    </>
+  )
 }
 
-function ProductList({ selectedTab }: { selectedTab: string }) {
-  // Search and sort state only affects ProductList subtree
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('asc');
+function ProductSearch() {
+  const [search, setSearch] = useState('')
 
   return (
-    <div>
-      <SearchInput value={searchQuery} onChange={setSearchQuery} />
-      <SortDropdown value={sortOrder} onChange={setSortOrder} />
-      <ProductGrid tab={selectedTab} search={searchQuery} sort={sortOrder} />
-    </div>
-  );
+    <>
+      <SearchInput value={search} onChange={setSearch} />
+      <ProductGrid search={search} />
+    </>
+  )
 }
 ```
 
-**Decision guide:**
+React Compiler skips the header and footer also in the first version. The second version is still better: the page has no knowledge of the search.
 
-| Situation | Where to put state |
-|-----------|-------------------|
-| Single component uses it | In that component |
-| Sibling components share it | In parent |
-| Distant components share it | Context or store |
-| Server data | Query library |
+If the search must survive a reload or be shared, put it in the URL.
 
-Reference: [React Docs - Sharing State](https://react.dev/learn/sharing-state-between-components)
+Reference: [React - sharing state between components](https://react.dev/learn/sharing-state-between-components)

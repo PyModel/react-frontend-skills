@@ -1,100 +1,66 @@
 ---
 title: Prefer Composition Over Prop Drilling
 impact: MEDIUM-HIGH
-impactDescription: Eliminates prop drilling; enables flexible slot-based component design
-tags: comp, composition, children, slots
+impactDescription: a layout does not change when a feature in it needs new data
+tags: fcomp, composition, children, slots
 ---
 
 ## Prefer Composition Over Prop Drilling
 
-When components need to render content from different features, use composition (children, render props, slots) instead of passing data down through multiple layers. This keeps components decoupled and flexible.
+A layout that passes `user` and `cart` down knows about both features. Give the layout slots, `children` or named props of type `ReactNode`, and let the page fill them.
 
-**Incorrect (prop drilling):**
+**Incorrect (layout and header carry data that they do not use):**
 
 ```typescript
-// Props must pass through every layer
-function Page({ user, cart, notifications }) {
-  return <Layout user={user} cart={cart} notifications={notifications} />;
-}
-
-function Layout({ user, cart, notifications }) {
+function Layout({ user, cart, children }: { user: User; cart: Cart; children: ReactNode }) {
   return (
-    <div>
-      <Header user={user} cart={cart} notifications={notifications} />
-      <Content />
-    </div>
-  );
+    <>
+      <Header user={user} cart={cart} />
+      <main>{children}</main>
+    </>
+  )
 }
 
-function Header({ user, cart, notifications }) {
+function Header({ user, cart }: { user: User; cart: Cart }) {
   return (
     <header>
       <UserMenu user={user} />
-      <CartIcon cart={cart} />
-      <NotificationBell notifications={notifications} />
+      <CartIcon count={cart.items.length} />
     </header>
-  );
+  )
 }
 ```
 
-**Correct (composition with slots):**
+**Correct (the layout has a slot):**
 
 ```typescript
-// Layout accepts composed children
-interface LayoutProps {
-  header: ReactNode;
-  children: ReactNode;
-}
-
-function Layout({ header, children }: LayoutProps) {
+function Layout({ actions, children }: { actions: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <header>{header}</header>
+    <>
+      <header>{actions}</header>
       <main>{children}</main>
-    </div>
-  );
+    </>
+  )
 }
 
-// Page composes features at the top level
-function Page() {
+function ShopPage({ user, cart }: { user: User; cart: Cart }) {
   return (
     <Layout
-      header={
+      actions={
         <>
-          <UserMenu />      {/* Feature handles its own data */}
-          <CartIcon />      {/* Feature handles its own data */}
-          <NotificationBell /> {/* Feature handles its own data */}
+          <UserMenu user={user} />
+          <CartIcon count={cart.items.length} />
         </>
       }
     >
-      <MainContent />
+      <ProductGrid />
     </Layout>
-  );
+  )
 }
 ```
 
-**Render props for flexible rendering:**
+**When the slot needs data from inside,** use a function, for example `renderRow={(user) => <UserRow user={user} />}` in a table.
 
-```typescript
-interface DataTableProps<T> {
-  data: T[];
-  renderRow: (item: T) => ReactNode;
-  renderEmpty?: () => ReactNode;
-}
+One or two levels of props are fine: they show where the data goes.
 
-function DataTable<T>({ data, renderRow, renderEmpty }: DataTableProps<T>) {
-  if (data.length === 0) {
-    return renderEmpty?.() ?? <EmptyState />;
-  }
-  return <table><tbody>{data.map(renderRow)}</tbody></table>;
-}
-
-// Usage - feature controls rendering
-<DataTable
-  data={users}
-  renderRow={(user) => <UserRow user={user} />}
-  renderEmpty={() => <NoUsersMessage />}
-/>
-```
-
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Reference: [React - before you use context](https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context)

@@ -1,71 +1,59 @@
 ---
 title: Fetch Independent Data in Parallel
 impact: HIGH
-impactDescription: Reduces total load time by ~50% for pages with multiple data sources
+impactDescription: a page waits for its slowest request, not for the sum of all
 tags: query, parallel, performance, waterfall
 ---
 
 ## Fetch Independent Data in Parallel
 
-When a component needs multiple pieces of unrelated data, fetch them in parallel using Promise.all(). Sequential fetching creates waterfalls where total time equals the sum of all requests.
+The page combines several features, so it is also the place where their requests can start together. An `await` before the next request makes a waterfall. So does a feature that loads its data only after its parent has rendered.
 
-**Incorrect (sequential waterfall):**
+**Incorrect (each request waits for the one before):**
 
 ```typescript
-// Each request waits for the previous one
-// Total time: 200ms + 150ms + 100ms = 450ms
-export async function DashboardPage() {
-  const user = await getUser(userId);        // 200ms
-  const orders = await getOrders(userId);    // 150ms
-  const notifications = await getNotifications(userId);  // 100ms
+export async function DashboardPage({ userId }: { userId: string }) {
+  const user = await getUser(userId)
+  const orders = await getOrders(userId)
+  const messages = await getMessages(userId)
 
-  return <Dashboard user={user} orders={orders} notifications={notifications} />;
+  return <Dashboard user={user} orders={orders} messages={messages} />
 }
 ```
 
-**Correct (parallel fetching):**
+**Correct (all start at once):**
 
 ```typescript
-// All requests start simultaneously
-// Total time: max(200ms, 150ms, 100ms) = 200ms
-export async function DashboardPage() {
-  const [user, orders, notifications] = await Promise.all([
-    getUser(userId),           // 200ms
-    getOrders(userId),         // 150ms
-    getNotifications(userId),  // 100ms
-  ]);
+export async function DashboardPage({ userId }: { userId: string }) {
+  const [user, orders, messages] = await Promise.all([
+    getUser(userId),
+    getOrders(userId),
+    getMessages(userId),
+  ])
 
-  return <Dashboard user={user} orders={orders} notifications={notifications} />;
+  return <Dashboard user={user} orders={orders} messages={messages} />
 }
 ```
 
-**With React Query:**
+**Correct (separate sections, each appears when it is ready):**
 
 ```typescript
-// src/app/pages/DashboardPage.tsx
 export function DashboardPage({ userId }: { userId: string }) {
-  // These queries run in parallel automatically
-  const userQuery = useUser(userId);
-  const ordersQuery = useOrders(userId);
-  const notificationsQuery = useNotifications(userId);
-
-  if (userQuery.isLoading || ordersQuery.isLoading || notificationsQuery.isLoading) {
-    return <Loading />;
-  }
-
   return (
-    <Dashboard
-      user={userQuery.data}
-      orders={ordersQuery.data}
-      notifications={notificationsQuery.data}
-    />
-  );
+    <>
+      <Suspense fallback={<OrdersSkeleton />}>
+        <RecentOrders userId={userId} />
+      </Suspense>
+      <Suspense fallback={<MessagesSkeleton />}>
+        <Inbox userId={userId} />
+      </Suspense>
+    </>
+  )
 }
 ```
 
-**When sequential is necessary:**
-- Second request depends on first request's result
-- Rate limiting requires throttled requests
-- User must complete a step before seeing next data
+**With TanStack Query,** several `useQuery` calls in one component run in parallel. Several `useSuspenseQuery` calls do not: use `useSuspenseQueries`, or start the queries in the route loader.
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+`Promise.all` rejects when one request fails. If the page can work without a part, give this part its own error boundary.
+
+Reference: [React - Suspense](https://react.dev/reference/react/Suspense) · [TanStack Query - request waterfalls](https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls)

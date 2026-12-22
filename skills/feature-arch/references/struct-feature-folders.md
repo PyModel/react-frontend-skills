@@ -1,70 +1,48 @@
 ---
 title: Organize by Feature, Not Technical Type
-impact: CRITICAL
-impactDescription: Eliminates cross-file navigation; reduces onboarding time by 50%+
+impact: HIGH
+impactDescription: one folder holds all files that a change to a feature touches
 tags: struct, organization, feature-folders, scalability
 ---
 
 ## Organize by Feature, Not Technical Type
 
-Technical grouping (components/, hooks/, utils/) forces developers to navigate multiple directories for single features. Feature-based organization colocates all related code, making features self-documenting and independently deployable.
+With top-level folders for `components/`, `hooks/` and `api/`, a small change to comments touches four folders, and no folder shows which code belongs together. Group the code by product feature. Use technical folders only inside a feature.
 
-**Incorrect (technical grouping):**
+**Incorrect (each feature is spread over all folders):**
 
 ```
 src/
 ├── components/
-│   ├── PostCard.tsx
-│   ├── CommentList.tsx
-│   └── UserAvatar.tsx
+│   ├── post-card.tsx
+│   └── comment-list.tsx
 ├── hooks/
-│   ├── usePost.ts
-│   ├── useComments.ts
-│   └── useUser.ts
-├── api/
-│   ├── posts.ts
-│   ├── comments.ts
-│   └── users.ts
-└── utils/
-    ├── postHelpers.ts
-    └── commentHelpers.ts
+│   ├── use-post.ts
+│   └── use-comments.ts
+└── api/
+    ├── posts.ts
+    └── comments.ts
 ```
 
-**Correct (feature-based grouping):**
+**Correct (one folder for each feature, plus shared and app):**
 
 ```
 src/
+├── app/                      # Routes, providers, composition
 ├── features/
 │   ├── post/
-│   │   ├── components/
-│   │   │   └── PostCard.tsx
-│   │   ├── hooks/
-│   │   │   └── usePost.ts
-│   │   ├── api/
-│   │   │   └── get-post.ts
-│   │   └── utils/
-│   │       └── postHelpers.ts
-│   ├── comment/
-│   │   ├── components/
-│   │   │   └── CommentList.tsx
-│   │   ├── hooks/
-│   │   │   └── useComments.ts
-│   │   └── api/
-│   │       └── get-comments.ts
-│   └── user/
-│       ├── components/
-│       │   └── UserAvatar.tsx
-│       └── hooks/
-│           └── useUser.ts
+│   │   ├── api/get-post.ts
+│   │   ├── components/post-card.tsx
+│   │   ├── hooks/use-post.ts
+│   │   └── index.ts          # Public API
+│   └── comment/
+│       ├── api/get-comments.ts
+│       ├── components/comment-list.tsx
+│       └── index.ts
 └── shared/
-    └── components/
-        └── Button.tsx
+    └── components/button.tsx
 ```
 
-**Benefits:**
-- Adding a feature = adding one folder
-- Removing a feature = removing one folder
-- Feature ownership is immediately clear
-- Teams can work on different features without conflicts
+To remove a feature, delete its folder and the places in `app/` that use it. A small application with a few screens does not need this structure yet.
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Reference: [Bulletproof React - project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) · [FSD slices](https://feature-sliced.design/docs/reference/slices-segments)

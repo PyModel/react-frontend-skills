@@ -1,0 +1,313 @@
+{
+  "bound-callbacks-over-events": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an event without a mounted subscriber is lost and the cart keeps its lines; with the subscriber it is cleared.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Was bound-event-based-communication and recommended an event bus for this case. Its Correct block cleared the cart only if a component with the hook was mounted, and used an undefined createEventBus.",
+    "hash": "74b621f525c6",
+    "against": null
+  },
+  "bound-feature-scoped-routing": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on react-router 8.5.5: useParams() is undefined under another route, and the link becomes /users/undefined/settings. Bulletproof React keeps its paths in one module of the app.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Used react-router-dom, which has no version 8, and a param hook in the feature, which ties it to the route. Path functions in a feature could not be used by another feature without a forbidden import. HIGH lowered to MEDIUM.",
+    "hash": "55614ff3a812",
+    "against": null
+  },
+  "bound-feature-size": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Fowler: a context has its own model, and the same word can mean different things in two contexts. FSD names slices from the business domain.",
+    "source": "https://martinfowler.com/bliki/BoundedContext.html",
+    "refuted": "Gave 5-15 components, 20+ files and 1-2 files as limits without a source.",
+    "hash": "eb5151f5f103",
+    "against": null
+  },
+  "bound-interface-contracts": {
+    "verdict": "PROVEN",
+    "evidence": "The checker accepts the switch and `satisfies never` proves that all cases are handled.",
+    "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking",
+    "refuted": "The Incorrect block had untyped parameters and an undefined variable, so it showed a compile error and not the harm. HIGH lowered to MEDIUM.",
+    "hash": "c2861e209f05",
+    "against": null
+  },
+  "fcomp-colocate-styles": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Vite: files with .module.css are CSS Modules, and class names are local. The Next.js docs say the same.",
+    "source": "https://vite.dev/guide/features#css-modules",
+    "refuted": "MEDIUM lowered to LOW-MEDIUM. The Tailwind example used fixed palette colors.",
+    "hash": "3cfc4aaf06ea",
+    "against": null
+  },
+  "fcomp-composition-over-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "React: extract components and pass JSX as children before you use context, and \"it's not unusual to pass a dozen props down\".",
+    "source": "https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context",
+    "refuted": "The parameters had no types, so the blocks did not compile under strict. The claim \"eliminates prop drilling\" is replaced by the mechanism.",
+    "hash": "c3b85010ff2f",
+    "against": null
+  },
+  "fcomp-error-boundaries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the sibling feature stays, \"Try again\" loads the query again through QueryErrorResetBoundary, and an error in an event handler is not caught. Run of probes/nextjs/cache-components.test.ts: catchError lets notFound() through, a library boundary swallows it.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "The retry button called an undefined function, so nobody could recover. The limits of a boundary were missing. It did not say that a generic boundary catches redirect() and notFound() in Next.js.",
+    "hash": "949fe6d9e081",
+    "against": null
+  },
+  "fcomp-props-as-data-boundary": {
+    "verdict": "PROVEN",
+    "evidence": "Run in a scratch project with ESLint 10.17.0, eslint-plugin-import-x 4.20.4 and eslint-import-resolver-typescript 4.4.6: the import of the cart store from checkout is reported. The blocks compile with the converted props.",
+    "source": "https://feature-sliced.design/docs/reference/layers",
+    "refuted": "fstate-feature-scoped-stores told other features to import the exported store, against this rule; corrected there.",
+    "hash": "0293382d09e6",
+    "against": null
+  },
+  "fcomp-single-responsibility": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a failed post shows the retry button and not an endless skeleton, and failed comments leave the post on screen. The split follows Thinking in React: a component is ideally concerned with one thing.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Did not compile (`Comment` was the DOM type) and gave a size of 20-50 lines without a source. fcomp-container-presentational showed the same split with the same example and is merged here.",
+    "hash": "3a220576c5dd",
+    "against": null
+  },
+  "fquery-avoid-n-plus-one": {
+    "verdict": "PROVEN",
+    "evidence": "Probe runs both versions for 50 posts: 51 requests and 2 requests with the same result.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Accepted N+1 for \"< 5 items\" and \"near 100%\" cache hits without a source. The Correct block had no keys and did not compile.",
+    "hash": "8de668db46fd",
+    "against": null
+  },
+  "fquery-colocate-with-feature": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The queryOptions guide keeps key and function together. Agrees with tanstack-query/tquery-key-factories and tquery-options-pattern. Bulletproof React allows a shared api folder.",
+    "source": "https://tanstack.com/query/latest/docs/framework/react/guides/query-options",
+    "refuted": "Wrote an inline key, against fquery-feature-scoped-keys and tanstack-query/tquery-key-factories. It now uses userKeys in queryOptions.",
+    "hash": "92c37c5862cb",
+    "against": null
+  },
+  "fquery-feature-scoped-keys": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two components with the same key and different functions show the same data.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "The Incorrect block did not parse (\"...\" in an object).",
+    "hash": "91aa800e6dcf",
+    "against": null
+  },
+  "fquery-parallel-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: useQuery calls start together, a second useSuspenseQuery starts only after the first, and Promise.all starts both requests before one ends.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "impactDescription claimed \"~50%\" less load time without a source; the gain depends on the slowest request. useSuspenseQuery was missing.",
+    "hash": "2bd54248d205",
+    "against": null
+  },
+  "fquery-server-component-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Run of the nextjs probe on Next.js 16.5.3 with Cache Components: a top-level await of params fails the build, and generateStaticParams allows it. The docs in the package: credentials and query logic are not in the client bundle. FSD describes separate public APIs for server and client.",
+    "source": "probes/nextjs/cache-components.test.ts",
+    "refuted": "The page passed `post` to a component that takes `postId`, and the import of server code came from the index that client components use. The page awaited params at the top, which fails next build with Cache Components.",
+    "hash": "61d9003a0ec7",
+    "against": null
+  },
+  "fquery-single-responsibility": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article splits getPost and getComments to avoid permutations, and says that joins are sometimes necessary for performance.",
+    "source": "https://www.robinwieruch.de/react-feature-architecture/",
+    "refuted": "Left out the exception for joins that its source makes, so it contradicted fquery-avoid-n-plus-one. HIGH lowered to MEDIUM. The page awaited params at the top, which fails next build with Cache Components (probes/nextjs/cache-components.test.ts).",
+    "hash": "806dd0b88b27",
+    "against": null
+  },
+  "fstate-context-sparingly": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a memo component that reads `lines` from a context renders when only `note` changes, a selector does not. A selector that filters throws \"Maximum update depth exceeded\", and useShallow repairs it.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Did not warn about selectors that build a new array, which loop in zustand 5. The provider kept a second copy of the total in state.",
+    "hash": "56abb4147f7b",
+    "against": null
+  },
+  "fstate-feature-scoped-stores": {
+    "verdict": "JUDGEMENT",
+    "evidence": "FSD: a slice has zero coupling to others on its layer. The blocks compile with zustand 5.1.0. The Next.js guide of Zustand recommends a store per request in place of a module-level store when the server fills it.",
+    "source": "https://feature-sliced.design/docs/reference/slices-segments",
+    "refuted": "Said \"Other features use the exported store\", against import-no-cross-feature. bound-minimize-shared-state had the same pair of examples and is merged here. `create` had no types.",
+    "hash": "58e87a5ca9c0",
+    "against": null
+  },
+  "fstate-lift-minimally": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a keystroke renders the footer again when the page has the state, and not when the feature has it.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Said \"Never re-renders\"; it renders with its parent. React Compiler was not mentioned.",
+    "hash": "8798e5592f17",
+    "against": null
+  },
+  "fstate-reset-on-unmount": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after unmount and mount, the module store shows step 2, local state and a store per mount show step 1.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Recommended a reset in an effect cleanup as the first solution, although state of the component needs none. The provider did not compile: useRef() needs an argument in React 19.",
+    "hash": "b7f84cac0ac5",
+    "against": null
+  },
+  "fstate-server-state-separation": {
+    "verdict": "JUDGEMENT",
+    "evidence": "TanStack Query: after the server state moves out, little client state is left. React: avoid duplication in state, and store the id. Data first, then error, then skeleton, as in tanstack-query/error-display-patterns; the same order is in the probe of fcomp-single-responsibility.",
+    "source": "https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state",
+    "refuted": "The example kept a sort order and a filter panel in a global store and sorted with useMemo. Filters belong in the URL and the panel in local state.",
+    "hash": "e77f2139fbc0",
+    "against": null
+  },
+  "import-avoid-barrel-files": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with Vite 8.4.5: export * and named exports give the same bundle, unused exports are removed, a module with top-level work stays, and all modules behind the index are loaded.",
+    "source": "probes/feature-arch/bundle.test.ts",
+    "refuted": "Said that export * prevents tree-shaking and that named exports repair it. Both bundles are equal. The harms are modules with side effects and the modules that dev server and tests load. The limits of 10 and 15 exports had no source.",
+    "hash": "2c2a9ef9b5ab",
+    "against": null
+  },
+  "import-no-cross-feature": {
+    "verdict": "PROVEN",
+    "evidence": "Run in a scratch project with ESLint 10.17.0, eslint-plugin-import-x 4.20.4 and eslint-import-resolver-typescript 4.4.6: the zone of a feature with `except` reports an import from each other feature. Bulletproof React and the FSD import rule prohibit it.",
+    "source": "https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md",
+    "refuted": "The ESLint example listed each pair of features by hand. bound-feature-isolation repeated this rule and is merged here. CRITICAL lowered to HIGH.",
+    "hash": "e7eb873ba4b1",
+    "against": null
+  },
+  "import-path-aliases": {
+    "verdict": "PROVEN",
+    "evidence": "vite 8.4.5 types have resolve.tsconfigPaths, and the block compiles. FSD: relative inside a slice, absolute between slices. Run in a scratch project: vite build and vitest resolve \"@/...\" with only this option, and vitest fails without it.",
+    "source": "https://vite.dev/config/shared-options",
+    "refuted": "Repeated the alias in vite.config with __dirname, which an ES module does not have, and listed three aliases that \"@/*\" already covers. HIGH lowered to MEDIUM.",
+    "hash": "54e84c278286",
+    "against": null
+  },
+  "import-public-api": {
+    "verdict": "PROVEN",
+    "evidence": "Run in the same scratch project: the pattern reports a deep import from the app layer. FSD defines the index as the contract and tells you to use relative imports inside a slice.",
+    "source": "https://feature-sliced.design/docs/reference/public-api",
+    "refuted": "The ESLint pattern covered only components, hooks and utils, so deep imports of api, stores and types passed. The opposite advice of Bulletproof React was not mentioned.",
+    "hash": "760e577e4b3b",
+    "against": null
+  },
+  "import-type-only": {
+    "verdict": "PROVEN",
+    "evidence": "Run in a scratch project with ESLint 10.17.0, eslint-plugin-import-x 4.20.4 and eslint-import-resolver-typescript 4.4.6: the boundary rule reports `import type` from another feature too. The Correct block compiles, and TypeScript accepts objects by their structure.",
+    "source": "https://www.typescriptlang.org/docs/handbook/type-compatibility.html",
+    "refuted": "Recommended to import types from another feature, against import-no-cross-feature. It also said that the mixed import creates a runtime dependency; without verbatimModuleSyntax the compiler removes it. The syntax is covered by typescript/module-use-type-imports.",
+    "hash": "cc7a241c8868",
+    "against": null
+  },
+  "import-unidirectional-flow": {
+    "verdict": "PROVEN",
+    "evidence": "Run in a scratch project with ESLint 10.17.0, eslint-plugin-import-x 4.20.4 and eslint-import-resolver-typescript 4.4.6: the zones report shared to feature, feature to app and feature to feature imports, also with import type. Without the resolver they report nothing. ESLint 10 does not read .eslintrc, and eslint-plugin-import 2.32.0 allows ESLint up to 9.",
+    "source": "https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md",
+    "refuted": "The configuration was for .eslintrc.js with eslint-plugin-import. Neither works with the current ESLint. The Correct block did not compile. CRITICAL lowered to HIGH.",
+    "hash": "c1f4270da5f6",
+    "against": null
+  },
+  "name-descriptive-exports": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide tells you to use named exports in all code, because a default export gives no canonical name and each import can choose another one. The checker needs the alias when two imports are both called Card.",
+    "source": "https://google.github.io/styleguide/tsguide.html#exports",
+    "refuted": "Four lines did not parse (\"{ ... }\" as a function body). The reference did not contain the advice about named exports.",
+    "hash": "8c903234fca1",
+    "against": null
+  },
+  "name-feature-naming": {
+    "verdict": "JUDGEMENT",
+    "evidence": "FSD: slice names come from the business domain. Fowler: use one language with the domain experts.",
+    "source": "https://feature-sliced.design/docs/reference/slices-segments",
+    "hash": "735decee8c37",
+    "against": null
+  },
+  "name-file-conventions": {
+    "verdict": "PROVEN",
+    "evidence": "Run on macOS: after `mv userProfile.ts UserProfile.ts`, git status is empty and git keeps the old name. The TSConfig page describes the failed import on a case-sensitive file system. The ESLint option was run with eslint-plugin-check-file 3.3.2.",
+    "source": "https://www.typescriptlang.org/tsconfig/#forceConsistentCasingInFileNames",
+    "refuted": "Prescribed three styles by file type, and the other rules of the skill did not follow them. The ESLint example was for .eslintrc.js.",
+    "hash": "c1310c06ed7a",
+    "against": null
+  },
+  "struct-app-layer": {
+    "verdict": "PROVEN",
+    "evidence": "FSD puts routes, providers and the entry point in App. Probe: a lazy Component of a route is loaded only on navigation. The route object compiles with react-router 8.5.5.",
+    "source": "probes/feature-arch/features.test.tsx",
+    "refuted": "Used react-router-dom, which has no version 8.",
+    "hash": "32b0d7218af2",
+    "against": null
+  },
+  "struct-feature-folders": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Bulletproof React puts most code in features and only shared or app-level code outside. FSD groups code by its meaning for the business.",
+    "source": "https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md",
+    "refuted": "impactDescription claimed \"reduces onboarding time by 50%+\" without a source, and the text called feature folders \"independently deployable\", which a folder is not. CRITICAL lowered to HIGH.",
+    "hash": "da344b557637",
+    "against": null
+  },
+  "struct-feature-self-contained": {
+    "verdict": "JUDGEMENT",
+    "evidence": "FSD: an ideal slice is independent of the others on its layer and contains most of the code for its goal.",
+    "source": "https://feature-sliced.design/docs/reference/slices-segments",
+    "refuted": "Claimed \"independent deployment\". The Correct tree had useCart and CartSummary inside checkout, while the rest of the skill has a cart feature. CRITICAL lowered to HIGH.",
+    "hash": "2284afe19fda",
+    "against": null
+  },
+  "struct-flat-hierarchy": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article gives the rule of thumb to avoid nesting components more than two levels.",
+    "source": "https://www.robinwieruch.de/react-folder-structure/",
+    "refuted": "Set a maximum of 3 levels and 20 components without a source. CRITICAL lowered to MEDIUM.",
+    "hash": "e06f8a80ab20",
+    "against": null
+  },
+  "struct-optional-segments": {
+    "verdict": "JUDGEMENT",
+    "evidence": "\"You don't need all of these folders for every feature. Only include the ones that are necessary for the feature.\"",
+    "source": "https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md",
+    "refuted": "HIGH lowered to LOW-MEDIUM: an empty folder causes no defect.",
+    "hash": "a2c09735eb7c",
+    "against": null
+  },
+  "struct-shared-layer": {
+    "verdict": "JUDGEMENT",
+    "evidence": "FSD: Shared contains no business logic, and business domains do not exist in it.",
+    "source": "https://feature-sliced.design/docs/reference/layers",
+    "refuted": "Required that \"3+ features\" use a file and sent it to a feature otherwise. By this test a Button with one user is not shared. CRITICAL lowered to HIGH.",
+    "hash": "2065e80eb310",
+    "against": null
+  },
+  "test-colocate-with-feature": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Vitest finds test files in all folders by default, and configDefaults.exclude compiles. Agrees with vitest/org-file-colocation.",
+    "source": "https://vitest.dev/config/include",
+    "refuted": "test-integration-at-app-layer showed a central tests/ folder, against this rule; removed there.",
+    "hash": "4b6ef30569d2",
+    "against": null
+  },
+  "test-feature-isolation": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Testing Library: tests should resemble the way the software is used. The blocks compile.",
+    "source": "https://testing-library.com/docs/guiding-principles",
+    "refuted": "Recommended vi.mock of another feature. That import is prohibited by import-no-cross-feature, so the mock would hide the defect.",
+    "hash": "f58f2d2295e4",
+    "against": null
+  },
+  "test-integration-at-app-layer": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The testing trophy puts most tests at the integration level. Playwright recommends locators by role. The blocks compile.",
+    "source": "https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications",
+    "refuted": "The end-to-end example used data-testid and CSS selectors with page.click, against the Playwright best practices and the playwright skill, and its import of `test` came from vitest.",
+    "hash": "c98588b8c5e3",
+    "against": null
+  },
+  "test-shared-utilities": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The custom render page and the TanStack Query testing page show one render helper with a new QueryClient and retry: false.",
+    "source": "https://tanstack.com/query/latest/docs/framework/react/guides/testing",
+    "refuted": "Used random values from faker, which make a failure hard to repeat, and repeated the query client helper in the feature and in shared.",
+    "hash": "2e79038623d3",
+    "against": null
+  }
+}

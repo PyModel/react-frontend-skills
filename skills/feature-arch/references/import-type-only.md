@@ -1,81 +1,47 @@
 ---
-title: Use Type-Only Imports for Types
+title: Do Not Share Feature Types Through Imports
 impact: MEDIUM
-impactDescription: Enables cross-feature type sharing without runtime coupling
-tags: import, types, typescript, type-only
+impactDescription: a renamed field in one feature does not break the types of another
+tags: import, types, typescript, structural-typing, boundaries
 ---
 
-## Use Type-Only Imports for Types
+## Do Not Share Feature Types Through Imports
 
-Use `import type` syntax when importing only TypeScript types. This ensures types are stripped at compile time and allows sharing types across features without creating runtime dependencies.
+`import type` is erased at build time, so it creates no runtime dependency. It is still a dependency: when the cart changes its `CartItem`, checkout no longer compiles. Declare the shape that the feature needs. TypeScript accepts each object that has these fields.
 
-**Incorrect (mixing type and value imports):**
-
-```typescript
-// src/features/checkout/components/CheckoutForm.tsx
-import { User, useUser } from '@/features/user';  // Creates runtime dependency for type
-
-export function CheckoutForm({ userId }: { userId: string }) {
-  // We only need the User type, not useUser
-  const [user, setUser] = useState<User | null>(null);
-}
-```
-
-**Correct (separate type imports):**
+**Incorrect (checkout depends on the model of the cart):**
 
 ```typescript
-// src/features/checkout/components/CheckoutForm.tsx
-import type { User } from '@/features/user';  // Type-only, no runtime dependency
-
-export function CheckoutForm({ userId }: { userId: string }) {
-  const [user, setUser] = useState<User | null>(null);
-}
-```
-
-**Shared types for cross-feature contracts:**
-
-```typescript
-// src/shared/types/entities.ts
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-}
-
-// Features import shared types
 // src/features/checkout/types.ts
-import type { User, Product } from '@/shared/types/entities';
+import type { CartItem } from '@/features/cart'
 
+export interface CheckoutProps {
+  items: CartItem[]
+}
+```
+
+**Correct (only the fields that checkout reads):**
+
+```typescript
+// src/features/checkout/types.ts
 export interface CheckoutItem {
-  product: Product;
-  quantity: number;
+  id: string
+  name: string
+  price: number
+  quantity: number
 }
 
-export interface CheckoutSession {
-  user: User;
-  items: CheckoutItem[];
-}
-```
-
-**Benefits:**
-- No runtime bundle impact for type-only imports
-- Clear distinction between runtime and compile-time dependencies
-- Enables type sharing without architectural coupling
-
-**TypeScript configuration:**
-
-```json
-{
-  "compilerOptions": {
-    "verbatimModuleSyntax": true  // Enforces type-only imports
-  }
+export interface CheckoutProps {
+  items: CheckoutItem[]
 }
 ```
 
-Reference: [TypeScript Handbook - Type-Only Imports](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-8.html#type-only-imports-and-export)
+If the cart item has other names, map it in the page. That is the only place to change when one side changes.
+
+**Where shared types belong:**
+- Generated API types and ids: `shared/api/`. Both features can import them.
+- Types of a feature that the page needs: export them from its index with `export type`.
+
+For the `import type` syntax and `verbatimModuleSyntax`, see the `typescript` skill.
+
+Reference: [TypeScript - structural typing](https://www.typescriptlang.org/docs/handbook/type-compatibility.html) · [FSD import rule on layers](https://feature-sliced.design/docs/reference/layers#import-rule-on-layers)

@@ -56,7 +56,7 @@ test('search finds the rule for a plain-language question', () => {
     ['show custom error messages for a zod field', 'zod/references/error-custom-messages'],
     ['too many boolean props on a component', 'vercel-composition-patterns/rules/architecture-avoid-boolean-props'],
     ['login once and reuse the session in e2e tests', 'playwright/references/auth-'],
-    ['features importing from each other', 'feature-arch/references/bound-feature-isolation'],
+    ['features importing from each other', 'feature-arch/references/import-no-cross-feature'],
   ]
   for (const [question, expected] of questions) {
     const paths = catalog.search(question, { limit: 3 }).map(({ skill, path }) => `${skill}/${path}`)

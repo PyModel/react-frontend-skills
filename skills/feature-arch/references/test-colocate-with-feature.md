@@ -1,78 +1,47 @@
 ---
 title: Colocate Tests with Features
 impact: MEDIUM
-impactDescription: Makes test coverage visible; ensures tests move with features
-tags: test, colocation, organization, feature
+impactDescription: a test moves and is deleted together with its code
+tags: test, colocation, organization, vitest
 ---
 
 ## Colocate Tests with Features
 
-Tests should live in the same feature folder as the code they test. When tests are in a separate tests/ folder, they become disconnected from the code, leading to missing coverage and orphaned tests.
+Put the test file next to the file that it tests. In a separate `tests/` tree, the paths must be kept equal by hand, and a missing test is not visible.
 
-**Incorrect (centralized test folder):**
+**Incorrect (a copy of the folder tree):**
+
+```
+src/features/cart/hooks/use-cart.ts
+tests/features/cart/hooks/use-cart.test.ts
+```
+
+**Correct (next to the source):**
 
 ```
 src/
-├── features/
-│   ├── user/
-│   │   └── components/
-│   │       └── UserProfile.tsx
-│   └── cart/
-│       └── hooks/
-│           └── useCart.ts
-└── tests/              # Disconnected from features
-    ├── user/
-    │   └── UserProfile.test.tsx
-    └── cart/
-        └── useCart.test.ts
-```
-
-**Correct (colocated tests):**
-
-```
-src/features/
-├── user/
-│   ├── components/
-│   │   ├── UserProfile.tsx
-│   │   └── __tests__/
-│   │       └── UserProfile.test.tsx
-│   └── hooks/
-│       ├── useUser.ts
-│       └── __tests__/
-│           └── useUser.test.ts
-└── cart/
+├── app/pages/
+│   ├── checkout-page.test.tsx    # Features together
+│   └── checkout-page.tsx
+└── features/cart/
     ├── hooks/
-    │   ├── useCart.ts
-    │   └── __tests__/
-    │       └── useCart.test.ts
-    └── api/
-        ├── get-cart.ts
-        └── __tests__/
-            └── get-cart.test.ts
+    │   ├── use-cart.test.ts
+    │   └── use-cart.ts
+    └── testing/
+        └── create-cart-line.ts   # Test data for this feature
+e2e/
+└── checkout.spec.ts              # Playwright, the whole application
 ```
 
-**Alternative: Adjacent files:**
-
-```
-src/features/user/components/
-├── UserProfile.tsx
-└── UserProfile.test.tsx   # Same folder, no __tests__ subfolder
-```
-
-**Benefits:**
-- Moving a feature moves its tests
-- Deleting a feature deletes its tests
-- Test coverage is visible in the feature folder
-- Easy to see what's tested at a glance
-
-**vitest.config.ts:**
+Vitest finds `*.test.ts` and `*.spec.ts` in all folders. Exclude the Playwright files:
 
 ```typescript
+// vitest.config.ts
+import { configDefaults, defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  test: {
-    include: ['src/**/*.test.{ts,tsx}'],
-  },
-});
+  test: { exclude: [...configDefaults.exclude, 'e2e/**'] },
+})
 ```
 
-Reference: [Bulletproof React - Project Structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
+Reference: [Vitest - include](https://vitest.dev/config/include)

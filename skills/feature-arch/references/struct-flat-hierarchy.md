@@ -1,58 +1,37 @@
 ---
 title: Keep Directory Hierarchy Flat
-impact: CRITICAL
-impactDescription: Reduces cognitive load; prevents 5+ level deep import paths
+impact: MEDIUM
+impactDescription: a file is found by its name, and a move changes few import paths
 tags: struct, nesting, hierarchy, navigation
 ---
 
 ## Keep Directory Hierarchy Flat
 
-Deep nesting creates long import paths, makes file relocation difficult, and obscures the overall structure. Limit nesting to 2-3 levels within features.
+Put the files of a segment next to each other and let the file name describe them. Each extra folder level is a decision about where a file belongs, and a longer path in every import.
 
-**Incorrect (deep nesting):**
-
-```
-src/features/checkout/
-├── components/
-│   ├── form/
-│   │   ├── fields/
-│   │   │   ├── payment/
-│   │   │   │   └── CardInput.tsx
-│   │   │   └── shipping/
-│   │   │       └── AddressInput.tsx
-│   │   └── FormWrapper.tsx
-│   └── summary/
-│       └── OrderSummary.tsx
-```
-
-```typescript
-// Import path is 6 levels deep
-import { CardInput } from '../../../components/form/fields/payment/CardInput';
-```
-
-**Correct (flat hierarchy):**
+**Incorrect (folders that contain one file):**
 
 ```
-src/features/checkout/
-├── components/
-│   ├── CardInput.tsx
-│   ├── AddressInput.tsx
-│   ├── FormWrapper.tsx
-│   └── OrderSummary.tsx
+src/features/checkout/components/
+├── form/
+│   ├── fields/
+│   │   ├── payment/card-input.tsx
+│   │   └── shipping/address-input.tsx
+│   └── form-wrapper.tsx
+└── summary/
+    └── order-summary.tsx
 ```
 
-```typescript
-// Import path is 2 levels
-import { CardInput } from '../components/CardInput';
+**Correct (names instead of folders):**
+
+```
+src/features/checkout/components/
+├── address-input.tsx
+├── card-input.tsx
+├── checkout-form.tsx
+└── order-summary.tsx
 ```
 
-**When deeper nesting is acceptable:**
-- Feature has 20+ components (consider splitting into sub-features)
-- Clear categorical distinction (e.g., `forms/` vs `displays/`)
+If a flat folder becomes hard to read, the feature probably contains two features (see `bound-feature-size`). Robin Wieruch's rule of thumb is to nest components at most two levels.
 
-**Guidelines:**
-- Maximum 3 levels within a feature folder
-- If you need deeper nesting, the feature is likely too large
-- Prefer flat with clear naming over deep with vague naming
-
-Reference: [Robin Wieruch - React Folder Structure](https://www.robinwieruch.de/react-folder-structure/)
+Reference: [Robin Wieruch - React folder structure](https://www.robinwieruch.de/react-folder-structure/)

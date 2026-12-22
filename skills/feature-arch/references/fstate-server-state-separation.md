@@ -1,93 +1,57 @@
 ---
 title: Separate Server State from Client State
-impact: MEDIUM
-impactDescription: Eliminates manual cache sync; leverages query library optimizations
-tags: state, server-state, client-state, tanstack-query
+impact: MEDIUM-HIGH
+impactDescription: no copy of server data that can become stale
+tags: fstate, server-state, client-state, tanstack-query
 ---
 
 ## Separate Server State from Client State
 
-Server state (data from API) and client state (UI state, form state) have different characteristics. Server state should be managed by a query library; client state by local state or stores. Mixing them leads to stale data and sync bugs.
+Data from the server can change without you, and needs caching, deduplication and a refetch. A query library does this. Keep only the choices of the user in client state, and store an id instead of a copy of the object.
 
-**Incorrect (server state in client store):**
+**Incorrect (server data in a client store):**
 
 ```typescript
-// src/stores/userStore.ts
-export const useUserStore = create((set) => ({
+import { create } from 'zustand'
+
+interface UserState {
+  users: User[]
+  selectedUser: User | null
+  loadUsers: () => Promise<void>
+}
+
+export const useUserStore = create<UserState>()((set) => ({
   users: [],
-  isLoading: false,
-
-  // Manual fetching logic
-  fetchUsers: async () => {
-    set({ isLoading: true });
-    const users = await api.getUsers();
-    set({ users, isLoading: false });
-  },
-
-  // Manual cache invalidation
-  invalidate: () => {
-    // How do we know when to refetch?
-    // What about stale data?
-    // What about deduplication?
-  },
-}));
+  selectedUser: null, // Shows the old name after a refetch of users
+  loadUsers: async () => set({ users: await getUsers() }),
+}))
 ```
 
-**Correct (server state in query library):**
+**Correct (query cache for the data, local state for the choice):**
 
 ```typescript
-// src/features/user/hooks/useUsers.ts
-// Server state - managed by TanStack Query
-export function useUsers(filters: UserFilters) {
-  return useQuery({
-    queryKey: userKeys.list(filters),
-    queryFn: () => getUsers(filters),
-    staleTime: 60_000,  // Built-in cache management
-  });
-}
+export function UserAdmin() {
+  const { data: users, error, refetch } = useQuery({ queryKey: userKeys.lists(), queryFn: getUsers })
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
-// src/features/user/stores/userUIStore.ts
-// Client state - UI-only concerns
-export const useUserUIStore = create((set) => ({
-  selectedUserId: null,
-  filterPanelOpen: false,
-  sortOrder: 'asc' as const,
+  if (!users) return error ? <LoadError onRetry={() => refetch()} /> : <UserListSkeleton />
+  const selectedUser = users.find((user) => user.id === selectedId)
 
-  selectUser: (id) => set({ selectedUserId: id }),
-  toggleFilterPanel: () => set(s => ({ filterPanelOpen: !s.filterPanelOpen })),
-  setSortOrder: (order) => set({ sortOrder: order }),
-}));
-```
-
-**Usage:**
-
-```typescript
-function UserListPage() {
-  // Server state
-  const { data: users, isLoading } = useUsers({ active: true });
-
-  // Client state
-  const { selectedUserId, selectUser, sortOrder } = useUserUIStore();
-
-  const sortedUsers = useMemo(() =>
-    [...(users ?? [])].sort((a, b) =>
-      sortOrder === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)
-    ),
-    [users, sortOrder]
-  );
-
-  return <UserList users={sortedUsers} selected={selectedUserId} onSelect={selectUser} />;
+  return (
+    <>
+      <UserList users={users} onSelect={setSelectedId} />
+      {selectedUser && <UserDetails user={selectedUser} />}
+    </>
+  )
 }
 ```
 
-**Server state characteristics:**
-- Fetched from external source
-- Can become stale
-- Needs refetching, deduplication, caching
+| State | Keep it in |
+|---|---|
+| Data from the API | The query cache |
+| Filters, tab, page | The URL (see the `nuqs` skill) |
+| Form values | The form library |
+| Open, selected, hovered | `useState` in the component |
+| Client data that several pages use | A store of the feature |
 
-**Client state characteristics:**
-- Created locally
-- Never stale (source of truth is client)
-- No network concerns
-
-Reference: [TanStack Query - Overview](https://tanstack.com/query/latest/docs/framework/react/overview)
+Reference: [TanStack Query - does it replace client state?](https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state) · [React - choosing the state structure](https://react.dev/learn/choosing-the-state-structure#avoid-duplication-in-state)

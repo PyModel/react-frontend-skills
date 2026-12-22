@@ -1,94 +1,53 @@
 ---
 title: Create Feature-Specific Test Utilities
 impact: MEDIUM
-impactDescription: Reduces test boilerplate; ensures consistent test setup
-tags: test, utilities, helpers, fixtures
+impactDescription: a test helper changes only when its feature changes
+tags: test, utilities, factories, fixtures
 ---
 
 ## Create Feature-Specific Test Utilities
 
-Each feature should have its own test utilities: factories, fixtures, and render wrappers. Shared test utilities become coupled to all features and are hard to maintain.
+The factory for test data belongs to the feature that owns the type. Only helpers without product knowledge, such as a render function with a query client, are shared.
 
-**Incorrect (global test utilities):**
+**Incorrect (one file knows all features and wraps every test in all providers):**
 
 ```typescript
-// src/testing/utils.ts - One file for all features
-export function createMockUser() { ... }
-export function createMockProduct() { ... }
-export function createMockOrder() { ... }
-export function renderWithProviders(ui: ReactNode) {
-  return render(ui, {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={queryClient}>
-        <UserProvider>
-          <CartProvider>
-            <NotificationProvider>
-              {children}
-            </NotificationProvider>
-          </CartProvider>
-        </UserProvider>
-      </QueryClientProvider>
-    ),
-  });
+// src/testing/utils.tsx
+import { CartProvider } from '@/features/cart'
+import { UserProvider } from '@/features/user'
+
+export function renderWithEverything(ui: ReactNode) {
+  return render(
+    <UserProvider>
+      <CartProvider>{ui}</CartProvider>
+    </UserProvider>
+  )
 }
 ```
 
-**Correct (feature-specific utilities):**
+**Correct (a factory in the feature):**
 
 ```typescript
-// src/features/user/testing/factories.ts
-export function createUser(overrides?: Partial<User>): User {
-  return {
-    id: faker.string.uuid(),
-    email: faker.internet.email(),
-    name: faker.person.fullName(),
-    ...overrides,
-  };
-}
-
-// src/features/user/testing/render.tsx
-export function renderUserFeature(ui: ReactNode) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-
-  return render(ui, {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
-    ),
-  });
-}
-
-// src/features/user/testing/index.ts
-export { createUser } from './factories';
-export { renderUserFeature } from './render';
-
-// Usage in tests
-import { createUser, renderUserFeature } from '../testing';
-
-describe('UserProfile', () => {
-  it('displays user name', () => {
-    const user = createUser({ name: 'Jane Doe' });
-    renderUserFeature(<UserProfile user={user} />);
-    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
-  });
-});
-```
-
-**Shared testing utilities (truly generic):**
-
-```typescript
-// src/shared/testing/query-client.ts
-export function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+// src/features/user/testing/create-user.ts
+export function createUser(overrides: Partial<User> = {}): User {
+  return { id: 'user-1', name: 'Ana Silva', email: 'ana@example.com', ...overrides }
 }
 ```
 
-Reference: [Testing Library - Setup](https://testing-library.com/docs/react-testing-library/setup)
+**Correct (a generic helper in shared):**
+
+```typescript
+// src/shared/testing/render-with-query.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+export function renderWithQuery(ui: ReactNode) {
+  // A new client for each test, so that no test sees the cache of another one
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+```
+
+- Use fixed values. Random data makes a failure hard to repeat.
+- Do not export `testing/` from the index of the feature. The app must not load it.
+
+Reference: [Testing Library - custom render](https://testing-library.com/docs/react-testing-library/setup#custom-render) · [TanStack Query - testing](https://tanstack.com/query/latest/docs/framework/react/guides/testing)

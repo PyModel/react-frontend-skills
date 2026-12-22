@@ -193,7 +193,7 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
-| [feature-arch](skills/feature-arch) | 42 | Feature-based architecture, module organization |
+| [feature-arch](skills/feature-arch) | 39 | Feature-based architecture, module organization |
 | [vercel-composition-patterns](skills/vercel-composition-patterns) | 8 | React composition patterns |
 | [vercel-react-best-practices](skills/vercel-react-best-practices) | 70 | React performance optimization |
 

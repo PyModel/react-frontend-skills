@@ -1,72 +1,38 @@
 ---
 title: Include Only Necessary Segments
-impact: HIGH
-impactDescription: Prevents empty folder clutter; keeps features minimal and focused
+impact: LOW-MEDIUM
+impactDescription: a feature shows what it has, not a template of empty folders
 tags: struct, segments, minimal, pragmatic
 ---
 
 ## Include Only Necessary Segments
 
-Not every feature needs every segment (components/, hooks/, api/, utils/, types/). Start with only what the feature requires and add segments as complexity grows. Empty folders add noise and suggest over-engineering.
+Create `api/`, `hooks/`, `stores/` or `utils/` when the feature has files for it. Start with files in the feature folder.
 
-**Incorrect (every segment even when unused):**
-
-```
-src/features/notification/
-├── api/           # Empty - notifications are client-side only
-├── components/
-│   └── Toast.tsx
-├── hooks/
-│   └── useNotification.ts
-├── stores/        # Empty - using context instead
-├── types/
-│   └── index.ts   # Just re-exports one interface
-└── utils/         # Empty
-```
-
-**Correct (only necessary segments):**
-
-```
-src/features/notification/
-├── components/
-│   └── Toast.tsx
-├── hooks/
-│   └── useNotification.ts
-└── types.ts       # Single file, not a folder with one file
-```
-
-**Another example - simple feature:**
+**Incorrect (generated from a template):**
 
 ```
 src/features/theme/
-├── ThemeProvider.tsx
-├── useTheme.ts
-└── index.ts
-```
-
-**Complex feature with all segments:**
-
-```
-src/features/checkout/
-├── api/
-│   ├── submit-order.ts
-│   └── validate-address.ts
+├── api/              # Empty
 ├── components/
-│   ├── CheckoutForm.tsx
-│   ├── PaymentSection.tsx
-│   └── ShippingSection.tsx
+│   └── theme-toggle.tsx
 ├── hooks/
-│   ├── useCheckout.ts
-│   └── usePaymentMethods.ts
-├── stores/
-│   └── checkout-store.ts
+│   └── use-theme.ts
+├── stores/           # Empty
 ├── types/
-│   └── index.ts
-├── utils/
-│   └── validation.ts
-└── index.ts
+│   └── index.ts      # One type
+└── utils/            # Empty
 ```
 
-**Guideline:** Add segments when you have 2+ files that would go there.
+**Correct (the files that exist):**
 
-Reference: [Bulletproof React - Project Structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
+```
+src/features/theme/
+├── index.ts
+├── theme-toggle.tsx
+└── use-theme.ts
+```
+
+When a second or third file of the same kind arrives, make the folder.
+
+Reference: [Bulletproof React - project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)

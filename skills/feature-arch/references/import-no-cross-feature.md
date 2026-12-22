@@ -1,84 +1,62 @@
 ---
 title: Prohibit Cross-Feature Imports
-impact: CRITICAL
-impactDescription: Prevents feature coupling; enables independent feature development
-tags: import, cross-feature, coupling, isolation
+impact: HIGH
+impactDescription: a change in one feature cannot break another one
+tags: import, cross-feature, coupling, composition
 ---
 
 ## Prohibit Cross-Feature Imports
 
-Features must not import directly from other features. When features need to interact, compose them at the app layer. Direct cross-feature imports create hidden dependencies that make features impossible to modify independently.
+A feature does not import another feature, not even its hooks, store or types. The page in the app layer imports both and connects them with props and slots.
 
-**Incorrect (cross-feature imports):**
+**Incorrect (checkout cannot work or be tested without three other features):**
 
 ```typescript
-// src/features/checkout/components/CheckoutSummary.tsx
-import { ProductCard } from '@/features/product/components/ProductCard';  // WRONG
-import { useCart } from '@/features/cart/hooks/useCart';  // WRONG
-import { UserAddress } from '@/features/user/components/UserAddress';  // WRONG
+// src/features/checkout/components/checkout-summary.tsx
+import { useCart } from '@/features/cart'
+import { ProductCard } from '@/features/product'
+import { UserAddress } from '@/features/user'
+```
 
-export function CheckoutSummary() {
-  const cart = useCart();
+**Correct (checkout declares what it needs):**
+
+```typescript
+// src/features/checkout/components/checkout-summary.tsx
+interface CheckoutSummaryProps<Item extends { id: string }> {
+  items: Item[]
+  renderItem: (item: Item) => ReactNode
+  address: ReactNode
+}
+
+export function CheckoutSummary<Item extends { id: string }>({ items, renderItem, address }: CheckoutSummaryProps<Item>) {
   return (
-    <div>
-      {cart.items.map(item => <ProductCard product={item} />)}
-      <UserAddress />
-    </div>
-  );
+    <section>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>{renderItem(item)}</li>
+        ))}
+      </ul>
+      {address}
+    </section>
+  )
 }
 ```
 
-**Correct (composition at app layer):**
-
 ```typescript
-// src/features/checkout/components/CheckoutSummary.tsx
-interface CheckoutSummaryProps {
-  items: CartItem[];
-  renderProduct: (item: CartItem) => ReactNode;
-  addressSection: ReactNode;
-}
-
-export function CheckoutSummary({ items, renderProduct, addressSection }: CheckoutSummaryProps) {
-  return (
-    <div>
-      {items.map(renderProduct)}
-      {addressSection}
-    </div>
-  );
-}
-
-// src/app/pages/CheckoutPage.tsx
-import { CheckoutSummary } from '@/features/checkout';
-import { ProductCard } from '@/features/product';
-import { UserAddress } from '@/features/user';
-import { useCart } from '@/features/cart';
-
+// src/app/pages/checkout-page.tsx imports all of them and connects them
 export function CheckoutPage() {
-  const cart = useCart();
+  const { items } = useCart()
+
   return (
     <CheckoutSummary
-      items={cart.items}
-      renderProduct={(item) => <ProductCard product={item} />}
-      addressSection={<UserAddress />}
+      items={items}
+      renderItem={(item) => <ProductCard product={item.product} />}
+      address={<UserAddress />}
     />
-  );
+  )
 }
 ```
 
-**ESLint enforcement per feature:**
+`import-unidirectional-flow` has the ESLint configuration. If two features always change together and need each other everywhere, make them one feature.
 
-```javascript
-// .eslintrc.js
-rules: {
-  'import/no-restricted-paths': ['error', {
-    zones: [
-      { target: './src/features/checkout', from: './src/features/product' },
-      { target: './src/features/checkout', from: './src/features/cart' },
-      { target: './src/features/checkout', from: './src/features/user' },
-      // Add for each feature combination
-    ],
-  }],
-}
-```
-
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Reference: [Bulletproof React - project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) · [FSD import rule on layers](https://feature-sliced.design/docs/reference/layers#import-rule-on-layers)
