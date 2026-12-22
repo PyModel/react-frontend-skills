@@ -52,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 }
 ```
 
-Google ignores `priority` and `changeFrequency`. Next.js prerenders `sitemap.ts` when nothing in it runs per request, so give the queries a cache lifetime (`'use cache'` with `cacheLife`, or `fetch` with `next.revalidate`); otherwise the list can stay as it was at build time.
+Google ignores `priority` and `changeFrequency`. Give the queries a cache lifetime (`'use cache'` with `cacheLife`, or `fetch` with `next.revalidate`). Without one, they run on every request with Cache Components, and only at build time without it.
 
 **One sitemap holds at most 50,000 URLs. Split a larger one with `generateSitemaps`:**
 

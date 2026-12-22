@@ -78,9 +78,11 @@ export async function getProduct(id: string, region: 'EU' | 'US') {
 ```typescript
 export async function getProduct(id: string, region: 'EU' | 'US') {
   'use cache: remote'
+  cacheLife('days')
   const baseUrl =
     region === 'EU' ? process.env.CATALOG_API_URL_EU : process.env.CATALOG_API_URL_US
   const res = await fetch(`${baseUrl}/products/${id}`)
+  if (!res.ok) throw new Error('Failed to load product') // do not cache an error page
   return res.json()
 }
 ```

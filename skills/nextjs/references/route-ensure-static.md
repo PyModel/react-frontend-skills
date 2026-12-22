@@ -9,7 +9,7 @@ tags: route, static, ensure-static, cache-components, partial-prefetching, segme
 
 > **Next.js 16.4+.** Requires `cacheComponents: true`; the build fails otherwise. `'shell'` and `'prefetch'` also need `partialPrefetching: true` (without it they have no effect and Next.js warns).
 
-Cache Components lets one page stream static and dynamic content together. For blogs, marketing pages and stores that should stay static, one dynamic component (a `cookies()` read, an uncached fetch) can silently turn the route into per-request rendering. Export `ensureStatic` from a page or layout to make that a build error.
+Cache Components lets one page stream static and dynamic content together. For blogs, marketing pages and stores that should stay static, one dynamic component below `<Suspense>` (a `cookies()` read, an uncached fetch) can silently turn the route into per-request rendering. Export `ensureStatic` from a page or layout to make that a build error.
 
 **Incorrect (a dynamic component sneaks into a page meant to be static):**
 
@@ -18,7 +18,9 @@ Cache Components lets one page stream static and dynamic content together. For b
 export default function Page() {
   return (
     <>
-      <UserAvatar /> {/* reads cookies(): request-time rendering, no error */}
+      <Suspense fallback={<AvatarSkeleton />}>
+        <UserAvatar /> {/* reads cookies(): request-time rendering, no error */}
+      </Suspense>
       <Content />
     </>
   )
@@ -36,7 +38,7 @@ export async function generateStaticParams() {
 }
 
 export default function Page() {
-  return <Content /> // adding <UserAvatar /> now fails next dev and next build
+  return <Content /> // adding the avatar now fails next dev and next build
 }
 ```
 

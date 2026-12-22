@@ -33,6 +33,14 @@ beforeAll(async () => {
       await fetch('data:text/plain,hello')
       return <p>rendered at {Date.now()}</p>
     }`,
+    'app/og/[id]/page.tsx': 'export default function Page() { return null }',
+    'app/og/[id]/opengraph-image.tsx': `import { ImageResponse } from 'next/og'
+      export const generateStaticParams = () => [{ id: 'a' }]
+      export default async function Image({ params }: { params: Promise<{ id: string }> }) {
+        return new ImageResponse(<div style={{ display: 'flex' }}>{(await params).id}</div>, { width: 100, height: 100 })
+      }`,
+    'app/sitemap.ts': `async function getUrls() { await new Promise((done) => setTimeout(done, 5)); return [{ url: 'https://example.com/' + Date.now() }] }
+      export default async function sitemap() { return getUrls() }`,
     'app/uncached/page.tsx': `import { headers } from 'next/headers'
       export default async function Page() {
         const host = (await headers()).get('host')
@@ -59,6 +67,19 @@ test('fetch without cache options is frozen into the build unless the route read
   const renderedAt = () => text('/prerendered', /rendered at (\d+)/)
   expect(await renderedAt()).toBe(await renderedAt())
   expect(await text('/uncached', /uncached (\d+)/)).not.toBe(await text('/uncached', /uncached (\d+)/))
+})
+
+test('a sitemap with an uncached query keeps its build-time list', async () => {
+  const read = () => text('/sitemap.xml', /example\.com\/(\d+)/)
+  const first = await read()
+  expect(first).toBeTruthy()
+  expect(await read()).toBe(first)
+})
+
+test('generateStaticParams alone caches an image', async () => {
+  const image = await fetch(server.url + '/og/a/opengraph-image')
+  await image.arrayBuffer()
+  expect([image.status, image.headers.get('x-nextjs-cache')]).toEqual([200, 'HIT'])
 })
 
 test('next.tags alone does not cache a fetch', async () => {

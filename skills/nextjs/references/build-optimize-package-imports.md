@@ -24,18 +24,18 @@ import { Menu, X, Search } from 'lucide-react'
 // Already optimized: the extra entry is a no-op.
 ```
 
-**Correct (add only a library that is not on the default list and is measurably slow):**
+**Correct (add only a library that is not on the default list and leaves unused modules in the bundle):**
 
 ```typescript
 // next.config.ts
 const nextConfig = {
   experimental: {
-    // Not on the default list, and dev startup was slower without it
+    // Not on the default list, and the bundle report showed icons that no file uses
     optimizePackageImports: ['@icon-library/core'],
   },
 }
 ```
 
-Check dev startup time or a bundle report before adding an entry, and remove it if neither improves. `next build --analyze` (Turbopack only) writes the report to `.next/diagnostics/analyze` from the production build itself, so it matches what ships without a second compile. The option lives under `experimental`.
+Turbopack already drops unused modules that have no side effects. The option helps when modules run code at the top level, such as `export const Icon = createIcon(...)`, and the package does not declare `"sideEffects": false`. Do not list a package that relies on a side effect: it is dropped too. Compare `next build --analyze` reports (Turbopack only, in `.next/diagnostics/analyze`) before and after.
 
 Reference: [optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)

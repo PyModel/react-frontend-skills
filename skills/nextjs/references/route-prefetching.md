@@ -7,7 +7,7 @@ tags: route, prefetching, link, navigation
 
 ## Configure Link Prefetching Appropriately
 
-In production, `<Link>` prefetches its route when it enters the viewport. Keep the default for normal navigation, turn it off for links that are visible on every page but rarely followed, and use `<a>` for URLs that are not pages.
+In production, `<Link>` prefetches its route when it enters the viewport. Keep the default for normal navigation, turn it off for links that are visible on every page but rarely followed, and use `<a>` for URLs that are not pages, such as a file. Put an action such as logout in a form, never behind a link.
 
 **Incorrect (the prefetch runs the logout handler, and footer links prefetch on every page):**
 
@@ -23,7 +23,7 @@ export function Navigation() {
 }
 ```
 
-**Correct (default, disabled and plain anchor):**
+**Correct (default, disabled, plain anchor, and a Server Action for logout):**
 
 ```tsx
 export function Navigation() {
@@ -31,7 +31,10 @@ export function Navigation() {
     <nav>
       <Link href="/products">Products</Link>
       <Link href="/terms" prefetch={false}>Terms</Link>
-      <a href="/api/logout">Log out</a>
+      <a href="/price-list.pdf">Price list</a>
+      <form action={logout}>
+        <button>Log out</button>
+      </form>
     </nav>
   )
 }
@@ -64,6 +67,6 @@ export function ProductLink({ product }: { product: Product }) {
 **What one prefetch loads:**
 
 - With `partialPrefetching: true` (recommended): one App Shell per route, shared by all links to it. `prefetch={true}` adds the cached content of that URL. See [route-partial-prefetching](route-partial-prefetching.md).
-- Without it: a static route in full, and a dynamic route down to its nearest `loading.tsx`. `prefetch={true}` loads the full route.
+- Without it: a static route in full, and a dynamic route down to its nearest `loading.tsx`, or not at all without one. `prefetch={true}` loads the full route.
 
 Reference: [Prefetching](https://nextjs.org/docs/app/guides/prefetching)

@@ -59,7 +59,10 @@ export function PostForm() {
 
   return (
     <form action={formAction}>
-      <input name="title" defaultValue={state.title} aria-invalid={!!state.error} />
+      <label>
+        Title
+        <input name="title" defaultValue={state.title} aria-invalid={!!state.error} />
+      </label>
       {state.error && <p role="alert">{state.error}</p>}
       <button disabled={isPending}>{isPending ? 'Creating…' : 'Create'}</button>
     </form>

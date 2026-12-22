@@ -83,18 +83,18 @@ import { navigation, prefetch } from 'next/cache'
 
 async function Thread({ id }: { id: string }) {
   await navigation() // excluded from the App Shell AND per-link prefetches
-  return <ThreadList items={await getThread(id)} />
+  return <ThreadList items={await getThread(id)} /> // getThread has 'use cache'
 }
 
 async function Recommendations() {
   await prefetch() // excluded from the App Shell; may load in a per-link prefetch
-  return <List items={await getRecommendations()} />
+  return <List items={await getRecommendations()} /> // also cached
 }
 ```
 
 - `await navigation()`: a runtime prefetch stops here. The content renders when the user navigates, or when a `<Link prefetch="navigation">` prefetches it (below). A static prerender still includes it. Use it so `<Link prefetch={true}>` does not load an expensive tail (for example a whole message thread) for every visible link.
 - `await prefetch()`: content stays out of the shared App Shell but can load in a per-link `prefetch={true}` or on navigation.
-- Unlike `connection()`, neither marks the subtree request-dependent, so work below them can still use `'use cache'`. Put the directive on a function called below the await.
+- Both are for cached data: put `'use cache'` on a function called below the await. An uncached read is never in a prefetch, with or without them.
 - To enforce a stage across a whole route instead of per subtree, see [route-ensure-static](route-ensure-static.md).
 
 **Prefetch deferred content for the one link the user will likely click:**
@@ -107,7 +107,7 @@ async function Recommendations() {
 </Link>
 ```
 
-- `prefetch="navigation"` also renders the content below `await navigation()` when the link enters the viewport, so it is ready on click. Without Partial Prefetching it behaves like `prefetch={true}`.
+- `prefetch="navigation"` also renders the cached content below `await navigation()` when the link enters the viewport, so it is ready on click. Without Partial Prefetching it behaves like `prefetch={true}`.
 - Keep it to a few likely links (next post, next unread), not lists: when the deferred content reads request data such as cookies, each prefetch is a server render for one user and one link.
 - `router.prefetch(href, { kind: 'navigation' })` is the imperative form, for example on hover. The `"shell"` and `"prefetch"` values are aliases for the default and `prefetch={true}`; only `"navigation"` adds behavior.
 

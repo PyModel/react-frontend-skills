@@ -42,7 +42,7 @@ export function Panel({ label, children }: { label: string; children: ReactNode 
 
   return (
     <>
-      <button onClick={() => setIsOpen((open) => !open)}>{label}</button>
+      <button aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)}>{label}</button>
       {isOpen && children}
     </>
   )

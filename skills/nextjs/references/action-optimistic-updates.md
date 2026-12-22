@@ -69,7 +69,7 @@ export function LikeButton({ postId, likes }: { postId: string; likes: number })
 
   return (
     <form action={like}>
-      <button aria-label="Like">{optimisticLikes}</button>
+      <button>Like ({optimisticLikes})</button>
       {error && <p role="alert">{error}</p>}
     </form>
   )

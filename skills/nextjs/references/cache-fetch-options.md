@@ -7,7 +7,7 @@ tags: cache, fetch, revalidate, data-fetching
 
 ## Configure Fetch Cache Options Explicitly
 
-A server `fetch()` without cache options never enters the persistent cache. Without Cache Components, what the user sees then depends on the route: if nothing reads request data, `next build` prerenders the page and the response stays frozen until the next deploy; if the route calls `cookies()`, `headers()` or `connection()`, every request hits the origin. State the policy instead.
+A server `fetch()` without cache options is not cached between requests. Without Cache Components, what the user sees then depends on the route: if nothing reads request data, `next build` prerenders the page and the response stays frozen until the next deploy; if the route calls `cookies()`, `headers()` or `connection()`, every request hits the origin. State the policy instead.
 
 **Incorrect (frozen at build time on a static route):**
 

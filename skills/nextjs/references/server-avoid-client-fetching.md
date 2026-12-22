@@ -69,10 +69,11 @@ async function Products() {
 import useSWR from 'swr'
 
 export function SearchResults({ query }: { query: string }) {
-  const { data = [], isLoading } = useSWR(
+  const { data = [], error, isLoading } = useSWR(
     query ? `/api/search?q=${encodeURIComponent(query)}` : null,
     fetchResults
   )
+  if (error) return <p role="alert">Search failed. Try again.</p>
   if (isLoading) return <Skeleton />
   return <ProductList products={data} />
 }

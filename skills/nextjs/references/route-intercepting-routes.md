@@ -82,15 +82,23 @@ export default function PhotoModal({ params }: { params: Promise<{ id: string }>
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useLayoutEffect, useRef } from 'react'
 
 export function Modal({ children }: { children: React.ReactNode }) {
   const router = useRouter()
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    dialog?.showModal() // moves focus into the dialog and blocks the page behind it
+    return () => dialog?.close() // navigation can hide the slot without unmounting it
+  }, [])
 
   return (
-    <div role="dialog" aria-modal="true">
+    <dialog ref={ref} aria-label="Photo" onCancel={() => router.back()}>
       <button onClick={() => router.back()}>Close</button>
       {children}
-    </div>
+    </dialog>
   )
 }
 ```

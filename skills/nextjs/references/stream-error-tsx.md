@@ -40,7 +40,7 @@ export default function DashboardError({
   }, [error])
 
   return (
-    <div className="p-4 bg-red-50 rounded">
+    <div role="alert" className="p-4 bg-red-50 rounded">
       <h2>Something went wrong loading the dashboard</h2>
       <button
         onClick={() => retry()}

@@ -70,6 +70,7 @@ async function Analytics() {
     data = await fetchAnalytics()
   } catch (error) {
     unstable_rethrow(error) // lets notFound(), redirect() and request-time APIs through
+    console.error(error) // a caught error is not logged for you
     return <AnalyticsUnavailable />
   }
   return <AnalyticsChart data={data} />

@@ -62,7 +62,15 @@ export function AddToCart({ productId }: { productId: string }) {
 
   return (
     <>
-      <input type="number" value={quantity} onChange={(e) => setQuantity(e.target.valueAsNumber)} />
+      <label>
+        Quantity
+        <input
+          type="number"
+          min={1}
+          value={quantity}
+          onChange={(e) => setQuantity(Math.max(1, e.target.valueAsNumber || 1))} // NaN when empty
+        />
+      </label>
       <button onClick={() => addToCart(productId, quantity)}>Add to cart</button>
     </>
   )

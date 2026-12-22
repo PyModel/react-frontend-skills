@@ -46,7 +46,7 @@ export function AccountMenu() {
 
   return (
     <>
-      <button onClick={() => setIsOpen((open) => !open)}>Account</button>
+      <button aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)}>Account</button>
       {isOpen && <Link href="/settings">Settings</Link>}
     </>
   )

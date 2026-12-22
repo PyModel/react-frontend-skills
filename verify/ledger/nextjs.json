@@ -3,24 +3,28 @@
     "verdict": "PROVEN",
     "evidence": "Probes in jsdom: an error thrown in a form action replaces the form with the error boundary; the input is cleared after an action returns, and keeps its text when the returned value is the defaultValue.",
     "source": "probes/nextjs/form-actions.test.tsx",
-    "refuted": "Claimed that on an unhandled error the \"user sees nothing\". The nearest error boundary replaces the UI. The Correct form also lost the typed text on every validation error. Both fixed.",
-    "hash": "516e69697011",
-    "against": "next@16.5.3"
+    "refuted": "Claimed that on an unhandled error the \"user sees nothing\". The nearest error boundary replaces the UI. The Correct form also lost the typed text on every validation error. Both fixed. Second pass: the title input had no label. Added.",
+    "hash": "91d4b44e4df2",
+    "against": "next@16.5.3",
+    "audited": "Submitted a short title, then a good one, in a built app with Cache Components and went Back: no stale error and an empty field."
   },
   "action-optimistic-updates": {
     "verdict": "PROVEN",
     "evidence": "Probes in jsdom: the optimistic value returns to the base value when the action does not update it, stays when it does, and a thrown error renders the error boundary.",
     "source": "probes/nextjs/form-actions.test.tsx",
-    "refuted": "The Correct block never refreshed initialLikes, so a successful like jumped back, and it claimed a failure simply reverts, although a thrown error replaces the UI. Rewritten with updateTag and a returned error.",
-    "hash": "24ec83ae5d1d",
-    "against": "next@16.5.3"
+    "refuted": "The Correct block never refreshed initialLikes, so a successful like jumped back, and it claimed a failure simply reverts, although a thrown error replaces the UI. Rewritten with updateTag and a returned error. Second pass: aria-label=\"Like\" replaced the button text, so a screen reader never heard the count. The count is now part of the visible label.",
+    "hash": "d0e1bc14dde1",
+    "against": "next@16.5.3",
+    "audited": "Checked the reset behaviour in the jsdom probe and the outside-an-Action warning on react.dev; read the button as a screen reader does."
   },
   "action-pending-states": {
     "verdict": "PROVEN",
     "evidence": "react-dom exports useFormStatus with a pending field, checked by the snippet compiler. react.dev states that it reads only a parent form and stays false in the component that renders the form.",
     "source": "https://react.dev/reference/react-dom/hooks/useFormStatus",
-    "hash": "59fae7315787",
-    "against": "next@16.5.3"
+    "hash": "b57ad03d82f8",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the title input had no label. Added.",
+    "audited": "Clicked the plain submit button twice in a built app: the action ran twice, as the Incorrect label says."
   },
   "action-revalidation": {
     "verdict": "PROVEN",
@@ -28,15 +32,17 @@
     "source": "probes/nextjs/previous-cache-model.test.ts",
     "refuted": "Claimed updateTag requires cacheComponents: true. revalidate.js has no such check and the probe shows it working without the flag. Removed, and added refresh() for uncached data.",
     "hash": "723f18a7abda",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read updateTag.md and revalidateTag.md for a case where revalidateTag with \"max\" refreshes the page; both state that it does not."
   },
   "action-server-action-forms": {
     "verdict": "PROVEN",
     "evidence": "The data security guide states that an action is reachable by a direct POST and that a page check does not cover it. The snippet check verifies the action, zod and form types. The mutating-data guide documents forms with actions. The text now says when parse() may throw: the form constraints stop a person, so only a direct POST reaches the error. zod/parse-use-safeparse covers input that a person can get wrong.",
     "source": "node_modules/next/dist/docs/app/guides/data-security.md:281",
-    "refuted": "Claimed Server Actions are \"type-safe\" and showed one that stored unvalidated FormData with no user check. FormData is untyped network input and the action is a public endpoint. The Correct example now validates and authorizes.",
-    "hash": "2df79ab1258e",
-    "against": "next@16.5.3"
+    "refuted": "Claimed Server Actions are \"type-safe\" and showed one that stored unvalidated FormData with no user check. FormData is untyped network input and the action is a public endpoint. The Correct example now validates and authorizes. Second pass: both form fields had no label. Added.",
+    "hash": "f118aa5b86b2",
+    "against": "next@16.5.3",
+    "audited": "Looked for a missing check in the Correct action and a gap between the zod schema and the form constraints; found neither, only missing labels."
   },
   "build-barrel-files": {
     "verdict": "PROVEN",
@@ -44,7 +50,8 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Claimed that barrels prevent tree-shaking and that direct imports make dev startup \"2-10x faster\". The probe shows unused side-effect-free modules are dropped. Fixed the reason, removed the number, lowered CRITICAL to MEDIUM.",
     "hash": "bcf11ba4a80a",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read local-development.md for a claim that barrels are free; it gives the same parse cost, and the build probe keeps the side effect only."
   },
   "build-dynamic-imports": {
     "verdict": "PROVEN",
@@ -52,7 +59,8 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Claimed a \"30-70% smaller initial bundle\" and \"~500KB\" without a source, and loaded a component that is visible on load through dynamic(), which the guide advises against. Rewritten around UI that opens on interaction, with a transition.",
     "hash": "8e1f31cd79db",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared each choice and the fallback sentence with lazy-loading.md, including the note on Server Components; no difference."
   },
   "build-external-packages": {
     "verdict": "PROVEN",
@@ -60,14 +68,17 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "The \"Incorrect\" block claimed that puppeteer without configuration breaks the build, and \"Correct\" listed puppeteer, sharp, canvas, @prisma/client and bcrypt. All five are external by default, so the advice was a no-op. Rewritten.",
     "hash": "9c55497c3179",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Searched all eleven named packages in server-external-packages.jsonc and the transpilePackages conflict in the docs; all present."
   },
   "build-optimize-package-imports": {
     "verdict": "PROVEN",
-    "evidence": "The default list in the bundled docs contains every package the rule names as already optimized. `next build --analyze` was run on a scratch app and wrote its report to .next/diagnostics/analyze; next-build.js rejects the flag outside Turbopack.",
-    "source": "node_modules/next/dist/docs/app/api-reference/config/next-config-js/optimizePackageImports.md",
-    "hash": "e442ad274beb",
-    "against": "next@16.5.3"
+    "evidence": "Probe: in one Turbopack build, an unused module that calls a function at the top level stays in the bundle for an unlisted package and is dropped for a package in optimizePackageImports. server/config.js adds the default list, which has every package the rule names. next build --analyze writes to .next/diagnostics/analyze (package-bundling.md).",
+    "source": "probes/nextjs/cache-components.test.ts",
+    "hash": "5d3bf4827b97",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the rule did not say when the option helps, and the docs state that Turbopack does not need it. The probe shows it matters only for modules with top-level code and no sideEffects: false. Condition and risk added.",
+    "audited": "Built one app with a listed and an unlisted package to test the docs sentence that Turbopack does not need the option; it does change the bundle."
   },
   "build-turbopack-config": {
     "verdict": "PROVEN",
@@ -75,23 +86,26 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Claimed a custom webpack config always fails the build instead of being ignored. With a turbopack key the build passes and never calls the function. Fixed; lowered CRITICAL to MEDIUM because the defaults need no action.",
     "hash": "ccaa697888e8",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Checked the three defaults and the cache dependency of turbopackGc against their reference pages; no difference."
   },
   "cache-fetch-options": {
     "verdict": "PROVEN",
     "evidence": "Probes without Cache Components: a page with a plain fetch returns the same render on two requests, a page that calls headers() refetches each time, and next.tags without force-cache is refetched each time.",
     "source": "probes/nextjs/previous-cache-model.test.ts",
-    "refuted": "Claimed a plain fetch \"is fresh at runtime\" and that attaching next.tags makes data reusable. On a route without request data the response is frozen at build time, and tags alone do not cache. Fixed both and typed the examples.",
-    "hash": "1c9f3d6518c1",
-    "against": "next@16.5.3"
+    "refuted": "Claimed a plain fetch \"is fresh at runtime\" and that attaching next.tags makes data reusable. On a route without request data the response is frozen at build time, and tags alone do not cache. Fixed both and typed the examples. Second pass: claimed that a fetch without options \"never enters the persistent cache\"; patch-fetch.js (isImplicitBuildTimeCache) stores it during next build. Now \"is not cached between requests\".",
+    "hash": "d4f783c7e5f7",
+    "against": "next@16.5.3",
+    "audited": "Read the cache decision in patch-fetch.js for a path that stores a fetch without options; the build does, for its own workers."
   },
   "cache-react-cache": {
     "verdict": "PROVEN",
-    "evidence": "Probe: for three reads of one id in a render, fetch ran once without cache(), a plain function ran three times and a cache()-wrapped function once. react.dev states the identity comparison and the module-level definition.",
+    "evidence": "Probe: for three reads of one id in a render, fetch ran once without cache(), also with no-store and force-cache mixed, a plain function ran three times and a cache()-wrapped function once. react.dev states the identity comparison and the module-level definition.",
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "The Incorrect block called a second identical fetch a duplicate request, but Next.js memoizes GET fetches in a render. Its fetch(`/api/users/${id}`) also throws \"Failed to parse URL\" in a Server Component. Rewritten with a database query.",
     "hash": "a936ea9eeea2",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Changed the probe so that the repeated fetch calls use different cache options; fetch still ran once."
   },
   "cache-revalidate-path": {
     "verdict": "PROVEN",
@@ -99,7 +113,8 @@
     "source": "node_modules/next/dist/docs/app/api-reference/functions/revalidatePath.md",
     "refuted": "The Correct action had no user check and cast FormData values to string, against action-server-action-forms. It now calls requireUser() and parses the input.",
     "hash": "4d950a0aaebc",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read revalidatePath.md for effects on other pages; server data of other paths stays cached, as the rule says."
   },
   "cache-revalidate-tag": {
     "verdict": "PROVEN",
@@ -107,43 +122,52 @@
     "source": "node_modules/next/dist/docs/app/api-reference/functions/revalidateTag.md",
     "refuted": "Listed \"max, hours, days, weeks\" as the built-in profiles (seconds, minutes and default are missing) and had no Incorrect block. Replaced the list with the rule that only expire is read, and added the single-argument mistake. The publish action had no check of the caller, against action-server-action-forms. It now calls requirePostOwner().",
     "hash": "cb163e56ac81",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared the single-argument, max and { expire: 0 } behaviour with the revalidateTag reference; no difference."
   },
   "cache-segment-config": {
     "verdict": "PROVEN",
-    "evidence": "Probe: next build rejects dynamic, revalidate, fetchCache, dynamicParams, runtime and experimental_ppr by name when cacheComponents is on, also in an opengraph-image file. Probe: new Date() in a prerendered Server Component fails the build, and await io() below Suspense gives a new time per request.",
+    "evidence": "Probe: next build rejects dynamic, revalidate, fetchCache, dynamicParams, runtime and experimental_ppr by name when cacheComponents is on, also in an opengraph-image file. Probe: new Date() in a prerendered Server Component and Math.random() in a Client Component fail the build, and await io() below Suspense gives a new time per request.",
     "source": "probes/nextjs/cache-components.test.ts",
     "hash": "9e6359db0f1d",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Built pages with runtime = \"nodejs\" and with Math.random(); both fail the build as the rule says."
   },
   "cache-use-cache-directive": {
     "verdict": "PROVEN",
     "evidence": "Probe: cookies() inside a use cache function throws at runtime after a build that passed. The use cache, cacheLife and use cache: remote references state the default profile, the key composition and the process.env[key] fallback. A build with cacheComponents and no partialPrefetching value printed the warning.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "hash": "62f6cbfa3649",
-    "against": "next@16.5.3"
+    "hash": "d47d0405e24f",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the remote Correct example had no cacheLife(), against the rule's own text, and stored the body of a failed response for later deploys. Both added.",
+    "audited": "Compared the Correct blocks with the text above them: the remote example had no cacheLife and cached failed responses."
   },
   "client-children-pattern": {
     "verdict": "PROVEN",
     "evidence": "The bundled guides state that components passed as children are rendered on the server and stay out of the client module graph, and that the rendered output travels in the RSC payload. The toggle now uses a functional update, as react/rstate-functional-updates asks.",
     "source": "node_modules/next/dist/docs/app/guides/server-and-client-boundary.md:168",
-    "hash": "42af527496ff",
-    "against": "next@16.5.3"
+    "hash": "2529dc1127d1",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the toggle button did not expose its state. Added aria-expanded.",
+    "audited": "Compared the claims with server-and-client-boundary.md; read the toggle for its accessible state."
   },
   "client-hydration-mismatch": {
     "verdict": "PROVEN",
-    "evidence": "Probe: new Date() in a Client Component outside Suspense fails next build with Cache Components, even with suppressHydrationWarning. react.dev states the one-level scope and that mismatched text is not patched. react-dom exports browser().",
+    "evidence": "Probes: new Date() and Math.random() in a Client Component outside Suspense fail next build with Cache Components, the first even with suppressHydrationWarning. react.dev states the one-level scope and that mismatched text is not patched. react-dom exports browser().",
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Offered suppressHydrationWarning around new Date() as an alternative; with Cache Components that fails the build. Replaced with a date formatted from a prop, and stated that React keeps the server text. The first Correct block was a null state that an effect fills, which react/effect-use-browser-only shows as Incorrect because it renders twice. Removed; use(browser()) remains.",
     "hash": "a7146d1a3501",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Added a build probe for Math.random() in a Client Component, which the rule claims and the old probe did not cover; it fails as stated."
   },
   "client-reset-hidden-state": {
     "verdict": "PROVEN",
     "evidence": "Probe in Chrome against a built app with Cache Components: after a client navigation the open menu is still in the DOM and open on return; the menu with a useLayoutEffect cleanup is closed. The bundled guide states the limit of 3 routes. The toggle now uses a functional update, as react/rstate-functional-updates asks.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "hash": "d477a423c4b7",
-    "against": "next@16.5.3"
+    "hash": "1efe4c0c5f8e",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the menu button did not expose its state. Added aria-expanded.",
+    "audited": "Compared every bullet with preserving-ui-state.md, and the Chrome probe has an open menu without the cleanup as contrast."
   },
   "client-third-party-scripts": {
     "verdict": "PROVEN",
@@ -151,30 +175,35 @@
     "source": "node_modules/next/dist/docs/app/api-reference/components/script.md:58",
     "refuted": "Described the worker strategy as \"version/router constrained\"; the reference says it does not work with the App Router. Fixed.",
     "hash": "97cd9a3c031f",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared each strategy, the id requirement and the event-prop limit with script.md; no difference."
   },
   "client-use-client-boundary": {
     "verdict": "PROVEN",
     "evidence": "The bundled guide states that a \"use client\" file, its imports and the components it renders directly are all in the client bundle, and recommends the directive on interactive components only.",
     "source": "node_modules/next/dist/docs/app/getting-started/server-and-client-components.md:180",
-    "hash": "471f8e84358c",
-    "against": "next@16.5.3"
+    "hash": "d48b144743d6",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: clearing the quantity input put NaN into state and into addToCart, and the input had no label. Both fixed.",
+    "audited": "Followed what an emptied number input does: valueAsNumber is NaN, which went into state and to addToCart."
   },
   "meta-generate-metadata": {
     "verdict": "PROVEN",
-    "evidence": "Probe with Cache Components: request-time generateMetadata next to a Suspense page returned 200 with the title in the response, and og:title, twitter:title, twitter:card and twitter:image were filled in from title and openGraph.images.",
+    "evidence": "Probe with Cache Components: request-time generateMetadata next to a Suspense page returned 200, with the title after <head> for a browser and inside <head> for facebookexternalhit. og:title, twitter:title, twitter:card and twitter:image were filled in from title and openGraph.images.",
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "The note claimed Next.js deduplicates getProduct because it dedupes fetch; a database read is not deduplicated, and nothing in the example called cache(). It also repeated every field for openGraph and twitter. Fixed.",
     "hash": "7495c0e3c04e",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Extended the probe with a crawler user agent: its title is in <head>, and a browser gets the title after it."
   },
   "meta-opengraph-images": {
     "verdict": "PROVEN",
-    "evidence": "Probes: opengraph-image without a runtime export returns image/png with Cache Components, and runtime = \"edge\" in that file fails the build. The bundled ImageResponse source throws for a div with several children and no display: flex.",
+    "evidence": "Probes with Cache Components, three requests each: the image of a dynamic route runs its query three times with uncached data, with or without generateStaticParams in the image file. Cached data alone gives one query but no cached image. generateStaticParams in page.tsx does not help. Both together give x-nextjs-cache HIT and no query, and an unlisted slug one query. Without Cache Components, generateStaticParams alone gives HIT. runtime = \"edge\" fails the build. The bundled ImageResponse source throws for a div with several children and no display: flex.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "The Correct example exported runtime = \"edge\", which is deprecated and a build error with Cache Components, and claimed \"higher CTR\" without a source. Both removed.",
-    "hash": "3e77f1bd5b1a",
-    "against": "next@16.5.3"
+    "refuted": "The Correct example exported runtime = \"edge\", which is deprecated and a build error with Cache Components, and claimed \"higher CTR\" without a source. Both removed. Second pass: claimed that the generated image is served from the cache unless it reads request data. The exact Correct example ran getPost on every request. It now exports generateStaticParams and uses cached data. Without metadataBase the og:image URL was http://localhost; now stated.",
+    "hash": "0ad58ae72ebc",
+    "against": "next@16.5.3",
+    "audited": "Requested the image three times for five variants, with and without Cache Components, and counted the queries."
   },
   "meta-robots": {
     "verdict": "PROVEN",
@@ -182,22 +211,26 @@
     "source": "https://developers.google.com/search/docs/crawling-indexing/block-indexing",
     "refuted": "The Correct setup disallowed /dashboard/ in robots.ts and set noindex on the same page, so crawlers never see the noindex. It claimed robots.ts prevents indexing of private pages. Rewritten.",
     "hash": "6584269e84b9",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Opened both references and looked for a way that a blocked page honours noindex; Google states that it does not."
   },
   "meta-sitemap": {
     "verdict": "PROVEN",
-    "evidence": "Probe: generateSitemaps serves /products/sitemap/1.xml, passes id as a string Promise and creates no index file. Google documents the 50,000 URL limit and that it ignores priority and changefreq.",
+    "evidence": "Probes: generateSitemaps serves /products/sitemap/1.xml, passes id as a string Promise and creates no index file. With Cache Components an uncached query runs on every request and a cached one at build time; without it the build-time list is served. Google documents the 50,000 URL limit and that it ignores priority and changefreq.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "Recommended a hand-written route handler for large sites instead of generateSitemaps, set lastModified to new Date() for a page that did not change, and set priority and changeFrequency, which Google ignores. Fixed.",
-    "hash": "7aab274a6f61",
-    "against": "next@16.5.3"
+    "refuted": "Recommended a hand-written route handler for large sites instead of generateSitemaps, set lastModified to new Date() for a page that did not change, and set priority and changeFrequency, which Google ignores. Fixed. Second pass: claimed that an uncached list can stay as it was at build time. With Cache Components it is the opposite: the query runs on every request. Both cases now stated.",
+    "hash": "4841f06a9b89",
+    "against": "next@16.5.3",
+    "audited": "Requested a sitemap with an uncached query three times in both cache models: three queries with Cache Components, none without."
   },
   "route-ensure-static": {
     "verdict": "PROVEN",
-    "evidence": "Probe: cookies() inside Suspense below ensureStatic = \"navigation\" fails next build with \"on a route that must be fully static\". The value table, thresholds and parent and child rules match the reference.",
+    "evidence": "Probes: cookies() inside Suspense below ensureStatic = \"navigation\" fails next build with \"on a route that must be fully static\". Without ensureStatic the same component builds and renders per request below Suspense, and fails the build outside Suspense. The value table, thresholds and parent and child rules match the reference.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "hash": "4a4217d5e0a9",
-    "against": "next@16.5.3"
+    "hash": "8d2eefad4ee1",
+    "against": "next@16.5.3",
+    "refuted": "Second pass: the Incorrect block read cookies() outside Suspense with the comment \"no error\"; next build rejects that. The avatar is now below Suspense, where the route does become dynamic silently.",
+    "audited": "Built the Incorrect block as written: next build rejected it, although its comment said \"no error\"."
   },
   "route-instant-navigations": {
     "verdict": "PROVEN",
@@ -205,15 +238,17 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "The Correct streaming example awaited params in the page and passed the id into Suspense, which next build rejects. The guide passes the Promise into the boundary. Fixed, and typed all examples.",
     "hash": "b31fa081ffa1",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared the Suspense and shared-layout notes with instant-navigation.md, and prefetched a cached page to test the last comment; both hold."
   },
   "route-intercepting-routes": {
     "verdict": "PROVEN",
-    "evidence": "Browser probe: a link opens the intercepted route in a dialog with the URL changed and the gallery still mounted, router.back() closes it, and a direct visit shows the full page.",
+    "evidence": "Chrome probe: a link opens the intercepted route in a modal dialog that has focus, with the URL changed and the gallery still mounted. Escape and the close button go back, the page behind is usable again, the dialog opens a second time, and a direct visit shows the full page.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "The Correct block never rendered the modal slot in a layout, gave the modal no way to close, and awaited params at the top of the page, which fails next build. All three fixed; lowered HIGH to MEDIUM.",
-    "hash": "a309b6cdfda5",
-    "against": "next@16.5.3"
+    "refuted": "The Correct block never rendered the modal slot in a layout, gave the modal no way to close, and awaited params at the top of the page, which fails next build. All three fixed; lowered HIGH to MEDIUM. Second pass: the modal was a div with aria-modal=\"true\", but focus stayed on the page behind it, Tab reached that page and Escape did nothing. Now a native dialog with showModal() and close() in the cleanup, as preserving-ui-state.md shows.",
+    "hash": "acb3e4ca44de",
+    "against": "next@16.5.3",
+    "audited": "Used the modal by keyboard in Chrome: focus stayed on the page behind it and Escape did nothing."
   },
   "route-not-found": {
     "verdict": "PROVEN",
@@ -221,7 +256,8 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Claimed notFound() returns a 404 status. With Cache Components a request-time call returns 200 with a noindex tag. The status rules are now stated.",
     "hash": "5f4738010225",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared the status table with loading.md and the probe, which covers the streamed, blocked, listed and unlisted cases; no difference."
   },
   "route-parallel-routes": {
     "verdict": "PROVEN",
@@ -229,30 +265,34 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "The Correct layout ignored children and its file tree had no default.tsx, so the first child route breaks the build. It also presented slots as the fix for slow sections, for which Suspense is enough. Fixed; lowered HIGH to MEDIUM.",
     "hash": "c9feeb0e746a",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read parallel-routes.md for exceptions to the build failure; the rule already states the child-route condition."
   },
   "route-partial-prefetching": {
     "verdict": "PROVEN",
-    "evidence": "Browser probe: with twenty visible links to one dynamic route, the client requested the page shell once. A build without a partialPrefetching value printed the warning. navigation(), prefetch() and router.prefetch kinds are in the bundled references.",
+    "evidence": "Chrome probes: with twenty visible links to one dynamic route, the client requested the page shell once; prefetch={true} added one request per link. Content below prefetch() and navigation() was in a prefetch only when its data was cached and the link asked for that stage. A build without a partialPrefetching value printed the warning. router.prefetch kinds are in the bundled references.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "Incorrect and Correct contained identical code, claimed the shell needs \"one request\" (a few route-tree requests also run), and said content below navigation() never renders early, although static prerenders include it. Rewritten.",
-    "hash": "b260382d2b26",
-    "against": "next@16.5.3"
+    "refuted": "Incorrect and Correct contained identical code, claimed the shell needs \"one request\" (a few route-tree requests also run), and said content below navigation() never renders early, although static prerenders include it. Rewritten. Second pass: did not say that prefetch(), navigation() and prefetch=\"navigation\" matter only for cached data. An uncached read is never in a prefetch. Condition added.",
+    "hash": "ce840f235633",
+    "against": "next@16.5.3",
+    "audited": "Prefetched links to pages with cached and uncached data below prefetch() and navigation(): uncached data is never in a prefetch."
   },
   "route-prefetching": {
     "verdict": "PROVEN",
-    "evidence": "The prefetching guide states what a static, dynamic or Partial Prefetching prefetch loads, the intent pattern with \"auto\" and true, and the warning about links to Route Handlers.",
+    "evidence": "The prefetching guide states what a static, dynamic or Partial Prefetching prefetch loads, the intent pattern with \"auto\" and true, and the warning about links to Route Handlers. Chrome probe: prefetch={true} adds one request per link to the shared shell. data-security.md logs out through a form with a Server Action.",
     "source": "node_modules/next/dist/docs/app/guides/prefetching.md",
-    "refuted": "Claimed that prefetching \"only loads the shared layout and static portions\": a static route is loaded in full. The hover example used a div with router.push, which is not a link for keyboard or new-tab use. Both replaced.",
-    "hash": "cb60b93aed36",
-    "against": "next@16.5.3"
+    "refuted": "Claimed that prefetching \"only loads the shared layout and static portions\": a static route is loaded in full. The hover example used a div with router.push, which is not a link for keyboard or new-tab use. Both replaced. Second pass: the Correct block logged out through a plain GET link, which any page can trigger. Now a form with a Server Action. Also stated that a dynamic route without loading.tsx is not prefetched.",
+    "hash": "67cce54e8af5",
+    "against": "next@16.5.3",
+    "audited": "Checked the plain logout link for safety: a GET link changes state. Counted requests for twenty default and twenty prefetch={true} links."
   },
   "route-proxy-ts": {
     "verdict": "PROVEN",
     "evidence": "Probe: proxy.ts reads node:os and redirects only paths that match config.matcher. The reference states that proxy runs on every request without a matcher, that runtime throws and that matcher values must be constants.",
     "source": "probes/nextjs/cache-components.test.ts",
     "hash": "07e4366eb5bc",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared the matcher, runtime and Server Function statements with proxy.md; no difference."
   },
   "server-async-params": {
     "verdict": "PROVEN",
@@ -260,15 +300,17 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "All page examples awaited params at the top of the page. With Cache Components, which the skill recommends, next build rejects that. The Correct example now awaits below Suspense, and an Incorrect block was added.",
     "hash": "4fcd285b5ec7",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Checked the generateImageMetadata and icon prop types and the three typegen helpers in the references; no difference."
   },
   "server-avoid-client-fetching": {
     "verdict": "JUDGEMENT",
     "evidence": "The client-side data fetching guide recommends Server Components for initial data and SWR or TanStack Query for client cases. The Correct block uses the Suspense form that the build probe accepts.",
     "source": "node_modules/next/dist/docs/app/guides/client-side-data-fetching/index.md",
-    "refuted": "The Correct page awaited an uncached fetch at the top of the page, which fails next build with Cache Components. It now streams below Suspense.",
-    "hash": "847f1b2a6596",
-    "against": "next@16.5.3"
+    "refuted": "The Correct page awaited an uncached fetch at the top of the page, which fails next build with Cache Components. It now streams below Suspense. Second pass: the SWR example ignored error, so a failed search looked like an empty result. The error is now rendered.",
+    "hash": "93ff82a388fa",
+    "against": "next@16.5.3",
+    "audited": "Followed a failed request through the SWR example: it showed an empty list and no error."
   },
   "server-component-streaming": {
     "verdict": "PROVEN",
@@ -276,22 +318,25 @@
     "source": "probes/nextjs/cache-components.test.ts",
     "refuted": "Stated made-up timings (100ms, 500ms, 2100ms) and left PostList undefined in the Correct block. Both fixed.",
     "hash": "a2884b553b12",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read react.dev for the reveal timing: reveals are batched, as the closing sentence says. The build probe confirms the Incorrect comment."
   },
   "server-data-colocation": {
     "verdict": "JUDGEMENT",
     "evidence": "Design advice. The fetching-data guide shows components that fetch their own data below Suspense and React.cache for shared reads, and the memoization probe shows the shared read runs once.",
     "source": "node_modules/next/dist/docs/app/getting-started/fetching-data.md",
     "hash": "189e390a9ccd",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Checked whether the repeated user read costs a second query; the memoization probe shows one run with cache()."
   },
   "server-error-handling": {
     "verdict": "PROVEN",
     "evidence": "Browser probe: react-error-boundary replaces a streamed notFound() with its own fallback, while a catchError boundary lets the not-found page through. retry() recovers a failed Server Component and reset() does not.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "Recommended react-error-boundary and an error.tsx with reset(). The first swallows notFound() and redirect(); reset() does not refetch, so a failed Server Component stays failed. Replaced with catchError and retry.",
-    "hash": "bc7d831a64bd",
-    "against": "next@16.5.3"
+    "refuted": "Recommended react-error-boundary and an error.tsx with reset(). The first swallows notFound() and redirect(); reset() does not refetch, so a failed Server Component stays failed. Replaced with catchError and retry. Second pass: the catch block hid the error from every log. It now logs it.",
+    "hash": "34ab357d0508",
+    "against": "next@16.5.3",
+    "audited": "Compared retry, notFound and redirect handling with catchError.md, and followed the caught error: it reached no log."
   },
   "server-parallel-fetching": {
     "verdict": "PROVEN",
@@ -299,7 +344,8 @@
     "source": "node_modules/next/dist/docs/app/getting-started/fetching-data.md:456",
     "refuted": "Claimed \"2-5x faster\" and \"1 round trip\" for three parallel requests. Three requests are still sent; only the wait changes. Removed the numbers and moved the awaits out of the page body.",
     "hash": "e7265f273356",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Looked for a dependent request in the parallel block and an unhandled failure case; the text covers allSettled and separate boundaries."
   },
   "server-preload-pattern": {
     "verdict": "PROVEN",
@@ -307,15 +353,17 @@
     "source": "node_modules/next/dist/docs/app/getting-started/fetching-data.md:606",
     "refuted": "The example preloaded a child of a parent that awaits nothing, so the request started no earlier than without it, and it used a relative URL that throws on the server. Rewritten around blocking work in the parent. preloadItem started the promise without a handler, which typescript/async-defer-await forbids. It now attaches a catch.",
     "hash": "1caf7d1a44a8",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "The probe runs the same preload with and without the catch, and only the version without it raises unhandledRejection."
   },
   "stream-error-tsx": {
     "verdict": "PROVEN",
     "evidence": "Browser probe: retry() in error.tsx recovered a Server Component that failed once, and reset() did not. The error.js reference types error as unknown and recommends retry.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "The Correct block used reset(), which only re-renders and leaves a failed Server Component failed. Replaced with retry(); error is now unknown, and the \"entire app crashes\" claim was corrected.",
-    "hash": "03faf3cce813",
-    "against": "next@16.5.3"
+    "refuted": "The Correct block used reset(), which only re-renders and leaves a failed Server Component failed. Replaced with retry(); error is now unknown, and the \"entire app crashes\" claim was corrected. Second pass: the fallback was not announced, unlike the one in server-error-handling. Added role=\"alert\".",
+    "hash": "b3923f4f08a8",
+    "against": "next@16.5.3",
+    "audited": "Compared the props, the layout exception and digest with error.md; read the fallback for its accessible role."
   },
   "stream-loading-tsx": {
     "verdict": "PROVEN",
@@ -323,28 +371,32 @@
     "source": "node_modules/next/dist/docs/app/api-reference/file-conventions/loading.md",
     "refuted": "Claimed navigation without loading.tsx \"shows a blank screen\". The router keeps the old page, and with Cache Components the build rejects such a page. Fixed, and stated when Suspense inside the page is the better choice.",
     "hash": "a32e222bb36e",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Compared the wrapped files, the prefetch and the layout exception with loading.md; no difference."
   },
   "stream-nested-suspense": {
     "verdict": "PROVEN",
-    "evidence": "react.dev documents that a nested boundary reveals after its parent. The rule adds only the consequence for siblings, which reveal in data order.",
+    "evidence": "react.dev documents that a nested boundary reveals after its parent. Probe: nested content had already started while the outer content waited, so nesting changes only the reveal order. The rule adds the consequence for siblings, which reveal in data order.",
     "source": "https://react.dev/reference/react/Suspense",
     "refuted": "Called independent sibling boundaries incorrect for lacking \"visual hierarchy\", said nested content \"loads after\" its parent, although only the reveal waits, and put uncached content outside Suspense. Rewritten around a real dependency (comments of a post).",
     "hash": "a092c32295a6",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Added a probe that starts nested content while the outer content waits 200 ms: it had already started, so nesting delays only the reveal."
   },
   "stream-skeleton-matching": {
     "verdict": "PROVEN",
     "evidence": "The streaming guide says the page shifts when fallback and content differ in size, and recommends matching dimensions, reserved space and no null fallback for visible content.",
     "source": "node_modules/next/dist/docs/app/guides/streaming.md:629",
     "hash": "ebcbc7c38279",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Opened the CLS section of streaming.md and recalculated the pixel values of the Tailwind classes; both match."
   },
   "stream-suspense-boundaries": {
     "verdict": "PROVEN",
     "evidence": "react.dev: content inside one boundary is revealed as a unit, and sibling boundaries reveal independently. The streaming guide recommends boundaries close to the data access and fallbacks that match the content.",
     "source": "https://react.dev/reference/react/Suspense",
     "hash": "a6bb2d7bcee9",
-    "against": "next@16.5.3"
+    "against": "next@16.5.3",
+    "audited": "Read react.dev for a case where siblings reveal together; only the batching that server-component-streaming names."
   }
 }

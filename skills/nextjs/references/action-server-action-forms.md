@@ -64,8 +64,12 @@ export async function createPost(formData: FormData) {
 export default function NewPostPage() {
   return (
     <form action={createPost}>
-      <input name="title" required minLength={3} />
-      <textarea name="content" />
+      <label>
+        Title <input name="title" required minLength={3} />
+      </label>
+      <label>
+        Content <textarea name="content" />
+      </label>
       <button type="submit">Create post</button>
     </form>
   )

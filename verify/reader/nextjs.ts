@@ -55,6 +55,7 @@ export declare function getDashboardForUser(userId: string | undefined): Promise
 export declare function checkIsAvailable(id: string): Promise<boolean>
 export declare function addToCart(productId: string, quantity: number): Promise<void>
 export declare function createPost(formData: FormData): Promise<void>
+export declare function logout(): Promise<void>
 
 export declare function Dashboard(props: { user?: User; orders?: Order[]; notifications?: Notice[]; data?: Report; children?: ReactNode }): ReactNode
 export declare function ProductDetails(props: { product: Product }): ReactNode

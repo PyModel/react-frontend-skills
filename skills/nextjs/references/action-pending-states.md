@@ -44,7 +44,9 @@ export function SubmitButton({ children }: { children: React.ReactNode }) {
 export default function NewPostPage() {
   return (
     <form action={createPost}>
-      <input name="title" />
+      <label>
+        Title <input name="title" />
+      </label>
       <SubmitButton>Create post</SubmitButton>
     </form>
   )
