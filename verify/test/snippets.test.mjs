@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { codeBlocks } from '../src/extract.mjs'
-import { snippetProblems } from '../src/snippets.mjs'
+import { jsxInTsProblems, snippetProblems } from '../src/snippets.mjs'
 
 const block = (code, { label = 'Correct', skill = 'zod', lang = 'typescript', number = 1 } = {}) => ({
   skill,
@@ -35,6 +35,15 @@ test('a missing export, a wrong option and an unknown package fail', async () =>
 test('an invented member of React fails when the block does not import React', async () => {
   assert.match((await problemsOf('React.useThing()', { skill: 'react' }))[0], /TS2339/)
   assert.deepEqual(await problemsOf('const view: React.ReactNode = null', { skill: 'react' }), [])
+})
+
+test('JSX in a block that names a .ts file fails, and generics or a second .tsx file do not', () => {
+  const problems = (code) => jsxInTsProblems([block(code)])
+  assert.deepEqual(problems('// user.test.ts\nrender(<UserProfile />)'), ['zod/references/planted.md:12 JSX in a file that the comment names .ts'])
+  assert.deepEqual(problems('// user.test.tsx\nrender(<UserProfile />)'), [])
+  assert.deepEqual(problems('// lib/map.ts\nconst map = new Map<string, Set<User>>()\nconst id = <T>(value: T) => value'), [])
+  assert.deepEqual(problems('// lib/a.ts\nexport const a = 1\n\n// app/page.tsx: the page\nexport const Page = () => <p>{a}</p>'), [])
+  assert.deepEqual(problems('// lib/a.ts: used as <Provider />\nexport const a = 1'), [])
 })
 
 test('unlabelled blocks are checked too', async () => {
