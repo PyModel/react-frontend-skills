@@ -46,6 +46,19 @@ test('siblings outside the form read and submit the state of the provider', () =
   expect(submit).toHaveBeenCalledOnce()
 })
 
+test('a second provider inside the dialog keeps the text away from the outer submit button', () => {
+  const sent = (composer: ReactNode) => {
+    const Outside = () => <output>{useComposer().state.input}</output>
+    const view = render(<LocalProvider submit={() => {}}>{composer}<Outside /></LocalProvider>)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'hello' } })
+    const text = view.container.querySelector('output')!.textContent
+    view.unmount()
+    return text
+  }
+  expect(sent(<Input />)).toBe('hello')
+  expect(sent(<LocalProvider submit={() => {}}><Input /></LocalProvider>)).toBe('')
+})
+
 test('the same parts work with another provider', () => {
   render(<FixedProvider submit={() => {}}><Input /><Preview /></FixedProvider>)
   expect(screen.getByText('synced')).toBeTruthy()

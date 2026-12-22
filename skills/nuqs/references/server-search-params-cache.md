@@ -71,7 +71,7 @@ import { createSearchParamsCache } from 'nuqs/server'
 
 export const searchParamsCache = createSearchParamsCache(searchParams)
 
-// Any Server Component below the one that called searchParamsCache.parse()
+// components/results-header.tsx: a Server Component below the one that called searchParamsCache.parse()
 export function ResultsHeader() {
   return <h1>Results for {searchParamsCache.get('q')}</h1>
 }

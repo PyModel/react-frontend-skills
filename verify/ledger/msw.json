@@ -12,10 +12,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed in jsdom: after a mocked Set-Cookie, document.cookie is empty and the next handler gets no cookies; document.cookie is ignored; only a Cookie header fills cookies. In Chromium (scratch run) an HttpOnly session cookie reached the next handler. cookie-store.ts is null in a Node process. The 3.0.0 release notes state that Node cookies are no longer managed.",
     "source": "probes/msw/advanced-cookies-auth.test.ts",
-    "refuted": "Presented a login, session-cookie and logout flow as working everywhere. In Node and jsdom, where most tests run, the cookie never arrives and the protected handler always answers 401. The rule now separates the two environments.",
-    "hash": "32fd64b115ef",
+    "refuted": "Presented a login, session-cookie and logout flow as working everywhere. In Node and jsdom, where most tests run, the cookie never arrives and the protected handler always answers 401. The rule now separates the two environments. Audit: The JSX test was in user.test.ts, which gives a parse error.",
+    "hash": "3512d2d7e0aa",
     "against": "msw@3.0.13",
-    "audited": "Ran the login, session and logout handlers in Chromium (401, 200, 401; document.cookie empty) and an explicit Cookie header in Node."
+    "audited": "Ran the block as .ts (parse error) and as .tsx."
   },
   "advanced-dynamic-scenarios": {
     "verdict": "JUDGEMENT",
@@ -66,10 +66,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "The runbook lists unset variables in handler paths, stale caches, awaiting UI state and queueMicrotask. Each table row links to a rule with its own evidence, and the rows were compared with those rules.",
     "source": "https://mswjs.io/docs/runbook",
-    "refuted": "Showed swr cache.clear() (no such export, TS2339) and listed \"fetch is not defined\" with a Node version fix that does not apply to supported versions. The main example repeated handler-absolute-urls. Replaced by an index of symptoms. Second pass: The table said that a handler with a query in its path never matches; match-query-params shows that it matches every query. The Jest row named only TextEncoder; Request can be the first missing global.",
-    "hash": "dcd4fb703955",
+    "refuted": "Showed swr cache.clear() (no such export, TS2339) and listed \"fetch is not defined\" with a Node version fix that does not apply to supported versions. The main example repeated handler-absolute-urls. Replaced by an index of symptoms. Second pass: The table said that a handler with a query in its path never matches; match-query-params shows that it matches every query. The Jest row named only TextEncoder; Request can be the first missing global. Audit: Said that the path undefined/user never matches.",
+    "hash": "760d2a0046f3",
     "against": "msw@3.0.13",
-    "audited": "Followed each row to its rule: a path with a query matches every query, so \"never matches\" was false."
+    "audited": "Requested undefined/user from a client that reads the same unset variable: the handler answered."
   },
   "debug-lifecycle-events": {
     "verdict": "PROVEN",
@@ -169,10 +169,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: of two handlers for one path in a list the first answers, and use() prepends, so an override wins. The guide recommends success states in handlers and errors through overrides.",
     "source": "probes/msw/match-handlers.test.ts",
-    "refuted": "A comment said \"Last one wins\" for duplicate handlers. The first match wins and the later ones are dead code. The untyped login body also failed to type-check.",
-    "hash": "f7b66b4d29c1",
+    "refuted": "A comment said \"Last one wins\" for duplicate handlers. The first match wins and the later ones are dead code. The untyped login body also failed to type-check. Audit: The JSX test was in user.test.ts, which gives a parse error.",
+    "hash": "ea66d13d64db",
     "against": "msw@3.0.13",
-    "audited": "Re-ran the duplicate-handler probe: the first one answers. The guide has the same baseline plus override split."
+    "audited": "Ran the block as .ts (parse error) and as .tsx."
   },
   "handler-request-body-parsing": {
     "verdict": "PROVEN",
@@ -326,9 +326,10 @@
     "verdict": "PROVEN",
     "evidence": "msw 3.0.13 package.json engines.node is >=22.12.0. The mswjs/msw ci.yml matrix is 22.23.2, 24 and 26 (read with gh api on 2026-12-21). The runbook says issues on versions below 22 are not looked into.",
     "source": "node_modules/msw/package.json",
-    "hash": "64111af0d6ec",
+    "hash": "03c2970d16ce",
     "against": "msw@3.0.13",
-    "audited": "Re-read engines (>=22.12.0) and the CI matrix at tag v3.0.13 (22.23.2, 24, 26)."
+    "audited": "Ran npm install with an impossible engines range, with and without engine-strict.",
+    "refuted": "Audit: Said that engines enforces the version; npm only warns."
   },
   "setup-server-node-entrypoint": {
     "verdict": "PROVEN",
@@ -343,19 +344,19 @@
     "verdict": "PROVEN",
     "evidence": "Ran tsc 7.1.2 on an msw/http import with 13 option sets: module ESNext without moduleResolution compiles, node10 and classic are removed (TS5108), module node16 in a CommonJS package gives TS1479. The checker rejects the untyped body (TS2339) and accepts the typed handlers. Peer range typescript >=5.9.x is in package.json.",
     "source": "https://mswjs.io/guides/best-practices/typescript",
-    "refuted": "Claimed that a tsconfig with module ESNext and no moduleResolution cannot find msw/http. TypeScript 7.1.2 resolves it. The rule now teaches the handler generics, which are what fails under strict.",
-    "hash": "4293fe4ac3d8",
+    "refuted": "Claimed that a tsconfig with module ESNext and no moduleResolution cannot find msw/http. TypeScript 7.1.2 resolves it. The rule now teaches the handler generics, which are what fails under strict. Audit: Named only module node16; node18 gives the same error.",
+    "hash": "d31c575e2954",
     "against": "msw@3.0.13",
-    "audited": "Compared the generics with http.ts: three parameters; the docs page says four, the source wins."
+    "audited": "Type-checked an import of MSW with node16, node18, node20 and nodenext."
   },
   "setup-unhandled-requests": {
     "verdict": "PROVEN",
     "evidence": "Executed against a real local server: default warns and performs the request; error rejects in Node except for common assets; defaults.error() in a callback only prints and the request still lands; a passthrough() handler exempts one URL. In Chromium (Vitest browser mode, scratch run) error gives a 500 response instead of a rejection. URLs that end in .json, .txt, .xml or .csv count as assets and pass under error.",
     "source": "probes/msw/setup-unhandled-requests.test.ts",
-    "refuted": "The custom callback called defaults.error() to \"Error on all other unhandled requests\"; it only prints and the request reaches the network. It also narrowed with frame.protocol, which leaves frame.data unknown (TS18046). Replaced by a passthrough() exemption and instanceof HttpNetworkFrame. The default was labelled \"silent\" although it warns. Second pass: Listed only .js, .css, images and fonts as ignored assets, so a reader would expect an error for a missing .json mock.",
-    "hash": "494481679ad1",
+    "refuted": "The custom callback called defaults.error() to \"Error on all other unhandled requests\"; it only prints and the request reaches the network. It also narrowed with frame.protocol, which leaves frame.data unknown (TS18046). Replaced by a passthrough() exemption and instanceof HttpNetworkFrame. The default was labelled \"silent\" although it warns. Second pass: Listed only .js, .css, images and fonts as ignored assets, so a reader would expect an error for a missing .json mock. Audit: Said that an unhandled request fails the test. It only rejects, so a test of the error state passes without its mock.",
+    "hash": "76fb0b7c97f4",
     "against": "msw@3.0.13",
-    "audited": "Requested .json, .txt, .xml and .csv URLs without a handler under error: all reached the real server in silence, which the rule did not say."
+    "audited": "Rendered a component with an error state under the error strategy and without a mock: the test passes."
   },
   "setup-v3-handler-entrypoints": {
     "verdict": "PROVEN",
@@ -405,10 +406,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: swr 2.5.1 has no cache export; a second render keeps showing the cached John after an override; a provider per render shows Jane. TanStack testing guide recommends a client per test with retry false. Apollo snippet type-checks against 4.3.12. With one QueryClient and default options the second render shows the cached John without a loading state, then refetches.",
     "source": "probes/msw/test-client-caches.test.tsx",
-    "refuted": "Told readers to import { cache } from \"swr\" and call cache.clear(). SWR 2 does not export it (TS2724); the MSW runbook still shows it. Now a cache provider per render. The gcTime: 0 option was also dropped: a fresh client makes it unnecessary, and the TanStack guide does not recommend it. Second pass: The Incorrect block claimed that a test for an overridden name fails. It passes with TanStack Query defaults, because the stale query refetches on mount. It now asserts the loading state, which does fail. The SWR probe used a 60 s dedupingInterval that no reader has; it now uses the default.",
-    "hash": "ac53c8c5305b",
+    "refuted": "Told readers to import { cache } from \"swr\" and call cache.clear(). SWR 2 does not export it (TS2724); the MSW runbook still shows it. Now a cache provider per render. The gcTime: 0 option was also dropped: a fresh client makes it unnecessary, and the TanStack guide does not recommend it. Second pass: The Incorrect block claimed that a test for an overridden name fails. It passes with TanStack Query defaults, because the stale query refetches on mount. It now asserts the loading state, which does fail. The SWR probe used a 60 s dedupingInterval that no reader has; it now uses the default. Audit: The helpers nested the provider in the element, so rerender lost it.",
+    "hash": "a64a7502399b",
     "against": "msw@3.0.13",
-    "audited": "Ran the Incorrect block with default TanStack Query options: the test for Jane passed, because a stale query refetches on mount."
+    "audited": "Called rerender with a nested provider and with the wrapper option (tdd/render-helper)."
   },
   "test-concurrent-boundary": {
     "verdict": "PROVEN",
@@ -441,9 +442,9 @@
     "verdict": "PROVEN",
     "evidence": "Executed: resetHandlers() removes use() overrides and restarts generators. handlers-controller.ts reset() keeps the initial list and replaces it when arguments are given. The guide shows the afterEach hook.",
     "source": "probes/msw/responses.test.ts",
-    "refuted": "The Correct tests asserted with getBy* right after render, before any response can arrive, which contradicts test-async-utilities. They now await findBy*.",
-    "hash": "76205c0c6d4b",
+    "refuted": "The Correct tests asserted with getBy* right after render, before any response can arrive, which contradicts test-async-utilities. They now await findBy*. Audit: The JSX test was in user.test.ts, which gives a parse error.",
+    "hash": "6172f3b9d65f",
     "against": "msw@3.0.13",
-    "audited": "Read reset() in handlers-controller.ts: arguments replace the initial list for later resets too."
+    "audited": "Ran the block as .ts (parse error) and as .tsx."
   }
 }

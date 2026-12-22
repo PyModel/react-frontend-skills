@@ -30,9 +30,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "Same basis as architecture-avoid-boolean-props: explicit variants remove contradictory flag combinations. The snippets type-check.",
     "source": "https://react.dev/learn/choosing-the-state-structure#avoid-contradictions-in-state",
-    "audited": "Compared the variants with architecture-avoid-boolean-props and the state-structure page: same advice, and each variant names its provider.",
-    "hash": "8c19e596e618",
-    "against": null
+    "audited": "Typed in the variant with and without its own provider and read the text from the outer provider (composer).",
+    "hash": "dabb682c15b1",
+    "against": null,
+    "refuted": "Audit: The forward variant brought its own provider, so the submit button of the dialog in state-lift-state sent an empty text."
   },
   "react19-no-forwardref": {
     "verdict": "PROVEN",

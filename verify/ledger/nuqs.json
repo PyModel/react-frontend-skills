@@ -227,10 +227,10 @@
     "verdict": "PROVEN",
     "evidence": "Probes in a built app: the loader gives a page its parsed values below Suspense, get() gives them to a nested component, and get() inside use cache throws. The nuqs docs present the loader first and the cache for deeply nested components. The source throws the layout message NUQS-500.",
     "source": "probes/nuqs/next-app.test.ts",
-    "refuted": "Taught createSearchParamsCache as the only way and never mentioned createLoader; the page awaited searchParams at the top, which fails next build with Cache Components. Rewritten.",
-    "hash": "8040443b406c",
+    "refuted": "Taught createSearchParamsCache as the only way and never mentioned createLoader; the page awaited searchParams at the top, which fails next build with Cache Components. Rewritten. Audit: A component with JSX was in lib/search-params.ts, which does not parse.",
+    "hash": "dd7cbb0cd691",
     "against": "nuqs@2.10.3",
-    "audited": "Tried the nested reader in a cached scope and without parse(); both throw, as the closing text says."
+    "audited": "Found by the new check for JSX in a .ts file; the component now has its own .tsx file."
   },
   "server-shallow-false": {
     "verdict": "PROVEN",

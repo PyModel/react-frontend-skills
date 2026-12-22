@@ -47,6 +47,6 @@ export const handlers = [
 ]
 ```
 
-**tsconfig:** MSW needs TypeScript 5.9 or later and no compiler option of its own. Its subpaths (`msw/http`, `msw/graphql`) resolve through package `exports`, which every `moduleResolution` in TypeScript 7 reads. MSW is ESM-only, so with `module: "node16"` the importing package also needs `"type": "module"`.
+**tsconfig:** MSW needs TypeScript 5.9 or later and no compiler option of its own. Its subpaths (`msw/http`, `msw/graphql`) resolve through package `exports`, which every `moduleResolution` in TypeScript 7 reads. MSW is ESM-only, so with `module: "node16"` or `"node18"` the importing package also needs `"type": "module"`.
 
 Reference: [Using with TypeScript](https://mswjs.io/guides/best-practices/typescript)

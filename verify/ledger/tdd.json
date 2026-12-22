@@ -280,10 +280,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "Chapter 12: tests should be DAMP, not DRY. Testing Library documents a custom render for providers. The helper type-checks against @tanstack/react-query and Testing Library.",
     "source": "https://abseil.io/resources/swe-book/html/ch12.html",
-    "refuted": "Taught only extraction, without the limit that a helper must not hide the behavior. Its example used supertest, which this pack does not cover. \"40-60%\" had no source.",
-    "hash": "530f28d0e8bf",
+    "refuted": "Taught only extraction, without the limit that a helper must not hide the behavior. Its example used supertest, which this pack does not cover. \"40-60%\" had no source. Audit: The helper nested the provider in the element, so rerender lost it.",
+    "hash": "f9216c27ce72",
     "against": null,
-    "audited": "Opened both pages: DAMP over DRY, and a custom render for providers."
+    "audited": "Called rerender with a nested provider (throws) and with the wrapper option (render-helper)."
   },
   "perf-avoid-network-calls": {
     "verdict": "JUDGEMENT",

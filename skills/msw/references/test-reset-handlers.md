@@ -12,7 +12,7 @@ Call `server.resetHandlers()` in `afterEach` to remove the handlers that a test 
 **Incorrect (the first test's 500 also answers the second test):**
 
 ```typescript
-// user.test.ts
+// user.test.tsx
 beforeAll(() => server.listen())
 afterAll(() => server.close())
 

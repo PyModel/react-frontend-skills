@@ -180,10 +180,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: a spied export is seen by importing modules but not by calls inside its own module; a factory without an export fails with No \"getUser\" export is defined; spy: true keeps implementations. The vi.spyOn docs exclude Browser Mode.",
     "source": "probes/vitest/mocks.test.ts",
-    "refuted": "Its Correct test set a spy and then asserted the value returned by that same spy, so it tested nothing. The partial-mock example lacked types and importOriginal. Both rewritten.",
-    "hash": "2f1f4f95bc20",
+    "refuted": "Its Correct test set a spy and then asserted the value returned by that same spy, so it tested nothing. The partial-mock example lacked types and importOriginal. Both rewritten. Audit: Named only Browser Mode as the place where exports cannot be spied on.",
+    "hash": "b25c976a6287",
     "against": "vitest@5.1.2",
-    "audited": "Re-ran the missing-export and same-module cases; the page excludes spying on exports in Browser Mode."
+    "audited": "Called vi.spyOn on exports of zod, react-query and node:fs: each throws \"Module namespace is not configurable in ESM\"."
   },
   "mock-type-safety": {
     "verdict": "PROVEN",
@@ -260,10 +260,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "The recipe lists what needs isolation (module state, stubs, prototypes, listeners, vi.mock factories). vitest doctor 5.1.2 was run in scratch and measured isolate: false. isolate has no effect on vm pools.",
     "source": "https://vitest.dev/guide/recipes/disable-isolation",
-    "refuted": "\"30-50% faster\" and \"reduced memory usage\" had no source, and \"--reporter=verbose\" was presented as a check for tests that depend on isolation, which it is not. vitest doctor does that check.",
-    "hash": "858c5759f41a",
+    "refuted": "\"30-50% faster\" and \"reduced memory usage\" had no source, and \"--reporter=verbose\" was presented as a check for tests that depend on isolation, which it is not. vitest doctor does that check. Audit: Both projects left out .tsx tests, and unstubEnvs was said to be enough; the next file still reads the stub at import.",
+    "hash": "110177ab3e52",
     "against": "vitest@5.1.2",
-    "audited": "Read the doctor section (isolate: false twice, shuffled) and ran a vm pool with isolate: false: each file still got a new window."
+    "audited": "Ran a failing Button.test.tsx with the old globs (not run, green) and read a leaked stub at import with unstubEnvs on."
   },
   "perf-happy-dom": {
     "verdict": "PROVEN",
@@ -305,10 +305,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: the first run records, the second selects nothing, an edit selects the test that loaded the file (dynamic imports included), a failed file runs again until it passes, --last-failed runs only the failure, and --clearCache leaves dependencies.json in place.",
     "source": "probes/vitest/run-records.test.ts",
-    "hash": "234a0fef1aa0",
+    "hash": "33beb20569c5",
     "against": "vitest@5.1.2",
-    "audited": "Ran --clearCache and then --since-last-run: nothing ran. The records survive, against the docs and the old text.",
-    "refuted": "Said that --clearCache deletes the file records, as the docs do. In 5.1.2 only results.json is deleted, and the next --since-last-run still runs nothing."
+    "audited": "Changed a fixture that a test reads with fs: \"No changed files found\".",
+    "refuted": "Said that --clearCache deletes the file records, as the docs do. In 5.1.2 only results.json is deleted, and the next --since-last-run still runs nothing. Audit: Did not say that files read with fs are invisible, nor that a plain run does not update the records."
   },
   "setup-avoid-shared-state": {
     "verdict": "PROVEN",
@@ -403,10 +403,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: with CI set, a missing snapshot fails the run. The key handler for i (interactively review snapshot fails) and u is in the 5.1.2 CLI source. The guide documents the CI behavior.",
     "source": "probes/vitest/snapshots.test.ts",
-    "refuted": "The Correct workflow ran git diff before the update, when no snapshot has changed yet, and git diff --cached before git add, which shows nothing. Reordered. It also used vitest -u, which stays in watch mode in a terminal.",
-    "hash": "46a9767c7c62",
+    "refuted": "The Correct workflow ran git diff before the update, when no snapshot has changed yet, and git diff --cached before git add, which shows nothing. Reordered. It also used vitest -u, which stays in watch mode in a terminal. Audit: The diff left out .test.tsx files, and commit -a left out a new .snap file.",
+    "hash": "75db842cefbe",
     "against": "vitest@5.1.2",
-    "audited": "Ran with CI set: a changed, a missing and an obsolete snapshot each give exit code 1; locally an obsolete one gives 0."
+    "audited": "Changed an inline snapshot in a .tsx test and added a new snapshot file, then ran the commands."
   },
   "snap-stable-serialization": {
     "verdict": "PROVEN",

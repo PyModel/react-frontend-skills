@@ -280,9 +280,9 @@
     "verdict": "JUDGEMENT",
     "evidence": "The cloneElement page recommends a renderItem render prop to pass data such as isHighlighted to the caller, and a custom Hook to share only logic. The generic snippet type-checks and infers the item type.",
     "source": "https://react.dev/reference/react/cloneElement#passing-data-with-a-render-prop",
-    "refuted": "Taught the pattern with a component that fetches in an effect: no cleanup, so a slow old response can overwrite a new one, and it contradicted data-use-hook and rsc-data-fetching-server. The children-as-function variant also did not match the declared props. The selected row was marked only visually. The button now has aria-pressed.",
-    "audited": "Checked the use case against the cloneElement page, and the markup for a screen reader: the selected state was visual only.",
-    "hash": "c64492c4d34d",
+    "refuted": "Taught the pattern with a component that fetches in an effect: no cleanup, so a slow old response can overwrite a new one, and it contradicted data-use-hook and rsc-data-fetching-server. The children-as-function variant also did not match the declared props. The selected row was marked only visually. The button now has aria-pressed. Audit: The buttons had no type, so a selection inside a form submitted it.",
+    "audited": "Clicked two rows inside a form: two submits without type=\"button\".",
+    "hash": "775c2d5543b6",
     "against": "react@19.3.1"
   },
   "rsc-avoid-client-only-libs": {

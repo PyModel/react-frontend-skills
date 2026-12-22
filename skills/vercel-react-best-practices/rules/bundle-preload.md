@@ -45,4 +45,4 @@ function FlagsProvider({ children, flags }: Props) {
 }
 ```
 
-In Next.js, the `typeof window !== 'undefined'` check keeps the preloaded module out of the server bundle.
+In Next.js, the `typeof window !== 'undefined'` check keeps the preloaded module out of the server bundle, if every other import of it has the check or uses `ssr: false`.

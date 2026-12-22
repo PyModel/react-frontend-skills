@@ -23,7 +23,7 @@ npx vitest run src/cart/cart.test.ts src/cart/totals.test.ts
 npx vitest run --since-last-run
 ```
 
-The records include dynamic imports, mocks, setup files and snapshot files. A new or never-recorded test file always runs, and a test file that failed on its last run keeps running until it passes. Each run updates the records of the tests it ran, so only the next edit selects tests again.
+The records include dynamic imports, mocks, setup files and snapshot files. A new or never-recorded test file always runs, and a test file that failed on its last run keeps running until it passes. Each run with the option updates the records of the tests it ran, so only the next edit selects tests again. A plain `vitest run` does not update them.
 
 **Rerun only the failures from the last run:**
 
@@ -36,7 +36,7 @@ npx vitest run --last-failed -t login
 
 **Notes:**
 
-- The records do not see a file that no test loaded, such as a new `.env` file. Run plain `vitest run` before you push. In 5.1.2 `--clearCache` does not delete the file records, although the docs say so.
+- The records do not see a file that no test loaded, such as a new `.env` file, or one that a test reads with `fs`. Run plain `vitest run` before you push. In 5.1.2 `--clearCache` does not delete the file records, although the docs say so.
 - Use these for local feedback loops. Keep `vitest run` (full suite) in CI so a changed dependency outside the recorded files cannot hide a failure; see [perf-run-mode-ci](perf-run-mode-ci.md).
 - To test what a branch changed, use `vitest run --changed origin/main`, which compares with git.
 

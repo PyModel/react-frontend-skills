@@ -192,10 +192,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "The article recommends a placeholder or skeleton that reserves the space, so that the content does not shift the page. ARIA22 puts the message text inside the role=\"status\" element (https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22).",
     "source": "https://web.dev/articles/optimize-cls",
-    "refuted": "Claimed that a skeleton reduces the perceived load time, without a source. AvatarImage had no alt text and no fallback, and the user could be undefined after a failure. Second pass: The status region had only an aria-label and no text, so it had nothing to announce. It now has sr-only text, as WCAG technique ARIA22 describes.",
-    "hash": "bf4330c249b7",
+    "refuted": "Claimed that a skeleton reduces the perceived load time, without a source. AvatarImage had no alt text and no fallback, and the user could be undefined after a failure. Second pass: The status region had only an aria-label and no text, so it had nothing to announce. It now has sr-only text, as WCAG technique ARIA22 describes. Audit: The status element was mounted together with its text, which ARIA22 excludes, so a screen reader can stay silent.",
+    "hash": "3c390794dbda",
     "against": null,
-    "audited": "Opened WCAG technique ARIA22: the message text belongs inside the status element. Not tested with a screen reader."
+    "audited": "Read ARIA22, check 1: the container has the status role before the message occurs."
   },
   "data-use-tanstack-table-for-complex-tables": {
     "verdict": "PROVEN",
@@ -345,10 +345,10 @@
     "verdict": "JUDGEMENT",
     "evidence": "The Tailwind page reserves the important modifier for cases with \"no other means of managing the specificity\". Probe styles.test.ts shows that the merge keeps the last conflicting class. cn keeps both `bg-warning!` and a later `bg-primary`, so the important one wins; a later `bg-primary!` replaces it. The generated Button has hover:bg-primary/80.",
     "source": "https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier",
-    "refuted": "Rated HIGH; lowered to MEDIUM. The example used a brand token that no rule defines. Second pass: Said that no caller can change the colors again; an important class can. The hover class of the generated Button is /80, not /90.",
-    "hash": "6c9731b10993",
+    "refuted": "Rated HIGH; lowered to MEDIUM. The example used a brand token that no rule defines. Second pass: Said that no caller can change the colors again; an important class can. The hover class of the generated Button is /80, not /90. Audit: Did not say that bg-warning needs a token.",
+    "hash": "70e7b75cb3b1",
     "against": null,
-    "audited": "Passed normal and important classes through cn 0.5.2."
+    "audited": "Compiled bg-warning without a warning token: no CSS, and the merge has already removed bg-primary."
   },
   "style-consistent-spacing-scale": {
     "verdict": "JUDGEMENT",

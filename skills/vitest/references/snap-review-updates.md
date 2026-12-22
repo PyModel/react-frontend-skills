@@ -21,8 +21,9 @@ git add -A && git commit -m "Update snapshots"
 ```bash
 npx vitest run                          # shows expected and received
 npx vitest run src/user.test.ts -u      # only where the change is intended
-git diff -- '*.snap' '*.test.ts'        # inline snapshots change the test file
-git commit -am "Add email to user serialization"
+git diff -- '*.snap' '*.test.*'         # inline snapshots change the test file
+git add src                             # also new .snap files, which commit -a leaves out
+git commit -m "Add email to user serialization"
 ```
 
 In watch mode, press `i` to accept or skip the failed snapshots one by one. `u` accepts all of them.

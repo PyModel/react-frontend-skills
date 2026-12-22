@@ -7,7 +7,7 @@ tags: mock, vi.spyOn, vi.mock, importOriginal, partial-mocking
 
 ## Choose vi.spyOn or vi.mock
 
-Use `vi.spyOn` to replace one function for one test. Use `vi.mock` when the module must not run at all, or in Browser Mode, where exports cannot be spied on. In a `vi.mock` factory, spread the original exports.
+Use `vi.spyOn` to replace one function for one test. Use `vi.mock` when the module must not run at all, or where exports cannot be spied on: in Browser Mode, and for packages and Node.js built-ins. In a `vi.mock` factory, spread the original exports.
 
 **Incorrect (the module now has only one export):**
 

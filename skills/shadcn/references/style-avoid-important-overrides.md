@@ -27,6 +27,8 @@ function WarningButton({ className, ...props }: React.ComponentProps<typeof Butt
 }
 ```
 
+`bg-warning` needs a `warning` token in the theme (see `style-use-tailwind-theme-extend`). Without it the button has no background.
+
 If the look is used more than once, add a variant (see `arch-extend-variants-with-cva`).
 
 If a class does not win:

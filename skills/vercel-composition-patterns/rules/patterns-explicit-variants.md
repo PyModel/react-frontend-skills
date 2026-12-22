@@ -33,8 +33,8 @@ itself.
 // Or
 <EditMessageComposer messageId="xyz" />
 
-// Or
-<ForwardMessageComposer messageId="123" />
+// Or, inside the provider of the forward dialog (see `state-lift-state`)
+<ForwardMessageComposer />
 ```
 
 Each implementation is unique, explicit and self-contained. Yet they can each
@@ -75,18 +75,18 @@ function EditMessageComposer({ messageId }: { messageId: string }) {
   )
 }
 
-function ForwardMessageComposer({ messageId }: { messageId: string }) {
+// No provider here: the dialog owns the state, because its Forward button submits it.
+// A second provider would keep the text away from that button.
+function ForwardMessageComposer() {
   return (
-    <ForwardMessageProvider messageId={messageId}>
-      <Composer.Frame>
-        <Composer.Input placeholder="Add a message, if you'd like." />
-        <Composer.Footer>
-          <Composer.Formatting />
-          <Composer.Emojis />
-          <Composer.Mentions />
-        </Composer.Footer>
-      </Composer.Frame>
-    </ForwardMessageProvider>
+    <Composer.Frame>
+      <Composer.Input placeholder="Add a message, if you'd like." />
+      <Composer.Footer>
+        <Composer.Formatting />
+        <Composer.Emojis />
+        <Composer.Mentions />
+      </Composer.Footer>
+    </Composer.Frame>
   )
 }
 ```

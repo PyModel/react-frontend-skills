@@ -7,7 +7,7 @@ tags: client, event-listeners, scrolling, performance, touch, wheel
 
 ## Use Passive Event Listeners for Scrolling Performance
 
-Add `{ passive: true }` to touch and wheel event listeners to enable immediate scrolling. Browsers normally wait for listeners to finish to check if `preventDefault()` is called, causing scroll delay. On `window`, `document`, and `body`, browsers already treat them as passive by default (Safari only the touch events). On any other element they do not.
+Add `{ passive: true }` to touch and wheel event listeners to enable immediate scrolling. Browsers normally wait for listeners to finish to check if `preventDefault()` is called, causing scroll delay. On `window`, `document`, `document.documentElement` and `body`, browsers already treat them as passive by default (Safari only the touch events). On any other element they do not.
 
 **Incorrect (the browser waits for both handlers before it scrolls):**
 
@@ -51,4 +51,4 @@ useEffect(() => {
 
 **Use passive when:** tracking/analytics, logging, any listener that doesn't call `preventDefault()`.
 
-**Don't use passive when:** implementing custom swipe gestures, custom zoom controls, or any listener that needs `preventDefault()`. Pass `{ passive: false }` explicitly if you attach such a listener to `window`, `document`, or `body`.
+**Don't use passive when:** implementing custom swipe gestures, custom zoom controls, or any listener that needs `preventDefault()`. Pass `{ passive: false }` explicitly if you attach such a listener to `window`, `document`, `document.documentElement` or `body`.

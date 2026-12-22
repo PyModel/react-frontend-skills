@@ -40,7 +40,7 @@ export const handlers = [
 ```
 
 ```typescript
-// user.test.ts - override for specific scenarios
+// user.test.tsx - override for specific scenarios
 import { http, HttpResponse } from 'msw/http'
 import { server } from '../mocks/node'
 

@@ -39,12 +39,12 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['src/**/*.test.ts'],
-          exclude: ['src/**/*.isolated.test.ts'],
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/**/*.isolated.test.{ts,tsx}'],
           isolate: false,
         },
       },
-      { test: { name: 'isolated', include: ['src/**/*.isolated.test.ts'] } },
+      { test: { name: 'isolated', include: ['src/**/*.isolated.test.{ts,tsx}'] } },
     ],
   },
 })
@@ -53,7 +53,7 @@ export default defineConfig({
 A file needs isolation when it:
 
 - changes module-level state, or needs a fresh module for `vi.mock`
-- calls `vi.stubGlobal` or `vi.stubEnv` without `unstubGlobals` and `unstubEnvs`
+- calls `vi.stubGlobal` or `vi.stubEnv` and does not undo it in `afterEach`. The options `unstubGlobals` and `unstubEnvs` undo it only before the next test, so the imports of the next file still see the stub
 - patches prototypes, or adds listeners to `process` or `window`
 
 `isolate` has no effect on the `vmThreads` and `vmForks` pools.

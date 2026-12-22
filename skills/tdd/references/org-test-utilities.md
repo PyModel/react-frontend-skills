@@ -30,7 +30,10 @@ import { expect, it } from 'vitest'
 function renderWithClient(ui: ReactElement) {
   // A new client for each test, so no cached data stays
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  return render(ui, {
+    // As `wrapper`, so that `rerender` keeps the provider
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
 }
 
 it('shows the name of the user', async () => {

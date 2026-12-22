@@ -134,9 +134,9 @@
     "verdict": "PROVEN",
     "evidence": "Scratch build on Next.js 16.5.3 confirms the typeof window claim (see bundle-conditional). The lazy-loading guide has a section on loading code before the interaction.",
     "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
-    "refuted": "Rendered <FlagsContext.Provider>. The other skills use the React 19 <Context> form. Neither import had a catch, so a failed chunk gave an unhandled rejection. The typeof window claim holds only for Next.js.",
-    "audited": "Followed a failed chunk request: both imports had no catch, so each gives an unhandled rejection; the typeof window claim fails in Vite (see bundle-conditional).",
-    "hash": "54e710bbe74e",
+    "refuted": "Rendered <FlagsContext.Provider>. The other skills use the React 19 <Context> form. Neither import had a catch, so a failed chunk gave an unhandled rejection. The typeof window claim holds only for Next.js. Audit: Did not say that one unguarded import puts the module back in the server chunks.",
+    "audited": "Built the example in Next.js with and without the check on the import in the click handler.",
+    "hash": "1a9a106edd47",
     "against": null
   },
   "client-event-listeners": {
@@ -161,9 +161,9 @@
     "verdict": "JUDGEMENT",
     "evidence": "MDN: passive defaults to true for wheel and touch events on window, document and body, and to false elsewhere. A scratch run in Chromium agrees: preventDefault has no effect on document listeners and works on element listeners. MDN compatibility data excludes Safari for wheel.",
     "source": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#using_passive_listeners",
-    "refuted": "The example attached the listeners to document, where current browsers already treat them as passive, so the change had no effect there. It now uses a scrollable element.",
-    "audited": "Called preventDefault in Chrome on window, document, body and an element, for wheel and touchstart: only the element listeners could cancel.",
-    "hash": "65a2fb9fc97e",
+    "refuted": "The example attached the listeners to document, where current browsers already treat them as passive, so the change had no effect there. It now uses a scrollable element. Audit: Said that only window, document and body are passive by default; the html element is too.",
+    "audited": "Called preventDefault in a wheel listener on the html element in Chromium and WebKit: no effect.",
+    "hash": "ccbd3407836e",
     "against": null
   },
   "client-swr-dedup": {
@@ -310,9 +310,9 @@
     "verdict": "JUDGEMENT",
     "evidence": "The Chrome article says that Chromium 89 joined Firefox in accelerating SVG animations. A Chromium trace shows 0 paints for the animated svg and for the animated wrapper. Safari was not measured.",
     "source": "https://developer.chrome.com/blog/hardware-accelerated-animations",
-    "refuted": "Said that many browsers have no hardware acceleration for CSS animations on SVG. Chromium since 89 and Firefox have it, so the rule now applies only to other and older browsers. The circle was a filled disc, so its rotation could not be seen.",
-    "audited": "Compared Chrome pixels of the example at 0 and 90 degrees: only 2 pixels differ, so nobody sees it turn; with a dashed, unfilled circle 248 differ.",
-    "hash": "88eca89abcb8",
+    "refuted": "Said that many browsers have no hardware acceleration for CSS animations on SVG. Chromium since 89 and Firefox have it, so the rule now applies only to other and older browsers. The circle was a filled disc, so its rotation could not be seen. Audit: The wrapper filled its parent, so the icon turned around the middle of the row.",
+    "audited": "Turned the wrapper by 180 degrees in Chrome: a full-width wrapper moves the icon by more than 500px, one of the icon size keeps it in place (spinner.browser).",
+    "hash": "ec21009a4d6a",
     "against": null
   },
   "rendering-conditional-render": {

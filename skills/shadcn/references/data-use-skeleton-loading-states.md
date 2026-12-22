@@ -28,8 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 function UserCardSkeleton() {
   return (
-    <Card role="status">
-      <span className="sr-only">Loading profile</span>
+    <Card aria-hidden="true">
       <CardHeader className="flex items-center gap-4">
         <Skeleton className="size-12 rounded-full" />
         <div className="flex flex-col gap-2">
@@ -44,10 +43,17 @@ function UserCardSkeleton() {
 function UserProfile({ userId }: { userId: string }) {
   const { data: user, isPending } = useQuery({ queryKey: ["user", userId], queryFn: () => fetchUser(userId) })
 
-  if (isPending) return <UserCardSkeleton />
-  if (!user) return <p role="alert">Could not load the profile.</p>
-
-  return <UserCard user={user} />
+  return (
+    <>
+      {/* Stays mounted: a screen reader announces a change of the text, not a new status element */}
+      <p role="status" className="sr-only">
+        {isPending ? "Loading profile" : user && "Profile loaded"}
+      </p>
+      {isPending && <UserCardSkeleton />}
+      {user && <UserCard user={user} />}
+      {!isPending && !user && <p role="alert">Could not load the profile.</p>}
+    </>
+  )
 }
 ```
 

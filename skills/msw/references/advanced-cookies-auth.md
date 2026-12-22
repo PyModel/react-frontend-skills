@@ -31,7 +31,7 @@ export const handlers = [
   http.get('/api/user', () => HttpResponse.json({ id: '1', name: 'John' })),
 ]
 
-// user.test.ts
+// user.test.tsx
 it('asks an anonymous visitor to sign in', async () => {
   server.use(http.get('/api/user', () => new HttpResponse(null, { status: 401 })))
   render(<UserProfile />)

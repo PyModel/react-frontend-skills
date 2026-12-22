@@ -19,7 +19,7 @@ function SelectableList({ products }: { products: Product[] }) {
     <ul>
       {products.map(product => (
         <li key={product.id}>
-          <button onClick={() => setSelectedId(product.id)}>
+          <button type="button" onClick={() => setSelectedId(product.id)}>
             {product.name} {selectedId === product.id && '✓'}
           </button>
         </li>
@@ -46,7 +46,7 @@ function SelectableList<T extends { id: string }>({
     <ul>
       {items.map(item => (
         <li key={item.id}>
-          <button aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id)}>
+          <button type="button" aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id)}>
             {renderItem(item, item.id === selectedId)}
           </button>
         </li>

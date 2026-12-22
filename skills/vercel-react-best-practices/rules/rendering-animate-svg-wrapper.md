@@ -31,7 +31,8 @@ function LoadingSpinner() {
 ```tsx
 function LoadingSpinner() {
   return (
-    <div className="animate-spin">
+    // size-6 is the size of the icon. A wrapper of full width makes the icon orbit
+    <div className="size-6 animate-spin">
       <svg 
         width="24" 
         height="24" 

@@ -9,7 +9,7 @@ tags: debug, troubleshooting, issues, fixes, reference
 
 Start with the symptom in the table. If none fits, find the failing step with [debug-verify-interception](debug-verify-interception.md).
 
-**Incorrect (an unset variable makes the path "undefined/user", which never matches):**
+**Incorrect (an unset variable makes the path "undefined/user", which matches only a client with the same mistake):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'

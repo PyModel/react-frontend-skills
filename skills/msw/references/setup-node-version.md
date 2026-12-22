@@ -29,7 +29,7 @@ $ npm install msw@3
 # npm warn EBADENGINE Unsupported engine { required: { node: '>=22.12.0' } }
 ```
 
-**Correct (enforce Node 22+ requirement):**
+**Correct (declare Node 22; with `engine-strict=true` in `.npmrc`, npm refuses other versions):**
 
 ```json
 // package.json

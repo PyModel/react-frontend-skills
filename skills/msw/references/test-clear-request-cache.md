@@ -41,7 +41,10 @@ import type { ReactElement } from 'react'
 export function renderWithClient(ui: ReactElement) {
   // Without retry: false, an error test waits for three retries with backoff
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  // As `wrapper`, so that `rerender` keeps the provider
+  return render(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
 }
 ```
 
@@ -52,7 +55,9 @@ import type { ReactElement } from 'react'
 import { SWRConfig } from 'swr'
 
 export function renderWithSWR(ui: ReactElement) {
-  return render(<SWRConfig value={{ provider: () => new Map() }}>{ui}</SWRConfig>)
+  return render(ui, {
+    wrapper: ({ children }) => <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>,
+  })
 }
 ```
 
@@ -68,7 +73,9 @@ export function renderWithApollo(ui: ReactElement) {
     link: new HttpLink({ uri: 'https://api.example.com/graphql' }),
     cache: new InMemoryCache(),
   })
-  return render(<ApolloProvider client={client}>{ui}</ApolloProvider>)
+  return render(ui, {
+    wrapper: ({ children }) => <ApolloProvider client={client}>{children}</ApolloProvider>,
+  })
 }
 ```
 

@@ -37,7 +37,6 @@ Keep these when syncing. The evidence for each one is in `verify/ledger/<skill>.
 | `vercel-react-best-practices/rules/js-hoist-regexp.md`, `vercel-react-best-practices/rules/js-set-map-lookups.md` | Snippets repaired | `process` is a Node.js global; `...` does not parse |
 | `vercel-react-best-practices/rules/js-flatmap-filter.md`, `vercel-react-best-practices/rules/js-tosorted-immutable.md` | Benefit, harm and Safari note corrected | The claims were wrong or incomplete |
 | `vercel-react-best-practices/rules/rendering-activity.md`, `vercel-react-best-practices/rules/rendering-hoist-jsx.md` | Real behaviour stated | Hidden content still renders; React Compiler caches JSX; the server text stays on the page |
-| `vercel-react-best-practices/rules/rendering-animate-svg-wrapper.md` | Limited to browsers that do not accelerate SVG | Chromium 89+ and Firefox do |
 | `vercel-react-best-practices/rules/rendering-resource-hints.md` | Types and `precedence` | React and Next.js docs |
 | `vercel-react-best-practices/rules/rerender-memo-with-default-value.md` | Rewritten around children and Hooks | An inline default does not break `memo()` itself |
 | `vercel-react-best-practices/rules/rerender-functional-setstate.md`, `vercel-react-best-practices/rules/rerender-lazy-state-init.md` | Unsourced benefits removed; limits added | Stale index, server render, `memo` needed |
@@ -50,7 +49,6 @@ Keep these when syncing. The evidence for each one is in `verify/ledger/<skill>.
 | `vercel-react-best-practices/rules/async-api-routes.md` | One `Promise.all`; the session is checked first; number removed | An early rejection is unhandled; a signed-out request crashed |
 | `vercel-react-best-practices/rules/bundle-barrel-imports.md` | Rewritten for development cost and packages with side effects; MEDIUM | Production bundlers tree-shake the listed barrels |
 | `vercel-react-best-practices/rules/bundle-defer-third-party.md` | `ssr: false` moved to a client file; error tracking starts before hydration | Invalid in a Server Component; early errors were lost |
-| `vercel-react-best-practices/rules/bundle-preload.md` | `<Context value>`; a failed preload is handled | React 19 form; unhandled rejection |
 | `vercel-react-best-practices/rules/js-request-idle-callback.md` | One helper with a fallback and a deadline | `requestIdleCallback` throws in Safari |
 | `vercel-react-best-practices/rules/rerender-use-deferred-value.md` | Slow work moved into row components; states the limit | React cannot interrupt one long `filter()` (measured) |
 | `vercel-react-best-practices/rules/server-serialization.md` | States that the user can read every field that is passed | Security |
@@ -65,6 +63,9 @@ Keep these when syncing. The evidence for each one is in `verify/ledger/<skill>.
 | `vercel-react-best-practices/rules/rendering-usetransition-loading.md` | Ignores stale responses; `startTransition` again after `await` | Transitions do not cancel or order requests, and the update after `await` was urgent |
 | `vercel-react-best-practices/rules/rerender-move-effect-to-event.md` | Awaits the request and shows a failure | The toast said "Registered" also when the request failed |
 | `vercel-react-best-practices/rules/js-batch-dom-css.md` | CSS Triggers link removed | It did not support the claim |
+| `vercel-react-best-practices/rules/rendering-animate-svg-wrapper.md` | Limited to browsers that do not accelerate SVG; the wrapper has the size of the icon | Chromium 89+ and Firefox accelerate it; a full-width wrapper made the icon orbit |
+| `vercel-react-best-practices/rules/bundle-preload.md` | `<Context value>`; a failed preload is handled; the condition for the server bundle | React 19 form; unhandled rejection; one unguarded import puts the module back |
+| `vercel-composition-patterns/rules/patterns-explicit-variants.md` | `ForwardMessageComposer` has no provider of its own | A second provider kept the text away from the submit button of the dialog in `state-lift-state` |
 
 ## Sync procedure
 
