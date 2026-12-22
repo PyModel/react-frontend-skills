@@ -32,6 +32,11 @@ test('a missing export, a wrong option and an unknown package fail', async () =>
   assert.match((await problemsOf("import x from 'no-such-package-xyz'"))[0], /TS2307/)
 })
 
+test('an invented member of React fails when the block does not import React', async () => {
+  assert.match((await problemsOf('React.useThing()', { skill: 'react' }))[0], /TS2339/)
+  assert.deepEqual(await problemsOf('const view: React.ReactNode = null', { skill: 'react' }), [])
+})
+
 test('unlabelled blocks are checked too', async () => {
   assert.equal((await problemsOf('const n: number = "text"', { label: 'Alternative' })).length, 1)
 })

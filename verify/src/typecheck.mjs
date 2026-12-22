@@ -86,7 +86,7 @@ async function resolveImports(pairs, dir) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
   const lines = probes.map(({ statement, name }, index) =>
-    statement.replace(`{ ${name} }`, `{ ${name} as _${index} }`).replace(`import ${name} from`, `import _${index} from`)
+    statement.replace(`{ ${name} }`, `{ ${name} as _${index} }`).replace(`import ${name} from`, `import _${index} from`).replace(`* as ${name} from`, `* as _${index} from`)
   )
   writeFileSync(join(dir, 'probe.ts'), `${lines.join('\n')}\n`)
   const missing = new Set((await runTsc(dir, 'probe.ts')).map(({ line }) => line - 1))

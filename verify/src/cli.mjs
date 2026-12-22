@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path'
 import { auditedRelease, behindRegistry, surfaceProblems } from './baseline.mjs'
 import { skillBlocks, skillNames } from './extract.mjs'
 import { ledgerProblems, ledgerSummary, stamp } from './ledger.mjs'
+import { proseProblems } from './prose.mjs'
 import { snippetProblems } from './snippets.mjs'
 import { WORKSPACE } from './typecheck.mjs'
 
@@ -10,7 +11,7 @@ const SKILLS = join(ROOT, 'skills')
 
 const USAGE = `usage: node src/cli.mjs <command>
 
-  snippets [skill...]        type-check every TS/JS block against the pinned versions
+  snippets [skill...]        type-check every TS/JS block, and each API name in the prose
   ledger [skill...]          every rule has a current verdict
   check [skill...]           snippets + ledger + baseline surfaces (CI)
   stamp <skill> [rule...]    record the current text of re-verified rules
@@ -28,7 +29,10 @@ async function main([command, ...args]) {
   const unknown = command === 'stamp' ? args.slice(0, 1).filter((name) => !all.includes(name)) : args.filter((name) => !all.includes(name))
   if (unknown.length) throw new Error(`unknown skill: ${unknown.join(', ')}`)
   const skills = args.length ? args : all
-  const snippets = () => snippetProblems(skills.flatMap((skill) => skillBlocks(SKILLS, skill)))
+  const snippets = async () => [
+    ...(await snippetProblems(skills.flatMap((skill) => skillBlocks(SKILLS, skill)))),
+    ...(await proseProblems(SKILLS, skills)),
+  ]
   const ledger = () => skills.flatMap((skill) => ledgerProblems(SKILLS, skill, auditedRelease(skill)))
 
   if (command === 'snippets') return report(await snippets())

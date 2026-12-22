@@ -26,8 +26,12 @@ const BY_SKILL = {
   zod: ['zod', 'react-hook-form', '@hookform/resolvers/zod', 'react'],
 }
 
+// Without these, `React.useThing()` would resolve to an `any` stub and pass.
+const NAMESPACE_IMPORTS = { React: 'react', ReactDOM: 'react-dom' }
+
 // Candidate imports for a name in a skill, in priority order.
 export function candidates(skill, name) {
+  if (NAMESPACE_IMPORTS[name]) return [{ module: NAMESPACE_IMPORTS[name], name, statement: `import * as ${name} from '${NAMESPACE_IMPORTS[name]}'` }]
   return (BY_SKILL[skill] ?? []).flatMap((candidate) => {
     const [module, form, local] = candidate.split(':')
     if (form !== 'default') return [{ module, name, statement: `import { ${name} } from '${module}'` }]
