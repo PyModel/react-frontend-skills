@@ -1,0 +1,28 @@
+name: Baseline
+
+# Fails when an audited package has a newer release than verify/package.json pins, or when a package
+# that a rule imports gets a security advisory. It runs on a schedule, not on pull requests, so an
+# upstream release never blocks unrelated work.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: verify
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - run: node src/cli.mjs baseline
+      - run: npm audit --package-lock-only --audit-level=moderate
+        if: ${{ !cancelled() }}
