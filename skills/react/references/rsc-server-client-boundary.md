@@ -16,7 +16,7 @@ Every module below a `'use client'` directive ships to the browser, and every pr
 'use client'  // Entire page is client-rendered
 
 export function ProductPage({ product, reviews, related }) {
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState('1')
 
   return (
     <div>
@@ -26,7 +26,7 @@ export function ProductPage({ product, reviews, related }) {
       <RelatedProducts products={related} />  {/* Static content */}
 
       {/* Only this needs client */}
-      <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
+      <input type="number" value={quantity} onChange={e => setQuantity(e.target.value)} />
     </div>
   )
 }
@@ -56,8 +56,9 @@ export function ProductPage({ product, reviews, related }: Props) {
 'use client'
 
 export function QuantitySelector({ productId }: { productId: string }) {
-  const [quantity, setQuantity] = useState(1)
-  return <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
+  // Keep the text: Number('') is 0 and Number('1a') is NaN
+  const [quantity, setQuantity] = useState('1')
+  return <input aria-label="Quantity" name={productId} type="number" min={1} value={quantity} onChange={e => setQuantity(e.target.value)} />
 }
 // Only productId crosses boundary - minimal serialization
 ```

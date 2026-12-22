@@ -22,7 +22,7 @@ function Form() {
   }, [firstName, lastName])
   // Extra render, potential sync bugs
 
-  return <input value={fullName} disabled />
+  return <p>{fullName}</p>
 }
 ```
 
@@ -36,7 +36,7 @@ function Form() {
   // Calculate during render - always in sync
   const fullName = `${firstName} ${lastName}`
 
-  return <input value={fullName} disabled />
+  return <p>{fullName}</p>
 }
 ```
 

@@ -22,7 +22,7 @@ export function Accordion() {
 
   return (
     <div>
-      <button onClick={() => setIsOpen(open => !open)}>Toggle</button>
+      <button aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}>Toggle</button>
       {isOpen && <ServerContent />}  {/* Now client-rendered */}
     </div>
   )
@@ -42,7 +42,7 @@ export function Accordion({ children }: { children: ReactNode }) {
 
   return (
     <div>
-      <button onClick={() => setIsOpen(open => !open)}>Toggle</button>
+      <button aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}>Toggle</button>
       {isOpen && children}
     </div>
   )

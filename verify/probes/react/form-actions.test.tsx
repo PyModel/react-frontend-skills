@@ -43,3 +43,13 @@ test('useFormStatus reports the parent form only: a child sees pending, the form
   expect(screen.getByTestId('child').textContent).toBe('true')
   expect(screen.getByTestId('own').textContent).toBe('false')
 })
+
+test('useFormStatus gives the submitted data; its method says "get" for a function action', async () => {
+  const Status = () => {
+    const { pending, data, method } = useFormStatus()
+    return pending ? <i role="status">{String(data.get('email'))} {method}</i> : null
+  }
+  render(<form action={() => new Promise<void>(() => {})}><input name="email" defaultValue="a@b.c" /><Status /><button>go</button></form>)
+  await submit()
+  expect(screen.getByRole('status').textContent).toBe('a@b.c get')
+})

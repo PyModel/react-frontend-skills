@@ -60,15 +60,17 @@ async function Dashboard() {
   ])
 
   const user = results[0].status === 'fulfilled' ? results[0].value : null
-  const orders = results[1].status === 'fulfilled' ? results[1].value : []
+  const orders = results[1].status === 'fulfilled' ? results[1].value : null
   const analytics = results[2].status === 'fulfilled' ? results[2].value : null
 
   return (
     <div>
       {user ? <UserCard user={user} /> : <UserError />}
-      <OrderList orders={orders} />
-      {analytics && <AnalyticsChart data={analytics} />}
+      {orders ? <OrderList orders={orders} /> : <OrdersError />}
+      {analytics ? <AnalyticsChart data={analytics} /> : <AnalyticsError />}
     </div>
   )
 }
 ```
+
+`allSettled` hides rejections. Show an error for each failed part, not an empty list.

@@ -41,28 +41,28 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
 function ContactForm() {
   return (
     <form action={sendMessage}>
-      <input name="email" required />
-      <textarea name="message" required />
+      <label>Email <input name="email" type="email" required /></label>
+      <label>Message <textarea name="message" required /></label>
       <SubmitButton>Send Message</SubmitButton>
     </form>
   )
 }
 ```
 
-**Important:** `useFormStatus` must be called from a component that is a child of the `<form>`. It won't work in the same component as the form.
+**Important:** Call `useFormStatus` in a component that is rendered inside the `<form>`. It does not see a form that its own component returns.
 
-**With more status info:**
+**With the submitted data:**
 
 ```typescript
 function FormStatus() {
-  const { pending, data, method } = useFormStatus()
+  const { pending, data } = useFormStatus()
 
   if (!pending) return null
 
   return (
-    <div className="status">
-      Submitting {String(data.get('email'))} via {method}...
-    </div>
+    <p role="status">
+      Submitting {String(data.get('email'))}...
+    </p>
   )
 }
 ```

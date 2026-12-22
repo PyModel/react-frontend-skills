@@ -30,7 +30,6 @@ function TodoList({ todos }: { todos: Todo[] }) {
     </form>
   )
 }
-// New todo appears only after the server round trip.
 ```
 
 **Correct (optimistic update):**
@@ -38,33 +37,36 @@ function TodoList({ todos }: { todos: Todo[] }) {
 ```typescript
 'use client'
 
-import { useOptimistic } from 'react'
+import { useOptimistic, useState } from 'react'
 import { addTodo } from './actions'
 
 function TodoList({ todos }: { todos: Todo[] }) {
+  const [error, setError] = useState('')
   const [optimisticTodos, addOptimisticTodo] = useOptimistic(
     todos,
     (state, newTodo: Todo) => [...state, newTodo]
   )
 
   async function handleAdd(formData: FormData) {
-    const title = formData.get('title') as string
+    const title = String(formData.get('title'))
+    setError('')
+    addOptimisticTodo({ id: crypto.randomUUID(), title, pending: true })
 
-    addOptimisticTodo({
-      id: crypto.randomUUID(),  // Temporary ID, client only
-      title,
-      pending: true
-    })
-
-    // Must update `todos` (for example, by revalidating the route);
-    // otherwise the new item disappears when the Action ends
-    await addTodo(title)
+    try {
+      // Must update `todos` (for example, by revalidating the route);
+      // otherwise the new item disappears when the Action ends
+      await addTodo(title)
+    } catch {
+      // An uncaught error replaces the list with the error boundary
+      setError(`Could not add "${title}"`)
+    }
   }
 
   return (
     <form action={handleAdd}>
-      <input name="title" />
+      <label>Title <input name="title" required /></label>
       <button>Add</button>
+      {error && <p role="alert">{error}</p>}
       <ul>
         {optimisticTodos.map(todo => (
           <li key={todo.id} style={{ opacity: todo.pending ? 0.5 : 1 }}>
@@ -75,5 +77,4 @@ function TodoList({ todos }: { todos: Todo[] }) {
     </form>
   )
 }
-// Todo appears instantly with pending style
 ```

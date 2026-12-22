@@ -40,10 +40,10 @@ export function UserProfile({ userId }: { userId: string }) {
 ```typescript
 // Server Component - no 'use client' directive
 export async function UserProfile({ userId }: { userId: string }) {
-  const user = await fetch(`https://api.example.com/users/${userId}`)
-    .then(res => res.json())
+  const res = await fetch(`https://api.example.com/users/${encodeURIComponent(userId)}`)
+  if (!res.ok) throw new Error(`User request failed: ${res.status}`)  // Reaches the error boundary
 
-  return <Profile user={user} />
+  return <Profile user={await res.json()} />
 }
 // Single request, data in HTML, no client JS for fetching
 ```

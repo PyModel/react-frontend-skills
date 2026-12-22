@@ -71,8 +71,8 @@ function LoginForm() {
 
   return (
     <form action={formAction}>
-      <input name="email" type="email" required defaultValue={state.email} />
-      {state.error && <p className="error">{state.error}</p>}
+      <label>Email <input name="email" type="email" required defaultValue={state.email} /></label>
+      {state.error && <p role="alert">{state.error}</p>}
       <button disabled={isPending}>
         {isPending ? 'Logging in...' : 'Login'}
       </button>

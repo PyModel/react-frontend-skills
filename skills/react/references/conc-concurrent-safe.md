@@ -36,7 +36,7 @@ function UserCard({ user }: { user: User }) {
   const id = useId()  // Stable across renders
 
   useEffect(() => {
-    // Runs after commit, only when user.id changes
+    // Runs after the commit: on mount and when user.id changes
     logView(user.id)
   }, [user.id])
 

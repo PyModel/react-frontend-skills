@@ -45,7 +45,7 @@ function ProductList({ products }: { products: Product[] }) {
 
   return (
     <div>
-      <input value={filter} onChange={e => setFilter(e.target.value)} />
+      <input aria-label="Filter products" value={filter} onChange={e => setFilter(e.target.value)} />
       {filteredProducts.map(p => <ProductCard key={p.id} product={p} />)}
     </div>
   )

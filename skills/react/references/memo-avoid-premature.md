@@ -28,7 +28,7 @@ function SimpleList({ items }: { items: string[] }) {
     <ul>
       <li>{title}</li>
       {items.map(item => (
-        <li key={item} onClick={() => handleClick(item)}>{item}</li>
+        <li key={item}><button onClick={() => handleClick(item)}>{item}</button></li>
       ))}
     </ul>
   )
@@ -48,7 +48,7 @@ function SimpleList({ items }: { items: string[] }) {
     <ul>
       <li>{title}</li>
       {items.map(item => (
-        <li key={item} onClick={() => console.log(item)}>{item}</li>
+        <li key={item}><button onClick={() => console.log(item)}>{item}</button></li>
       ))}
     </ul>
   )

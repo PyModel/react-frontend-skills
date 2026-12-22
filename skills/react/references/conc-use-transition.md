@@ -7,7 +7,7 @@ tags: conc, useTransition, concurrent, non-blocking
 
 ## Use useTransition for Non-Blocking Updates
 
-Wrap expensive state updates in `startTransition` to keep the UI responsive. React will interrupt the transition if higher-priority updates occur.
+Wrap a state update that renders slowly in `startTransition`. Input can then interrupt the render between two components, but not inside one function call. Wrap the slow child in `memo`, or let React Compiler do it: otherwise the urgent render of each keystroke renders the child too.
 
 **Incorrect (rendering the long list blocks typing):**
 
@@ -23,7 +23,7 @@ function SearchResults() {
 
   return (
     <div>
-      <input value={query} onChange={e => handleSearch(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={e => handleSearch(e.target.value)} />
       {/* Slow to render: the next keystroke waits for it */}
       <ResultsList results={results} />
     </div>
@@ -34,7 +34,7 @@ function SearchResults() {
 **Correct (non-blocking with useTransition):**
 
 ```typescript
-import { useState, useTransition } from 'react'
+import { memo, useState, useTransition } from 'react'
 
 function SearchResults() {
   const [query, setQuery] = useState('')
@@ -44,32 +44,28 @@ function SearchResults() {
   function handleSearch(value: string) {
     setQuery(value)  // Urgent - the input updates immediately
     startTransition(() => {
-      // filterResults runs synchronously right here. Only the re-render
-      // triggered by setResults is non-blocking and can be interrupted.
-      const filtered = filterResults(allItems, value)
-      setResults(filtered)
+      // filterResults runs right here and blocks; only the re-render is interruptible
+      setResults(filterResults(allItems, value))
     })
   }
 
   return (
     <div>
-      <input value={query} onChange={e => handleSearch(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={e => handleSearch(e.target.value)} />
       {isPending && <Spinner />}
       <ResultsList results={results} />
     </div>
   )
 }
-// Typing interrupts the background render of ResultsList
+
+// memo skips the urgent render, where results has not changed yet
+const ResultsList = memo(function ResultsList({ results }: { results: Item[] }) {
+  return <ul>{results.map(item => <ResultRow key={item.id} item={item} />)}</ul>
+})
 ```
 
-If filtering itself is the expensive part, filter during render from a deferred value (`useDeferredValue(query)`), so that it runs in the background render too.
+If the filter itself is slow, a Transition does not help. Match inside each row component (see `conc-use-deferred-value`), or filter in a Web Worker.
 
 After an `await` inside the callback, wrap the state update in another `startTransition`; React does not mark it as a Transition otherwise.
 
 Separate `startTransition` calls render independently: a slow, suspended transition does not hold up an unrelated one. Updates inside the same `startTransition` callback still commit together, so put updates that must appear together in one callback.
-
-**When to use:**
-- Filtering large lists
-- Tab switches with heavy content
-- Route transitions
-- Any expensive re-render that shouldn't block input

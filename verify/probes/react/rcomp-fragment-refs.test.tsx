@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { Fragment, type FragmentInstance } from 'react'
+import { Fragment, type FragmentInstance, useLayoutEffect, useRef } from 'react'
 import { expect, test } from 'vitest'
 
 const Nested = ({ id }: { id: string }) => (
@@ -23,4 +23,28 @@ test('the instance has getClientRects, not getBoundingClientRect, and looks thro
   expect(targets).toEqual(['a', 'b'])
   instance.focus()
   expect(document.activeElement?.id).toBe('b-inner')
+})
+
+test('observeUsing covers children added later until unobserveUsing, which releases every child', () => {
+  const log: string[] = []
+  const observer = {
+    observe: (el: Element) => log.push(`+${el.id}`),
+    unobserve: (el: Element) => log.push(`-${el.id}`),
+  } as unknown as IntersectionObserver
+  function Group({ ids, on }: { ids: string[]; on: boolean }) {
+    const ref = useRef<FragmentInstance>(null)
+    useLayoutEffect(() => {
+      const group = ref.current
+      if (!on) return
+      group?.observeUsing(observer)
+      return () => group?.unobserveUsing(observer)
+    }, [on])
+    return <Fragment ref={ref}>{ids.map((id) => <div key={id} id={id} />)}</Fragment>
+  }
+  const view = render(<Group ids={['a']} on />)
+  view.rerender(<Group ids={['a', 'b']} on />)
+  expect(log).toEqual(['+a', '+b'])
+  view.rerender(<Group ids={['a', 'b']} on={false} />)
+  view.rerender(<Group ids={['a', 'b', 'c']} on={false} />)
+  expect(log).toEqual(['+a', '+b', '-a', '-b'])
 })

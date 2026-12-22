@@ -7,7 +7,7 @@ tags: conc, batching, automatic, performance
 
 ## Leverage Automatic Batching for Fewer Renders
 
-React batches all state updates made in the same task into one render, including updates from promises, timers, and native event handlers. Do not add wrappers that defeat this.
+React batches state updates into one render when no `await` separates them, also in promises, timers, and native event handlers. Do not add wrappers that defeat this.
 
 **Incorrect (each `flushSync` forces its own render):**
 
@@ -37,7 +37,7 @@ function handleClick() {
 
 async function handleSubmit() {
   const data = await fetchData()
-  // Updates after an await are batched too
+  // Updates after an await are batched with each other
   setData(data)
   setLoading(false)
   setError(null)

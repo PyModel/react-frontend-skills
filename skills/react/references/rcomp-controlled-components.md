@@ -13,11 +13,11 @@ A controlled input gets its `value` from React state. An uncontrolled input keep
 
 ```typescript
 function SimpleForm() {
-  const [name, setName] = useState('John')
+  const [name, setName] = useState('')
 
   return (
     <form action={() => saveName(name)}>
-      <input value={name} onChange={e => setName(e.target.value)} />
+      <label>Name <input value={name} onChange={e => setName(e.target.value)} /></label>
       <button>Submit</button>
     </form>
   )
@@ -30,11 +30,12 @@ function SimpleForm() {
 function SimpleForm() {
   return (
     <form action={formData => saveName(String(formData.get('name')))}>
-      <input name="name" defaultValue="John" />
+      <label>Name <input name="name" /></label>
       <button>Submit</button>
     </form>
   )
 }
+// The action resets the field to defaultValue: in an edit form, pass the saved value
 ```
 
 **Correct (controlled when the UI reacts to every keystroke):**
@@ -43,15 +44,15 @@ function SimpleForm() {
 function ValidatedForm() {
   const [email, setEmail] = useState('')
   const isValid = email.includes('@')
+  const showError = email !== '' && !isValid
 
   return (
-    <form>
-      <input
-        value={email}
-        onChange={e => setEmail(e.target.value)}
-        className={isValid ? '' : 'error'}
-      />
-      {!isValid && <span>Enter valid email</span>}
+    <form action={() => saveEmail(email)}>
+      <label>
+        Email
+        <input value={email} onChange={e => setEmail(e.target.value)} aria-invalid={showError} />
+      </label>
+      {showError && <span role="status">Enter a valid email</span>}
       <button disabled={!isValid}>Submit</button>
     </form>
   )
@@ -65,6 +66,4 @@ function ValidatedForm() {
 | Submit-only validation | Uncontrolled |
 | Real-time validation | Controlled |
 | Conditional UI based on value | Controlled |
-| Third-party form library | Check library docs |
-| Maximum simplicity | Uncontrolled |
 | Programmatic value changes | Controlled |

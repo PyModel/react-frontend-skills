@@ -9,7 +9,7 @@ tags: effect, browser, ssr, hydration, suspense, client-only
 
 Some components can't produce meaningful output on the server: they read the time zone, `localStorage` or the viewport. React 19.3 adds `browser()` to `react-dom` for this case. Pass its result to `use()`. On the server, rendering stops there and the nearest `<Suspense>` fallback goes into the HTML. In the browser, `use(browser())` returns immediately and the component renders normally. There is no hydration mismatch and no extra render.
 
-**Incorrect (mounted flag: renders twice and flashes the placeholder):**
+**Incorrect (mounted flag: an extra render after hydration):**
 
 ```tsx
 'use client'

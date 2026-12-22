@@ -20,7 +20,7 @@ Comprehensive performance optimization guide for React 19 applications. Contains
 2. [Concurrent Rendering](references/_sections.md#2-concurrent-rendering-conc) — **HIGH**
    - 2.1 [Avoid Suspense Fallback Thrashing](references/conc-suspense-fallback.md) — HIGH (revealed content stays visible while the next content loads)
    - 2.2 [Leverage Automatic Batching for Fewer Renders](references/conc-automatic-batching.md) — MEDIUM (one render for related state updates)
-   - 2.3 [Use useDeferredValue for Derived Expensive Values](references/conc-use-deferred-value.md) — MEDIUM (typing stays responsive while a slow child re-renders)
+   - 2.3 [Use useDeferredValue for Derived Expensive Values](references/conc-use-deferred-value.md) — MEDIUM (typing stays responsive while many slow components re-render)
    - 2.4 [Use useTransition for Non-Blocking Updates](references/conc-use-transition.md) — MEDIUM (keeps UI responsive while a slow update renders)
    - 2.5 [Write Concurrent-Safe Components](references/conc-concurrent-safe.md) — MEDIUM-HIGH
    - 2.6 [Animate UI Changes with ViewTransition](references/conc-view-transitions.md) — MEDIUM (native View Transition API animations without manual class juggling)

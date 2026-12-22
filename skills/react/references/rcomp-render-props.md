@@ -46,7 +46,7 @@ function SelectableList<T extends { id: string }>({
     <ul>
       {items.map(item => (
         <li key={item.id}>
-          <button onClick={() => setSelectedId(item.id)}>
+          <button aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id)}>
             {renderItem(item, item.id === selectedId)}
           </button>
         </li>

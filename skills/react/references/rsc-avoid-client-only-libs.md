@@ -7,13 +7,13 @@ tags: rsc, libraries, client-only, server
 
 ## Avoid Client-Only Libraries in Server Components
 
-A Server Component cannot import a library that calls client React APIs (`createContext`, state, effects) or browser APIs at import time. Import such a library in a Client Component. A library that ships its own `'use client'` directive can be rendered from a Server Component directly.
+A Server Component cannot import a library that calls client React APIs (`createContext`, state, effects) or browser APIs at import time. Import such a library in a Client Component. A library entry that ships its own `'use client'` directive, such as `framer-motion/client`, can be rendered from a Server Component directly.
 
 **Incorrect (client library in Server Component):**
 
 ```typescript
 // page.tsx (Server Component)
-import { motion } from 'framer-motion'  // ❌ Calls createContext on import
+import { motion } from 'framer-motion'  // ❌ Needs client-only React APIs
 
 export default function Page() {
   return (
@@ -22,7 +22,7 @@ export default function Page() {
     </motion.div>
   )
 }
-// Build error: createContext does not exist in the Server Component build of React
+// next build fails: "Attempted to call createMotionComponent() from the server"
 ```
 
 **Correct (client library in Client Component):**

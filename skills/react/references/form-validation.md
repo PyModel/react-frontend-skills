@@ -78,15 +78,16 @@ import { useActionState } from 'react'
 import { signup } from './actions'
 
 function SignupForm() {
-  const [state, formAction] = useActionState(signup, {})
+  const [{ errors, email, success }, formAction] = useActionState(signup, {})
+  if (success) return <p role="status">Account created</p>
 
   return (
     <form action={formAction}>
-      <input name="email" type="email" defaultValue={state.email} />
-      {state.errors?.email && <p className="error">{state.errors.email[0]}</p>}
+      <label>Email <input name="email" type="email" defaultValue={email} aria-invalid={!!errors?.email} /></label>
+      {errors?.email && <p role="alert">{errors.email[0]}</p>}
 
-      <input name="password" type="password" />
-      {state.errors?.password && <p className="error">{state.errors.password[0]}</p>}
+      <label>Password <input name="password" type="password" aria-invalid={!!errors?.password} /></label>
+      {errors?.password && <p role="alert">{errors.password[0]}</p>}
 
       <button>Sign Up</button>
     </form>

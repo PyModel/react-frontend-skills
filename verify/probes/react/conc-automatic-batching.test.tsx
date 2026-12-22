@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { expect, test } from 'vitest'
 
 function setup() {
@@ -40,4 +41,24 @@ test('each flushSync call forces its own render', () => {
     flushSync(() => api.setB(1))
   })
   expect(renders()).toBe(2)
+})
+
+test('an await separates two updates of one event handler into two renders', async () => {
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  env.IS_REACT_ACT_ENVIRONMENT = false // act() would hold back the first render
+  let renders = 0
+  function Probe() {
+    renders++
+    const [, setA] = useState(0)
+    const [, setB] = useState(0)
+    return <button onClick={async () => { setA(1); await null; setB(1) }} />
+  }
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  root.render(<Probe />)
+  await expect.poll(() => renders).toBe(1)
+  container.querySelector('button')!.click()
+  await expect.poll(() => renders).toBe(3)
+  root.unmount()
+  env.IS_REACT_ACT_ENVIRONMENT = true
 })

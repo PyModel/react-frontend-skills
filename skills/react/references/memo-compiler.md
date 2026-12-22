@@ -80,7 +80,7 @@ const nextConfig: NextConfig = { reactCompiler: true }
 export default nextConfig
 ```
 
-For Vite, use `reactCompilerPreset` from `@vitejs/plugin-react`. In a plain Babel setup, `babel-plugin-react-compiler` must be the first plugin.
+For Vite, pass `reactCompilerPreset()` from `@vitejs/plugin-react` to `@rolldown/plugin-babel`; `react()` alone does not run the compiler. In a plain Babel setup, `babel-plugin-react-compiler` must be the first plugin.
 
 **Notes:**
 - Keep `useMemo` or `useCallback` as an escape hatch when an effect depends on the value and must not re-run.

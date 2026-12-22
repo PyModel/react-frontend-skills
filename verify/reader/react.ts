@@ -1,5 +1,5 @@
 // Typed stand-ins for the reader's own code in the react skill. No library names here.
-import type { Context } from 'react'
+import type { Context, ReactNode } from 'react'
 
 export interface User { id: string; name: string; bio: string; role: 'admin' | 'member'; avatarUrl: string }
 export interface Review { id: string; rating: number; text: string }
@@ -28,6 +28,9 @@ export declare const db: {
   user: { findUnique(query: { where: { id: string } }): Promise<User | null> }
   messages: { create(query: { data: { email: string; message: string } }): Promise<void> }
 }
+export declare const contactSchema: { parse(input: unknown): { email: string; message: string } }
+export declare function ResultRow(props: { item: Item; query?: string }): ReactNode
+export declare function saveEmail(email: string): Promise<void>
 export declare const products: Product[]
 export declare const users: User[]
 export declare const allItems: Item[]
