@@ -14,8 +14,8 @@ React may pause, interrupt, and restart renders. Avoid side effects during rende
 ```typescript
 let globalId = 0
 
-function UserCard({ user }) {
-  // Side effect during render - will run multiple times in concurrent mode
+function UserCard({ user }: { user: User }) {
+  // Side effects during render - React can render more than once per commit
   const id = globalId++
   logView(user.id)  // Analytics called multiple times!
 
@@ -32,11 +32,11 @@ function UserCard({ user }) {
 ```typescript
 import { useId, useEffect } from 'react'
 
-function UserCard({ user }) {
+function UserCard({ user }: { user: User }) {
   const id = useId()  // Stable across renders
 
   useEffect(() => {
-    // Side effects in useEffect - runs once after commit
+    // Runs after commit, only when user.id changes
     logView(user.id)
   }, [user.id])
 
@@ -55,12 +55,12 @@ function UserCard({ user }) {
 const fullName = `${firstName} ${lastName}`
 
 // ✅ Memoized expensive calculations
-const sorted = useMemo(() => items.sort(compare), [items])
+const sorted = useMemo(() => items.toSorted(compare), [items])
 
 // ✅ Stable references with useId
 const inputId = useId()
 
-// ❌ Mutations during render
+// ❌ Mutations during render (sort() and reverse() also mutate)
 items.push(newItem)
 
 // ❌ Subscriptions during render

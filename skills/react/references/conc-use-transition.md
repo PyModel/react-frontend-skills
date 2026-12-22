@@ -1,7 +1,7 @@
 ---
 title: Use useTransition for Non-Blocking Updates
-impact: CRITICAL
-impactDescription: keeps UI responsive during heavy updates
+impact: HIGH
+impactDescription: keeps UI responsive while a slow update renders
 tags: conc, useTransition, concurrent, non-blocking
 ---
 
@@ -9,24 +9,22 @@ tags: conc, useTransition, concurrent, non-blocking
 
 Wrap expensive state updates in `startTransition` to keep the UI responsive. React will interrupt the transition if higher-priority updates occur.
 
-**Incorrect (blocking state update):**
+**Incorrect (rendering the long list blocks typing):**
 
 ```typescript
 function SearchResults() {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState<Item[]>([])
 
   function handleSearch(value: string) {
     setQuery(value)
-    // Expensive filtering blocks UI
-    const filtered = filterResults(allItems, value)  // 1000+ items
-    setResults(filtered)
+    setResults(filterResults(allItems, value))
   }
 
   return (
     <div>
-      <input onChange={e => handleSearch(e.target.value)} />
-      {/* Input feels sluggish during filtering */}
+      <input value={query} onChange={e => handleSearch(e.target.value)} />
+      {/* Slow to render: the next keystroke waits for it */}
       <ResultsList results={results} />
     </div>
   )
@@ -40,7 +38,7 @@ import { useState, useTransition } from 'react'
 
 function SearchResults() {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState<Item[]>([])
   const [isPending, startTransition] = useTransition()
 
   function handleSearch(value: string) {
@@ -55,16 +53,18 @@ function SearchResults() {
 
   return (
     <div>
-      <input onChange={e => handleSearch(e.target.value)} />
+      <input value={query} onChange={e => handleSearch(e.target.value)} />
       {isPending && <Spinner />}
       <ResultsList results={results} />
     </div>
   )
 }
-// Input stays responsive while results update in background
+// Typing interrupts the background render of ResultsList
 ```
 
-If filtering itself is the expensive part, filter during render from a deferred value (`useDeferredValue(query)`), so React can interrupt that work too.
+If filtering itself is the expensive part, filter during render from a deferred value (`useDeferredValue(query)`), so that it runs in the background render too.
+
+After an `await` inside the callback, wrap the state update in another `startTransition`; React does not mark it as a Transition otherwise.
 
 Separate `startTransition` calls render independently: a slow, suspended transition does not hold up an unrelated one. Updates inside the same `startTransition` callback still commit together, so put updates that must appear together in one callback.
 

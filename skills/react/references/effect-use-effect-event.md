@@ -12,10 +12,10 @@ tags: effect, useEffectEvent, non-reactive, events
 **Incorrect (including non-reactive values in deps):**
 
 ```typescript
-function ChatRoom({ roomId, theme }) {
+function ChatRoom({ roomId, theme }: { roomId: string; theme: Theme }) {
   useEffect(() => {
     const connection = createConnection(roomId)
-    connection.on('message', (msg) => {
+    connection.on('message', (msg: Message) => {
       // theme is needed but shouldn't reconnect when it changes
       showNotification(msg, theme)
     })
@@ -30,7 +30,7 @@ function ChatRoom({ roomId, theme }) {
 ```typescript
 import { useEffect, useEffectEvent } from 'react'
 
-function ChatRoom({ roomId, theme }) {
+function ChatRoom({ roomId, theme }: { roomId: string; theme: Theme }) {
   // Non-reactive: doesn't cause effect to re-run
   const onMessage = useEffectEvent((msg: Message) => {
     showNotification(msg, theme)  // Always reads latest theme
@@ -50,4 +50,6 @@ function ChatRoom({ roomId, theme }) {
 - Logging or notification logic that is non-reactive relative to the Effect
 - Keeping subscription setup reactive only to the values that define that subscription
 
-`useEffectEvent` is stable in React 19.2. Call Effect Events only from Effects; do not pass them to children or use them to hide a genuinely reactive dependency. The current eslint plugin understands Effect Events and omits them from dependency requirements. It is a precise escape hatch, not a blanket replacement for `exhaustive-deps`.
+Call Effect Events only from Effects or other Effect Events. Do not call them during render, pass them to children or other Hooks, or use them to hide a genuinely reactive dependency. Their identity changes on every render, so keep them out of dependency arrays; `eslint-plugin-react-hooks` enforces both rules.
+
+Reference: [useEffectEvent](https://react.dev/reference/react/useEffectEvent)

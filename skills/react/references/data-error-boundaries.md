@@ -15,7 +15,7 @@ Pair Suspense boundaries with Error Boundaries to handle both loading and error 
 function Dashboard() {
   return (
     <Suspense fallback={<Spinner />}>
-      <Analytics />  {/* If this throws, entire page crashes */}
+      <Analytics />  {/* If this throws, React unmounts the whole root */}
       <Orders />
     </Suspense>
   )
@@ -47,13 +47,18 @@ function Dashboard() {
 // Analytics failure doesn't affect Orders
 ```
 
-**With retry capability:**
+**With retry capability (a Client Component, because it passes functions):**
 
 ```typescript
-function ErrorFallback({ error, resetErrorBoundary }) {
+'use client'
+
+import { Suspense } from 'react'
+import { ErrorBoundary, getErrorMessage, type FallbackProps } from 'react-error-boundary'
+
+function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   return (
-    <div className="error-panel">
-      <p>Something went wrong: {error.message}</p>
+    <div role="alert">
+      <p>Something went wrong: {getErrorMessage(error)}</p>
       <button onClick={resetErrorBoundary}>Try again</button>
     </div>
   )
@@ -64,7 +69,8 @@ function Dashboard() {
     <ErrorBoundary
       FallbackComponent={ErrorFallback}
       onReset={() => {
-        // Reset any state that might have caused the error
+        // Clear the failed request from its cache; otherwise the retry
+        // reads the same rejected promise
       }}
     >
       <Suspense fallback={<DashboardSkeleton />}>

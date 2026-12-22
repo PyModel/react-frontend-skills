@@ -1,15 +1,15 @@
 ---
 title: Leverage Automatic Batching for Fewer Renders
-impact: HIGH
-impactDescription: batches related state updates without manual wrappers
+impact: MEDIUM
+impactDescription: one render for related state updates, without manual wrappers
 tags: conc, batching, automatic, performance
 ---
 
 ## Leverage Automatic Batching for Fewer Renders
 
-React roots created with `createRoot` automatically batch related state updates, including updates from promises, timers, and native event handlers. Understand it to avoid unnecessary wrappers.
+React batches all state updates made in the same task into one render, including updates from promises, timers, and native event handlers. Do not add wrappers that defeat this.
 
-**Incorrect (forcing synchronous updates):**
+**Incorrect (each `flushSync` forces its own render):**
 
 ```typescript
 import { flushSync } from 'react-dom'
@@ -37,7 +37,7 @@ function handleClick() {
 
 async function handleSubmit() {
   const data = await fetchData()
-  // Modern createRoot-based React apps batch these updates.
+  // Updates after an await are batched too
   setData(data)
   setLoading(false)
   setError(null)
@@ -49,16 +49,14 @@ async function handleSubmit() {
 
 ```typescript
 function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
-  const value = e.target.value
-  setQuery(value)
-
-  // Rare: need DOM measurement before next paint
+  // Rare: the DOM must be up to date before the next line runs
   flushSync(() => {
-    setResults(search(value))
+    setResults(search(e.target.value))
   })
-  // Now can measure DOM synchronously
-  scrollToTop()
+  scrollToLastResult()
 }
 ```
 
-`unstable_batchedUpdates` is generally unnecessary in modern `createRoot` applications. Before removing a library integration, verify its renderer/root mode and tests; `flushSync` remains an intentional, rare opt-out when synchronous DOM observation is required.
+`flushSync` is a last resort: it can hurt performance and can force pending Suspense boundaries to show their fallback.
+
+Reference: [flushSync](https://react.dev/reference/react-dom/flushSync)

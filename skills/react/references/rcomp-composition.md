@@ -71,5 +71,4 @@ function CardBody({ children }: { children: ReactNode }) {
 **Benefits:**
 - Each component has single responsibility
 - Easy to add new variants
-- TypeScript infers children correctly
-- No prop drilling through layers
+- The caller passes data straight to the piece that renders it

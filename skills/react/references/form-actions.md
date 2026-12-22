@@ -1,21 +1,21 @@
 ---
 title: Use Form Actions Instead of onSubmit
 impact: HIGH
-impactDescription: progressive enhancement, simpler code
+impactDescription: pending state and error handling without manual code, progressive enhancement with Server Functions
 tags: form, actions, progressive-enhancement, mutation
 ---
 
 ## Use Form Actions Instead of onSubmit
 
-React 19 supports the `action` prop on forms. This provides progressive enhancement - forms work even without JavaScript.
+Pass a function to the form's `action` prop. React runs it in a Transition, tracks the pending state, sends errors to the nearest error boundary, and resets uncontrolled fields after success. When the action is a Server Function, the form also submits before JavaScript loads.
 
-**Incorrect (onSubmit requires JavaScript):**
+**Incorrect (`onSubmit` requires JavaScript and manual pending state):**
 
 ```typescript
 'use client'
 
 function ContactForm() {
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     await sendMessage(formData)
@@ -52,25 +52,27 @@ function ContactForm() {
 // actions.ts
 'use server'
 
+import { redirect } from 'next/navigation'  // or your framework's redirect
+
 export async function sendMessage(formData: FormData) {
-  const email = formData.get('email') as string
-  const message = formData.get('message') as string
+  // Validate on the server: see form-validation
+  const email = String(formData.get('email'))
+  const message = String(formData.get('message'))
 
   await db.messages.create({ data: { email, message } })
   redirect('/thank-you')
 }
 ```
 
-**With client-side action:**
+**With client-side action (needs JavaScript):**
 
 ```typescript
 'use client'
 
 function SearchForm() {
   async function search(formData: FormData) {
-    const query = formData.get('query') as string
-    // Client-side handling
-    router.push(`/search?q=${query}`)
+    const query = String(formData.get('query'))
+    router.push(`/search?q=${encodeURIComponent(query)}`)
   }
 
   return (

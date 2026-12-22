@@ -7,7 +7,7 @@ tags: rsc, server-components, boundary, optimization
 
 ## Minimize Server/Client Boundary Crossings
 
-Each `'use client'` boundary requires serializing props from server to client. Push boundaries as low as possible in the component tree.
+Every module below a `'use client'` directive ships to the browser, and every prop that crosses the boundary is serialized into the response. Push boundaries as low as possible in the component tree.
 
 **Incorrect (boundary too high, serializes too much):**
 
@@ -30,14 +30,16 @@ export function ProductPage({ product, reviews, related }) {
     </div>
   )
 }
-// All product data serialized across boundary
+// All product data is serialized, and every component here ships to the browser
 ```
 
 **Correct (boundary pushed to leaf):**
 
 ```typescript
 // components/ProductPage.tsx (Server Component)
-export function ProductPage({ product, reviews, related }) {
+type Props = { product: Product; reviews: Review[]; related: Product[] }
+
+export function ProductPage({ product, reviews, related }: Props) {
   return (
     <div>
       <h1>{product.name}</h1>

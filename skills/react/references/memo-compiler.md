@@ -7,9 +7,9 @@ tags: memo, compiler, automatic, optimization
 
 ## Leverage React Compiler for Automatic Memoization
 
-React Compiler 1.0 is stable and can automatically memoize eligible components and values. It is separate tooling and is not enabled merely by installing React 19. Reduce manual `useMemo`/`useCallback` only after the project enables the compiler and passes its diagnostics.
+React Compiler memoizes components, values, and functions at build time. It is a separate build step: installing React 19 does not enable it. Check the build config first. When the compiler is on, write new code without `useMemo`, `useCallback`, or `memo`.
 
-**Incorrect (verbose manual memoization):**
+**Incorrect (manual memoization that the compiler already does):**
 
 ```typescript
 function ProductPage({ product }: { product: Product }) {
@@ -66,19 +66,25 @@ function ProductPage({ product }: { product: Product }) {
 // Cleaner code, compiler handles memoization
 ```
 
-**Enabling React Compiler with Babel:**
+**Enabling React Compiler:**
 
 ```bash
 npm install --save-dev babel-plugin-react-compiler
 ```
 
-```javascript
-// babel.config.js
-module.exports = {
-  plugins: ['babel-plugin-react-compiler'],
-}
+```typescript
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = { reactCompiler: true }
+export default nextConfig
 ```
 
-Framework integrations may provide a version-specific configuration path; follow the installed framework's official guide instead of adding a second Babel pipeline.
+For Vite, use `reactCompilerPreset` from `@vitejs/plugin-react`. In a plain Babel setup, `babel-plugin-react-compiler` must be the first plugin.
 
-**Note:** Still use manual memoization for edge cases the compiler can't optimize, and measure with React Profiler.
+**Notes:**
+- Keep `useMemo` or `useCallback` as an escape hatch when an effect depends on the value and must not re-run.
+- In existing code, leave the current memoization in place or test before you remove it; removing it can change the compiled output.
+- The compiler skips components that break the Rules of React. `eslint-plugin-react-hooks` reports them.
+
+Reference: [React Compiler](https://react.dev/learn/react-compiler/introduction)

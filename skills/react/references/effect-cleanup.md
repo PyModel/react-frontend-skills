@@ -62,6 +62,10 @@ useEffect(() => {
   fetch('/api/data', { signal: controller.signal })
     .then(res => res.json())
     .then(setData)
+    .catch(error => {
+      // abort() rejects the pending fetch; only real failures matter
+      if (!controller.signal.aborted) setError(error)
+    })
 
   return () => controller.abort()
 }, [])

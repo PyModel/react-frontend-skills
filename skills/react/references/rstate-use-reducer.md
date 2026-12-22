@@ -9,7 +9,7 @@ tags: state, useReducer, complex, actions
 
 When state has multiple sub-values or complex update logic, useReducer provides clearer state transitions and easier testing.
 
-**Incorrect (multiple related useState calls):**
+**Incorrect (updates that belong together are spread over setters):**
 
 ```typescript
 function ShoppingCart() {
@@ -36,42 +36,44 @@ function ShoppingCart() {
 ```typescript
 type CartState = {
   items: Item[]
-  total: number
   discount: number
-  loading: boolean
 }
 
 type CartAction =
   | { type: 'ADD_ITEM'; item: Item }
   | { type: 'REMOVE_ITEM'; id: string }
-  | { type: 'APPLY_DISCOUNT'; code: string; amount: number }
-  | { type: 'SET_LOADING'; loading: boolean }
+  | { type: 'APPLY_DISCOUNT'; amount: number }
 
 function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case 'ADD_ITEM':
-      return {
-        ...state,
-        items: [...state.items, action.item],
-        total: state.total + action.item.price
-      }
+      return { ...state, items: [...state.items, action.item] }
+    case 'REMOVE_ITEM':
+      return { ...state, items: state.items.filter(item => item.id !== action.id) }
     case 'APPLY_DISCOUNT':
-      return {
-        ...state,
-        discount: action.amount,
-        loading: false
-      }
+      return { ...state, discount: action.amount }
     default:
-      return state
+      // A type error here means that an action has no case
+      action satisfies never
+      throw new Error('Unknown cart action')
   }
 }
 
-function ShoppingCart() {
-  const [state, dispatch] = useReducer(cartReducer, initialState)
+function ShoppingCart({ suggestion }: { suggestion: Item }) {
+  const [cart, dispatch] = useReducer(cartReducer, { items: [], discount: 0 })
 
-  function addItem(item: Item) {
-    dispatch({ type: 'ADD_ITEM', item })
-  }
+  // Derived from state, so it is not stored: see rstate-derived-values
+  const total = cart.items.reduce((sum, item) => sum + item.price, 0) - cart.discount
+
+  return (
+    <button onClick={() => dispatch({ type: 'ADD_ITEM', item: suggestion })}>
+      Add {suggestion.name} (total: {total})
+    </button>
+  )
 }
-// All state transitions in one place, testable, predictable
+// All state transitions in one pure function, testable without React
 ```
+
+Keep the reducer pure: React can call it more than once per action. Send requests from event handlers or Actions, not from the reducer.
+
+Reference: [Extracting State Logic into a Reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)

@@ -7,30 +7,37 @@ tags: comp, controlled, uncontrolled, forms
 
 ## Choose Controlled vs Uncontrolled Appropriately
 
-Controlled components get values from props. Uncontrolled components manage their own state. Choose based on whether you need to react to every change.
+A controlled input gets its `value` from React state. An uncontrolled input keeps its value in the DOM, and you read it on submit. Choose based on whether the UI must react to every change.
 
-**Incorrect (controlled for simple submission-only form):**
+**Incorrect (state and a render per keystroke for a value read only on submit):**
 
 ```typescript
 function SimpleForm() {
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    const name = formData.get('name')
-    // Use name on submit
-  }
+  const [name, setName] = useState('John')
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form action={() => saveName(name)}>
+      <input value={name} onChange={e => setName(e.target.value)} />
+      <button>Submit</button>
+    </form>
+  )
+}
+```
+
+**Correct (uncontrolled when only the submitted value matters):**
+
+```typescript
+function SimpleForm() {
+  return (
+    <form action={formData => saveName(String(formData.get('name')))}>
       <input name="name" defaultValue="John" />
       <button>Submit</button>
     </form>
   )
 }
-// Less code, works for simple forms
 ```
 
-**Correct (uncontrolled for simple form, controlled for validation):**
+**Correct (controlled when the UI reacts to every keystroke):**
 
 ```typescript
 function ValidatedForm() {
@@ -49,7 +56,7 @@ function ValidatedForm() {
     </form>
   )
 }
-// React to every keystroke
+// Always pass a string: value={undefined} makes the input uncontrolled
 ```
 
 **Decision guide:**

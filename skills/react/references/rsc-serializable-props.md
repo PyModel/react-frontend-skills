@@ -1,19 +1,19 @@
 ---
 title: Pass Only Serializable Props to Client Components
 impact: HIGH
-impactDescription: prevents runtime errors, ensures correct hydration
+impactDescription: prevents serialization errors at the boundary
 tags: rsc, serializable, props, boundary
 ---
 
 ## Pass Only Serializable Props to Client Components
 
-Props passed from Server to Client Components must be JSON-serializable. Functions, classes, and complex objects cannot cross the boundary.
+React serializes the props that a Server Component passes to a Client Component. The format covers more than JSON: `Date`, `Map`, `Set`, and promises cross the boundary unchanged. Functions and class instances do not.
 
 **Incorrect (non-serializable props):**
 
 ```typescript
 // Server Component
-export function ProductPage({ product }) {
+export function ProductPage({ product }: { product: Product }) {
   function handleAddToCart() {  // Function - not serializable
     console.log('Added!')
   }
@@ -23,29 +23,25 @@ export function ProductPage({ product }) {
       product={product}
       onAdd={handleAddToCart}      // ❌ Function
       formatter={new Intl.NumberFormat()}  // ❌ Class instance
-      today={new Date()}           // ❌ Date object
     />
   )
 }
-// Error: Functions cannot be passed to Client Components
+// Error: Functions cannot be passed directly to Client Components unless
+// you explicitly expose it by marking it with "use server"
 ```
 
 **Correct (serializable props only):**
 
 ```typescript
 // Server Component
-export function ProductPage({ product }) {
+export function ProductPage({ product }: { product: Product }) {
   return (
     <ProductCard
-      productId={product.id}      // ✅ String
-      productName={product.name}  // ✅ String
-      price={product.price}       // ✅ Number
-      tags={product.tags}         // ✅ Array of primitives
-      metadata={{                 // ✅ Plain object
-        sku: product.sku,
-        inStock: product.inStock
-      }}
-      createdAt={product.createdAt.toISOString()}  // ✅ String, not Date
+      id={product.id}                // ✅ String
+      name={product.name}
+      price={product.price}          // ✅ Number
+      stock={{ sku: product.sku, inStock: product.inStock }}  // ✅ Plain object
+      createdAt={product.createdAt}  // ✅ Date arrives as a Date
     />
   )
 }
@@ -53,18 +49,24 @@ export function ProductPage({ product }) {
 // components/ProductCard.tsx
 'use client'
 
-export function ProductCard({ productId, productName, price }) {
-  function handleAddToCart() {
-    // Define action in Client Component
-    addToCart(productId)
-  }
+type ProductCardProps = {
+  id: string
+  name: string
+  price: number
+  stock: { sku: string; inStock: boolean }
+  createdAt: Date
+}
 
+export function ProductCard({ id, name, price, stock, createdAt }: ProductCardProps) {
+  // Define event handlers in the Client Component
   return (
-    <button onClick={handleAddToCart}>
-      Add {productName} - ${price}
+    <button onClick={() => addToCart(id)} disabled={!stock.inStock}>
+      Add {name} - ${price} (since {createdAt.getUTCFullYear()})
     </button>
   )
 }
 ```
 
-**Serializable types:** strings, numbers, booleans, null, arrays, plain objects, Dates (as ISO strings).
+**Serializable types:** primitives (including `undefined` and `bigint`), plain objects, arrays, `Map`, `Set`, `Date`, typed arrays, promises, JSX elements, and Server Functions.
+
+Reference: [Serializable types](https://react.dev/reference/rsc/use-client#serializable-types)

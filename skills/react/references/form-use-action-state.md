@@ -7,7 +7,7 @@ tags: form, useActionState, actions, mutation
 
 ## Use useActionState for Form State Management
 
-`useActionState` provides declarative form handling with built-in pending state, error handling, and progressive enhancement.
+`useActionState` keeps the last result of an action in state and gives you its pending flag. Return expected errors as state; a thrown error goes to the nearest error boundary.
 
 **Incorrect (manual form state management):**
 
@@ -21,15 +21,15 @@ function LoginForm() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
 
     try {
       await login(email)
-    } catch (e) {
-      setError(e.message)
+    } catch {
+      setError('Login failed')
     } finally {
       setLoading(false)
     }
@@ -45,28 +45,33 @@ function LoginForm() {
 }
 ```
 
-**Correct (useActionState):**
+**Correct (useActionState with a Server Function):**
 
 ```typescript
+// actions.ts
+'use server'
+
+type LoginState = { error?: string; email?: string }
+
+export async function login(prevState: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get('email'))
+  const result = await authenticate(email)
+  // Return the submitted value too: React resets the fields after the action
+  return result.ok ? {} : { error: result.message, email }
+}
+
+// LoginForm.tsx
 'use client'
 
 import { useActionState } from 'react'
 import { login } from './actions'
 
 function LoginForm() {
-  const [state, formAction, isPending] = useActionState(
-    async (prevState: { error?: string }, formData: FormData) => {
-      const email = formData.get('email') as string
-      const result = await login(email)
-      if (result.error) return { error: result.error }
-      return {}
-    },
-    { error: undefined }
-  )
+  const [state, formAction, isPending] = useActionState(login, {})
 
   return (
     <form action={formAction}>
-      <input name="email" type="email" required />
+      <input name="email" type="email" required defaultValue={state.email} />
       {state.error && <p className="error">{state.error}</p>}
       <button disabled={isPending}>
         {isPending ? 'Logging in...' : 'Login'}
@@ -74,7 +79,7 @@ function LoginForm() {
     </form>
   )
 }
-// Works without JS, automatic pending state, error handling
+// Submits before JavaScript loads, because login is a Server Function
 ```
 
 Reference: [useActionState](https://react.dev/reference/react/useActionState)

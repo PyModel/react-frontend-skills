@@ -1,7 +1,7 @@
 ---
 title: Validate Forms on Server with Actions
 impact: MEDIUM
-impactDescription: secure validation, consistent error handling
+impactDescription: rejects invalid input that bypasses the client
 tags: form, validation, server-actions, security
 ---
 
@@ -48,6 +48,7 @@ const signupSchema = z.object({
 
 type State = {
   errors?: { email?: string[]; password?: string[] }
+  email?: string
   success?: boolean
 }
 
@@ -58,7 +59,12 @@ export async function signup(prevState: State, formData: FormData): Promise<Stat
   })
 
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors }
+    // React resets the form after the action, so return the value to keep.
+    // Never return the password.
+    return {
+      errors: z.flattenError(result.error).fieldErrors,
+      email: String(formData.get('email') ?? '')
+    }
   }
 
   await createUser(result.data)
@@ -76,7 +82,7 @@ function SignupForm() {
 
   return (
     <form action={formAction}>
-      <input name="email" type="email" />
+      <input name="email" type="email" defaultValue={state.email} />
       {state.errors?.email && <p className="error">{state.errors.email[0]}</p>}
 
       <input name="password" type="password" />

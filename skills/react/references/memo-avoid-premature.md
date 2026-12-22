@@ -1,15 +1,15 @@
 ---
 title: Avoid Premature Memoization
 impact: MEDIUM
-impactDescription: memoization has overhead, measure first
+impactDescription: less code to read; memoize only what a measurement shows is slow
 tags: memo, premature, profiling, performance
 ---
 
 ## Avoid Premature Memoization
 
-Memoization has costs: storing previous values and comparing. Don't memoize everything - profile first and optimize bottlenecks.
+`useMemo`, `useCallback`, and `memo` add code to read and dependency arrays to maintain. They help only when they skip expensive work, so profile first. If the project enables React Compiler, let it memoize and do not add these by hand.
 
-**Incorrect (memoizing everything):**
+**Incorrect (three hooks that skip no expensive work):**
 
 ```typescript
 function SimpleList({ items }: { items: string[] }) {
@@ -33,7 +33,7 @@ function SimpleList({ items }: { items: string[] }) {
     </ul>
   )
 }
-// Memoization overhead exceeds the cost it's trying to save
+// The arrow in onClick is new on every render, so handleClick gains nothing
 ```
 
 **Correct (memoize only what's needed):**
@@ -48,7 +48,7 @@ function SimpleList({ items }: { items: string[] }) {
     <ul>
       <li>{title}</li>
       {items.map(item => (
-        <li key={item}>{item}</li>
+        <li key={item} onClick={() => console.log(item)}>{item}</li>
       ))}
     </ul>
   )
@@ -56,13 +56,13 @@ function SimpleList({ items }: { items: string[] }) {
 ```
 
 **When to memoize:**
-- React Profiler shows component is slow
-- Large arrays (1000+ items) with expensive operations
-- Passing callbacks to many memoized children
-- Complex object creation passed as props
+- React Profiler shows that a slow component re-renders often with the same props
+- A calculation takes 1 ms or more when you time it, and its inputs rarely change
+- An object or function is a prop of a `memo` component or a dependency of an effect
 
 **When NOT to memoize:**
 - Simple calculations (length, concatenation)
-- Components that render fast (<16ms)
-- Dependencies change on every render
-- Development-only "optimization"
+- Interactions with no perceptible lag
+- Dependencies that change on every render
+
+Reference: [Should you add useMemo everywhere?](https://react.dev/reference/react/useMemo#should-you-add-usememo-everywhere)

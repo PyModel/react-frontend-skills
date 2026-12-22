@@ -7,7 +7,7 @@ tags: react, rsc, context, server-components
 
 ## Render Context Providers in Server Components
 
-A Server Component can render a Context provider (created in a `'use client'` module) directly, passing a serializable value to client consumers. This removes the hand-written "Providers" client wrapper component that existed only because Server Components could not render providers.
+Since React 19.3, a Server Component can render a context from a `'use client'` module directly and pass a serializable value to client consumers. You need no "Providers" wrapper component when its only job is to forward a value.
 
 **Incorrect (client wrapper just to hold a provider):**
 
@@ -17,14 +17,14 @@ A Server Component can render a Context provider (created in a `'use client'` mo
 'use client'
 import { ThemeContext } from './theme-context'
 
-export function Providers({ theme, children }) {
+export function Providers({ theme, children }: { theme: Theme; children: ReactNode }) {
   return <ThemeContext value={theme}>{children}</ThemeContext>
 }
 
 // app/layout.tsx
 import { Providers } from './providers'
 
-export default async function Layout({ children }) {
+export default async function Layout({ children }: { children: ReactNode }) {
   const theme = await getTheme()
   return <Providers theme={theme}>{children}</Providers>
 }
@@ -36,7 +36,7 @@ export default async function Layout({ children }) {
 // app/layout.tsx (Server Component)
 import { ThemeContext } from './theme-context' // 'use client' module
 
-export default async function Layout({ children }) {
+export default async function Layout({ children }: { children: ReactNode }) {
   const theme = await getTheme()
   return <ThemeContext value={theme}>{children}</ThemeContext>
 }
@@ -44,7 +44,8 @@ export default async function Layout({ children }) {
 
 **Notes:**
 
-- The provider component itself must come from a `'use client'` module; the value passed must be serializable.
-- Server Components still cannot *read* context (`useContext` stays client-side) — this change is about rendering the provider, not consuming it.
+- `createContext` must stay in a `'use client'` module, and the value must be serializable. Keep a wrapper component when the provider owns state or passes functions.
+- Server Components cannot *read* context: neither `useContext` nor `use(context)` works there.
 - Children passed through the provider are still rendered on the server as usual.
-- `createContext`-based modules that previously needed a `'use client'` wrapper keep their directive; only the wrapper component disappears.
+
+Reference: [React 19.3](https://react.dev/blog/2026/09/09/react-19-3)

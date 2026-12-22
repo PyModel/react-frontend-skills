@@ -1,15 +1,15 @@
 ---
-title: Use the use() Hook for Promises in Render
+title: Use the use() API for Promises in Render
 impact: HIGH
 impactDescription: cleaner async component code, Suspense integration
 tags: data, use, promises, async
 ---
 
-## Use the use() Hook for Promises in Render
+## Use the use() API for Promises in Render
 
-The `use()` hook reads values from Promises and Context during render. It integrates with Suspense for declarative loading states.
+`use()` reads values from Promises and Context during render. It is not a Hook, so you can call it in conditions and loops, but not in a try/catch block. It integrates with Suspense for declarative loading states.
 
-**Incorrect (useEffect for data fetching):**
+**Incorrect (effect fetching: manual states, a waterfall, and a race when `userId` changes):**
 
 ```typescript
 'use client'
@@ -17,7 +17,7 @@ The `use()` hook reads values from Promises and Context during render. It integr
 import { useState, useEffect } from 'react'
 
 function UserProfile({ userId }: { userId: string }) {
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

@@ -1,13 +1,13 @@
 ---
 title: Use useOptimistic for Instant UI Feedback
 impact: HIGH
-impactDescription: instant perceived response, auto-rollback on failure
+impactDescription: shows the result while the Action runs, reverts if it fails
 tags: form, useOptimistic, optimistic-ui, mutation
 ---
 
 ## Use useOptimistic for Instant UI Feedback
 
-`useOptimistic` shows a temporary state immediately while the actual action runs in the background. If it fails, React automatically reverts.
+`useOptimistic` shows a temporary state while an Action runs. When the Action ends, React renders the real value again: the saved item if the Action updated it, the old list if the Action failed.
 
 **Incorrect (waiting for server response):**
 
@@ -51,12 +51,14 @@ function TodoList({ todos }: { todos: Todo[] }) {
     const title = formData.get('title') as string
 
     addOptimisticTodo({
-      id: crypto.randomUUID(),  // Temporary ID
+      id: crypto.randomUUID(),  // Temporary ID, client only
       title,
       pending: true
     })
 
-    await addTodo(title)  // Server confirms in background
+    // Must update `todos` (for example, by revalidating the route);
+    // otherwise the new item disappears when the Action ends
+    await addTodo(title)
   }
 
   return (

@@ -7,7 +7,7 @@ tags: memo, useCallback, performance, callbacks
 
 ## Use useCallback for Stable Function References
 
-Wrap callbacks in useCallback when passing them to memoized children. Without stable references, memo() is ineffective.
+Wrap a callback in `useCallback` when you pass it to a `memo` child. A new function on every render makes `memo()` ineffective. React Compiler does this automatically; add `useCallback` by hand only where the compiler is off.
 
 **Incorrect (new function reference on every render):**
 
@@ -28,7 +28,7 @@ function Parent() {
   )
 }
 
-const ExpensiveChild = memo(function ExpensiveChild({ onClick }) {
+const ExpensiveChild = memo(function ExpensiveChild({ onClick }: { onClick: () => void }) {
   // Re-renders every time Parent renders because handleClick is new
   return <button onClick={onClick}>Click me</button>
 })
@@ -55,7 +55,7 @@ function Parent() {
   )
 }
 
-const ExpensiveChild = memo(function ExpensiveChild({ onClick }) {
+const ExpensiveChild = memo(function ExpensiveChild({ onClick }: { onClick: () => void }) {
   // Only re-renders if onClick reference changes
   return <button onClick={onClick}>Click me</button>
 })

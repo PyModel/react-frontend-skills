@@ -43,20 +43,22 @@ function Form() {
 **Incorrect (effect for user event):**
 
 ```typescript
-function BuyButton({ product }) {
+function BuyButton({ product }: { product: Product }) {
+  const [added, setAdded] = useState(false)
+
   useEffect(() => {
-    // ❌ Analytics for user action in effect
-    if (product.wasAddedToCart) {
-      trackPurchase(product)
-    }
-  }, [product])
+    // ❌ Runs again whenever product changes while added is true
+    if (added) trackPurchase(product)
+  }, [added, product])
+
+  return <button onClick={() => { addToCart(product); setAdded(true) }}>Buy</button>
 }
 ```
 
 **Correct (handle in event handler):**
 
 ```typescript
-function BuyButton({ product }) {
+function BuyButton({ product }: { product: Product }) {
   function handleClick() {
     addToCart(product)
     trackPurchase(product)  // ✅ In event handler

@@ -1,7 +1,7 @@
 ---
 title: Use useFormStatus for Submit Button State
 impact: MEDIUM-HIGH
-impactDescription: proper loading indicators, prevents double submission
+impactDescription: pending state in a shared button, prevents double submission
 tags: form, useFormStatus, pending, button
 ---
 
@@ -55,13 +55,13 @@ function ContactForm() {
 
 ```typescript
 function FormStatus() {
-  const { pending, data, method, action } = useFormStatus()
+  const { pending, data, method } = useFormStatus()
 
   if (!pending) return null
 
   return (
     <div className="status">
-      Submitting {data?.get('email')} via {method}...
+      Submitting {String(data.get('email'))} via {method}...
     </div>
   )
 }

@@ -1,0 +1,345 @@
+{
+  "conc-automatic-batching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: two setState calls in one callback render once, also after an await; two flushSync calls render twice. The flushSync page says it is a last resort and can force Suspense fallbacks.",
+    "source": "probes/react/conc-automatic-batching.test.tsx",
+    "refuted": "Rated HIGH and described batching as a createRoot feature. React 19 has only concurrent roots, and the rule only prevents a rare flushSync misuse. Lowered to MEDIUM and removed the legacy-root and unstable_batchedUpdates text.",
+    "hash": "cd46073d4e26",
+    "against": "react@19.3.1"
+  },
+  "conc-concurrent-safe": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: StrictMode calls a render-phase side effect twice for one mount; sort() inside useMemo mutates the array prop and toSorted() leaves it unchanged.",
+    "source": "probes/react/conc-concurrent-safe.test.tsx",
+    "refuted": "Listed useMemo(() => items.sort(compare)) as a concurrent-safe pattern. sort() mutates the items prop during render. Changed to toSorted().",
+    "hash": "4b3b24da5dbe",
+    "against": "react@19.3.1"
+  },
+  "conc-suspense-fallback": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an urgent update that suspends hides the revealed page and shows the fallback; the same update in startTransition keeps the page visible and never shows the fallback, then shows the new page.",
+    "source": "probes/react/conc-suspense-fallback.test.tsx",
+    "refuted": "Said Transitions stop fallbacks \"during fast updates\" and that the spinner flashes on every page change. It happens only when the update suspends, at any speed. Reworded.",
+    "hash": "77859c47d706",
+    "against": "react@19.3.1"
+  },
+  "conc-use-deferred-value": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: for one keystroke a plain slow child renders twice (old query in the urgent pass, then the new query); the memo-wrapped child renders once, with the new query. The useDeferredValue page has the same memo requirement as a Pitfall.",
+    "source": "probes/react/conc-use-deferred-value.test.tsx",
+    "refuted": "The Correct block passed the deferred value to an unmemoized child, so the child still rendered in the urgent pass. Added memo. Also lowered from CRITICAL to HIGH: it matters only when a subtree is slow to render.",
+    "hash": "582388aec265",
+    "against": "react@19.3.1"
+  },
+  "conc-use-transition": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: a suspended Transition does not hold up a separate one, updates in one callback commit together, the callback runs synchronously, and a state update after an await shows the fallback unless it is wrapped in startTransition again.",
+    "source": "probes/react/conc-use-transition.test.tsx",
+    "refuted": "The Incorrect block blamed the filter call, but the Correct block runs the same filter synchronously, so it did not fix that harm. The harm is now the render of the long list. Lowered from CRITICAL to HIGH.",
+    "hash": "60a0dcd22080",
+    "against": "react@19.3.1"
+  },
+  "conc-view-transitions": {
+    "verdict": "PROVEN",
+    "evidence": "react-dom source: startViewTransition races fonts and images against a 500 ms timeout, and its catch branch applies the update without an animation. @types/react requires a \"default\" key in a per-type class object. The ViewTransition page covers class values, placement before DOM nodes and prefers-reduced-motion. No browser run was done.",
+    "source": "node_modules/react-dom/cjs/react-dom-client.development.js:24283",
+    "refuted": "Said per-type values are CSS animation names; they are view transition classes. The per-type object did not type-check without a default key, the example started a Transition with no state update, and images and fonts were said to always resolve first.",
+    "hash": "9df701c2479e",
+    "against": "react@19.3.1"
+  },
+  "data-cache-deduplication": {
+    "verdict": "PROVEN",
+    "evidence": "Probe under the react-server condition: two components that call the cached function in one Flight render run it once, and the next render runs it again. The bundled Next.js fetch page says identical GET fetches are already memoized.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Showed two fetch calls as the duplicate, but Next.js memoizes identical GET fetches, and the relative URL has no origin on the server. Changed to a database query.",
+    "hash": "cfc46093fd89",
+    "against": "react@19.3.1"
+  },
+  "data-error-boundaries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an uncaught render error empties the root; the same error inside ErrorBoundary leaves the sibling on screen. react-error-boundary 6.1.7 types FallbackProps.error as unknown and exports getErrorMessage.",
+    "source": "probes/react/data-error-boundaries.test.tsx",
+    "refuted": "The fallback read error.message from untyped props; the installed types make error unknown. Now uses FallbackProps and getErrorMessage.",
+    "hash": "41cb853fad19",
+    "against": "react@19.3.1"
+  },
+  "data-parallel-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: sequential awaits have at most one request active, Promise.all has all three active. The millisecond values in the comments are example inputs and the totals are their sum and maximum.",
+    "source": "probes/react/data-parallel-fetching.test.ts",
+    "refuted": "Claimed \"2-5x faster\" without a source. Replaced with the mechanism.",
+    "hash": "bf2de0c2983b",
+    "against": "react@19.3.1"
+  },
+  "data-suspense-data-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Streaming probe: content outside a slow boundary arrives in the first bytes and the slow part follows. The Suspense page says Suspense does not detect a fetch inside an Effect or event handler and lists what activates it.",
+    "source": "probes/react/rsc-streaming.test.tsx",
+    "refuted": "The Correct block used async components without saying they must be Server Components. Labelled it and listed what activates Suspense.",
+    "hash": "5996aa78a805",
+    "against": "react@19.3.1"
+  },
+  "data-use-hook": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: use() reads context inside a condition, a promise created in render logs the uncached-promise error, and skipping use() after the promise settles logs the 19.3 warning. The use page says it is not a Hook and cannot be called in try/catch.",
+    "source": "probes/react/data-use-hook.test.tsx",
+    "refuted": "Called use() a Hook in the title and text. The React reference says that it is not one.",
+    "hash": "f26dd3afe6c8",
+    "against": "react@19.3.1"
+  },
+  "effect-avoid-unnecessary": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: deriving state in an effect commits the stale value once before the right one, a render calculation does not; an effect that tracks a purchase fires again when product changes, the handler tracks once.",
+    "source": "probes/react/effect-avoid-unnecessary.test.tsx",
+    "hash": "98d0c6b4d45d",
+    "against": "react@19.3.1"
+  },
+  "effect-cleanup": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an interval without cleanup ticks after unmount and the cleaned one does not; abort() rejects the pending fetch with AbortError.",
+    "source": "probes/react/effect-cleanup.test.tsx",
+    "refuted": "The abort example had no catch, so each unmount during a request left an unhandled AbortError rejection. Added a catch that ignores aborts.",
+    "hash": "897c74509a3f",
+    "against": "react@19.3.1"
+  },
+  "effect-object-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an effect with an object dependency connects once per render (3 renders, 3 connections) and does not loop; a primitive dependency connects once.",
+    "source": "probes/react/effect-object-dependencies.test.tsx",
+    "refuted": "Claimed that the object dependency causes an infinite loop. It re-runs the effect once per render; a loop needs a state update in the same effect.",
+    "hash": "953e03923297",
+    "against": "react@19.3.1"
+  },
+  "effect-use-browser-only": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the server sends the fallback, calls onBrowserBailout with the reason as error.cause and not onError; hydration renders the component once with no recoverable error; without a Suspense boundary the server render rejects.",
+    "source": "probes/react/effect-use-browser-only.test.tsx",
+    "hash": "4c156d794e50",
+    "against": "react@19.3.1"
+  },
+  "effect-use-effect-event": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a theme change the Effect Event reads the new theme and the effect does not reconnect. The useEffectEvent page states the call sites, the changing identity and the lint enforcement.",
+    "source": "probes/react/effect-use-effect-event.test.tsx",
+    "hash": "4764987cc5cf",
+    "against": "react@19.3.1"
+  },
+  "effect-use-sync-external-store": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an inline subscribe resubscribes on every render and a module function does not, the snapshot updates on the event, and a getSnapshot that returns a fresh object throws \"Maximum update depth exceeded\".",
+    "source": "probes/react/effect-use-sync-external-store.test.tsx",
+    "refuted": "Blamed the manual effect for race conditions. The visible fault in the example is that it never reads the initial online state. Also added that storage events fire only in other tabs.",
+    "hash": "806d4b6f0b5c",
+    "against": "react@19.3.1"
+  },
+  "form-actions": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a client function action server-renders as action=\"javascript:throw\", a successful action resets uncontrolled fields, and a throwing action reaches the error boundary. The form page says a Server Function form submits before JavaScript loads.",
+    "source": "probes/react/form-actions.test.tsx",
+    "refuted": "Claimed that every form action works without JavaScript. Only a Server Function does. Also encoded the search query in the URL and replaced the deprecated React.FormEvent type.",
+    "hash": "dcb96fc061ca",
+    "against": "react@19.3.1"
+  },
+  "form-use-action-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: useActionState with a client function server-renders a javascript:throw action, and with a function that carries the Server Function form metadata it renders a POST form.",
+    "source": "probes/react/form-use-action-state.test.tsx",
+    "refuted": "Commented \"Works without JS\" on an inline client action, which cannot submit before hydration. The example now passes a Server Function and returns the email, because React resets the field.",
+    "hash": "19315f609268",
+    "against": "react@19.3.1"
+  },
+  "form-use-form-status": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: while the action is pending, useFormStatus in a child of the form returns true and in the component that renders the form returns false.",
+    "source": "probes/react/form-actions.test.tsx",
+    "refuted": "Rendered data.get(\"email\"), typed FormDataEntryValue | null, which is not a ReactNode. Wrapped in String().",
+    "hash": "55868aca0e63",
+    "against": "react@19.3.1"
+  },
+  "form-use-optimistic": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the optimistic item shows while the Action runs and disappears when the Action ends without a state update. The useOptimistic page describes the same convergence after an error.",
+    "source": "probes/react/form-use-optimistic.test.tsx",
+    "refuted": "Said that React reverts only on failure. It always returns to the passed value, so a successful Action that does not update todos also drops the item. Stated in the text and example.",
+    "hash": "71dbcbdc7eab",
+    "against": "react@19.3.1"
+  },
+  "form-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an action that returns an error resets the uncontrolled input to empty, and defaultValue from the returned state keeps the submitted value. The snippet type-checks against zod 4.6.7 flattenError.",
+    "source": "probes/react/form-validation.test.tsx",
+    "refuted": "On a validation error the example cleared the email field, because React resets the form when the action returns. The action now returns the email for defaultValue.",
+    "hash": "323e23d0a72d",
+    "against": "react@19.3.1"
+  },
+  "memo-avoid-premature": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The useMemo page gives the 1 ms guide, says that memoizing everything does no significant harm but makes code less readable, and says to measure. The memo page says memo is unnecessary without a perceptible lag.",
+    "source": "https://react.dev/reference/react/useMemo#should-you-add-usememo-everywhere",
+    "refuted": "Said memoization overhead exceeds the cost it saves, and gave unsourced thresholds (1000+ items, under 16 ms). React says there is no significant harm, only less readable code. The Correct block also dropped the click handler.",
+    "hash": "1c764530f4c6",
+    "against": "react@19.3.1"
+  },
+  "memo-compiler": {
+    "verdict": "PROVEN",
+    "evidence": "Compiled the ProductPage snippet with babel-plugin-react-compiler 1.0.0 in a scratch directory: price, handler, filtered list and each JSX element get a cache check. reactCompilerPreset is exported by the installed @vitejs/plugin-react 6.3.1, and reactCompiler: true is in the bundled Next.js 16.5 docs.",
+    "source": "https://react.dev/learn/react-compiler/introduction",
+    "refuted": "Offered babel.config.js as the setup and told readers to memoize by hand where the compiler cannot. The setup differs per build tool, and the docs name effect dependencies as the escape hatch.",
+    "hash": "3b71516c48d2",
+    "against": "react@19.3.1"
+  },
+  "memo-react-memo": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: memo skips the render when every prop is equal. A comparator that ignores onClick keeps the first handler, so two clicks add 1; comparing onClick adds 2.",
+    "source": "probes/react/memo-react-memo.test.tsx",
+    "refuted": "The custom comparator took an onClick prop and did not compare it, which leaves a stale handler in the memoized child. It now compares the function too.",
+    "hash": "d29a32baf50e",
+    "against": "react@19.3.1"
+  },
+  "memo-use-callback": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a parent re-render, the memo child with an inline callback renders twice and the one with a useCallback callback renders once.",
+    "source": "probes/react/memo-use-callback.test.tsx",
+    "hash": "28f87fbdbc46",
+    "against": "react@19.3.1"
+  },
+  "memo-use-memo": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the calculation runs once across a re-render with the same data and again when data changes. The use cases and the 1 ms guide come from the useMemo page.",
+    "source": "probes/react/memo-use-memo.test.tsx",
+    "refuted": "Tied React Compiler to \"React 19+\". The install page says that it also supports React 17 and 18; what matters is whether the build enables it.",
+    "hash": "30e4d8003b4e",
+    "against": "react@19.3.1"
+  },
+  "rcomp-composition": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened \"Passing Data Deeply with Context\": it says to extract components and pass JSX as children before using context, so that fewer layers forward props they do not use. The snippets type-check.",
+    "source": "https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context",
+    "refuted": "Listed \"TypeScript infers children correctly\" as a benefit. Function components must declare children themselves, as the snippet does.",
+    "hash": "1008e2f590ff",
+    "against": "react@19.3.1"
+  },
+  "rcomp-controlled-components": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The input reference says that a controlled input makes sense if you need the state anyway, for example to re-render on every edit, that each keystroke sets state, and that value must not be undefined.",
+    "source": "https://react.dev/reference/react-dom/components/input#controlling-an-input-with-a-state-variable",
+    "refuted": "The Incorrect block was labelled \"controlled\" but showed an uncontrolled form, which is the recommended code for that case. It now shows real per-keystroke state, and the uncontrolled form is a Correct block.",
+    "hash": "e2190adff92d",
+    "against": "react@19.3.1"
+  },
+  "rcomp-fragment-refs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the instance has getClientRects and no getBoundingClientRect, observeUsing reaches the DOM root of a nested component, and focus() reaches a nested button. react-dom source keeps the observer for children added later until unobserveUsing.",
+    "source": "probes/react/rcomp-fragment-refs.test.tsx",
+    "refuted": "Listed getBoundingClientRect(), which does not exist, and said that nodes inside child components are not reached. React looks through components; only nodes nested in another DOM element are skipped, and focus() finds those too.",
+    "hash": "42e123295142",
+    "against": "react@19.3.1"
+  },
+  "rcomp-key-reset": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without a key the draft survives the user change; a reset in an effect commits the old draft first and then the new one; a key commits only the new one.",
+    "source": "probes/react/rcomp-key-reset.test.tsx",
+    "refuted": "Offered the reset in an effect as a working alternative. React documents it as a pattern to avoid because the stale value renders first. It is now an Incorrect block.",
+    "hash": "5ee7d1ad4f46",
+    "against": "react@19.3.1"
+  },
+  "rcomp-render-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The cloneElement page recommends a renderItem render prop to pass data such as isHighlighted to the caller, and a custom Hook to share only logic. The generic snippet type-checks and infers the item type.",
+    "source": "https://react.dev/reference/react/cloneElement#passing-data-with-a-render-prop",
+    "refuted": "Taught the pattern with a component that fetches in an effect: no cleanup, so a slow old response can overwrite a new one, and it contradicted data-use-hook and rsc-data-fetching-server. The children-as-function variant also did not match the declared props.",
+    "hash": "542d30b71183",
+    "against": "react@19.3.1"
+  },
+  "rsc-avoid-client-only-libs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: importing framer-motion 15.0.3 under the react-server condition fails because react exports no createContext there. sonner ships \"use client\", and react-hook-form and swr ship a react-server entry.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Said the import fails with \"window is not defined\" and listed react-hook-form, zustand and toast libraries as client-only. The failure is the missing createContext, and libraries with their own directive or react-server entry can be imported.",
+    "hash": "21deb62f5738",
+    "against": "react@19.3.1"
+  },
+  "rsc-composition-pattern": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component passed as children to a client reference is rendered on the server, and the Flight payload holds its output. The use client page says that modules imported below the directive run on the client.",
+    "source": "probes/react/rsc.test.ts",
+    "hash": "5dbb046f41ee",
+    "against": "react@19.3.1"
+  },
+  "rsc-context-provider": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component renders a client-module context with a value and no Flight error; the react-server build exports neither useContext nor createContext.",
+    "source": "probes/react/rsc.test.ts",
+    "hash": "cd326b616173",
+    "against": "react@19.3.1"
+  },
+  "rsc-data-fetching-server": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The Server Components page compares the effect version, which needs a second request after the page loads, with the server version, whose output is in the first page load and whose code is not in the bundle.",
+    "source": "https://react.dev/reference/rsc/server-components",
+    "refuted": "Claimed \"38% less client JS\" without a source, in the rule and in the section description. Replaced with the mechanism.",
+    "hash": "1ac351803657",
+    "against": "react@19.3.1"
+  },
+  "rsc-serializable-props": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Date, Map, Set, typed arrays, promises, bigint, undefined and JSX serialize without an error; a function, an Intl.NumberFormat instance and a local symbol are rejected with the quoted messages.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Said that props must be JSON-serializable and marked Date as an error to convert to an ISO string. Date, Map, Set and promises cross the boundary.",
+    "hash": "426fd8ce6879",
+    "against": "react@19.3.1"
+  },
+  "rsc-server-client-boundary": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The use client page says that all code in the client module subtree is sent to and run by the client, and that props passed to Client Components must be serialized.",
+    "source": "https://react.dev/reference/rsc/use-client#caveats",
+    "hash": "18a040692fa4",
+    "against": "react@19.3.1"
+  },
+  "rsc-streaming": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with one boundary the first bytes hold only the spinner; with granular boundaries they hold the header, footer and skeleton, and the slow part follows. The Suspense page says reveals are batched and warns against a boundary around every component.",
+    "source": "probes/react/rsc-streaming.test.tsx",
+    "refuted": "Claimed a faster TTFB and that nothing appears with one boundary. The first response starts at the same time in both cases; with one boundary it holds the spinner. Also removed the per-section millisecond schedule.",
+    "hash": "16786fae0eec",
+    "against": "react@19.3.1"
+  },
+  "rstate-context-optimization": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a component that wraps the selected field in useMemo still re-renders when another field changes, a split context does not; an equal object literal as value re-renders consumers and a memoized one does not.",
+    "source": "probes/react/rstate-context-optimization.test.tsx",
+    "refuted": "Offered useMemo(() => theme, [theme]) as a way to minimize work. It saves nothing, because the component has already re-rendered. Replaced with a memoized object value. Also moved from Context.Provider to the React 19 <Context> form.",
+    "hash": "dab6f9b576e2",
+    "against": "react@19.3.1"
+  },
+  "rstate-derived-values": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: deriving in an effect commits the stale value once more than a render calculation. You Might Not Need an Effect gives the same filter example.",
+    "source": "probes/react/effect-avoid-unnecessary.test.tsx",
+    "hash": "c0bd8ba39d47",
+    "against": "react@19.3.1"
+  },
+  "rstate-functional-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: three direct updates in one event add 1 and three functional updates add 3.",
+    "source": "probes/react/rstate-functional-updates.test.tsx",
+    "refuted": "The Incorrect block was labelled a stale closure, but its dependency array was right; the harm is a callback that changes with count. The last block ran both variants in one function, so its stated results were wrong as written.",
+    "hash": "f33c466ed3d8",
+    "against": "react@19.3.1"
+  },
+  "rstate-lazy-initialization": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a direct call runs on each of three renders, the initializer function runs once and receives no arguments.",
+    "source": "probes/react/rstate-lazy-initialization.test.tsx",
+    "hash": "16f049a9b9d3",
+    "against": "react@19.3.1"
+  },
+  "rstate-use-reducer": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Extracting State Logic into a Reducer supports one pure function, one action per interaction and a throw on an unknown action. The snippet type-checks, including the never check, and a probe runs the same reducer without React.",
+    "source": "https://react.dev/learn/extracting-state-logic-into-a-reducer",
+    "refuted": "The Correct reducer stored a derived total, against rstate-derived-values, and declared REMOVE_ITEM and SET_LOADING without a case, so dispatching them silently did nothing.",
+    "hash": "3c118f5d9742",
+    "against": "react@19.3.1"
+  }
+}

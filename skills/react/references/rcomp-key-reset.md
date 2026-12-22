@@ -50,25 +50,26 @@ function App() {
 // Each user gets fresh editor state
 ```
 
-**Alternative (controlled reset with effect):**
+**Incorrect (reset in an effect: shows the previous user's draft, then renders again):**
 
 ```typescript
 function UserEditor({ user }: { user: User }) {
   const [draft, setDraft] = useState(user.bio)
 
-  // Sync when user changes
   useEffect(() => {
     setDraft(user.bio)
-  }, [user.id])
+  }, [user.id, user.bio])
 
   return (
     <textarea value={draft} onChange={e => setDraft(e.target.value)} />
   )
 }
-// Works but key approach is cleaner
+// Every stateful child needs the same effect
 ```
 
 **Use key reset for:**
 - Form editors switching between items
 - Chat components switching rooms
 - Any stateful component that should reset on prop change
+
+Reference: [Resetting all state when a prop changes](https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes)

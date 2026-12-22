@@ -52,7 +52,7 @@ function ProductList({ products }: { products: Product[] }) {
 }
 ```
 
-**With memoization for expensive calculations:**
+**With memoization, when a measurement shows that the calculation is slow and React Compiler is off:**
 
 ```typescript
 function ProductList({ products }: { products: Product[] }) {
@@ -63,7 +63,7 @@ function ProductList({ products }: { products: Product[] }) {
     [products, filter]
   )
 
-  return (/* ... */)
+  return <ProductGrid products={filteredProducts} />
 }
 ```
 

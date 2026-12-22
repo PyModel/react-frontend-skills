@@ -35,9 +35,10 @@ function TodoList() {
       <button onClick={() => startTransition(() => setShowItem(true))}>
         Show
       </button>
+      {/* ViewTransition must come before any DOM node to animate enter and exit */}
       {showItem && (
         <ViewTransition>
-          <Item />
+          <TodoItem />
         </ViewTransition>
       )}
     </>
@@ -56,26 +57,36 @@ import {
   startTransition,
 } from 'react'
 
-// In the component:
-<ViewTransition
-  default={{
-    'navigation-back': 'slide-right',
-    'navigation-forward': 'slide-left',
-  }}>
-  <Page />
-</ViewTransition>
+// In your router on navigation. Call addTransitionType inside startTransition,
+// next to the state update it describes.
+function navigate(url: string, direction: 'back' | 'forward') {
+  startTransition(() => {
+    addTransitionType(`navigation-${direction}`)
+    setUrl(url)
+  })
+}
 
-// In your router on navigation:
-startTransition(() => {
-  addTransitionType('navigation-' + navigationType)
-})
-// addTransitionType must be called inside startTransition;
-// per-type values map a transition type to an animation name
+// Each value is a view transition class. Define it in CSS:
+// ::view-transition-new(.slide-left) { animation-name: slide-in-left; }
+const page = (
+  <ViewTransition
+    default={{
+      'navigation-back': 'slide-right',
+      'navigation-forward': 'slide-left',
+      default: 'auto',
+    }}
+  >
+    <Page />
+  </ViewTransition>
+)
 ```
 
 **Notes:**
 
-- Animations run on updates marked as Transitions (`startTransition`, `<Suspense>` reveals); sync `setState` updates do not animate by default.
-- Per-side props (`enter`, `exit`, `update`, `share`, and `default`) map transition types (or `'none'`) to CSS animation names; `default="none"` opts content out.
-- `<ViewTransition>` coordinates with `<Suspense>` so fallbacks, images, and fonts resolve before the transition completes.
-- Requires the browser View Transition API (all modern browsers); in unsupported browsers React skips the animation and renders the update normally.
+- Animations run on updates marked as Transitions (`startTransition`, `useDeferredValue`, `<Suspense>` reveals); other `setState` updates do not animate.
+- The props `enter`, `exit`, `update`, `share`, and `default` take `'auto'`, `'none'`, a view transition class, or an object that maps transition types to one of these. `default="none"` turns off every trigger that you do not list.
+- React waits up to 500 ms for new fonts and visible images before it starts the animation.
+- React does not disable animations for `prefers-reduced-motion`. Add that media query to your view transition CSS.
+- In browsers without the View Transition API, React skips the animation and renders the update normally.
+
+Reference: [ViewTransition](https://react.dev/reference/react/ViewTransition)

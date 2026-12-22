@@ -7,12 +7,12 @@ tags: react, fragment, ref, dom, layout
 
 ## Attach DOM Behavior to Siblings with Fragment Refs
 
-Stable in React 19.3. Passing a `ref` to `<Fragment>` returns a fragment instance with methods that act on the fragment's first-level DOM children — event listeners, focus, visibility observation — without inserting a wrapper `<div>` that would break layouts.
+Pass a `ref` to `<Fragment>` (React 19.3) to get a `FragmentInstance`. Its methods act on the DOM nodes that the children render, such as event listeners, focus, and visibility observation. You need no wrapper `<div>`, which can break a layout, and the child components need no `ref` prop.
 
 **Incorrect (wrapper div just to hold a ref):**
 
 ```tsx
-function CardGroup({ children }) {
+function CardGroup({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -31,20 +31,19 @@ function CardGroup({ children }) {
 **Correct (Fragment ref, no wrapper):**
 
 ```tsx
-import { Fragment, useRef, useLayoutEffect } from 'react'
+import { Fragment, useLayoutEffect, useRef, type FragmentInstance, type ReactNode } from 'react'
 
-function CardGroup({ children }) {
-  const fragmentRef = useRef(null)
+function CardGroup({ children }: { children: ReactNode }) {
+  const fragmentRef = useRef<FragmentInstance>(null)
 
   useLayoutEffect(() => {
+    const group = fragmentRef.current
     const observer = new IntersectionObserver((entries) => {
       // track visibility...
     })
-    // fragmentRef.current is a FragmentInstance
-    fragmentRef.current?.observeUsing(observer)
-    return () => {
-      fragmentRef.current?.unobserveUsing(observer)
-    }
+    // Children added later are observed too
+    group?.observeUsing(observer)
+    return () => group?.unobserveUsing(observer)
   }, [])
 
   return <Fragment ref={fragmentRef}>{children}</Fragment>
@@ -54,17 +53,19 @@ function CardGroup({ children }) {
 **Common fragment instance methods:**
 
 ```tsx
-fragmentRef.current.addEventListener('click', handler)
-fragmentRef.current.removeEventListener('click', handler)
-fragmentRef.current.focus()
-fragmentRef.current.blur()
-fragmentRef.current.observeUsing(observer)   // IntersectionObserver / ResizeObserver
-fragmentRef.current.unobserveUsing(observer)
-fragmentRef.current.getBoundingClientRect()  // union of children rects
-fragmentRef.current.compareDocumentPosition(otherNode)
+function example(group: FragmentInstance) {
+  group.addEventListener('click', handler)  // on every first-level DOM child
+  group.focus()                             // first focusable node, at any depth
+  group.focusLast()
+  group.observeUsing(observer)              // IntersectionObserver or ResizeObserver
+  group.scrollIntoView()                    // takes a boolean, not an options object
+  return group.getClientRects()             // DOMRect[], one or more per child
+}
 ```
 
 **Notes:**
 
-- Methods target first-level DOM children only; nodes nested inside child components are not reached directly — lift the Fragment one level down if you need them.
-- Combine with `<Fragment key={...}>`; keys and refs compose.
+- "First-level" means the outermost DOM nodes. React looks through components to find them, but not inside another DOM element. `focus()` and `focusLast()` are the exception: they search nested nodes.
+- The short syntax `<>` accepts neither `ref` nor `key`; import `Fragment`.
+
+Reference: [Fragment](https://react.dev/reference/react/Fragment#fragmentinstance)
