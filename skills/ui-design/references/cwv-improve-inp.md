@@ -22,13 +22,21 @@ button.addEventListener('click', () => {
 **Correct (gives the browser a chance to paint between the parts):**
 
 ```javascript
+let isRunning = false
+
 button.addEventListener('click', async () => {
-  showSpinner()
-  for (const chunk of chunks) {
-    await yieldToMain()
-    processChunk(chunk)
+  if (isRunning) return // Between the parts, the user can click again
+  isRunning = true
+  try {
+    showSpinner()
+    for (const chunk of chunks) {
+      await yieldToMain()
+      processChunk(chunk)
+    }
+    renderResults()
+  } finally {
+    isRunning = false
   }
-  renderResults()
 })
 
 // Safari does not have scheduler.yield(), so a fallback is necessary
@@ -54,6 +62,6 @@ rows.forEach((row, index) => {
 })
 ```
 
-In React, mark a slow state update with `startTransition`, so that typing and clicks can interrupt the render. Move work that needs no DOM to a Web Worker.
+In React, mark a slow state update with `startTransition`, so that typing and clicks can interrupt the render between two components. Move work that needs no DOM to a Web Worker.
 
 Reference: [web.dev - optimize INP](https://web.dev/articles/optimize-inp) · [Optimize long tasks](https://web.dev/articles/optimize-long-tasks)

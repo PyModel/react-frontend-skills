@@ -32,8 +32,8 @@ Give each field a visible label above it. The label and the field then use the f
 
 <div class="field">
   <label for="email">Email address</label>
-  <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint">
   <p id="email-hint">We send the receipt to this address.</p>
+  <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint">
 </div>
 ```
 

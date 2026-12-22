@@ -20,6 +20,9 @@ emailInput.addEventListener('input', () => {
 **Correct (late for a new error, early for its removal):**
 
 ```javascript
+// Without this, the browser shows its own bubble and sends no submit event for an invalid form
+form.noValidate = true
+
 emailInput.addEventListener('blur', () => {
   // An empty field is not an error before the submit
   if (emailInput.value !== '') showValidity(emailInput)
@@ -37,7 +40,7 @@ form.addEventListener('submit', (event) => {
 })
 ```
 
-With React Hook Form, `mode: "onTouched"` gives the same timing. `mode: "onBlur"` keeps the error visible until the next blur. For styles only, `:user-invalid` matches after the user has interacted with the field.
+With React Hook Form, `mode: "onTouched"` is the nearest. It also reports an empty required field on blur, and after the first blur it validates each change. `mode: "onBlur"` keeps the error visible until the next blur. For styles only, `:user-invalid` matches after the user has interacted with the field.
 
 A short form can validate only on submit. That is the default of React Hook Form and of the GOV.UK pattern.
 

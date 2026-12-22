@@ -44,6 +44,6 @@ Use the shortest duration that does not look abrupt. NN/g recommends 100 to 400 
 | Dialog, drawer, other large change | 200 to 300 ms |
 | Movement over a large screen | up to 400 ms |
 
-Use `ease-out` for an element that enters, because it reacts at once. Use `linear` for a color change or a progress spinner. The more often users see an animation, the shorter and more subtle it must be.
+Use `ease-out` for an element that enters, because it reacts at once. Use `linear` only for a progress spinner. For movement, see also `anim-reduced-motion`. The more often users see an animation, the shorter and more subtle it must be.
 
 Reference: [NN/g - animation duration](https://www.nngroup.com/articles/animation-duration/)

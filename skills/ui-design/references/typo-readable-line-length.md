@@ -22,13 +22,13 @@ Limit body text to about 45 to 75 characters per line. In a long line, the reade
 
 ```css
 .article-content {
-  max-width: 60ch;
+  max-width: 55ch;
   margin-inline: auto;
   padding-inline: 20px;
 }
 ```
 
-**`ch` is not a character count.** It is the width of the digit 0, which is wider than an average letter. `65ch` of English text holds about 77 characters in Arial and more in Georgia. Use a value of about `55ch` to `60ch`.
+**`ch` is not a character count.** It is the width of the digit 0, which is wider than an average letter. `65ch` of English text holds about 77 characters in Arial and 85 in Georgia or San Francisco. `55ch` holds about 65 to 75.
 
 Put the limit on the text, not on the page: tables, code and images can be wider.
 

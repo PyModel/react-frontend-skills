@@ -36,6 +36,6 @@ By default the browser hides text while its web font loads, for up to 3 seconds 
 | `fallback` | about 100 ms | For about 3 s | Body text |
 | `optional` | about 100 ms | No | Body text where stability matters more than the font |
 
-With `optional`, a visitor with a slow connection sees the fallback for the whole visit. With `swap`, add a fallback font of the same size (see `cwv-minimize-cls`). `next/font` uses `swap` by default.
+With `optional`, a visitor with a slow connection sees the fallback until the next page load, when the font can come from the cache. With `swap`, add a fallback font of the same size (see `cwv-minimize-cls`). `next/font` uses `swap` by default.
 
 Reference: [web.dev - font best practices](https://web.dev/articles/font-best-practices) · [MDN font-display](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display)

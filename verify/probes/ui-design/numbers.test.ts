@@ -1,9 +1,6 @@
 // The numbers in the color and type rules, calculated.
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { expect, test } from 'vitest'
-
-const rule = (name: string) => readFileSync(join(import.meta.dirname, '../../../skills/ui-design/references', `${name}.md`), 'utf8')
+import { code, rule } from './rule'
 
 const luminance = (hex: string) => {
   const [red, green, blue] = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
@@ -39,10 +36,12 @@ const reaches200 = (font: (device: number, zoom: number) => number) =>
   [320, 640, 1024, 1280, 1920, 3840].every((device) => [1.1, 1.25, 1.5, 2, 3, 4, 5].some((zoom) => font(device, zoom) >= 2 * font(device, 1)))
 
 test('resp-fluid-typography: with max <= 2.5 * min the text reaches 200%, vw alone never grows', () => {
-  expect(reaches200(size(24, 16, 2.5, 48))).toBe(true)
-  expect(reaches200(size(20, 16, 1.25, 32))).toBe(true)
+  const clamps = [...code('resp-fluid-typography', 'correct', 'css').matchAll(/clamp\(([\d.]+)rem, ([\d.]+)rem \+ ([\d.]+)vw, ([\d.]+)rem\)/g)].map((match) => match.slice(1).map(Number))
+  expect(clamps).toHaveLength(2)
+  for (const [min, base, vw, max] of clamps) expect(reaches200(size(min! * 16, base! * 16, vw!, max! * 16))).toBe(true)
   expect(reaches200(size(16, 0, 5, 96))).toBe(false)
   expect(size(0, 0, 4, Infinity)(1280, 5)).toBeCloseTo(size(0, 0, 4, Infinity)(1280, 1))
-  const h1 = size(24, 16, 2.5, 48)
+  const [min, base, vw, max] = clamps[0]!
+  const h1 = size(min! * 16, base! * 16, vw!, max! * 16)
   expect([h1(320, 1), h1(1280, 1)]).toEqual([24, 48])
 })

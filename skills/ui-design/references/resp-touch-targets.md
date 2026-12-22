@@ -7,7 +7,7 @@ tags: resp, touch, hover, pointer, mobile
 
 ## Adapt Controls to Touch Input
 
-A finger is less precise than a mouse and cannot hover. Ask for the input type with `pointer` and `hover`. The screen width does not tell you: a tablet is wide, and a laptop can have a touch screen.
+A finger is less precise than a mouse and cannot hover. Ask for the input type with `pointer` and `hover`. The screen width does not tell you: a tablet is wide, and a desktop window can be narrow.
 
 **Incorrect (touch users never see the button, and it is small):**
 

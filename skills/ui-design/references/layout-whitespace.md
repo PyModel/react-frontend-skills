@@ -43,4 +43,4 @@ Define a few spacing steps and use only those. Then the same relation has the sa
 
 In a Tailwind project the scale exists already: use `gap-4` and `p-6`, not `p-[23px]`.
 
-Reference: [GOV.UK spacing](https://design-system.service.gov.uk/styles/spacing/) · [Tailwind CSS theme](https://tailwindcss.com/docs/theme)
+Reference: [Atlassian - spacing](https://atlassian.design/foundations/spacing) · [Tailwind CSS theme](https://tailwindcss.com/docs/theme)

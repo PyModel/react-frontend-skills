@@ -52,7 +52,7 @@ body {
 ```
 
 - Add `<meta name="color-scheme" content="light dark">`, so that the page is not white before the CSS arrives.
-- Use `@media (prefers-color-scheme: dark)` for values that are not colors, such as a shadow size.
+- Use `@media (prefers-color-scheme: dark)` for values that are not colors, such as a shadow size. It follows only the system, so set these values in the two `data-theme` rules too.
 - Measure the contrast again for the dark colors.
 
 Reference: [MDN color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme) · [MDN light-dark()](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark)

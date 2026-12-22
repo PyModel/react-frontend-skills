@@ -7,7 +7,7 @@ tags: cwv, css, critical-path, performance, loading
 
 ## Keep Render-Blocking CSS Small
 
-The browser paints nothing until all stylesheets in the `<head>` are loaded. First remove unused CSS and split it by route. Inline critical CSS only when a measurement still shows that the CSS request delays the first paint.
+The browser paints nothing until all stylesheets in the `<head>` with a matching `media` are loaded. First remove unused CSS and split it by route. Inline critical CSS only when a measurement still shows that the CSS request delays the first paint.
 
 **Incorrect (each page waits for the styles of the whole site):**
 

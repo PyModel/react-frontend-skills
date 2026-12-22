@@ -34,4 +34,4 @@ Give the next step of a task the primary button style, and give the alternatives
 - Name the action: "Save invoice", not "OK" or "Submit".
 - Avoid a disabled primary button. It does not say what is missing. Let the user submit, and show the errors.
 
-Reference: [GOV.UK button](https://design-system.service.gov.uk/components/button/)
+Reference: [Atlassian - one primary call to action](https://atlassian.design/components/button/usage) · [GOV.UK button](https://design-system.service.gov.uk/components/button/)

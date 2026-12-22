@@ -37,6 +37,6 @@ Not everyone sees colors, or sees them the same way. Add text, an icon or a shap
 </ul>
 ```
 
-Links inside a paragraph need more than a color too: keep the underline. A `::after` marker on an `<input>` does not work, because inputs do not render pseudo-elements. Put the marker in the label.
+Links inside a paragraph need more than a color too: keep the underline. A `::after` marker on a text field does not work, because text fields do not render pseudo-elements. Put the marker in the label.
 
 Reference: [WCAG 2.2 Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)

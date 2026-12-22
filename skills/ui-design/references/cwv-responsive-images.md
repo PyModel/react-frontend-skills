@@ -30,12 +30,12 @@ Offer the image in several widths and tell the browser how wide it will be on th
 
 **Without `sizes` the browser assumes 100vw** and selects a file that is too large for a card or a column.
 
-**Different crops need `<picture>`:**
+**Different crops need `<picture>`,** and each crop needs its own `width` and `height`. Without them, the browser reserves the shape of the `<img>`:
 
 ```html
 <picture>
-  <source media="(min-width: 600px)" srcset="banner-wide.avif" type="image/avif">
-  <source media="(min-width: 600px)" srcset="banner-wide.jpg">
+  <source media="(min-width: 600px)" srcset="banner-wide.avif" type="image/avif" width="1200" height="400">
+  <source media="(min-width: 600px)" srcset="banner-wide.jpg" width="1200" height="400">
   <source srcset="banner-square.avif" type="image/avif">
   <img src="banner-square.jpg" alt="Showroom" width="600" height="600">
 </picture>

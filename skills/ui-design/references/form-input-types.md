@@ -12,7 +12,7 @@ The `type` and `inputmode` attributes select the keyboard on a phone. `type="ema
 **Incorrect (a full keyboard for a code, and a spin button for a card number):**
 
 ```html
-<label for="code">Security code</label>
+<label for="code">Code from the text message</label>
 <input id="code" name="code" type="text">
 
 <label for="card">Card number</label>
@@ -22,7 +22,7 @@ The `type` and `inputmode` attributes select the keyboard on a phone. `type="ema
 **Correct (digits keyboard, value kept as text):**
 
 ```html
-<label for="code">Security code</label>
+<label for="code">Code from the text message</label>
 <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code">
 
 <label for="card">Card number</label>
@@ -37,6 +37,6 @@ The `type` and `inputmode` attributes select the keyboard on a phone. `type="ema
 | Quantity that a user increases or decreases | `type="number"` |
 | Search field | `type="search"` with `enterkeyhint="search"` |
 
-`type="number"` is for amounts. It removes the leading zeros when the value becomes a number, and the arrow keys change the value.
+`type="number"` is for quantities. It removes the leading zeros when the value becomes a number, and the arrow keys change the value.
 
 Reference: [web.dev - payment and address forms](https://web.dev/articles/payment-and-address-form-best-practices) · [MDN inputmode](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode)

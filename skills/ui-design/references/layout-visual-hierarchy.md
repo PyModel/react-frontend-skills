@@ -44,7 +44,7 @@ Show the importance of an element with its size, its weight or color contrast, a
 ```
 
 - Use at most three text sizes on one screen: small, medium and large.
-- Use the accent color only for the main action.
+- Keep the bright color for the important items, such as the main action.
 - Squint at the screen: the most important element must still stand out.
 
 Reference: [NN/g - visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/)

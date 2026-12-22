@@ -38,6 +38,7 @@ Say what is wrong and how to correct it, in text, next to the field. Connect the
 | This field is required | Enter your phone number, so that the driver can call you |
 | Error 422 | We could not save the order. The delivery date is no longer available |
 
+- Add `role="alert"` to a message that a script adds. Otherwise a screen reader stays silent until the user returns to the field.
 - Keep what the user typed.
 - Do not blame the user, and do not show codes.
 - On a sign-in or reset form, do not say if the account exists. WCAG 3.3.3 allows this exception for security.

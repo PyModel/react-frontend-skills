@@ -24,7 +24,7 @@ Most users scan a page. In a block of plain text they read the first lines, then
 
 ```html
 <h2>Shipping and returns</h2>
-<h3>Delivery in two days</h3>
+<h3>Two-day delivery in most regions</h3>
 <ul>
   <li><strong>Same-day packing</strong> for orders before 14:00 on weekdays</li>
   <li><strong>Free shipping</strong> above $50</li>

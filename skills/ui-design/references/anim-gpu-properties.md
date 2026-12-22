@@ -30,15 +30,21 @@ The compositor can run a change of `transform` or `opacity` without layout and p
   position: fixed;
   left: 0;
   transform: translateX(-100%);
-  transition: transform 250ms ease-out;
 }
 
 .drawer.open {
   transform: none;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer {
+    transition: transform 250ms ease-out;
+  }
+}
 ```
 
 - Name the property in `transition`. `all` also animates layout properties that change by accident.
+- The closed drawer is off the screen, but Tab still reaches its links. Set `inert` on it until it opens.
 - A transform does not move the neighbors. If they must move, change the layout in one step, or accept the cost for one small element.
 - `translate`, `scale` and `rotate` as separate properties are Baseline widely available and behave like `transform`.
 

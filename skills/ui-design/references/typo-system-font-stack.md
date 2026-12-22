@@ -38,6 +38,6 @@ h2 {
 }
 ```
 
-`system-ui` gives San Francisco, Segoe UI or Roboto. A list with `-apple-system` and `BlinkMacSystemFont` is no longer necessary. For code, use `ui-monospace, monospace`.
+`system-ui` gives San Francisco, Segoe UI or Roboto. A list with `-apple-system` and `BlinkMacSystemFont` is no longer necessary. For code, use `ui-monospace, monospace`. For long paragraphs, use `sans-serif`: the UI font of some systems, for example Chinese Windows, can draw Latin text badly.
 
 Reference: [MDN font-family](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-family) · [web.dev - font best practices](https://web.dev/articles/font-best-practices)

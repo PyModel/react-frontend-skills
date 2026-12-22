@@ -38,7 +38,8 @@ A `div` tells a screen reader nothing. Semantic elements expose landmarks and he
 </main>
 ```
 
-- `<header>`, `<nav>`, `<main>`, `<aside>`, `<footer>` and `<search>` are landmarks. Use one visible `<main>`, and give each `<nav>` its own label if there is more than one.
+- `<nav>`, `<main>`, `<aside>` and `<search>` are landmarks. `<header>` and `<footer>` are landmarks only outside `<main>`, `<article>` and `<section>`.
+- Use one visible `<main>`, and give each `<nav>` its own label if there is more than one.
 - `<a href>` goes somewhere. `<button>` does something.
 - `<section>` is a landmark only when it has an accessible name.
 

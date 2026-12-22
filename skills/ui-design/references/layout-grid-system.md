@@ -9,7 +9,7 @@ tags: layout, grid, css-grid, responsive, consistency
 
 Let the grid calculate the number of columns from a minimum card width. A fixed 12-column grid needs new spans at each breakpoint. Without them, its columns are too narrow on a phone.
 
-**Incorrect (on a 360px phone, each card is 88px wide):**
+**Incorrect (on a 360px phone, each card is 104px wide):**
 
 ```css
 .grid {

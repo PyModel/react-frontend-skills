@@ -25,7 +25,7 @@ The browser requests a font only after it has the CSS and finds text that uses i
 ```
 
 - The `href` must be the same URL as in `@font-face`. If not, the browser downloads both.
-- First try the simpler fix: put the `@font-face` rules in an inline `<style>`, so that the browser does not wait for the CSS file.
+- If all render-blocking CSS is inline, `@font-face` rules included, you need no preload. Inline `@font-face` rules alone are not enough: the browser normally still waits for the stylesheet before it requests the font.
 - Serve WOFF2, and only the characters that you need. `pyftsubset` from fonttools makes a subset.
 - `next/font` hosts, subsets and preloads the font for you. Do not add a preload by hand.
 

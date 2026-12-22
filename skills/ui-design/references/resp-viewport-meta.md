@@ -31,6 +31,6 @@ export const viewport: Viewport = {
 }
 ```
 
-iOS ignores `maximum-scale` and `user-scalable` since version 10. Android browsers can obey them.
+Safari on iOS ignores `maximum-scale` and `user-scalable` since version 10. Android browsers and web views in iOS apps can obey them.
 
 Reference: [MDN viewport](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport) · [Next.js generateViewport](https://nextjs.org/docs/app/api-reference/functions/generate-viewport)

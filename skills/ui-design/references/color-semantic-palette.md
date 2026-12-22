@@ -38,6 +38,6 @@ Components use tokens that name a role, not a color. The role stays when the col
 
 - Define each background together with the text color that goes on it, and check the contrast of that pair.
 - Name the role (`error`, `action`), not the look (`red`, `blue-button`).
-- In a Tailwind project, put the roles in `@theme inline`. In a shadcn/ui project, use the tokens that it already has.
+- In a Tailwind project, map the roles to utilities with `@theme inline` (see `theme-semantic-tokens` in the `tailwind` skill). In a shadcn/ui project, use the tokens that it already has.
 
 Reference: [Tailwind CSS theme variables](https://tailwindcss.com/docs/theme) · [shadcn/ui theming](https://ui.shadcn.com/docs/theming)

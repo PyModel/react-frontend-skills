@@ -31,8 +31,12 @@ tags: anim, will-change, compositor, performance, css
 ```
 
 ```javascript
-panel.style.willChange = 'transform'
-requestAnimationFrame(() => panel.classList.add('open'))
+// Not in the click handler: the browser would see the hint and the change in the same frame
+button.addEventListener('pointerenter', () => {
+  panel.style.willChange = 'transform'
+})
+
+button.addEventListener('click', () => panel.classList.add('open'))
 
 panel.addEventListener('transitionend', () => {
   panel.style.willChange = 'auto'
