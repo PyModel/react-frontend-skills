@@ -39,7 +39,10 @@ export declare const userKeys: {
   lists: () => readonly ['user', 'list']
   detail: (userId: string) => readonly ['user', 'detail', string]
 }
-export const userQueries = { detail: (id: string) => queryOptions({ queryKey: userKeys.detail(id), queryFn: () => getUser(id) }) }
+export const userQueries = {
+  list: () => queryOptions({ queryKey: userKeys.lists(), queryFn: () => getUsers() }),
+  detail: (id: string) => queryOptions({ queryKey: userKeys.detail(id), queryFn: () => getUser(id) }),
+}
 export const postQueries = { detail: (id: string) => queryOptions({ queryKey: ['post', 'detail', id], queryFn: () => getPost(id) }) }
 export const commentQueries = { list: (postId: string) => queryOptions({ queryKey: ['comment', 'list', postId], queryFn: () => getComments(postId) }) }
 export declare const queryClient: QueryClient
@@ -52,6 +55,7 @@ export declare function showMessage(text: string): void
 export declare function reportError(error: unknown): void
 export declare function getCartTotal(lines: CartLine[]): number
 export declare function useCart(): { items: CartLine[]; clearCart: () => void }
+export declare function useCartLines(): CartLine[]
 export declare function clearCart(): void
 export declare function addToCart(line: CheckoutItem): void
 export declare function useCartStore<T>(selector: (state: { lines: CartLine[] }) => T): T

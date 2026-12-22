@@ -50,7 +50,7 @@ export function CheckoutSummary({ items, total }: CheckoutSummaryProps) {
 ```typescript
 // src/app/pages/checkout-page.tsx
 export function CheckoutPage() {
-  const lines = useCartStore((state) => state.lines)
+  const lines = useCartLines()
   const items = lines.map((line) => ({ id: line.product.id, name: line.product.name, quantity: line.quantity }))
 
   return <CheckoutSummary items={items} total={getCartTotal(lines)} />

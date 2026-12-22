@@ -7,7 +7,7 @@ tags: struct, organization, feature-folders, scalability
 
 ## Organize by Feature, Not Technical Type
 
-With top-level folders for `components/`, `hooks/` and `api/`, a small change to comments touches four folders, and no folder shows which code belongs together. Group the code by product feature. Use technical folders only inside a feature.
+With top-level folders for `components/`, `hooks/` and `api/`, a small change to comments touches all three, and no folder shows which code belongs together. Group the code by product feature. Use technical folders only inside a feature.
 
 **Incorrect (each feature is spread over all folders):**
 

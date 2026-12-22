@@ -44,4 +44,4 @@ export default defineConfig({
 })
 ```
 
-Reference: [Vitest - include](https://vitest.dev/config/include)
+Reference: [Kent C. Dodds - colocation](https://kentcdodds.com/blog/colocation) · [Vitest - include](https://vitest.dev/config/include)

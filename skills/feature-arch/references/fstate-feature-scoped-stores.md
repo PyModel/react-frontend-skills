@@ -53,7 +53,8 @@ export const useCartLines = () => useCartStore((state) => state.lines)
 ```
 
 - The page uses `useCartLines()` and passes the lines to checkout. Another feature does not import them.
+- The current user, the theme, the locale and feature flags change rarely, and all features read them. Share them with a context in `shared/` that the app layer fills.
 - First check that you need a store. Server data belongs in the query cache, filters in the URL, and the state of one component in `useState`.
 - In Next.js, a module-level store is shared by all requests on the server. Do not write to it during server rendering.
 
-Reference: [Zustand - Next.js guide](https://zustand.docs.pmnd.rs/learn/guides/nextjs) · [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-and-high-cohesion)
+Reference: [Zustand - Next.js guide](https://zustand.docs.pmnd.rs/learn/guides/nextjs) · [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-high-cohesion)

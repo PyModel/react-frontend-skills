@@ -40,12 +40,12 @@ import { UserProfile, type User } from '@/features/user'
 // eslint.config.js, in rules
 export const publicApiRules = {
   'no-restricted-imports': ['error', {
-    patterns: [{ regex: '^@/features/[^/]+/.+', message: 'Import from the index of the feature.' }],
+    patterns: [{ regex: '(^|/)features/[^/]+/(?!server$|testing/).+', message: 'Import from the index of the feature.' }],
   }],
 }
 ```
 
-**In Next.js,** a module for the server and one for the client must not be in the same index. Add a second entry, such as `features/user/server.ts`, and allow it in the pattern.
+**In Next.js,** a module for the server and one for the client must not be in the same index. Add a second entry, `features/user/server.ts`. The pattern allows it, and the test data in `testing/`.
 
 An index has a cost: it loads all modules that it names. Bulletproof React therefore imports the files directly. Keep the index short, or do the same for a feature with heavy modules (see `import-avoid-barrel-files`).
 

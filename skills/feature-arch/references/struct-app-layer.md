@@ -29,9 +29,10 @@ export function UserRoutes() {
 
 ```typescript
 // src/app/router.tsx
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 
-export const router = createBrowserRouter([
+// The tests of the pages use the same routes
+export const routes: RouteObject[] = [
   {
     Component: AppLayout,
     ErrorBoundary: AppError,
@@ -40,7 +41,9 @@ export const router = createBrowserRouter([
       { path: '/checkout', lazy: { Component: async () => (await import('./pages/checkout-page')).CheckoutPage } },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
 ```
 
 ```

@@ -32,4 +32,4 @@ import { validateAddress } from '../utils/validate-address'
 
 **Data of another feature** is not a reason to copy it or to import it. The checkout form needs cart items: declare them as a prop, and let the page pass them (see `fcomp-props-as-data-boundary`).
 
-Reference: [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-and-high-cohesion)
+Reference: [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-high-cohesion)

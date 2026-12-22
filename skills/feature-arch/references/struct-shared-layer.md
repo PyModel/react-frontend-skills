@@ -37,6 +37,6 @@ src/
         └── utils/calculate-tax.ts
 ```
 
-**Test:** could you copy the file into a different product without a change? If not, it belongs to a feature. Code that two features use is not generic for this reason alone. First see if the page can pass the result, or if the two features are one.
+**Test:** could you copy the file into a different product without a change? If not, it belongs to a feature. Route paths and generated API types are exceptions, because every layer needs them. Code that two features use is not generic for this reason alone. First see if the page can pass the result, or if the two features are one.
 
 Reference: [FSD layers - Shared](https://feature-sliced.design/docs/reference/layers#shared)

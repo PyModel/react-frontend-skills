@@ -65,7 +65,7 @@ export function DashboardPage() {
 }
 ```
 
-**What a boundary does not catch:** errors in event handlers and in asynchronous code after rendering. Handle these where they occur. A query error reaches the boundary only with `useSuspenseQuery` or `throwOnError: true`.
+**What a boundary does not catch:** errors in event handlers, timers and promises. Handle these where they occur. An error in a form action or in the `startTransition` of `useTransition` does reach it. A query error reaches it only with `useSuspenseQuery` or with `throwOnError: (_error, query) => query.state.data === undefined`. Do not use `throwOnError: true`: a failed refetch then replaces good data with the fallback.
 
 **In Next.js,** create `FeatureBoundary` with `catchError` from `next/error` instead. A generic boundary, such as the one above, also catches `redirect()` and `notFound()` and shows its fallback. See `server-error-handling` in the `nextjs` skill.
 

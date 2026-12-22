@@ -59,10 +59,15 @@ async function PostArticle({ params }: Props) {
 // src/features/post/components/like-button.tsx
 'use client'
 
+// likePost is a Server Action: it checks the user and returns the new number
 export function LikeButton({ postId, initialLikes }: { postId: string; initialLikes: number }) {
-  const [likes, setLikes] = useState(initialLikes)
+  const [likes, like, isPending] = useActionState(() => likePost(postId), initialLikes)
 
-  return <button onClick={async () => setLikes(await likePost(postId))}>{likes} likes</button>
+  return (
+    <form action={like}>
+      <button disabled={isPending}>{likes} likes</button>
+    </form>
+  )
 }
 ```
 

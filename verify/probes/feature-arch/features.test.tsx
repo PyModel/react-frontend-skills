@@ -1,15 +1,15 @@
 import { QueryClient, QueryClientProvider, QueryErrorResetBoundary, useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { Component, createContext, memo, Suspense, useContext, useEffect, useState, type ReactNode } from 'react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Component, createContext, memo, Suspense, useActionState, useContext, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
-import { createMemoryRouter, Link, useParams } from 'react-router'
+import { createMemoryRouter, Link, Outlet, useNavigate, useParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { create, createStore, useStore, type StoreApi } from 'zustand'
 import { useShallow } from 'zustand/shallow'
 
 afterEach(cleanup)
-const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+const text = (view: { container: HTMLElement }, expected: string) => waitFor(() => expect(view.container.textContent).toBe(expected), { timeout: 10_000 })
 
 test('bound-callbacks-over-events: an event is lost when no subscriber is mounted', () => {
   const listeners = new Set<() => void>()
@@ -91,9 +91,7 @@ const withClient = (ui: ReactNode, client = new QueryClient({ defaultOptions: { 
 test('fquery-feature-scoped-keys: two features with the same key share one entry', async () => {
   const Profile = () => <i>{JSON.stringify(useQuery({ queryKey: ['user', '1'], queryFn: () => Promise.resolve({ name: 'Ana' }) }).data)}</i>
   const Audit = () => <b>{JSON.stringify(useQuery({ queryKey: ['user', '1'], queryFn: () => Promise.resolve({ lastLogin: 'today' }) }).data)}</b>
-  const { container } = withClient(<><Profile /><Audit /></>)
-  await flush()
-  expect(container.querySelector('b')!.textContent).toBe('{"name":"Ana"}')
+  await text(withClient(<><Profile /><Audit /></>), '{"name":"Ana"}{"name":"Ana"}')
 })
 
 test('fquery-parallel-fetching: useQuery calls start together, useSuspenseQuery calls wait for each other', async () => {
@@ -101,7 +99,8 @@ test('fquery-parallel-fetching: useQuery calls start together, useSuspenseQuery 
     const started: string[] = []
     const start = (name: string) => () => { started.push(name); return new Promise<string>(() => {}) } // stays pending, so load cannot start the second one
     const view = withClient(<Suspense fallback="loading"><Page start={start} /></Suspense>)
-    await flush()
+    await waitFor(() => expect(started).not.toEqual([]))
+    await act(async () => {}) // a second query of the same render has started by now
     const atOnce = [...started]
     view.unmount()
     return atOnce
@@ -148,20 +147,17 @@ test('fcomp-single-responsibility, fstate-server-state-separation: a failed quer
   }
   const failed = withClient(<PostPage getPost={down} />)
   expect(failed.container.textContent).toBe('skeleton')
-  await flush()
-  expect(failed.container.textContent).toBe('Retry')
+  await text(failed, 'Retry')
   failed.unmount()
 
-  const partial = withClient(<PostPage getPost={() => Promise.resolve('Post ')} />)
-  await flush()
-  expect(partial.container.textContent).toBe('Post Retry')
+  await text(withClient(<PostPage getPost={() => Promise.resolve('Post ')} />), 'Post Retry')
 })
 
 test('fcomp-error-boundaries: only the failing feature shows the fallback, and a retry loads it again', async () => {
   const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
   let fail = true
   const Orders = () => <p>{useSuspenseQuery({ queryKey: ['orders'], queryFn: () => (fail ? Promise.reject(new Error('down')) : Promise.resolve('3 orders')) }).data}</p>
-  withClient(
+  const view = withClient(
     <>
       <QueryErrorResetBoundary>
         {({ reset }) => (
@@ -173,13 +169,93 @@ test('fcomp-error-boundaries: only the failing feature shows the fallback, and a
       <p>Messages</p>
     </>
   )
-  await flush()
-  expect(screen.getByText('Messages')).toBeInstanceOf(HTMLElement)
+  await text(view, 'Try againMessages')
   fail = false
   fireEvent.click(screen.getByText('Try again'))
-  await flush()
-  expect(screen.getByText('3 orders')).toBeInstanceOf(HTMLElement)
+  await text(view, '3 ordersMessages')
   silence.mockRestore()
+})
+
+test('fcomp-error-boundaries: a failed refetch replaces good data only with throwOnError: true', async () => {
+  const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const afterRefetch = async (throwOnError: true | ((error: Error, query: { state: { data?: unknown } }) => boolean), expected: string) => {
+    let fail = false
+    const Orders = () => <>{useQuery({ queryKey: ['orders'], queryFn: () => (fail ? Promise.reject(new Error('down')) : Promise.resolve('3 orders')), throwOnError }).data}</>
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = withClient(<ErrorBoundary fallback="fallback"><Orders /></ErrorBoundary>, client)
+    await text(view, '3 orders')
+    fail = true
+    await act(() => client.refetchQueries())
+    expect(client.getQueryState(['orders'])?.error).toBeInstanceOf(Error)
+    await text(view, expected)
+    view.unmount()
+  }
+  await afterRefetch(true, 'fallback')
+  await afterRefetch((_error, query) => query.state.data === undefined, '3 orders')
+  silence.mockRestore()
+})
+
+test('fcomp-error-boundaries: a boundary catches an error in a form action and in the startTransition of useTransition', async () => {
+  const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const fail = async () => { await Promise.resolve(); throw new Error('down') }
+  const FormAction = () => <form action={fail}><button>go</button></form>
+  const Transition = () => { const [, startTransition] = useTransition(); return <button onClick={() => startTransition(fail)}>go</button> }
+  for (const Feature of [FormAction, Transition]) {
+    const view = render(<ErrorBoundary fallback="fallback"><Feature /></ErrorBoundary>)
+    fireEvent.click(screen.getByText('go'))
+    await text(view, 'fallback')
+    view.unmount()
+  }
+  silence.mockRestore()
+})
+
+test('bound-callbacks-over-events, fquery-server-component-fetching: useActionState sends a double click once, a plain action twice', async () => {
+  const send = vi.fn(async () => { await Promise.resolve(); return 2 })
+  const Plain = () => { const [count, setCount] = useState(1); return <form action={async () => setCount(await send())}><button>{count}</button></form> }
+  const Safe = () => { const [count, like, isPending] = useActionState(send, 1); return <form action={like}><button disabled={isPending}>{count}</button></form> }
+  const requests = async (Feature: () => ReactNode) => {
+    send.mockClear()
+    const view = render(<Feature />)
+    fireEvent.click(screen.getByRole('button'))
+    fireEvent.click(screen.getByRole('button'))
+    await text(view, '2')
+    view.unmount()
+    return send.mock.calls.length
+  }
+  expect([await requests(Plain), await requests(Safe)]).toEqual([2, 1])
+})
+
+test('test-shared-utilities: rerender keeps the provider only with the wrapper option', async () => {
+  const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const User = ({ id }: { id: string }) => <>{useQuery({ queryKey: [id], queryFn: () => Promise.resolve(id) }).data}</>
+  const direct = withClient(<User id="a" />)
+  await text(direct, 'a')
+  expect(() => direct.rerender(<User id="b" />)).toThrow('No QueryClient set')
+  const client = new QueryClient()
+  const wrapped = render(<User id="a" />, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
+  await text(wrapped, 'a')
+  wrapped.rerender(<User id="b" />)
+  await text(wrapped, 'b')
+  silence.mockRestore()
+})
+
+test('test-integration-at-app-layer: a page alone has no router, layout or next page; its route has all three', async () => {
+  const silence = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const useCart = create<{ lines: string[] }>()(() => ({ lines: ['desk'] }))
+  const Layout = () => <><Link to="/cart">Cart, {useCart((state) => state.lines.length)} items</Link><Outlet /></>
+  const CheckoutPage = () => {
+    const navigate = useNavigate()
+    return <form action={async () => { await Promise.resolve(); useCart.setState({ lines: [] }); navigate('/orders/1') }}><button>Place order</button></form>
+  }
+  const routes = [{ Component: Layout, children: [{ path: '/checkout', lazy: { Component: async () => CheckoutPage } }, { path: '/orders/:id', Component: () => <h1>Order confirmed</h1> }] }]
+  expect(() => render(<CheckoutPage />)).toThrow('useNavigate() may be used only in the context of a <Router>')
+  silence.mockRestore()
+
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/checkout'] })} />)
+  expect(screen.queryByText('Place order')).toBe(null) // the router loads the page first
+  fireEvent.click(await screen.findByText('Place order', undefined, { timeout: 10_000 }))
+  await screen.findByRole('heading', { name: 'Order confirmed' }, { timeout: 10_000 })
+  expect(screen.getByRole('link').textContent).toBe('Cart, 0 items')
 })
 
 test('fcomp-error-boundaries: a boundary does not catch an error in an event handler', () => {

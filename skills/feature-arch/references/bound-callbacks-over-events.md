@@ -34,15 +34,18 @@ interface CheckoutFormProps {
 }
 
 export function CheckoutForm({ items, onOrderPlaced }: CheckoutFormProps) {
-  async function placeOrder(formData: FormData) {
+  const [, placeOrder, isPending] = useActionState(async (_: null, formData: FormData) => {
     const order = await submitOrder({ items, email: String(formData.get('email')) })
     onOrderPlaced(order)
-  }
+    return null
+  }, null)
 
   return (
     <form action={placeOrder}>
-      <input name="email" type="email" aria-label="Email" required />
-      <button>Place order</button>
+      <label>
+        Email <input name="email" type="email" autoComplete="email" required />
+      </label>
+      <button disabled={isPending}>Place order</button>
     </form>
   )
 }
@@ -66,7 +69,7 @@ export function CheckoutPage() {
 }
 ```
 
-- If the reaction is only new server data, invalidate the query. No feature must know the other.
+- If the reaction is only new server data, invalidate the query. Then neither feature has to know the other.
 - Events are correct for sources outside React, such as a WebSocket. Subscribe once in the app layer.
 
-Reference: [React - you might not need an effect](https://react.dev/learn/you-might-not-need-an-effect#sharing-logic-between-event-handlers)
+Reference: [React - passing event handlers as props](https://react.dev/learn/responding-to-events#passing-event-handlers-as-props)

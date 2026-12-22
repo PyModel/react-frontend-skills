@@ -31,7 +31,7 @@ export const useUserStore = create<UserState>()((set) => ({
 
 ```typescript
 export function UserAdmin() {
-  const { data: users, error, refetch } = useQuery({ queryKey: userKeys.lists(), queryFn: getUsers })
+  const { data: users, error, refetch } = useQuery(userQueries.list())
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   if (!users) return error ? <LoadError onRetry={() => refetch()} /> : <UserListSkeleton />

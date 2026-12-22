@@ -29,7 +29,7 @@ export { UserAvatar } from './components/user-avatar'
 export { useUser } from './hooks/use-user'
 ```
 
-- **Production:** the bundler removes unused exports from both forms. It must keep a module that does work at the top level, also when nobody uses its exports.
+- **Production:** the bundler removes unused exports from both forms. It keeps a module that does work at the top level, also when nobody uses its exports, unless `package.json` has `"sideEffects": false`.
 - **Development and tests:** each module behind the index is loaded and transformed, whether you use it or not.
 - **`export *`** also makes each new helper public without a decision.
 

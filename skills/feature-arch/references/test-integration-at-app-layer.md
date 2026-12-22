@@ -24,16 +24,24 @@ test('clears the cart after the order', () => {
 })
 ```
 
-**Correct (the test of the page):**
+**Correct (the page on its route, with the layout and the next page):**
 
 ```typescript
 // src/app/pages/checkout-page.test.tsx
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { routes } from '../router'
+
+beforeEach(clearCart) // A module-level store keeps its state between tests
+
 test('clears the cart after the order', async () => {
   const user = userEvent.setup()
   addToCart({ id: 'desk', name: 'Oak desk', quantity: 1 })
-  render(<CheckoutPage />, { wrapper: AppProviders })
+  const router = createMemoryRouter(routes, { initialEntries: ['/checkout'] })
+  render(<RouterProvider router={router} />, { wrapper: AppProviders })
 
-  await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ana@example.com')
+  // findBy, because the router loads the page first
+  await user.type(await screen.findByRole('textbox', { name: 'Email' }), 'ana@example.com')
   await user.click(screen.getByRole('button', { name: 'Place order' }))
 
   expect(await screen.findByRole('heading', { name: 'Order confirmed' })).toBeInTheDocument()

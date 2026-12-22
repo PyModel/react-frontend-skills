@@ -43,7 +43,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 export function renderWithQuery(ui: ReactNode) {
   // A new client for each test, so that no test sees the cache of another one
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  // With wrapper, a rerender keeps the provider
+  return render(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
 }
 ```
 

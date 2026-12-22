@@ -33,6 +33,7 @@ test('reports the order', async () => {
   await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ana@example.com')
   await user.click(screen.getByRole('button', { name: 'Place order' }))
 
+  // The MSW handler of the feature returns this id
   await waitFor(() => expect(onOrderPlaced).toHaveBeenCalledWith({ id: 'order-1' }))
 })
 ```
@@ -40,4 +41,4 @@ test('reports the order', async () => {
 - Use the real hooks and components of the feature. Mock only the network, with MSW (see the `msw` skill).
 - Test through the public API of the feature, as the page uses it.
 
-Reference: [Testing Library - guiding principles](https://testing-library.com/docs/guiding-principles)
+Reference: [Testing Library - guiding principles](https://testing-library.com/docs/guiding-principles) · [Bulletproof React - testing](https://github.com/alan2207/bulletproof-react/blob/master/docs/testing.md)
