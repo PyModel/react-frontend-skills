@@ -46,7 +46,7 @@ test('refreshes dashboard data', async ({ page }) => {
 })
 ```
 
-Do not replace `networkidle` with a fixed sleep:
+**Incorrect (a fixed sleep instead of `networkidle` is still a guess):**
 
 ```typescript
 await page.goto('/analytics')

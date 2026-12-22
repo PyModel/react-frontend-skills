@@ -288,7 +288,7 @@
     "verdict": "PROVEN",
     "evidence": "Probe: a refetch with equal data gives 0 renders for a component that reads data, 2 for one that also reads isFetching, and more than 0 with object rest. The lint rule no-rest-destructuring is documented in eslint-plugin-query at the same tag.",
     "source": "probes/tanstack-query/render-tracked-props.test.tsx",
-    "hash": "3089b5bf5e6b",
+    "hash": "11045e436890",
     "against": "@tanstack/react-query@5.108.9",
     "audited": "Broke the probe: without the isFetching read the component renders 0 times instead of 2 and the test goes red."
   },

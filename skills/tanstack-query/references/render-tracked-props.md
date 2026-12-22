@@ -66,10 +66,9 @@ function DataWithLoading() {
 }
 ```
 
-**Avoid object rest:**
+**Incorrect (object rest reads every field, so each change renders the component):**
 
 ```typescript
-// Reads all remaining fields and defeats tracked-property optimization.
 const { data, ...queryMeta } = useQuery({
   queryKey: ['currentUser'],
   queryFn: fetchCurrentUser,

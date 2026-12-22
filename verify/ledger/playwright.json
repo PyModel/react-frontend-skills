@@ -379,7 +379,7 @@
     "source": "probes/playwright/rules.test.ts",
     "refuted": "Said that WebSockets, analytics and service workers keep networkidle waiting. An open WebSocket does not count, and polling matters only when it is faster than 500 ms.",
     "audited": "Loaded pages with polling, a long poll, an event stream and a WebSocket and timed goto with networkidle.",
-    "hash": "35fb88c5f6c1",
+    "hash": "a5c82a36234e",
     "against": "@playwright/test@1.66.1"
   },
   "wait-soft-assertions": {
