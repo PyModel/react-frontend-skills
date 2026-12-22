@@ -7,7 +7,7 @@ tags: safety, exhaustive, never, switch, discriminated-unions
 
 ## Use Exhaustive Checks for Union Types
 
-When a union gets a new member, every `switch` over it should fail to compile until it handles the member. TypeScript reports a missing case only when the function has a declared return type without `undefined`. A `switch` that performs side effects, or a function with an inferred return type, falls through in silence.
+When a union gets a new member, every `switch` over it should fail to compile until it handles the member. Under `strict`, TypeScript reports a missing case only when the code needs a value: a declared return type without `undefined`, or a variable that stays unassigned. A `switch` that performs side effects, or a function with an inferred return type, falls through in silence.
 
 **Incorrect (compiles, and a cancelled order is ignored at runtime):**
 

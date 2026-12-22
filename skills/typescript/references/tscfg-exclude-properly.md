@@ -1,7 +1,7 @@
 ---
 title: Configure Include and Exclude Properly
 impact: HIGH
-impactDescription: keeps generated files out of the program and tests inside the type check
+impactDescription: keeps scripts and generated files out of the program, and tests inside the type check
 tags: tscfg, include, exclude, tsconfig, file-discovery
 ---
 
@@ -11,7 +11,7 @@ Name the source folders in `include` instead of a broad glob plus a long `exclud
 
 Without an `exclude`, TypeScript already skips `node_modules`, `outDir` and folders that start with a dot. Your own `exclude` replaces that default, so `outDir` is no longer skipped.
 
-**Incorrect (coverage reports, static builds and scripts join the program):**
+**Incorrect (scripts and root config files join the program; with `allowJs`, coverage reports and static builds too):**
 
 ```json
 {

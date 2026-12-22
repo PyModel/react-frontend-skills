@@ -19,7 +19,7 @@ async function fetchUserOrders(userId: string) {
 }
 
 const orders = await fetchUserOrders('123')
-orders.map((order) => order.id) // no type error, throws when orders is null
+orders[0].id // no type error, throws when orders is null
 ```
 
 **Correct (explicit contract, validated body):**

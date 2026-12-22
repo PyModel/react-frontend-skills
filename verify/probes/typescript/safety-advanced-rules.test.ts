@@ -22,6 +22,7 @@ describe('safety rules', () => {
     expect(check(`${union} export function f(s: S): string { switch (s) { case 'a': return 'x' } }`)).toEqual([2366])
     expect(check(`${union} export function f(s: S): void { switch (s) { case 'a': console.log(1) } }`)).toEqual([])
     expect(check(`${union} export function f(s: S) { switch (s) { case 'a': return 'x' } }`)).toEqual([])
+    expect(check(`${union} export function f(s: S) { let label: string; switch (s) { case 'a': label = 'x' } return label }`)).toEqual([2454])
     expect(check(`${union} declare function never(v: never): never; export function f(s: S): void { switch (s) { case 'a': break; default: never(s) } }`)).toEqual([2345])
   })
 

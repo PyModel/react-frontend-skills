@@ -44,7 +44,7 @@ async function loadDashboard(userId: string) {
   const [user, notices] = await Promise.allSettled([fetchUser(userId), fetchNotices(userId)])
 
   if (user.status === 'rejected') throw user.reason // required
-  if (notices.status === 'rejected') reportError(notices.reason) // optional
+  if (notices.status === 'rejected') console.error('Notices failed', notices.reason) // optional
 
   return {
     user: user.value,

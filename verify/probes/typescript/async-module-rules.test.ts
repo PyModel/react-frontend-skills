@@ -87,16 +87,29 @@ describe('async-defer-await', () => {
 })
 
 describe('async-avoid-loop-await', () => {
-  test('mapWithLimit keeps the order and never exceeds the limit', async () => {
-    async function mapWithLimit<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
-      const results: R[] = []
-      const queue = items.entries()
-      const worker = async () => {
-        for (const [index, item] of queue) results[index] = await run(item)
-      }
-      await Promise.all(Array.from({ length: limit }, worker))
-      return results
+  async function mapWithLimit<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>, closable = true): Promise<R[]> {
+    const results: R[] = []
+    const queue = closable ? items.entries().map((entry) => entry) : items.entries()
+    const worker = async () => {
+      for (const [index, item] of queue) results[index] = await run(item)
     }
+    await Promise.all(Array.from({ length: limit }, worker))
+    return results
+  }
+  test('the first error stops the other workers only when the shared iterator can close', async () => {
+    const started = async (closable: boolean) => {
+      const run = vi.fn(async (item: number) => {
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        if (item === 0) throw new Error('down')
+      })
+      await expect(mapWithLimit(Array.from({ length: 20 }, (_, i) => i), 3, run, closable)).rejects.toThrow('down')
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      return run.mock.calls.length
+    }
+    expect(await started(true)).toBeLessThan(8)
+    expect(await started(false)).toBe(20)
+  })
+  test('mapWithLimit keeps the order and never exceeds the limit', async () => {
     let active = 0
     let peak = 0
     const result = await mapWithLimit([5, 1, 4, 2, 3, 1, 2], 3, async (ms) => {
@@ -110,15 +123,36 @@ describe('async-avoid-loop-await', () => {
   })
 })
 
+describe('async-parallel-promises', () => {
+  test('Promise.all does not stop the other operations, and Node.js has no global reportError', async () => {
+    const done = vi.fn()
+    const slow = new Promise<void>((resolve) => setTimeout(() => { done(); resolve() }, 10))
+    await expect(Promise.all([Promise.reject(new Error('first')), slow])).rejects.toThrow('first')
+    expect(done).not.toHaveBeenCalled()
+    await slow
+    expect(done).toHaveBeenCalledOnce()
+    expect(spawnSync(process.execPath, ['-p', 'typeof reportError'], { encoding: 'utf8' }).stdout.trim()).toBe('undefined')
+  })
+})
+
+describe('module-dynamic-imports', () => {
+  test('exceljs drops objects without column keys, and keeps arrays', async () => {
+    const { default: ExcelJS } = await import('exceljs')
+    const sheet = (rows: unknown[]) => { const added = new ExcelJS.Workbook().addWorksheet('Orders'); added.addRows(rows); return [added.getCell('A1').value, added.getCell('B1').value] }
+    expect(sheet([{ id: 'a', total: 5 }])).toEqual([null, null])
+    expect(sheet([['a', 5]])).toEqual(['a', 5])
+  })
+})
+
 describe('module-avoid-circular-dependencies', () => {
   const files = {
-    'api.mjs': "import { DEFAULT_TIMEOUT } from './config.mjs'\nexport const API_URL = '/api'\nexport const client = { url: API_URL, timeout: DEFAULT_TIMEOUT }",
+    'api.mjs': "import { DEFAULT_TIMEOUT } from './config.mjs'\nexport const API_URL = '/api'\nexport const createClient = () => ({ url: API_URL, timeout: DEFAULT_TIMEOUT })",
     'config.mjs': "import { API_URL } from './api.mjs'\nexport const DEFAULT_TIMEOUT = 5000\nexport const healthCheck = { url: `${API_URL}/health` }",
   }
-  test('the cycle throws, and the error depends on the entry', () => {
+  test('the cycle throws or works, depending on the entry', () => {
     const load = (entry: string) => spawnSync(process.execPath, [join(folder(files), entry)], { encoding: 'utf8' }).stderr
     expect(load('api.mjs')).toContain("ReferenceError: Cannot access 'API_URL' before initialization")
-    expect(load('config.mjs')).toContain("ReferenceError: Cannot access 'DEFAULT_TIMEOUT' before initialization")
+    expect(load('config.mjs')).toBe('')
   })
 })
 

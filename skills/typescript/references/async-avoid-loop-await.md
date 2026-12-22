@@ -7,7 +7,7 @@ tags: async, await, loops, concurrency, waterfalls
 
 ## Avoid await Inside Loops
 
-`await` inside a loop makes each iteration wait for the previous one. When iterations are independent, start them together and await them with `Promise.all()`. When the list can be long, limit the concurrency: an unbounded `Promise.all()` can overload the service and hold every result in memory.
+`await` inside a loop makes each iteration wait for the previous one. When iterations are independent, start them together and await them with `Promise.all()`. When the list can be long, limit the concurrency: an unbounded `Promise.all()` starts every request at once and can overload the service.
 
 **Incorrect (each user waits for the previous user's requests):**
 
@@ -43,7 +43,8 @@ async function enrichUsers(userIds: string[]): Promise<EnrichedUser[]> {
 ```typescript
 async function mapWithLimit<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = []
-  const queue = items.entries()
+  // map() makes a closable iterator: the first error closes it, and the other workers stop too
+  const queue = items.entries().map((entry) => entry)
 
   // Each worker takes the next item as soon as it is free
   const worker = async () => {

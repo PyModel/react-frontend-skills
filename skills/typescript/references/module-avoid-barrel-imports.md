@@ -29,7 +29,7 @@ A small index that is the deliberate public API of a feature is fine (see the `f
 
 1. The package documents subpath exports: `import debounce from 'lodash/debounce'`
 2. Next.js already rewrites the import: `lucide-react`, `date-fns`, `lodash-es`, `@mui/material` and others are optimized by default
-3. Next.js does not know the package, for example your own UI package. Add it:
+3. Turbopack, the default bundler of Next.js, drops unused modules without side effects by itself. Add another package only when its modules run code at load time, or when you build with webpack:
 
 ```typescript
 // next.config.ts

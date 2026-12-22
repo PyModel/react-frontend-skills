@@ -33,8 +33,8 @@ Reference these guidelines when:
 
 1. Compiler Configuration — **CRITICAL**
    - 1.1 [Configure tsconfig for TypeScript 7](references/tscfg-typescript-7.md) — CRITICAL (explicit rootDir and types, supported module settings, and the right package for tools that load the compiler)
-   - 1.2 [Configure Include and Exclude Properly](references/tscfg-exclude-properly.md) — HIGH (keeps generated files out of the program and tests inside the type check)
-   - 1.3 [Enable isolatedModules for Single-File Transpilers](references/tscfg-isolate-modules.md) — HIGH (reports constructs that SWC, esbuild, Babel and Node type stripping cannot emit per file)
+   - 1.2 [Configure Include and Exclude Properly](references/tscfg-exclude-properly.md) — HIGH (keeps scripts and generated files out of the program, and tests inside the type check)
+   - 1.3 [Enable isolatedModules for Single-File Transpilers](references/tscfg-isolate-modules.md) — HIGH (reports constructs that SWC, esbuild and Babel cannot emit per file)
    - 1.4 [Declare Callbacks as Function Properties, Not Methods](references/tscfg-strict-function-types.md) — MEDIUM-HIGH (strictFunctionTypes checks function types soundly but leaves method syntax bivariant)
    - 1.5 [Enable Incremental Compilation](references/tscfg-enable-incremental.md) — MEDIUM (later runs re-check only changed files and the files that depend on them)
    - 1.6 [Use Project References for Large Codebases](references/tscfg-project-references.md) — MEDIUM (rebuilds only the changed project and its dependents, in parallel)
@@ -50,7 +50,7 @@ Reference these guidelines when:
    - 3.1 [Avoid await Inside Loops](references/async-avoid-loop-await.md) — HIGH (independent iterations overlap instead of waiting for each other)
    - 3.2 [Await Only Where the Value Is Needed](references/async-defer-await.md) — HIGH (paths that do not use a result do not wait for it)
    - 3.3 [Use Promise.all for Independent Operations](references/async-parallel-promises.md) — HIGH (total wait is the slowest request instead of the sum of all requests)
-   - 3.4 [Await Returned Promises Inside try/catch](references/async-return-await.md) — HIGH (without await the rejection skips your catch and finally blocks)
+   - 3.4 [Await Returned Promises Inside try/catch](references/async-return-await.md) — HIGH (without await the rejection never reaches your catch, and finally runs too early)
    - 3.5 [Annotate Public Async Function Contracts](references/async-explicit-return-types.md) — MEDIUM-HIGH (stops the any from response.json() at the function boundary)
 4. Module Organization — **HIGH**
    - 4.1 [Avoid Barrel File Imports](references/module-avoid-barrel-imports.md) — HIGH (loads one module instead of every module that the index re-exports)

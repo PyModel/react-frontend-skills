@@ -1,7 +1,7 @@
 ---
 title: Enable isolatedModules for Single-File Transpilers
 impact: HIGH
-impactDescription: reports constructs that SWC, esbuild, Babel and Node type stripping cannot emit per file
+impactDescription: reports constructs that SWC, esbuild and Babel cannot emit per file
 tags: tscfg, isolatedModules, verbatimModuleSyntax, erasableSyntaxOnly, bundlers
 ---
 

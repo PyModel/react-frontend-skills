@@ -42,7 +42,7 @@ function logEvent(event: BaseEvent): void {
 - Unions of string or number literals (`'draft' | 'published'`): cheap, even with hundreds of members
 - Discriminated unions where the code switches on the tag and needs exhaustiveness
 
-**Template literal unions multiply.** Each placeholder multiplies the member count, and past 100,000 members the compiler stops with TS2590:
+**Template literal unions multiply.** Each placeholder multiplies the member count, and at 100,000 members the compiler stops with TS2590:
 
 ```typescript
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'

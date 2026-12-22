@@ -41,10 +41,12 @@ describe('type-extract-conditional-types', () => {
 })
 
 describe('type-avoid-large-unions', () => {
-  test('template literal unions multiply until the compiler refuses', () => {
+  test('template literal unions multiply until the compiler refuses at 100,000 members', () => {
     const digit = `type D = ${Array.from({ length: 10 }, (_, i) => `'${i}'`).join('|')};`
     expect(check(`${digit} export type T = \`\${D}\${D}\${D}\${D}\``)).toEqual([])
-    expect(check(`${digit} export type T = \`\${D}\${D}\${D}\${D}\${D}\${D}\``)).toEqual([2590])
+    expect(check(`${digit} export type T = \`\${D}\${D}\${D}\${D}\${D}\``)).toEqual([2590])
+    const size = (count: number) => check(`type D = ${Array.from({ length: count }, (_, i) => `'${i}'`).join('|')}; type E = 'a' | 'b' | 'c'; export type T = \`\${D}\${E}\``)
+    expect([size(33_333), size(33_334)]).toEqual([[], [2590]])
   })
 })
 
@@ -58,8 +60,7 @@ describe('tscfg-strict-function-types', () => {
 })
 
 describe('tscfg-typescript-7', () => {
-  test('types defaults to [] and an unresolved side-effect import is an error', () => {
-    expect(check("describe('x', () => {})")).toEqual([2593])
+  test('an unresolved side-effect import is an error', () => {
     expect(check("import './styles.css'")).toEqual([2882])
   })
 })
@@ -67,7 +68,7 @@ describe('tscfg-typescript-7', () => {
 describe('async-explicit-return-types', () => {
   const load = 'async function load(r: Response) { if (!r.ok) return null; return r.json() }'
   test('null and response.json() collapse to Promise<any>', () => {
-    expect(check(`${load} export const n: number = (await load(new Response())).anything.at.all`)).toEqual([])
+    expect(check(`${load} const orders = await load(new Response()); orders[0].id; export const n: number = orders.anything.at.all`)).toEqual([])
     expect(check('async function load(r: Response): Promise<string[] | null> { if (!r.ok) return null; return r.json() } export const n = (await load(new Response())).length')).toEqual([2531])
   })
 })

@@ -43,7 +43,7 @@ const orderId = toOrderId('order-456')
 loadUser(orderId)
 ```
 
-The `unique symbol` key keeps the brand out of autocomplete, and nobody can read a `__brand` property that does not exist at runtime.
+Only the file that declares the `unique symbol` offers it in autocomplete. A string key such as `__brand` looks like a real property everywhere, although it does not exist at runtime.
 
 **For units:**
 

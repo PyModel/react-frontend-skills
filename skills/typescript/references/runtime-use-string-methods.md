@@ -16,8 +16,8 @@ function formatOrderId(id: number): string {
   return ('000000' + id).slice(-6) // 1234567 becomes '234567'
 }
 
-function isSecure(url: string): boolean {
-  return url.substring(0, 8) === 'https://'
+function isDraft(key: string): boolean {
+  return key.substring(0, 6) === 'draft:'
 }
 ```
 
@@ -28,8 +28,8 @@ function formatOrderId(id: number): string {
   return String(id).padStart(6, '0')
 }
 
-function isSecure(url: string): boolean {
-  return url.startsWith('https://')
+function isDraft(key: string): boolean {
+  return key.startsWith('draft:')
 }
 ```
 

@@ -9,12 +9,12 @@ tags: mem, setInterval, setTimeout, cleanup, useEffect
 
 `setInterval` runs until `clearInterval`, and until then its callback and everything it uses stay in memory. A `setTimeout` releases its callback after it runs, but a pending one still fires after its owner is gone.
 
-**Incorrect (no way to stop, each instance polls forever):**
+**Incorrect (no way to stop, each instance ticks forever):**
 
 ```typescript
-class DataPoller {
-  start(onData: (orders: Order[]) => void): void {
-    setInterval(() => fetchOrders('me').then(onData, reportError), 5000)
+class Clock {
+  start(onTick: (now: Date) => void): void {
+    setInterval(() => onTick(new Date()), 1000)
   }
 }
 ```
@@ -22,12 +22,12 @@ class DataPoller {
 **Correct (the owner keeps the timer and clears it):**
 
 ```typescript
-class DataPoller {
+class Clock {
   #timer?: ReturnType<typeof setInterval>
 
-  start(onData: (orders: Order[]) => void): void {
+  start(onTick: (now: Date) => void): void {
     this.stop() // a second start() must not leave the first interval running
-    this.#timer = setInterval(() => fetchOrders('me').then(onData, reportError), 5000)
+    this.#timer = setInterval(() => onTick(new Date()), 1000)
   }
 
   stop(): void {
@@ -36,7 +36,7 @@ class DataPoller {
 }
 ```
 
-`ReturnType<typeof setInterval>` is correct in browsers (`number`) and in Node.js (`Timeout`).
+`ReturnType<typeof setInterval>` is correct in browsers (`number`) and in Node.js (`Timeout`). `clearInterval` does not stop a request that the last tick started: abort it too, or its result arrives after `stop()`.
 
 **In a React hook,** wrap the callback in `useEffectEvent`. With the callback in the dependency array, an inline function restarts the interval on every render, and it may never fire:
 

@@ -17,7 +17,7 @@ import Chart from 'chart.js/auto'
 
 export async function exportOrders(orders: Order[]) {
   const workbook = new ExcelJS.Workbook()
-  workbook.addWorksheet('Orders').addRows(orders)
+  workbook.addWorksheet('Orders').addRows(orders.map((order) => [order.id, order.total]))
   return workbook.xlsx.writeBuffer()
 }
 
@@ -32,7 +32,7 @@ export function drawChart(canvas: HTMLCanvasElement, data: number[]) {
 export async function exportOrders(orders: Order[]) {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
-  workbook.addWorksheet('Orders').addRows(orders)
+  workbook.addWorksheet('Orders').addRows(orders.map((order) => [order.id, order.total]))
   return workbook.xlsx.writeBuffer()
 }
 
@@ -56,7 +56,7 @@ export async function createWorkbook(): Promise<Workbook> {
 **Components:** declare the lazy component at module level, not inside a component.
 
 ```tsx
-// React
+// React: render it inside <Suspense>
 import { lazy } from 'react'
 
 const OrderChart = lazy(() => import('@/components/OrderChart'))

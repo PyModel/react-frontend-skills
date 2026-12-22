@@ -24,7 +24,7 @@ Defaults to know:
     "module": "preserve",
     "moduleResolution": "bundler",
     "rootDir": "./src",
-    "types": ["node"],
+    "types": ["vite/client"],
     "noEmit": true
   },
   "include": ["src"]
@@ -46,6 +46,8 @@ Defaults to know:
 ```
 
 Removed options, never set them: `target: "es5"`, `moduleResolution: "node"`/`"node10"`/`"classic"`, `module` `amd`/`umd`/`system`/`none`, `baseUrl`, `outFile`, `downlevelIteration`, and `esModuleInterop`, `allowSyntheticDefaultImports` or `alwaysStrict` set to `false`. Write `paths` entries relative to the tsconfig.
+
+In checked JavaScript, JSDoc takes TypeScript syntax: `@type {(text: string) => void}` for a function and `typeof value` for the type of a value. `function(string): void` is a syntax error, and `@enum` declares no type.
 
 ### Tools that load the compiler
 

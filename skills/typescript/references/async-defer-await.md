@@ -49,14 +49,15 @@ async function loadContent(userId: string) {
 ```typescript
 // Correct: the same overlap, and Promise.all handles every rejection
 async function loadContent(userId: string) {
-  const [{ user, orders }, settings] = await Promise.all([
-    fetchUser(userId).then(async (user) => ({ user, orders: await fetchOrders(user.id) })),
-    fetchSettings(userId),
-  ])
+  const loadUserOrders = async () => {
+    const user = await fetchUser(userId)
+    return { user, orders: await fetchOrders(user.id) }
+  }
+  const [{ user, orders }, settings] = await Promise.all([loadUserOrders(), fetchSettings(userId)])
   return { user, orders, settings }
 }
 ```
 
-When a request must start before the code that uses it, for example a preload, attach the handler in the same step: `void load(id).catch(() => {})`. A later `await` of the same promise still throws.
+When a request must start before the code that uses it, for example to preload a function wrapped in React `cache()`, attach a handler in the same step: `void load(id).catch(() => {})`. A later `await load(id)` gets the same promise and still throws.
 
 Reference: [Node.js unhandled rejections](https://nodejs.org/api/process.html#event-unhandledrejection)

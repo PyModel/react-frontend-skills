@@ -26,7 +26,8 @@ Project references split a codebase into projects that compile separately. A pro
   "compilerOptions": {
     "composite": true,
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"]
 }
@@ -38,7 +39,8 @@ Project references split a codebase into projects that compile separately. A pro
   "compilerOptions": {
     "composite": true,
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"],
   "references": [{ "path": "../shared" }]
@@ -61,7 +63,7 @@ npx tsc --build            # builds out-of-date projects in dependency order
 npx tsc --build --verbose  # says why each project is or is not rebuilt
 ```
 
-- `composite` turns on `incremental` and `declaration`.
+- `composite` turns on `incremental` and `declaration`. Keep the build info in `outDir`: otherwise, after `rm -rf dist`, `tsc --build` calls the project up to date and emits nothing.
 - Set `rootDir`: a composite project defaults it to the config folder, and the output becomes `dist/src/index.js`.
 - Add `declarationMap: true` so that "Go to Definition" opens the source instead of the `.d.ts` file.
 

@@ -1,7 +1,7 @@
 ---
 title: Await Returned Promises Inside try/catch
 impact: HIGH
-impactDescription: without await the rejection skips your catch and finally blocks
+impactDescription: without await the rejection never reaches your catch, and finally runs too early
 tags: async, await, error-handling, try-catch, stack-traces
 ---
 

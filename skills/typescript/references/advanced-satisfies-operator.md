@@ -19,7 +19,7 @@ const colors: Palette = {
   green: [0, 255, 0],
 }
 
-const [r] = colors.pink // compiles, throws at runtime
+const [r] = colors.pink // compiles under `strict`, throws at runtime
 ```
 
 **Correct (values are checked, keys are kept):**
@@ -51,7 +51,7 @@ type NavPath = (typeof navigation)[number]['path'] // '/' | '/orders'
 ```
 
 **Which one to use:**
-- `const x: T = ...` when the variable will hold other values of `T`
+- `const x: T = ...` when later code adds or replaces entries
 - `satisfies T` for a constant whose keys matter
 - `as const satisfies T` for a constant whose literal values matter too
 

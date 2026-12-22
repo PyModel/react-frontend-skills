@@ -33,12 +33,12 @@ export interface OrderRow {
 
 Use `.d.ts` files only for ambient declarations, such as `declare module '*.svg'`.
 
-**When you publish a library,** check the declarations that your users will load:
+**When you publish a library,** check the emitted file that your users will load. A run on the project checks only your sources:
 
 ```bash
-npx tsc --noEmit --skipLibCheck false
+npx tsc --ignoreConfig --noEmit dist/index.d.ts
 ```
 
-Do the same to investigate duplicate or conflicting `@types` versions, which `skipLibCheck` can hide.
+To investigate duplicate or conflicting `@types` versions, which `skipLibCheck` can hide, run `npx tsc --noEmit --skipLibCheck false`.
 
 Reference: [skipLibCheck](https://www.typescriptlang.org/tsconfig/#skipLibCheck) · [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#skipping-dts-checking)

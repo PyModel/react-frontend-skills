@@ -7,7 +7,7 @@ tags: runtime, lodash, arrays, bundle, structuredClone
 
 ## Prefer Native Methods Over Lodash
 
-The language covers most of what Lodash was used for. Native methods add nothing to the bundle and keep precise types. `import _ from 'lodash'` and `import { uniq } from 'lodash'` both ship the complete CommonJS library.
+The language covers most of what Lodash was used for. Native methods add nothing to the bundle and keep precise types. `import _ from 'lodash'` ships the complete CommonJS library, and so does `import { uniq } from 'lodash'` unless the bundler rewrites it, as Next.js does.
 
 **Incorrect (the whole library for built-in operations):**
 

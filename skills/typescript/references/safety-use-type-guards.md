@@ -14,7 +14,7 @@ tags: safety, type-guards, type-predicates, narrowing, boundaries
 ```typescript
 function handleMessage(event: MessageEvent): void {
   const user = event.data as User
-  sendEmail(user.email) // undefined when another script posts a message
+  sendEmail(user.email) // undefined, or an address that another site chose
 }
 ```
 
@@ -32,7 +32,8 @@ function isMessageUser(value: unknown): value is MessageUser {
 }
 
 function handleMessage(event: MessageEvent<unknown>): void {
-  if (!isMessageUser(event.data)) return
+  // Any window can post a message: check the sender, then the shape
+  if (event.origin !== window.location.origin || !isMessageUser(event.data)) return
   sendEmail(event.data.email)
 }
 ```
@@ -53,4 +54,4 @@ function describeResult(result: LoadResult): string {
 const cities = users.map((user) => user.address?.city).filter((city) => city !== undefined)
 ```
 
-Reference: [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) · [Inferred type predicates](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html#inferred-type-predicates)
+Reference: [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) · [MDN postMessage security](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage#security_concerns) · [Inferred type predicates](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html#inferred-type-predicates)

@@ -36,8 +36,8 @@ function emailOf(users: Record<string, User>, id: string): string {
 ```
 
 ```typescript
-function firstItemPrice(order: Order): number {
-  return order.items[0]?.price ?? 0
+function firstItemPrice(order: Order): number | undefined {
+  return order.items[0]?.price
 }
 
 function emailOf(users: Record<string, User>, id: string): string | undefined {
@@ -45,7 +45,7 @@ function emailOf(users: Record<string, User>, id: string): string | undefined {
 }
 ```
 
-- Prefer `for...of`, `map` and `find` over index arithmetic: they need no check.
+- Prefer `for...of` and `map` over index arithmetic: they need no check.
 - Do not silence the error with `!`. If the value must exist, throw a clear error (see `safety-assertion-functions`).
 
 Reference: [noUncheckedIndexedAccess](https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess) · [strictNullChecks](https://www.typescriptlang.org/tsconfig/#strictNullChecks)

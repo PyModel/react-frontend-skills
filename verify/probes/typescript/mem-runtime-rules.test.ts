@@ -74,9 +74,13 @@ describe('runtime rules', () => {
     expect(copied).toBe((100 * 99) / 2)
   })
 
-  test('runtime-cache-property-access: toLocaleString and a reused formatter print the same', () => {
+  test('runtime-cache-property-access: toLocaleString with options costs a multiple of a reused formatter, and prints the same', () => {
     const options = { style: 'currency', currency: 'EUR' } as const
-    expect(new Intl.NumberFormat('de-DE', options).format(1234.5)).toBe((1234.5).toLocaleString('de-DE', options))
+    const euro = new Intl.NumberFormat('de-DE', options)
+    expect(euro.format(1234.5)).toBe((1234.5).toLocaleString('de-DE', options))
+    const time = (run: (value: number) => void) => { const start = performance.now(); for (let i = 0; i < 2000; i++) run(i); return performance.now() - start }
+    time((value) => euro.format(value))
+    expect(time((value) => value.toLocaleString('de-DE', options))).toBeGreaterThan(5 * time((value) => euro.format(value)))
   })
 
   test('runtime-prefer-array-methods: structuredClone limits', () => {
