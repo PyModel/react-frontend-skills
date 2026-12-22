@@ -12,7 +12,7 @@ Spacing, sizing, grid and many other utilities accept any number without configu
 **Incorrect (arbitrary values for what the scale covers):**
 
 ```html
-<!-- grid-template-columns: 15; is invalid CSS, so there is no grid -->
+<!-- grid-template-columns: 15; is invalid CSS, so the grid has one column -->
 <div class="grid grid-cols-[15]">...</div>
 
 <!-- Fixed pixels, disconnected from --spacing -->

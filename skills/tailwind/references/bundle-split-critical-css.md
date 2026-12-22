@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-The Next.js docs recommend this flag for atomic CSS such as Tailwind. It is experimental, applies to the whole app and works in production builds only.
+The Next.js docs suggest this flag for atomic CSS such as Tailwind, but mark it experimental and "not recommended for production". It applies to the whole app and has no effect in development.
 
 **When NOT to use this pattern:**
 - Most visits are repeat visits: a cached external stylesheet costs nothing, while inlined CSS is sent with every HTML response

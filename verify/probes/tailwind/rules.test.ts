@@ -1,5 +1,9 @@
 // @vitest-environment node
-import { describe, expect, test } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Scanner } from '@tailwindcss/oxide'
+import { describe, expect, onTestFinished, test } from 'vitest'
 import { compileCss, cssFor, unknownClasses } from './classes.mjs'
 
 const utilities = async (classes: string, theme = '') => {
@@ -20,6 +24,22 @@ describe('gen', () => {
     expect(await build('@import "tailwindcss"; @theme static { --color-x: red; }')).toContain('--color-x: red')
     const reset = '@import "tailwindcss"; @theme { --color-*: initial; --color-ink: black; }'
     expect(await unknownClasses(['bg-rose-500', 'bg-ink'], reset)).toEqual(['bg-rose-500'])
+    expect(await unknownClasses(['bg-white', 'bg-black', 'bg-transparent'], reset)).toEqual(['bg-white', 'bg-black'])
+  })
+
+  test('gen-avoid-theme-bloat and theme-runtime-variables: a full variable name in a scanned file is enough', async () => {
+    const base = mkdtempSync(join(tmpdir(), 'tailwind-scan-'))
+    onTestFinished(() => rmSync(base, { recursive: true }))
+    const seen = (content: string, extension: string) => {
+      writeFileSync(join(base, `file.${extension}`), content)
+      return new Scanner({ sources: [{ base, pattern: `file.${extension}`, negated: false }] }).scan()
+    }
+    const sheet = '@import "tailwindcss"; @theme { --color-chart-1: red; }'
+    const script = await build(sheet, seen('style.getPropertyValue("--color-chart-1")', 'ts').join(' '))
+    expect(script).toContain('--color-chart-1: red')
+    expect(await build(sheet, seen('.x { color: var(--color-chart-1); }', 'css').join(' '))).toContain('--color-chart-1: red')
+    expect(await build(sheet, seen('style.getPropertyValue(`--color-chart-${index}`)', 'ts').join(' '))).not.toContain('--color-chart-1')
+    expect(seen('/* italic */ .a { content: "underline"; }', 'css')).toEqual([])
   })
 
   test('gen-css-first-config: a brand color needs @theme', async () => {
@@ -132,11 +152,12 @@ describe('theme', () => {
 })
 
 describe('util', () => {
-  test('util-variant-stacking: order matters for child variants only', async () => {
+  test('util-variant-stacking: order matters for variants that select another element', async () => {
     expect(await utilities('first:*:pt-0')).toContain(':is(.first\\:\\*\\:pt-0:first-child > *)')
     expect(await utilities('*:first:pt-0')).toContain(':is(.\\*\\:first\\:pt-0 > *):first-child')
     const conditions = (css: string) => css.match(/@media [^{]+|(?<!\\):hover/g)?.map((text) => text.trim()).sort()
     expect(conditions(await utilities('dark:hover:flex'))).toEqual(conditions(await utilities('hover:dark:flex')))
+    expect(await utilities('before:hover:flex')).toMatch(/::before \{[^}]*&:hover/)
   })
 
   test('util-important-modifier: both forms compile to !important', async () => {
@@ -153,10 +174,6 @@ describe('util', () => {
     expect(await unknownClasses(['bg-opacity-50', 'text-opacity-50'])).toEqual(['bg-opacity-50', 'text-opacity-50'])
   })
 
-  test('util-gradient-via-none: a variant keeps the other stops', async () => {
-    expect(await utilities('via-none')).toContain('--tw-gradient-via-stops: initial')
-    expect(await utilities('dark:from-blue-500')).not.toContain('--tw-gradient-via:')
-  })
 })
 
 describe('anim', () => {

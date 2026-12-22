@@ -7,7 +7,7 @@ tags: resp, hover, touch, mobile, interaction
 
 ## Understand Hover Behavior on Touch Devices
 
-Tailwind wraps `hover:` in `@media (hover: hover)`, so hover styles never apply on a phone or tablet. This prevents sticky hover states. It also means that anything only `hover:` reveals cannot be reached by touch.
+Tailwind wraps `hover:` in `@media (hover: hover)`, so hover styles do not apply when touch is the primary input. This prevents sticky hover states. It also means that anything only `hover:` reveals cannot be reached by touch.
 
 **Incorrect (touch users never see the button):**
 
@@ -23,7 +23,7 @@ Tailwind wraps `hover:` in `@media (hover: hover)`, so hover styles never apply 
 ```html
 <li class="group flex">
   Invoice 42
-  <button class="pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">Delete</button>
+  <button class="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">Delete</button>
 </li>
 ```
 
@@ -44,6 +44,6 @@ Tailwind wraps `hover:` in `@media (hover: hover)`, so hover styles never apply 
 }
 ```
 
-Use `pointer-coarse:` for larger targets on touch screens, for example `pointer-coarse:p-4`.
+Do not use `pointer-fine:` for this: a basic stylus is fine but cannot hover. Use `pointer-coarse:` for larger targets on touch screens, for example `pointer-coarse:p-4`.
 
 Reference: [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states)

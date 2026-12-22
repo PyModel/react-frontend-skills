@@ -1,8 +1,14 @@
 // @vitest-environment node
+import { stripTypeScriptTypes } from 'node:module'
+import { resolve } from 'node:path'
 import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { hasBrowser, launchOptions } from '../playwright/chrome'
+import { skillBlocks } from '../../src/extract.mjs'
 import { classNames, compileCss } from './classes.mjs'
+
+const blocksOf = (rule: string): { lang: string; code: string }[] =>
+  skillBlocks(resolve(import.meta.dirname, '../../../skills'), 'tailwind').filter(({ path }: { path: string }) => path.endsWith(`/${rule}.md`))
 
 describe.skipIf(!hasBrowser)('computed styles in Chrome', () => {
   let browser: Browser
@@ -14,10 +20,11 @@ describe.skipIf(!hasBrowser)('computed styles in Chrome', () => {
   })
   afterAll(() => browser?.close())
 
-  async function render(body: string, { css = '', head = '' } = {}) {
-    const sheet = (await compileCss(`@import "tailwindcss";\n${css}`)).build(classNames(body))
-    await page.setContent(`<!doctype html><head>${head}<style>${sheet}</style></head><body>${body}</body>`)
+  async function pageFor(body: string, { css = '', head = '', files = {} } = {}) {
+    const sheet = (await compileCss(`@import "tailwindcss";\n${css}`, files)).build(classNames(body))
+    return `<!doctype html><head>${head}<style>${sheet}</style></head><body>${body}</body>`
   }
+  const render = async (body: string, options = {}) => page.setContent(await pageFor(body, options))
   const style = (selector: string, property: string) =>
     page.locator(selector).evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
 
@@ -27,6 +34,100 @@ describe.skipIf(!hasBrowser)('computed styles in Chrome', () => {
     expect(await style('main', 'padding-top')).toBe('32px')
     await render(body, { head: '<style>.p-4{padding:1rem}</style>' })
     expect(await style('main', 'padding-top')).toBe('16px')
+  })
+
+  test('build-css-import: an imported plain stylesheet beats utilities unless it has a layer', async () => {
+    const files = { './typography.css': 'h1 { font-size: 40px; }' }
+    await render('<h1 class="text-sm"></h1>', { css: '@import "./typography.css";', files })
+    expect(await style('h1', 'font-size')).toBe('40px')
+    await render('<h1 class="text-sm"></h1>', { css: '@import "./typography.css" layer(base);', files })
+    expect(await style('h1', 'font-size')).toBe('14px')
+  })
+
+  test('theme-prefix-variables: unlayered host CSS beats a prefixed utility unless the import is important', async () => {
+    for (const [flag, size] of [['', '40px'], [' important', '14px']]) {
+      const css = `@layer theme, base, components, utilities; @import "tailwindcss/theme.css" layer(theme) prefix(tw); @import "tailwindcss/utilities.css" layer(utilities) prefix(tw)${flag};`
+      const sheet = (await compileCss(css)).build(['tw:text-sm'])
+      await page.setContent(`<style>h2 { font-size: 40px }</style><style>${sheet}</style><h2 class="tw:text-sm"></h2>`)
+      expect(await style('h2', 'font-size')).toBe(size)
+    }
+  })
+
+  test('resp-hover-capability: the Correct button is hidden with a mouse, shown on hover, focus and touch', async () => {
+    const phone = await browser.newPage({ hasTouch: true, isMobile: true })
+    const [incorrect, correct] = blocksOf('resp-hover-capability').filter(({ lang }) => lang === 'html')
+    const opacity = async ({ code }: { code: string }) => {
+      await render(code)
+      await page.mouse.move(900, 700)
+      const seen = [await style('button', 'opacity')]
+      await page.hover('li')
+      seen.push(await style('button', 'opacity'))
+      await page.mouse.move(900, 700)
+      await page.keyboard.press('Tab')
+      seen.push(await style('button', 'opacity'))
+      await phone.setContent(await pageFor(code))
+      return [...seen, await phone.locator('button').evaluate((element) => getComputedStyle(element).opacity)]
+    }
+    expect(await opacity(incorrect)).toEqual(['0', '1', '0', '0'])
+    expect(await opacity(correct)).toEqual(['0', '1', '1', '1'])
+    await phone.close()
+  })
+
+  test('util-variant-stacking: a state goes before a pseudo-element variant', async () => {
+    await render('<i class="block size-20 before:block before:size-20 before:hover:opacity-50 hover:before:rotate-45"></i>')
+    await page.hover('i')
+    const before = (name: string) => page.locator('i').evaluate((element, property) => getComputedStyle(element, '::before').getPropertyValue(property), name)
+    expect(await before('opacity')).toBe('1')
+    expect(await before('rotate')).toBe('45deg')
+  })
+
+  test('util-gradient-via-none: only via-none removes the middle stop in the variant', async () => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const stops = async (classes: string) => {
+      await render(`<p class="bg-linear-to-r from-red-500 via-orange-400 to-yellow-400 dark:from-blue-500 dark:to-teal-400 ${classes}"></p>`)
+      return (await style('p', 'background-image')).match(/oklch\(/g)?.length
+    }
+    expect(await stops('')).toBe(3)
+    expect(await stops('dark:via-none')).toBe(2)
+    await page.emulateMedia({ colorScheme: null })
+  })
+
+  test('theme-dark-mode-class: the toggle follows a change of the system setting while the page is open', async () => {
+    const script = stripTypeScriptTypes(blocksOf('theme-dark-mode-class').find(({ lang }) => lang === 'typescript')!.code)
+    await page.route('https://theme.test/', (route) => route.fulfill({ contentType: 'text/html', body: `<html><script>${script}; applyTheme()</script></html>` }))
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('https://theme.test/')
+    const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'))
+    expect(await dark()).toBe(false)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect.poll(dark).toBe(true)
+    await page.evaluate('setTheme("light")')
+    expect(await dark()).toBe(false)
+    await page.evaluate('setTheme("system")')
+    expect(await dark()).toBe(true)
+    await page.emulateMedia({ colorScheme: null })
+    await page.goto('about:blank')
+  })
+
+  test('theme-semantic-tokens: text on the example button passes 4.5:1 in both themes', async () => {
+    const css = blocksOf('theme-semantic-tokens').find(({ lang }) => lang === 'css')!.code.replace('@import "tailwindcss";', '')
+    const html = blocksOf('theme-semantic-tokens').filter(({ lang }) => lang === 'html').at(-1)!.code
+    for (const theme of ['', 'dark']) {
+      await render(`<div class="${theme}">${html}</div>`, { css })
+      const ratio = await page.locator('button').evaluate((element) => {
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const luminance = (color: string) => {
+          context.fillStyle = color
+          context.fillRect(0, 0, 1, 1)
+          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const { color, backgroundColor } = getComputedStyle(element)
+        const [light, darkest] = [luminance(color), luminance(backgroundColor)].sort((a, b) => b - a)
+        return (light + 0.05) / (darkest + 0.05)
+      })
+      expect(ratio).toBeGreaterThan(4.5)
+    }
   })
 
   test('comp-smart-sorting: a utility overrides @utility button but not an unlayered .button', async () => {

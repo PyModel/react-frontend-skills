@@ -33,7 +33,7 @@ export default {
 };
 ```
 
-Use the object form. An array of plugin names works in Next.js only; other loaders, such as Vite's, reject it with "Invalid PostCSS Plugin found".
+Use the object form. An array of plugin names works in Next.js and `postcss-loader`, but Vite rejects it with "Invalid PostCSS Plugin found".
 
 Prefixing, nesting and minification run in the optimize step, which is on when `NODE_ENV` is `production`. Development output is not prefixed.
 

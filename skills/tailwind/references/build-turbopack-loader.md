@@ -48,7 +48,7 @@ export default nextConfig;
 @import "tailwindcss";
 ```
 
-Do not add `as: "*.css"` to the rule. Tailwind 4.3.5 removed it from the documented setup because it breaks CSS modules. Next.js 16.5.3 keeps the file name, so the option does nothing there.
+Leave out `as: "*.css"`, which `create-next-app` 16.5.3 still writes. Tailwind 4.3.5 removed it from the documented setup because it breaks CSS modules. Next.js 16.5.3 keeps the file name, so the option does nothing there.
 
 **Loader options** (pass with `{ loader: "@tailwindcss/turbopack", options: { ... } }` in `loaders`):
 

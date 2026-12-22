@@ -38,11 +38,15 @@ By default `dark:` follows `prefers-color-scheme`. If users can switch the theme
 **Theme toggle** (light, dark, or follow the system):
 
 ```typescript
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
 function applyTheme() {
   const saved = localStorage.getItem("theme");
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.classList.toggle("dark", saved ? saved === "dark" : systemDark);
+  document.documentElement.classList.toggle("dark", saved ? saved === "dark" : systemDark.matches);
 }
+
+// Follow the system while the page is open
+systemDark.addEventListener("change", applyTheme);
 
 function setTheme(theme: "light" | "dark" | "system") {
   if (theme === "system") localStorage.removeItem("theme");

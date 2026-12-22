@@ -29,6 +29,6 @@ Tailwind's default palette is defined in OKLCH. Use it for new color scales: equ
 }
 ```
 
-A color outside the display's gamut is mapped to the nearest one it can show. Check the contrast of text colors on an sRGB display too.
+The browser replaces a color outside the display's gamut with one that the display can show. Check the contrast of text colors on an sRGB display too.
 
 Reference: [Tailwind CSS colors](https://tailwindcss.com/docs/colors)

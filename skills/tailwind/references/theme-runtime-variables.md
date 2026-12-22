@@ -41,7 +41,7 @@ function BrandTheme({ primary, children }: { primary: string; children: ReactNod
 ```
 
 **Limits:**
-- Tailwind emits only the theme variables that your CSS or utilities use. Define a variable that only JavaScript reads with `@theme static`.
+- Tailwind emits only the theme variables that it finds in your CSS, utilities and scanned source files. If JavaScript builds the name at runtime, define the variable with `@theme static`.
 - Tokens in `@theme inline` are replaced by their value. Override the variable they point to, not the `--color-*` name.
 - Breakpoints compile to fixed media queries and cannot change at runtime.
 

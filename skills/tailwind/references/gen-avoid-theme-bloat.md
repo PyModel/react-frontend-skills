@@ -34,9 +34,9 @@ tags: gen, theme, variables, design-system, defaults
 }
 ```
 
-After the reset, `bg-rose-500` generates nothing, so an off-system color shows up in review. `--*: initial` resets the whole default theme.
+After the reset, `bg-rose-500` generates nothing. Neither do `bg-white` and `bg-black`, so define them if you use them. `--*: initial` resets the whole default theme.
 
-**Variables that no utility or CSS uses are left out of the output.** If JavaScript or another stylesheet reads them, define them with `@theme static`:
+**Variables that no scanned file uses are left out of the output.** A full name such as `--color-chart-1` in a script or a CSS module counts as use. For names that JavaScript builds at runtime, or that unscanned code reads, use `@theme static`:
 
 ```css
 @theme static {

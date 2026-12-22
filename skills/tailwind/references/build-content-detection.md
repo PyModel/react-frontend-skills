@@ -16,8 +16,8 @@ Tailwind CSS v4 finds template files on its own and scans them as plain text. Wr
 @import "tailwindcss";
 
 /* Redundant - these paths are auto-detected */
-@source "./src/**/*.{js,ts,jsx,tsx}";
-@source "./app/**/*.tsx";
+@source "../src/**/*.{js,ts,jsx,tsx}";
+@source "../app/**/*.tsx";
 ```
 
 ```tsx
@@ -50,11 +50,10 @@ function Button({ color, children }: { color: keyof typeof colors; children: Rea
 
 **Classes that only exist at runtime**, such as names from a CMS: list them with `@source inline("bg-red-600")`.
 
-**Not scanned unless you register them with `@source`:**
-- Files in `.gitignore`
-- `node_modules`
-- Binary files, CSS files and package manager lock files
+**Not scanned by default:**
+- Files in `.gitignore`, `node_modules`, binary files and package manager lock files. Register the ones you need with `@source`.
+- CSS files. Tailwind reads only variable names from them, also when you register them.
 
-Scanning starts at the current working directory. In a monorepo that builds from the root, set the base path: `@import "tailwindcss" source("../src");`.
+Scanning starts at the current working directory, or at Vite's `root` with the Vite plugin. In a monorepo that builds from the root, set the base path: `@import "tailwindcss" source("../src");`.
 
 Reference: [Detecting classes in source files](https://tailwindcss.com/docs/detecting-classes-in-source-files)

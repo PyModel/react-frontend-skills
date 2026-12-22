@@ -46,4 +46,6 @@ A prefix does not isolate Preflight, which still resets the host page's elements
 @import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
 ```
 
+Unlayered host rules, such as `h2 { font-size: 40px }`, still beat your utilities. Add `important` after `prefix(tw)` in the utilities import to win over them.
+
 Reference: [Using the prefix option](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-prefix-option) · [Disabling Preflight](https://tailwindcss.com/docs/preflight#disabling-preflight)

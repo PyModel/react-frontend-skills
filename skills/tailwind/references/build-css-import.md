@@ -16,11 +16,11 @@ Load Tailwind with one `@import "tailwindcss";` statement in the main stylesheet
 @import "tailwindcss";
 ```
 
-Tailwind inlines other `@import` statements itself, so split your styles into files without another import plugin. `@import` must come before other rules:
+Tailwind inlines other `@import` statements itself, so split your styles into files without another import plugin. `@import` must come before other rules. Put plain CSS in a layer, because unlayered CSS beats every utility:
 
 ```css
 @import "tailwindcss";
-@import "./typography.css";
+@import "./typography.css" layer(base);
 
 @theme {
   --font-display: "Satoshi", sans-serif;

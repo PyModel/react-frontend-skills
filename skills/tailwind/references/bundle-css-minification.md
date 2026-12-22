@@ -45,6 +45,6 @@ export default defineConfig({
 });
 ```
 
-With Vite, leave `build.cssMinify` out. Its default is `"lightningcss"`.
+With Vite, leave `build.cssMinify` out. CSS minification is on unless you set `build.minify` to `false`.
 
 Reference: [Installing Tailwind CLI](https://tailwindcss.com/docs/installation/tailwind-cli)

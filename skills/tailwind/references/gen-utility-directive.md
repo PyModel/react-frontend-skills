@@ -28,7 +28,7 @@ Define custom utilities with `@utility`. A class in `@layer utilities` is plain 
 ```
 
 ```html
-<section class="content-auto lg:content-auto">...</section>
+<section class="max-lg:content-auto">...</section>
 ```
 
 **A utility that takes a value** uses a `-*` name and `--value()`:
