@@ -51,6 +51,36 @@ export function headingAnchors(markdown) {
   return anchors
 }
 
+// "reduces re-renders by 40-60%" or "2-10× faster" in a rule's impact line. No tool can check such a
+// number, and agents repeat it, so the impact line names the mechanism instead.
+const QUANTIFIED_CLAIM = /\d\+?\s?(?:%|×)|\d+(?:\.\d+)?x\b/
+
+export function quantifiedClaims(markdown) {
+  return markdown
+    .split(/\r\n?|\n/)
+    .filter((line) => /^(?:impactDescription:|\*\*Description:\*\*)/.test(line) && QUANTIFIED_CLAIM.test(line))
+}
+
+// Problems a YAML parser would reject in one-line `key: value` frontmatter. The MCP server parses
+// every rule at startup, so a single bad line stops it.
+export function frontmatterProblems(meta) {
+  const problems = []
+  for (const line of meta.split('\n')) {
+    const value = /^[\w-]+: +(.+?) *$/.exec(line)?.[1]
+    if (!value) continue
+    if (/^(["']).*\1$/.test(value) && value.length > 1) {
+      const inner = value.slice(1, -1)
+      const stray = value[0] === '"' ? /(?<!\\)"/.test(inner) : inner.replaceAll("''", '').includes("'")
+      if (stray) problems.push(`unescaped quote inside a quoted value: ${line}`)
+    } else if (/^["'[\]{}>|*&!%@`,?#]/.test(value) || /: | #|:$/.test(value)) {
+      problems.push(`quote this value: ${line}`)
+    }
+  }
+  return problems
+}
+
+const REQUIRED_RULE_KEYS = ['title', 'impact', 'tags']
+
 function decodeFragment(fragment) {
   try {
     return decodeURIComponent(fragment).toLowerCase()
@@ -116,6 +146,17 @@ export function lint(skillsDir = SKILLS_DIR) {
     for (const file of markdown) {
       const indexed = !file.startsWith('_') && body.includes(`\`${file.slice(0, -3)}\``)
       if (!indexed && !body.includes(`${ruleDir}/${file}`)) at(`${ruleDir}/${file} is not indexed in SKILL.md`)
+      const rule = readFileSync(join(dir, ruleDir, file), 'utf8').replace(/\r\n?/g, '\n')
+      const ruleMeta = frontmatter(rule)
+      if (ruleMeta !== undefined) {
+        for (const problem of frontmatterProblems(ruleMeta)) at(`${ruleDir}/${file} ${problem}`)
+        for (const key of REQUIRED_RULE_KEYS) {
+          if (!new RegExp(`^${key}: \\S`, 'm').test(ruleMeta)) at(`${ruleDir}/${file} has no ${key} in its frontmatter`)
+        }
+      }
+      for (const claim of quantifiedClaims(rule)) {
+        at(`${ruleDir}/${file} states a number no check can prove; name the mechanism: ${claim}`)
+      }
     }
     for (const [, count] of body.matchAll(/\b(\d+) rules\b/g)) {
       if (Number(count) !== rules.length) at(`SKILL.md claims ${count} rules, found ${rules.length}`)

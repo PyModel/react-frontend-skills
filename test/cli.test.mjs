@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { behindAudited, detect, rangeMajor } from '../bin/detect.mjs'
-import { headingAnchors, lint } from '../bin/lint.mjs'
+import { frontmatterProblems, headingAnchors, lint, quantifiedClaims } from '../bin/lint.mjs'
 import { PACKAGES } from '../bin/packages.mjs'
 
 const zod = PACKAGES.find(({ skill }) => skill === 'zod')
@@ -41,6 +41,34 @@ test('lint rejects unindexed rules, stale counts, broken links, and unsafe descr
   assert.ok(errors.some((error) => error.includes('claims 3 rules, found 2')))
   assert.ok(errors.some((error) => error.includes('broken link references/nope.md')))
   assert.ok(errors.some((error) => error.includes('broken anchor references/a-one.md#missing')))
+})
+
+test('lint rejects rule frontmatter that a YAML parser cannot read', (context) => {
+  const problems = (line) => frontmatterProblems(`title: Fine\n${line}`).length
+  assert.equal(problems('impactDescription: "false" does not say what the value was'), 1)
+  assert.equal(problems('title: Use cache: remote'), 1)
+  assert.equal(problems("title: 'use client' placement"), 1)
+  assert.equal(problems('title: `use` in render'), 1)
+  assert.equal(problems('title: "Quoted: with a colon"'), 0)
+  assert.equal(problems("title: 'It''s quoted'"), 0)
+  assert.equal(problems('title: Plain text with "inner" quotes, O(n) and a:b'), 0)
+
+  const root = fixture(context, {
+    'skills/demo/SKILL.md': '---\nname: demo\ndescription: Demo.\n---\n# Demo\n\n- `a-one`\n',
+    'skills/demo/references/a-one.md': '---\ntitle: "One" two\nimpact: HIGH\n---\n# One\n',
+  })
+  const { errors } = lint(join(root, 'skills'))
+  assert.ok(errors.some((error) => error.includes('quote this value: title: "One" two')))
+  assert.ok(errors.some((error) => error.includes('has no tags')))
+})
+
+test('lint rejects invented numbers in impact lines only', () => {
+  const claims = (line) => quantifiedClaims(`---\n${line}\n---\n\nA 50% wide column.\n`).length
+  assert.equal(claims('impactDescription: reduces re-renders by 40-60%'), 1)
+  assert.equal(claims('impactDescription: 2-10× improvement'), 1)
+  assert.equal(claims('impactDescription: 3x faster'), 1)
+  assert.equal(claims('**Description:** improves responsiveness by up to 40%'), 1)
+  assert.equal(claims('impactDescription: O(n) to O(1) lookups, one request instead of N (Zod 4.6+)'), 0)
 })
 
 test('lint caps the resident description budget across the whole pack', (context) => {
