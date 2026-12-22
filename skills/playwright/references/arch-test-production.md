@@ -7,7 +7,7 @@ tags: arch, production, build, next-start, configuration
 
 ## Test Against Production Builds
 
-Run CI and release suites against a production build. A development server compiles on demand, adds error overlays and skips prerendering, prefetching and most caching, so it neither fails nor passes for the same reasons as production.
+Run CI and release suites against a production build. A development server compiles on demand, adds error overlays, renders pages per request and does not prefetch, so it neither fails nor passes for the same reasons as production.
 
 **Incorrect (CI tests the dev server):**
 
@@ -37,7 +37,7 @@ export default defineConfig({
 });
 ```
 
-If CI builds in an earlier step, use `command: 'npm run start'` and do not build twice. With `output: 'standalone'`, start `node .next/standalone/server.js` instead of `next start`.
+If CI builds in an earlier step, use `command: 'npm run start'` and do not build twice. With `output: 'standalone'`, copy `public` and `.next/static` into the standalone folder and start `node .next/standalone/server.js` instead of `next start`. Without the copy, the page has no CSS or JavaScript.
 
 A dev-server run is fine for quick local feedback. It does not replace the production run in CI.
 

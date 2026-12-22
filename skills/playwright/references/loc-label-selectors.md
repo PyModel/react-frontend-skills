@@ -47,6 +47,4 @@ await page
   .fill('billing@example.com');
 ```
 
-Password inputs have no role, so `getByRole('textbox')` does not find them; `getByLabel` does.
-
 Reference: [Locate by label](https://playwright.dev/docs/locators#locate-by-label)

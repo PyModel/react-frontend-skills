@@ -7,7 +7,7 @@ tags: perf, retries, flaky, reliability, configuration
 
 ## Use Retries to Detect and Diagnose Flakiness
 
-A test that fails and then passes on a retry is reported as *flaky*. Use a small number of retries on CI to collect a trace of the failure, and then fix the cause. By default a run with flaky tests exits with code 0, so nobody notices them unless you make them visible.
+A test that fails and then passes on a retry is reported as *flaky*. Use a small number of retries on CI to find such tests, keep a trace of the failed attempt, and then fix the cause. By default a run with flaky tests exits with code 0, so nobody notices them unless you make them visible.
 
 **Incorrect (retries hide the problem):**
 
@@ -26,7 +26,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   // Same as --fail-on-flaky-tests
   failOnFlakyTests: !!process.env.CI,
-  use: { trace: 'on-first-retry' },
+  // 'on-first-retry' would record the retry, which passes when the test is flaky
+  use: { trace: 'retain-on-first-failure' },
 });
 ```
 

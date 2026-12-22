@@ -52,7 +52,7 @@ test('shows success message after save', async ({ page }) => {
 | `count()` | `toHaveCount()` |
 | `page.url()`, `page.title()` | `expect(page).toHaveURL()`, `expect(page).toHaveTitle()` |
 
-A missing `await` before `expect(locator)` lets the test pass without the check. Turn on the `@typescript-eslint/no-floating-promises` lint rule.
+Without `await` before `expect(locator)`, the check runs beside the next steps: it can pass on a later state, or fail with "Test ended". Turn on the `@typescript-eslint/no-floating-promises` lint rule.
 
 For a value that is not in the page, retry the read itself:
 

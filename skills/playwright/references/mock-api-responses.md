@@ -50,7 +50,7 @@ test('shows error message on API failure', async ({ page }) => {
 
 **Details:**
 - `json` serializes the value and sets the content type
-- A pattern that starts with `/` resolves against `baseURL`; `**` matches any path
+- A pattern that starts with `/` resolves against `baseURL`. It must match the query string too: `/api/products` misses `/api/products?page=1`, `/api/products*` matches it
 - The route registered last runs first. Call `route.fallback()` to pass a request to the next handler
 - `page.route` sees browser requests only. Requests from Server Components, Server Actions and route handlers leave the Next.js server (see [next-server-components](next-server-components.md))
 - Requests that a service worker answers are not intercepted. If the app uses one, for example MSW, set `use: { serviceWorkers: 'block' }`

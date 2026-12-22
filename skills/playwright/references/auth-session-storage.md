@@ -68,7 +68,7 @@ export const test = base.extend<{ context: BrowserContext }>({
 export { expect } from '@playwright/test';
 ```
 
-The origin check keeps the token out of third-party frames.
+The origin check keeps the token out of third-party frames. The script also restores the token after a sign-out, so test sign-out without this fixture.
 
 **Tokens in IndexedDB, for example Firebase Authentication:**
 

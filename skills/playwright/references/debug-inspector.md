@@ -29,8 +29,8 @@ npx playwright test --ui
 # Inspector: one test, step by step
 npx playwright test tests/checkout.spec.ts:12 --debug
 
-# Only what failed in the last run
-npx playwright test --last-failed --ui
+# Only what failed in the last run (UI mode ignores --last-failed)
+npx playwright test --last-failed --debug
 ```
 
 `--debug` runs headed with one worker, without a timeout, and stops after the first failure.

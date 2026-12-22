@@ -11,6 +11,7 @@ export default defineConfig({
   projects: [
     { name: 'retries', testMatch: 'retries.spec.ts', retries: [{ count: 0 }, { count: 2, condition: /browser crashed/ }] },
     { name: 'plain-retries', testMatch: 'flaky.spec.ts', retries: 1 },
+    { name: 'trace', testMatch: 'flaky.spec.ts', retries: 1, default: false, use: { trace: process.env.TRACE as 'on-first-retry' } },
     { name: 'locks', testMatch: 'locks.spec.ts' },
     { name: 'errors', testMatch: 'errors.spec.ts' },
     { name: 'off-by-default', testMatch: 'off.spec.ts', default: false },

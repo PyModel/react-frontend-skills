@@ -7,7 +7,7 @@ tags: debug, reporters, ci, github, annotations
 
 ## Configure Reporters for CI Integration
 
-Without a `reporter` setting, CI prints dots and a list of failures (`dot`; `list` is the local default). Add an HTML report, which contains the traces and screenshots, and `github` for annotations on the changed files.
+Without a `reporter` setting, CI prints dots and a list of failures (`dot`; `list` is the local default). Add an HTML report, which contains the traces and screenshots, and `github` for annotations at the failing lines. Leave `github` out when a matrix runs the same tests several times, because each run repeats the annotations.
 
 **Incorrect (console output only):**
 

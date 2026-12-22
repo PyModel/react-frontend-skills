@@ -1,17 +1,24 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { expect, test as base } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { expect, test } from '@playwright/test'
+import { skillBlocks } from '../../../../src/extract.mjs'
 
-const test = base.extend<{}, { workerUrl: string }>({
-  workerUrl: [
-    async ({ browser }, use) => {
-      const page = await browser.newPage()
-      const result = await page.goto('/').then(() => page.url(), (error: Error) => error.message)
-      await page.close()
-      await use(result)
-    },
-    { scope: 'worker' },
-  ],
-})
+// The wiring of auth-parallel-workers: storageState depends on a worker fixture that logs in.
+const workerAuth = (withBaseURL: boolean) =>
+  test.extend<{}, { login: string; state: { cookies: []; origins: [] } }>({
+    storageState: ({ state }, use) => use(state),
+    state: [async ({ login: _ }, use) => use({ cookies: [], origins: [] }), { scope: 'worker' }],
+    login: [
+      async ({ browser }, use, { project }) => {
+        const page = await browser.newPage({ storageState: undefined, ...(withBaseURL && { baseURL: project.use.baseURL }) })
+        const result = await page.request.post('/api/login').then((response) => String(response.status()), (error: Error) => error.message)
+        await page.close()
+        await use(result)
+      },
+      { scope: 'worker' },
+    ],
+  })
 
 const gate = () => Promise.withResolvers<void>()
 
@@ -21,6 +28,7 @@ test.describe('loc', () => {
     await expect(page.getByLabel('Password')).toHaveCount(2)
     await expect(page.getByLabel('Password').fill('x', { timeout: 1000 })).rejects.toThrow('strict mode violation')
     await page.getByLabel('Password', { exact: true }).fill('x')
+    await expect(page.getByRole('textbox', { name: 'Confirm Password' })).toHaveCount(1)
   })
 
   test('loc-chained-locators: an ambiguous click throws instead of taking the first match', async ({ page }) => {
@@ -92,6 +100,24 @@ test.describe('wait', () => {
     await expect(page.getByText('Saved')).toBeVisible()
   })
 
+  test('wait-web-first-assertions: a check without await can pass on a later state', async ({ page }) => {
+    await page.goto('/reveal')
+    const floating = expect(page.getByText('Saved')).toBeVisible()
+    await page.getByRole('button').click()
+    await floating
+  })
+
+  test.fail('wait-web-first-assertions: a check without await that is still open at the end fails the test', async ({ page }) => {
+    await page.goto('/late')
+    expect(page.getByText('Saved')).toBeVisible()
+  })
+
+  test('wait-network-idle: polling never gets idle, an open WebSocket does', async ({ page }) => {
+    await expect(page.goto('/polling', { waitUntil: 'networkidle', timeout: 2500 })).rejects.toThrow('Timeout')
+    await page.goto('/socket', { waitUntil: 'networkidle', timeout: 5000 })
+    await expect(page).toHaveTitle('open')
+  })
+
   test('wait-action-retries: click waits for a stable element, fill does not; both wait for inert', async ({ page }) => {
     await page.goto('/moving')
     const start = Date.now()
@@ -126,6 +152,15 @@ test.describe('mock', () => {
     await page.getByRole('button').click()
     await expect(page.locator('output')).toHaveText('mocked')
     expect((await response).headers()['content-type']).toBe('application/json')
+  })
+
+  test('mock-api-responses: a path pattern must match the query string', async ({ page }) => {
+    await page.route('/api/stats', (route) => route.fulfill({ json: { value: 'mocked' } }))
+    await page.goto('/query')
+    await expect(page.locator('output')).toHaveText('real')
+    await page.route('/api/stats*', (route) => route.fulfill({ json: { value: 'mocked' } }))
+    await page.reload()
+    await expect(page.locator('output')).toHaveText('mocked')
   })
 
   test('mock-intercept-modify: fetch, patch and fulfill keep the other fields', async ({ page }) => {
@@ -232,9 +267,8 @@ test.describe('auth', () => {
     expect(await other.evaluate(() => sessionStorage.getItem('session'))).toBe('restored')
   })
 
-  test('auth-parallel-workers: a page from a worker fixture has the configured baseURL', async ({ workerUrl, baseURL }) => {
-    expect(workerUrl).toBe(`${baseURL}/`)
-  })
+  workerAuth(true)('auth-parallel-workers: the login page of the worker fixture needs baseURL', ({ login }) => expect(login).toBe('200'))
+  workerAuth(false)('auth-parallel-workers: without baseURL a relative login URL is invalid', ({ login }) => expect(login).toContain('Invalid URL'))
 
   test.describe('with a configured storage state', () => {
     const cookie = { name: 'session', value: 'abc', domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const }
@@ -270,4 +304,16 @@ test('assert-aria-snapshots: one node matches at any depth, several must share a
   await expect(expect(page).toMatchAriaSnapshot('- link "About"\n- paragraph: Two', { timeout: 300 })).rejects.toThrow()
   await expect(expect(page).toMatchAriaSnapshot('- link "Contact"', { timeout: 300 })).rejects.toThrow()
   expect(await page.getByRole('navigation').ariaSnapshot()).toContain('- link "About":')
+})
+
+test('assert-aria-snapshots: the example of the rule matches, and needs its quotes', async ({ page }) => {
+  await page.goto('/dashboard')
+  const main = page.getByRole('main')
+  const { code } = skillBlocks(join(import.meta.dirname, '../../../../../skills'), 'playwright').find(
+    ({ path, kind }: { path: string; kind: string }) => path.endsWith('/assert-aria-snapshots.md') && kind === 'correct'
+  )
+  const template = runInNewContext(/toMatchAriaSnapshot\((`[^`]+`)\)/.exec(code)![1])
+  await expect(main).toMatchAriaSnapshot(template)
+  await expect(expect(main).toMatchAriaSnapshot(template.replace('Revenue', 'Profit'), { timeout: 300 })).rejects.toThrow('failed')
+  await expect(expect(main).toMatchAriaSnapshot(template.replaceAll("'", ''), { timeout: 300 })).rejects.toThrow('Nested mappings')
 })

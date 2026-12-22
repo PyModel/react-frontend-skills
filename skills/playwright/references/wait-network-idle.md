@@ -1,13 +1,13 @@
 ---
 title: Wait for Observable Readiness, Not Network Idle
 impact: HIGH
-impactDescription: follows Playwright's web-first readiness model and avoids polling/WebSocket hangs
+impactDescription: a quiet network does not mean a ready page, and some pages never go quiet
 tags: wait, networkidle, assertions, readiness, navigation
 ---
 
 ## Wait for Observable Readiness, Not Network Idle
 
-Playwright's API reference marks `waitUntil: 'networkidle'` as discouraged for tests. A quiet network is not the same as a ready UI, and polling, analytics, service workers, or long-lived connections can keep a page busy indefinitely. Navigate normally, then assert the state the user needs.
+Playwright's API reference marks `waitUntil: 'networkidle'` as discouraged for tests. It waits for 500 ms without a request, not for a ready UI: the page can still render, hydrate or start its next request. A long poll, or polling more often than every 500 ms, keeps it waiting until the timeout. Navigate normally, then assert the state the user needs.
 
 **Incorrect (global network heuristic):**
 
@@ -53,7 +53,7 @@ await page.goto('/analytics')
 await page.waitForTimeout(2_000)
 ```
 
-For pages with polling or long-lived connections, assert the user-visible state directly:
+For pages with polling or a WebSocket, assert the user-visible state directly:
 
 ```typescript
 await page.goto('/chat')

@@ -73,9 +73,11 @@ test('next-server-actions: the action is a POST to the page, and the form resets
 test('next-server-actions: the form also resets when the action returns errors', async ({ page }) => {
   await page.goto('/contact')
   await page.getByLabel('Email').fill('ada@example.com')
+  await page.getByLabel('City').fill('Paris')
   await page.getByRole('button', { name: 'Send Message' }).click()
   await expect(page.getByText('Name is required')).toBeVisible()
   await expect(page.getByLabel('Email')).toHaveValue('')
+  await expect(page.getByLabel('City')).toHaveValue('Paris') // returned by the action for defaultValue
 })
 
 test('next-wait-hydration: a click before hydration is lost', async ({ page }) => {

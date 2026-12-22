@@ -64,7 +64,7 @@ test('edits a post', async ({ page, post }) => {
 
 An empty list needs an account of its own (see [auth-parallel-workers](auth-parallel-workers.md)).
 
-A crashed run skips its cleanup. Reset the test database once before the suite, in a setup project:
+A crashed run skips its cleanup. Reset the test database once before the suite, in a setup project of its own. Let the login setup project depend on it, or the reset can delete a session that was just created:
 
 ```typescript
 // tests/db.setup.ts

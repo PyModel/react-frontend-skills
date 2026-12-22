@@ -23,6 +23,7 @@ export default defineConfig({
 ```typescript
 // playwright.config.ts
 export default defineConfig({
+  retries: process.env.CI ? 2 : 0, // 'on-first-retry' records nothing without retries
   use: {
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',

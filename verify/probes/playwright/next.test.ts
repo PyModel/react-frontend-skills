@@ -60,9 +60,9 @@ const files = {
       return <><h1>Product</h1><Suspense fallback={<p>Checking stock...</p>}><Stock /></Suspense></>
     }`,
   'app/contact/actions.ts': `'use server'
-    export type State = { sent?: boolean; error?: string }
+    export type State = { sent?: boolean; error?: string; city?: string }
     export async function send(_: State, data: FormData): Promise<State> {
-      return data.get('name') ? { sent: true } : { error: 'Name is required' }
+      return data.get('name') ? { sent: true } : { error: 'Name is required', city: String(data.get('city')) }
     }`,
   'app/contact/form.tsx': `'use client'
     import { useActionState } from 'react'
@@ -77,6 +77,7 @@ const files = {
       return <form action={action}>
         <label>Name <input name="name" /></label>
         <label>Email <input name="email" /></label>
+        <label>City <input name="city" defaultValue={state.city} /></label>
         {state.error && <p>{state.error}</p>}
         {state.sent && <p>Message sent successfully</p>}
         <Submit />

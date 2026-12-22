@@ -39,8 +39,8 @@ export const test = base.extend<{}, { workerStorageState: string }>({
       const id = workerInfo.parallelIndex; // 0 to workers - 1, reused after a restart
       const file = path.join(workerInfo.project.outputDir, `.auth/${id}.json`);
 
-      // Without this, the page starts with the state from the config
-      const page = await browser.newPage({ storageState: undefined });
+      // This runs before the `use` options apply to new pages, so pass baseURL. Never start signed in
+      const page = await browser.newPage({ baseURL: workerInfo.project.use.baseURL, storageState: undefined });
       const response = await page.request.post('/api/auth/login', {
         data: { email: `worker${id}@example.com`, password: process.env.TEST_PASSWORD },
       });

@@ -16,7 +16,7 @@ export const freePort = () =>
 
 interface Suite {
   suites?: Suite[]
-  specs?: { title: string; tests: { status: string; results: { error?: { message: string }; errors: { message: string }[] }[] }[] }[]
+  specs?: { title: string; tests: { status: string; results: { errors: { message: string }[]; attachments: { name: string }[] }[] }[] }[]
 }
 
 /** Runs a fixture config with the Playwright runner, because its exit code and report are under study. */
@@ -30,11 +30,11 @@ export function runPlaywright(config: string, flags: string[] = [], env: Record<
       { cwd: workspace, encoding: 'utf8', timeout: 100_000, maxBuffer: 1 << 26, env: { ...inherited, NO_COLOR: '1', FORCE_COLOR: '0', PLAYWRIGHT_JSON_OUTPUT_NAME: '', ...env } }
     )
     const report = JSON.parse(child.stdout.slice(child.stdout.indexOf('{')) || '{}')
-    const tests: Record<string, { status: string; attempts: number; errors: string[] }> = {}
+    const tests: Record<string, { status: string; attempts: number; errors: string[]; traces: number[] }> = {}
     const visit = (suite: Suite) => {
       for (const spec of suite.specs ?? [])
         for (const { status, results } of spec.tests)
-          tests[spec.title] = { status, attempts: results.length, errors: results.flatMap((result) => result.errors.map(({ message }) => message)) }
+          tests[spec.title] = { status, attempts: results.length, errors: results.flatMap((result) => result.errors.map(({ message }) => message)), traces: results.map(({ attachments }) => attachments.filter(({ name }) => name === 'trace').length) }
       suite.suites?.forEach(visit)
     }
     report.suites?.forEach(visit)

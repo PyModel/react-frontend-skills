@@ -47,12 +47,13 @@ The config needs a `setup` project and `use.storageState` (see [auth-storage-sta
 
 ```typescript
 // auth.setup.ts
-import { test as setup } from '@playwright/test';
+import { test as setup, expect } from '@playwright/test';
 
 setup('authenticate', async ({ page }) => {
   const response = await page.request.post<{ token: string }>('/api/auth/login', {
     data: { email: 'user@example.com', password: process.env.TEST_USER_PASSWORD },
   });
+  expect(response.ok()).toBe(true);
   const { token } = await response.json();
 
   await page.goto('/');

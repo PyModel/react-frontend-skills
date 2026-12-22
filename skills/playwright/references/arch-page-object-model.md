@@ -68,7 +68,7 @@ test('successful login', async ({ page }) => {
 });
 ```
 
-Assign locators in the constructor. A field initializer such as `readonly submit = this.page.getByRole('button')` runs before the `page` parameter property is set and throws (Playwright 1.65+, unless `useDefineForClassFields` is `false`).
+Assign locators in the constructor. A field initializer such as `readonly submit = this.page.getByRole('button')` runs before the `page` parameter property is set and throws (Playwright 1.65+ with `useDefineForClassFields`, the default without a `target` or with ES2022 and later).
 
 Keep assertions in the tests, so that a page object describes the page and not one scenario.
 

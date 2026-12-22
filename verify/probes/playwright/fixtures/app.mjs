@@ -1,4 +1,5 @@
 // The page under test. Started by the Playwright config with a free port.
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 
 const { NEEDS, DELAY = '0', PORT } = process.env
@@ -22,6 +23,11 @@ const pages = {
   '/moving': html('<style>@keyframes m { to { transform: translateX(300px) } } #b, #i { animation: m 700ms linear } </style><input id="i" aria-label="Name"><button id="b">Go</button>'),
   '/inert': html('<div id="d" inert><button>Go</button></div>' + later(400, 'd.inert = false')),
   '/late': html('<p id="p" hidden>Saved</p>' + later(300, 'p.hidden = false')),
+  '/dashboard': html('<main><h1>Dashboard</h1><ul><li>Revenue: $1,200</li><li>Active users: 42</li></ul></main>'),
+  '/polling': html('<script>setInterval(() => fetch("/api/stats"), 200)</script>'),
+  '/socket': html('<script>new WebSocket(`ws://${location.host}`).onopen = () => { document.title = "open" }</script>'),
+  '/reveal': html('<button onclick="p.hidden = false">Save</button><p id="p" hidden>Saved</p>'),
+  '/query': html('<output></output><script>fetch("/api/stats?page=1").then(r => r.json()).then(d => { document.querySelector("output").textContent = d.value })</script>'),
   '/me': html('<p id="who"></p><script>fetch("/api/me").then(r => r.json()).then(d => { who.textContent = d.name })</script>'),
 }
 
@@ -33,4 +39,9 @@ createServer((request, response) => {
   if (pathname === '/api/stats') return json({ value: 'real', kept: true })
   if (pages[pathname]) return response.writeHead(200, { 'content-type': 'text/html' }).end(pages[pathname])
   response.writeHead(404).end()
-}).listen(Number(PORT))
+})
+  .on('upgrade', (request, socket) => {
+    const accept = createHash('sha1').update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`)
+  })
+  .listen(Number(PORT))

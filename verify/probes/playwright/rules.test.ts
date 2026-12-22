@@ -42,6 +42,12 @@ describe('the runner', { timeout: 60_000 }, () => {
     expect(tests['assertion failure']).toMatchObject({ status: 'unexpected', attempts: 1 })
   })
 
+  test('perf-retries and debug-trace-viewer: only retain-on-first-failure keeps the failed attempt of a flaky test', () => {
+    const traces = (mode: string) => run(['trace'], { TRACE: mode }).tests['passes on retry'].traces
+    expect(traces('on-first-retry')).toEqual([0, 1])
+    expect(traces('retain-on-first-failure')).toEqual([1, 0])
+  })
+
   test('arch-parallel-execution: tests with one lock never overlap, others do', () => {
     const { lines } = withLog((path) => run(['locks'], { LOCK_LOG: path }))
     const locked = lines.filter((line) => line.endsWith('locked'))

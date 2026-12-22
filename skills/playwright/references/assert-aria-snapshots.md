@@ -28,8 +28,8 @@ test('dashboard renders', async ({ page }) => {
   await expect(page.getByRole('main')).toMatchAriaSnapshot(`
     - heading "Dashboard" [level=1]
     - list:
-      - listitem: /Revenue: \\$[\\d,]+/
-      - listitem: /Active users: \\d+/
+      - listitem: '/Revenue: \\$[\\d,]+/'
+      - listitem: '/Active users: \\d+/'
   `);
 });
 ```
@@ -39,6 +39,7 @@ test('dashboard renders', async ({ page }) => {
 - Order counts, and several nodes on one level must have the same parent
 - A single node matches at any depth
 - `/pattern/` matches a name or text as a regular expression; escape the backslashes in a template literal
+- The template is YAML: put a value that contains `: ` in quotes, or the assertion fails with a parse error
 
 **Generate the snapshot, then trim it:** pass an empty template and run once. Playwright writes a patch file with the current structure, or edits the file with `--update-source-method=overwrite`.
 
