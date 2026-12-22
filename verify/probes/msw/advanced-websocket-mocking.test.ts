@@ -24,7 +24,7 @@ afterAll(() => {
   real.close()
 })
 
-async function talk() {
+async function talk(expected = 0) {
   const messages: string[] = []
   const socket = new WebSocket(url)
   socket.addEventListener('message', (event) => messages.push(String(event.data)))
@@ -33,7 +33,8 @@ async function talk() {
     socket.addEventListener('error', reject)
   })
   socket.send('hi')
-  await new Promise((resolve) => setTimeout(resolve, 150))
+  await vi.waitFor(() => expect(messages.length).toBeGreaterThanOrEqual(expected), { timeout: 10_000 })
+  await new Promise((resolve) => setTimeout(resolve, 100)) // an extra message would arrive now
   socket.close()
   return messages
 }
@@ -43,13 +44,13 @@ it('mocks without a server connection', async () => {
     client.send('welcome')
     client.addEventListener('message', (event) => client.send(`ack:${event.data}`))
   }))
-  expect(await talk()).toEqual(['welcome', 'ack:hi'])
+  expect(await talk(2)).toEqual(['welcome', 'ack:hi'])
   expect(received).toEqual([])
 })
 
 it('server.connect() alone forwards both directions', async () => {
   server.use(link.addEventListener('connection', ({ server }) => server.connect()))
-  expect(await talk()).toEqual(['echo:hi'])
+  expect(await talk(1)).toEqual(['echo:hi'])
   expect(received).toEqual(['hi'])
 })
 
@@ -59,7 +60,7 @@ it('forwarding by hand after connect() duplicates every message', async () => {
     client.addEventListener('message', (event) => server.send(event.data))
     server.addEventListener('message', (event) => client.send(event.data))
   }))
-  const messages = await talk()
+  const messages = await talk(4)
   expect(received).toEqual(['hi', 'hi'])
   expect(messages).toHaveLength(4)
 })
@@ -72,7 +73,7 @@ it('preventDefault() plus send() replaces a message', async () => {
       client.send(`patched:${event.data}`)
     })
   }))
-  expect(await talk()).toEqual(['patched:echo:hi'])
+  expect(await talk(1)).toEqual(['patched:echo:hi'])
 })
 
 it("'error' fails an unhandled connection; the lifecycle event is websocket:connection", async () => {
