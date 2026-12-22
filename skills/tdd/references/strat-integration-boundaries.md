@@ -27,14 +27,15 @@ it('creates a user', async () => {
 import { expect, it } from 'vitest'
 
 it('returns the new user without the password', async () => {
-  const response = await POST(jsonRequest('/api/users', { email: 'a@example.com', password: 'S3cure-pass' }))
+  const email = `${crypto.randomUUID()}@example.com`
+  const response = await POST(jsonRequest('/api/users', { email, password: 'S3cure-pass' }))
   expect(response.status).toBe(201)
-  expect(await response.json()).toEqual({ id: expect.any(String), email: 'a@example.com' })
+  expect(await response.json()).toEqual({ id: expect.any(String), email })
 })
 
 it('answers 409 for an email that exists', async () => {
-  await createUser({ email: 'b@example.com' })
-  const response = await POST(jsonRequest('/api/users', { email: 'b@example.com', password: 'S3cure-pass' }))
+  const { email } = await createUser({ email: `${crypto.randomUUID()}@example.com` })
+  const response = await POST(jsonRequest('/api/users', { email, password: 'S3cure-pass' }))
   expect(response.status).toBe(409)
 })
 ```

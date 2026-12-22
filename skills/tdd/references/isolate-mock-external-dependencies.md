@@ -34,8 +34,8 @@ it('welcomes a new user', async () => {
 })
 ```
 
-- Give `vi.fn` the type of the real function. A changed signature then fails the type check.
+- Give `vi.fn` the type of the real function. A fake with a wrong result then fails the type check. The arguments of `toHaveBeenCalledWith` are not type-checked.
 - For HTTP, use MSW (see [perf-avoid-network-calls](perf-avoid-network-calls.md)).
-- For queries, use a real test database. A mocked database accepts wrong SQL.
+- You can replace a slow database call too. Test the query itself against a real database, because a mock accepts wrong SQL.
 
 Reference: [Vitest: when to mock](https://vitest.dev/guide/learn/testing-in-practice#when-to-mock), [Software Engineering at Google: test doubles](https://abseil.io/resources/swe-book/html/ch13.html)

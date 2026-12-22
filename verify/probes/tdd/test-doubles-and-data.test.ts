@@ -53,6 +53,31 @@ it('assert-custom-matchers: pass, fail and .not', () => {
   expect(() => expect(balanced).not.toBeBalanced()).toThrow('expected entry not to be balanced')
 })
 
+it('isolate-mock-external-dependencies: the result is type-checked, the asserted arguments are not', () => {
+  const sendEmail = vi.fn<(mail: { to: string }) => Promise<void>>()
+  // @ts-expect-error the result must be undefined
+  sendEmail.mockResolvedValue(3)
+  expect(() => expect(sendEmail).toHaveBeenCalledWith({ recipient: 1 }, 'extra')).toThrow()
+})
+
+it('isolate-use-dependency-injection: a spy on the class also replaces a hidden client', async () => {
+  class SmtpClient {
+    async send(_message: string): Promise<void> {
+      throw new Error('sent for real')
+    }
+  }
+  const placeOrder = () => new SmtpClient().send('confirmed')
+  await expect(placeOrder()).rejects.toThrow('sent for real')
+  using send = vi.spyOn(SmtpClient.prototype, 'send').mockResolvedValue(undefined)
+  await placeOrder()
+  expect(send).toHaveBeenCalledOnce()
+})
+
+it('assert-specific-assertions: toContain compares objects by identity', () => {
+  expect(() => expect([{ id: '1' }]).toContain({ id: '1' })).toThrow()
+  expect([{ id: '1' }]).toContainEqual({ id: '1' })
+})
+
 it('isolate-prefer-stubs-over-mocks: a batched read breaks only the call-count test', async () => {
   const prices: Record<string, number> = { a: 20, b: 30 }
   const getPrice = vi.fn(async (ids: string) => ids.split(',').reduce((sum, id) => sum + (prices[id] ?? 0), 0))
@@ -65,6 +90,8 @@ it('isolate-prefer-stubs-over-mocks: a batched read breaks only the call-count t
 it('isolate-deterministic-tests: fixed clock and injected random source', () => {
   vi.setSystemTime(new Date('2026-06-15T10:00:00Z'))
   expect(Date.now() + 3_600_000).toBe(Date.parse('2026-06-15T11:00:00Z'))
+  vi.useRealTimers()
+  expect(Date.now()).not.toBe(Date.parse('2026-06-15T10:00:00Z'))
 
   function shuffle<T>(items: T[], random = Math.random): T[] {
     const result = [...items]

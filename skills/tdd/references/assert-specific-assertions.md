@@ -38,6 +38,6 @@ it('keeps only active members', () => {
 })
 ```
 
-Use `toMatchObject` when only some fields matter, `toHaveLength` for a count, and `toContain` for one entry. The `vitest` skill has the full table of matchers.
+Use `toMatchObject` when only some fields matter, `toHaveLength` for a count, `toContain` for one string or number, and `toContainEqual` for one object. The `vitest` skill has the full table of matchers.
 
 Reference: [Vitest expect](https://vitest.dev/api/expect)

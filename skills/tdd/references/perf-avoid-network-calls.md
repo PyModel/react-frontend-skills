@@ -43,7 +43,7 @@ it('reports a missing user', async () => {
 })
 ```
 
-- Put the three hooks in the setup file. `onUnhandledFrame: 'error'` fails a test that makes a request without a handler.
+- Put the three hooks in the setup file. `onUnhandledFrame: 'error'` rejects a request without a handler, so it does not reach the network.
 - A stub of `globalThis.fetch` accepts a wrong URL, method or body. See the `msw` skill.
 
 Reference: [Vitest: mocking requests](https://vitest.dev/guide/mocking/requests), [MSW](https://mswjs.io/docs/)

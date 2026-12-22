@@ -21,9 +21,9 @@ it('adds an item', () => {
   expect(cart.items).toEqual(['book'])
 })
 
-it('removes an item', () => {
-  cart.remove('book')
-  expect(cart.items).toEqual([])
+it('adds a second item', () => {
+  cart.add('pen')
+  expect(cart.items).toEqual(['book', 'pen'])
 })
 ```
 
@@ -38,10 +38,10 @@ it('adds an item', () => {
   expect(cart.items).toEqual(['book'])
 })
 
-it('removes an item', () => {
-  const cart = createCart(['book', 'pen'])
-  cart.remove('book')
-  expect(cart.items).toEqual(['pen'])
+it('adds a second item', () => {
+  const cart = createCart(['book'])
+  cart.add('pen')
+  expect(cart.items).toEqual(['book', 'pen'])
 })
 ```
 

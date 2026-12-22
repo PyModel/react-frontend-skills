@@ -9,7 +9,7 @@ tags: isolate, dependency-injection, design, testability
 
 Pass a function what it needs from outside. A test written first shows this need early: a dependency that you cannot pass in is hard to replace. A parameter object is enough, no container is necessary.
 
-**Incorrect (the test can reach the mail server only through `vi.mock`):**
+**Incorrect (a test must patch the module or the class to stop the email):**
 
 ```typescript
 import { SmtpClient } from './smtp'
