@@ -62,6 +62,6 @@ afterAll(() => server.close())
 
 - Keep setup files small. Their cost is paid for every test file and shows as `setup` in the `Duration` line.
 - Import the matchers from `@testing-library/jest-dom/vitest`. The entry without `/vitest` needs a global `expect`.
-- Import as little of your own code as possible. A test file cannot `vi.mock` a module that a setup file imported, because it is already cached.
+- Import as little of your own code as possible. A module that the setup file loaded stays cached with its real dependencies, so a `vi.mock` of one of them in a test file has no effect on it.
 
 Reference: [Vitest setupFiles](https://vitest.dev/config/setupfiles), [globalSetup](https://vitest.dev/config/globalsetup)

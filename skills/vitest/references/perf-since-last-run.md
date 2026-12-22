@@ -36,7 +36,7 @@ npx vitest run --last-failed -t login
 
 **Notes:**
 
-- Both flags read the Vitest cache. `vitest run --clearCache` deletes the records, and the next run is a full run.
+- The records do not see a file that no test loaded, such as a new `.env` file. Run plain `vitest run` before you push. In 5.1.2 `--clearCache` does not delete the file records, although the docs say so.
 - Use these for local feedback loops. Keep `vitest run` (full suite) in CI so a changed dependency outside the recorded files cannot hide a failure; see [perf-run-mode-ci](perf-run-mode-ci.md).
 - To test what a branch changed, use `vitest run --changed origin/main`, which compares with git.
 

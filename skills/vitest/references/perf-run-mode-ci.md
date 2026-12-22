@@ -1,21 +1,21 @@
 ---
-title: Use vitest run in Scripts and Hooks
+title: Use vitest run in Scripts
 impact: MEDIUM
-impactDescription: plain vitest starts watch mode in a terminal, so a git hook or a chained script never ends
+impactDescription: plain vitest starts watch mode in a terminal, so the next command of a chained script never runs
 tags: perf, ci, run-mode, watch, reporters, scripts
 ---
 
-## Use vitest run in Scripts and Hooks
+## Use vitest run in Scripts
 
-Plain `vitest` decides for itself. It watches in an interactive terminal, and runs once in CI or without a TTY. Write `vitest run` wherever the command must end.
+Plain `vitest` decides for itself. It watches in an interactive terminal, and runs once in CI, under a coding agent or without a TTY, as in a git hook. Write `vitest run` wherever the command must end.
 
-**Incorrect (in a terminal, the pre-push hook waits for file changes):**
+**Incorrect (`npm run release` in a terminal waits for file changes and never builds):**
 
 ```json
 {
   "scripts": {
     "test": "vitest",
-    "prepush": "npm run lint && npm run test"
+    "release": "npm run test && npm run build"
   }
 }
 ```
@@ -27,7 +27,7 @@ Plain `vitest` decides for itself. It watches in an interactive terminal, and ru
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepush": "npm run lint && npm run test"
+    "release": "npm run test && npm run build"
   }
 }
 ```

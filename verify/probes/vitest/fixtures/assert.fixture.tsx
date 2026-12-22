@@ -7,6 +7,14 @@ it('callback never runs, assertions(1)', () => {
   expect.assertions(1)
   new EventTarget().addEventListener('saved', () => expect(1).toBe(1))
 })
+it('failing assertion in an event listener', () => {
+  expect.assertions(1)
+  const emitter = new EventTarget()
+  emitter.addEventListener('saved', (event) => {
+    expect(event.type).toBe('deleted')
+  })
+  emitter.dispatchEvent(new Event('saved'))
+})
 it('soft', () => {
   expect.soft(1).toBe(2)
   expect.soft(3).toBe(4)

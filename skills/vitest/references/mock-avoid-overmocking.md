@@ -61,6 +61,6 @@ it('rejects an invalid email', async () => {
 |------|-----------|
 | HTTP APIs (MSW) | Validation, calculations, formatting |
 | Time and random values | Your own hooks, stores and utilities |
-| Payment, email and other third-party SDKs | The database, when a test instance is available |
+| Payment, email and other third-party SDKs | The database, when a test instance is fast enough |
 
-Reference: [Vitest mocking](https://vitest.dev/guide/mocking)
+Reference: [Vitest: when to mock](https://vitest.dev/guide/learn/testing-in-practice#when-to-mock)

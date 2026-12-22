@@ -67,7 +67,7 @@ Reference these guidelines when:
 - `perf-disable-isolation` - Disable test isolation when safe
 - `perf-happy-dom` - Use happy-dom over jsdom when possible
 - `perf-sharding` - Use sharding for CI parallelization
-- `perf-run-mode-ci` - Use vitest run in scripts and hooks; reporters in CI
+- `perf-run-mode-ci` - Use vitest run in scripts; reporters in CI
 - `perf-bail-fast-fail` - Use bail for fast failure in CI
 - `perf-since-last-run` - Rerun only affected or failed tests locally
 - `perf-bench-test-context` - Write benchmarks with the bench fixture

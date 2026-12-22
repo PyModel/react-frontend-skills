@@ -55,7 +55,7 @@ it('calls the function after the delay', () => {
 **Correct (Testing Library needs a clock that moves):**
 
 ```typescript
-it('closes the menu after a delay', async () => {
+it('counts a click', async () => {
   // Without shouldAdvanceTime, user events and findBy* never settle
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

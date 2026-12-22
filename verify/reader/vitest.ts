@@ -46,6 +46,7 @@ export declare function createOrder(input: { item: string }): { id: string; crea
 export declare function applyDiscount(price: number, percent: number): number
 export declare function formatPrice(amount: number, currency: string): string
 export declare function findActiveUsers(): User[]
+export declare function forEachUser(visit: (user: User) => void): void
 export declare function save(target: EventTarget): void
 export declare class Account {
   name: string

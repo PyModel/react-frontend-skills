@@ -49,11 +49,11 @@ describe('UserRepository', () => {
 ```typescript
 import { aroundEach } from 'vitest'
 
+// db is one connection, not a pool, and the code under test uses the same one
 aroundEach(async (runTest) => {
-  await db.transaction(async (transaction) => {
-    await runTest()
-    await transaction.rollback()
-  })
+  await db.query('BEGIN')
+  await runTest() // does not throw when the test fails
+  await db.query('ROLLBACK')
 })
 ```
 

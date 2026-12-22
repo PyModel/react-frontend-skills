@@ -44,6 +44,6 @@ export default defineConfig({
 | `threads` | A worker thread | No `process.chdir()`; native modules such as Prisma, bcrypt or canvas can crash |
 | `vmThreads`, `vmForks` | A VM context in a reused worker | Leaks memory (`vmMemoryLimit` restarts workers); `instanceof` fails across contexts |
 
-The `vm` pools create the DOM environment once per worker, so they help suites where `environment` dominates the `Duration` line.
+The `vm` pools load jsdom or happy-dom once per worker and give each file a new window, so they help suites where `environment` dominates the `Duration` line.
 
 Reference: [Vitest pool](https://vitest.dev/config/pool), [vitest doctor](https://vitest.dev/guide/cli#vitest-doctor)

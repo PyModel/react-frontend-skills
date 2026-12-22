@@ -23,22 +23,7 @@ it('emits the saved item', () => {
 })
 ```
 
-**Correct (one assertion must run):**
-
-```typescript
-import { expect, it } from 'vitest'
-
-it('emits the saved item', () => {
-  expect.assertions(1)
-  const emitter = new EventTarget()
-  emitter.addEventListener('saved', (event) => {
-    expect(event.type).toBe('saved')
-  })
-  save(emitter)
-})
-```
-
-**Better (assert after the call, so no count is needed):**
+**Correct (record the event, assert after the call):**
 
 ```typescript
 import { expect, it, vi } from 'vitest'
@@ -49,6 +34,21 @@ it('emits the saved item', () => {
   emitter.addEventListener('saved', onSaved)
   save(emitter)
   expect(onSaved).toHaveBeenCalledOnce()
+})
+```
+
+An event target does not pass on what a listener throws. An assertion that fails there leaves the test green, and Vitest reports an unhandled error for the run.
+
+**Correct (a callback that passes errors on: two assertions must run):**
+
+```typescript
+import { expect, it } from 'vitest'
+
+it('visits both users', () => {
+  expect.assertions(2) // fails when a user is skipped
+  forEachUser((user) => {
+    expect(user.email).toContain('@')
+  })
 })
 ```
 
