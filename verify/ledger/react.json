@@ -209,9 +209,9 @@
     "verdict": "PROVEN",
     "evidence": "Compiled the ProductPage snippet with babel-plugin-react-compiler 1.0.0 in a scratch directory: price, handler, filtered list and each JSX element get a cache check. The README of the installed @vitejs/plugin-react 6.3.1 passes reactCompilerPreset() to @rolldown/plugin-babel, and reactCompiler: true is in the bundled Next.js 16.5 docs.",
     "source": "https://react.dev/learn/react-compiler/introduction",
-    "refuted": "Offered babel.config.js as the setup and told readers to memoize by hand where the compiler cannot. The setup differs per build tool, and the docs name effect dependencies as the escape hatch. Said to use reactCompilerPreset without the plugin that runs it.",
-    "audited": "Compiled code with and without babel-plugin-react-compiler and read the plugin-react 6.3.1 README: the preset needs @rolldown/plugin-babel, which the rule did not say.",
-    "hash": "c47e84379a3c",
+    "refuted": "Offered babel.config.js as the setup and told readers to memoize by hand where the compiler cannot. The setup differs per build tool, and the docs name effect dependencies as the escape hatch. Said to use reactCompilerPreset without the plugin that runs it. Audit: Did not say that a list is cached as one value.",
+    "audited": "Compiled a list of 100 rows with babel-plugin-react-compiler: an inline arrow renders all rows after a selection, stable props render 2.",
+    "hash": "454bd4d559f2",
     "against": "react@19.3.1"
   },
   "memo-react-memo": {

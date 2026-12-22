@@ -83,6 +83,7 @@ export default nextConfig
 For Vite, pass `reactCompilerPreset()` from `@vitejs/plugin-react` to `@rolldown/plugin-babel`; `react()` alone does not run the compiler. In a plain Babel setup, `babel-plugin-react-compiler` must be the first plugin.
 
 **Notes:**
+- The compiler caches the result of a `.map()` as one value, not each row. Pass each row stable props (the item and a shared callback). With an inline arrow function per row, every row renders again.
 - Keep `useMemo` or `useCallback` as an escape hatch when an effect depends on the value and must not re-run.
 - In existing code, leave the current memoization in place or test before you remove it; removing it can change the compiled output.
 - The compiler skips components that break the Rules of React. `eslint-plugin-react-hooks` reports them.
