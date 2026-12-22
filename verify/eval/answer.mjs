@@ -11,6 +11,9 @@ const PATH_BEFORE_FENCE = new RegExp(String.raw`(?:^|[\s\x60*#])${PATH}[\x60*:]*
 const CHECKED = { ts: 'ts', typescript: 'ts', tsx: 'tsx', js: 'ts', javascript: 'ts', jsx: 'tsx' }
 const LINKED = /\.(ts|tsx|mts)$/
 
+// Next.js adds types such as `fetch(url, { next })` through next-env.d.ts.
+const NEXT_SKILLS = new Set(['nextjs', 'nuqs', 'shadcn', 'vercel-react-best-practices'])
+
 // The path comes from a model, so it must not leave the directory of the check.
 const safePath = (path) => {
   const parts = path.split('/').filter((part) => part && part !== '.')
@@ -41,8 +44,9 @@ export function answerFiles(answer) {
     if (path) {
       const current = files.at(-1)
       const started = current.code.some((text) => text.trim() && !/^\s*['"]use \w+['"];?\s*$/.test(text))
-      if (started) files.push({ path, ext: fence.ext, code: [] })
-      else current.path = path
+      if (!started) current.path = path
+      // A path under other comment lines is a note, such as the assumed signature of a function.
+      else if (!current.code.at(-1).trim()) files.push({ path, ext: fence.ext, code: [] })
     }
     files.at(-1).code.push(line)
   }
@@ -74,7 +78,7 @@ export async function answerErrors(files, skill) {
       mkdirSync(dirname(join(dir, path)), { recursive: true })
       writeFileSync(join(dir, path), `${code}\n${path.endsWith('.d.ts') ? '' : 'export {}\n'}`)
     }
-    writeFileSync(join(dir, 'answer-setup.ts'), setupFile(skill))
+    writeFileSync(join(dir, 'answer-setup.ts'), `${NEXT_SKILLS.has(skill) ? '/// <reference types="next" />\n' : ''}${setupFile(skill)}`)
     writeFileSync(join(dir, 'canary.ts'), "export const canary: number = 'not a number'\n")
     const options = { paths: { '@/*': ['./*', './src/*'], '~/*': ['./*', './src/*'] } }
     const include = ['**/*.ts', '**/*.tsx', '**/*.mts']
@@ -97,13 +101,14 @@ export async function answerErrors(files, skill) {
     const isExcerpt = missing.length > 0 || diagnostics.some(({ code }) => UNRESOLVED_NAME.has(code))
     errors.push(
       ...diagnostics.filter(
-        ({ file, code }) =>
+        ({ file, code, message }) =>
           file !== 'canary.ts' &&
           !missing.some((item) => item.file === file && item.code === code) &&
           !UNRESOLVED_NAME.has(code) &&
           !isExcerptNoise(code) &&
-          // The parameter has no type only because the code around it is the reader's.
-          !(isExcerpt && IMPLICIT_ANY.has(code))
+          // The parameter has no type, or the value the type `{}`, only because the code around it is
+          // the reader's or in a fence without a path.
+          !(isExcerpt && (IMPLICIT_ANY.has(code) || message.includes("type '{}'")))
       )
     )
     return { errors: errors.map(({ file, line, code, message }) => `${file}:${line} TS${code} ${message}`), unknownPackages: [...new Set(packages)] }

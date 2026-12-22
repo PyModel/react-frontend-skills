@@ -56,6 +56,12 @@ test('the files of one answer see each other, and the modules of the reader are 
   assert.match((await check('<Row key={user.id}>{user.nickname}</Row>'))[0], /^src\/users\/List\.tsx:\d+ TS2339 /)
 })
 
+test('answers for Next.js get the types that Next.js adds to fetch', async () => {
+  const files = answerFiles(fence("export const news = fetch('/news', { next: { revalidate: 300 } })"))
+  assert.deepEqual((await answerErrors(files, 'nextjs')).errors, [])
+  assert.equal((await answerErrors(files, 'react')).errors.length, 1)
+})
+
 test('a file that does not parse is reported and does not hide errors in other files', async () => {
   const { errors } = await answerErrors(answerFiles(`${fence('// a.ts\nconst a = (')}\n${fence("// b.ts\nexport const b: number = 'x'")}`), 'react')
   assert.ok(errors.some((error) => /^a\.ts:\d+ TS1/.test(error)))
@@ -67,6 +73,7 @@ test('files take their path from a comment or the line before the fence, and sta
   assert.deepEqual(paths(fence("'use client'\n// app/page.tsx: the page\nexport {}\n\n// app/lib.ts\nexport {}", 'tsx')), ['app/page.tsx', 'app/lib.ts'])
   assert.deepEqual(paths(`**\`proxy.ts\`**\n\n${fence('export {}')}\n${fence('// ../../../x.ts\nexport {}')}`), ['proxy.ts', 'block-2.ts'])
   assert.deepEqual(paths(fence('// a.test.ts\n// a.ts and b.ts were not found\n1')), ['a.test.ts'])
+  assert.deepEqual(paths(fence('// a.test.ts\n// Assumed:\n//   a.ts: export function a(): void\n1')), ['a.test.ts'])
   assert.deepEqual(paths(`${fence('// a.ts\n1')}\n${fence('// a.ts\n2')}`), ['a.ts', 'again-1/a.ts'])
 })
 

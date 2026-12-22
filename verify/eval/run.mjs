@@ -26,11 +26,11 @@ const PRICES = {
   'claude-opus-5-6': { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
 }
 
-// Assumed tokens per run; the first run reports the real cost, and --max-usd holds either way.
+// Tokens per run, set so that the estimate matches the cost of the runs of 2026-12-22 on Sonnet 5.6.
 const TOKENS = {
-  selection: { input: 1500, cacheWrite: 0, cacheRead: 0, output: 250 },
-  codegenWithout: { input: 1000, cacheWrite: 0, cacheRead: 0, output: 1200 },
-  codegenWith: { input: 1000, cacheWrite: 9000, cacheRead: 20000, output: 2200 },
+  selection: { input: 700, cacheWrite: 0, cacheRead: 0, output: 120 },
+  codegenWithout: { input: 1000, cacheWrite: 0, cacheRead: 0, output: 1500 },
+  codegenWith: { input: 1000, cacheWrite: 10500, cacheRead: 20000, output: 2700 },
 }
 
 // Skills from other packs, so that picking nothing or something else is a real option.
