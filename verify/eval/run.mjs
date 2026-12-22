@@ -2,20 +2,22 @@
 //   node eval/run.mjs cost
 //   node eval/run.mjs selection --skills <dir> --split tune|holdout|all --repeat 3 --max-usd 5 --yes
 //   node eval/run.mjs codegen --skills <dir>|none --repeat 3 --max-usd 5 --yes
+//   node eval/run.mjs grade <result.json>...      (free: grades saved answers again)
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { codeBlocks, skillNames } from '../src/extract.mjs'
-import { isChecked, typecheck, WORKSPACE } from '../src/typecheck.mjs'
+import { skillNames } from '../src/extract.mjs'
+import { WORKSPACE } from '../src/typecheck.mjs'
+import { answerErrors, answerFiles, answerText } from './answer.mjs'
 import { TASKS } from './codegen.mjs'
 import { NONE, RELATED, WANTED } from './selection.mjs'
 
 const CLAUDE = process.env.CLAUDE_BIN ?? 'claude'
 const CONCURRENCY = 4
-const TIMEOUT_MS = 180_000
+const TIMEOUT_MS = 600_000
 
 // USD per million tokens, https://platform.claude.com/docs/en/about-claude/pricing (2026-12-21).
 const PRICES = {
@@ -66,17 +68,47 @@ export function gradeSelection({ wanted }, chosen, ours) {
 }
 
 export async function gradeCode(task, answer) {
-  const blocks = codeBlocks(answer)
-  const code = blocks.map((block) => block.code).join('\n\n')
-  const checked = await typecheck(
-    blocks.filter(isChecked).map((block) => ({ ...block, skill: task.skill, path: `eval/${task.id}.md` }))
-  )
-  const failures = [
-    ...(blocks.length ? [] : ['no code']),
-    ...(task.must ?? []).filter((pattern) => !pattern.test(code)).map((pattern) => `missing ${pattern}`),
-    ...(task.mustNot ?? []).filter((pattern) => pattern.test(code)).map((pattern) => `outdated or wrong ${pattern}`),
-  ]
-  return { failures, typeErrors: checked.flatMap(({ errors }) => errors.map(({ code: number, message }) => `TS${number} ${message}`)) }
+  const files = answerFiles(answer)
+  const text = answerText(files)
+  const found = (pattern) => (pattern instanceof RegExp ? pattern.test(text) : pattern.test(files))
+  const nameOf = (pattern) => pattern.name ?? String(pattern)
+  const { errors, unknownPackages } = await answerErrors(files, task.skill)
+  return {
+    outdated: (task.mustNot ?? []).filter(found).map(nameOf),
+    missing: files.length ? (task.must ?? []).filter((pattern) => !found(pattern)).map(nameOf) : ['code'],
+    typeErrors: errors,
+    unknownPackages,
+  }
+}
+
+const isClean = ({ outdated, missing, typeErrors }) => !outdated.length && !missing.length && !typeErrors.length
+
+function summarizeCode(results) {
+  const graded = results.filter(({ outdated }) => outdated)
+  const sum = (key) => graded.reduce((total, result) => total + result[key].length, 0)
+  return {
+    answers: graded.length,
+    score: rateByRun(graded, isClean),
+    withOutdated: rateByRun(graded, ({ outdated }) => outdated.length > 0),
+    withTypeErrors: rateByRun(graded, ({ typeErrors }) => typeErrors.length > 0),
+    outdated: sum('outdated'),
+    missing: sum('missing'),
+    typeErrors: sum('typeErrors'),
+  }
+}
+
+async function regrade(paths) {
+  for (const path of paths) {
+    const saved = JSON.parse(readFileSync(path, 'utf8'))
+    const results = []
+    for (const { id, run, turns, answer, error } of saved.results) {
+      results.push(answer === undefined ? { id, run, error } : { id, run, turns, answer, ...(await gradeCode(TASKS.find((task) => task.id === id), answer)) })
+    }
+    const summary = summarizeCode(results)
+    writeFileSync(path.replace(/(\.graded)?\.json$/, '.graded.json'), JSON.stringify({ ...saved, ...summary, results }, null, 2))
+    console.log(JSON.stringify({ skills: saved.skills, model: saved.model, spent: saved.spent, ...summary }))
+  }
+  return 0
 }
 
 function ask({ prompt, system, model, tools, cwd, budget }) {
@@ -91,7 +123,7 @@ function ask({ prompt, system, model, tools, cwd, budget }) {
       if (error) return reject(new Error(`claude failed: ${stderr.slice(0, 300) || error.message}`))
       const reply = JSON.parse(stdout)
       if (reply.is_error) return reject(new Error(`claude returned an error: ${String(reply.result).slice(0, 300)}`))
-      settle({ text: reply.result, usd: reply.total_cost_usd })
+      settle({ text: reply.result, usd: reply.total_cost_usd, turns: reply.num_turns })
     })
   })
 }
@@ -158,7 +190,7 @@ async function codegen(options) {
     const task = TASKS.find(({ id }) => id === job.id)
     const cwd = withSkill ? join(options.skills, task.skill) : mkdtempSync(join(tmpdir(), 'rfs-eval-'))
     try {
-      const { text, usd } = await ask({
+      const { text, usd, turns } = await ask({
         prompt: `${task.prompt}\n\nAnswer with complete, typed code in fenced blocks and nothing else. The project uses the current release of every library.`,
         system: withSkill
           ? 'You are a senior frontend engineer. Before you write code, read SKILL.md in the current directory and then the rule files that match the task.'
@@ -168,17 +200,14 @@ async function codegen(options) {
         cwd,
         budget,
       })
-      return { usd, answer: text, ...(await gradeCode(task, text)) }
+      // The answer is paid for, so a failure of the grader must not lose it.
+      const grade = await gradeCode(task, text).catch((error) => ({ gradeError: error.message }))
+      return { usd, turns, answer: text, ...grade }
     } finally {
       if (!withSkill) rmSync(cwd, { recursive: true, force: true })
     }
   })
-  return {
-    ...outcome,
-    score: rateByRun(outcome.results, ({ failures, typeErrors }) => !failures.length && !typeErrors.length),
-    wrongPatterns: outcome.results.reduce((sum, { failures = [] }) => sum + failures.length, 0),
-    typeErrors: outcome.results.reduce((sum, { typeErrors = [] }) => sum + typeErrors.length, 0),
-  }
+  return { ...outcome, ...summarizeCode(outcome.results) }
 }
 
 export function estimate(repeats = 3) {
@@ -211,7 +240,8 @@ async function main(argv) {
       yes: { type: 'boolean', default: false },
     },
   })
-  const [command] = positionals
+  const [command, ...paths] = positionals
+  if (command === 'grade') return regrade(paths)
   if (command === 'cost') {
     console.log(`${selectionCases('all').length} selection requests (${selectionCases('holdout').length} held out), ${TASKS.length} code tasks, 3 repeats, USD:`)
     console.table(estimate())
@@ -219,7 +249,7 @@ async function main(argv) {
   }
   const run = { selection, codegen }[command]
   if (!run) {
-    console.error('usage: node eval/run.mjs cost | selection | codegen (see the top of this file)')
+    console.error('usage: node eval/run.mjs cost | selection | codegen | grade (see the top of this file)')
     return 2
   }
   const maxUsd = Number(values['max-usd'])
