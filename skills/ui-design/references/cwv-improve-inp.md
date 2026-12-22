@@ -1,70 +1,59 @@
 ---
 title: Improve Interaction to Next Paint
-impact: CRITICAL
-impactDescription: INP under 200ms makes UI feel responsive
+impact: HIGH
+impactDescription: the page answers a click, tap or key press within 200 ms
 tags: cwv, inp, responsiveness, javascript, performance
 ---
 
 ## Improve Interaction to Next Paint
 
-INP measures responsiveness to user interactions. Slow INP (over 200ms) makes buttons feel broken and causes users to click repeatedly.
+INP measures the time from an interaction to the next frame. Good is 200 ms or less. A long event handler blocks that frame. Show the feedback first, and split the rest of the work.
 
-**Incorrect (blocking main thread during interaction):**
+**Incorrect (no frame until all the work is done):**
 
 ```javascript
 button.addEventListener('click', () => {
-  // Synchronous heavy computation blocks UI
-  const result = processLargeDataset(items); // 500ms blocking
-  renderResults(result);
-});
-// User sees no response for 500ms after click
-
-dropdown.addEventListener('change', (event) => {
-  // DOM thrashing during interaction
-  items.forEach(item => {
-    item.style.display = shouldShow(item) ? 'block' : 'none';
-    item.getBoundingClientRect(); // Forces reflow each iteration
-  });
-});
-// Each dropdown change takes 300ms+
+  showSpinner()
+  for (const chunk of chunks) processChunk(chunk) // The spinner is not painted before this ends
+  renderResults()
+})
 ```
 
-**Correct (non-blocking responsive interactions):**
+**Correct (gives the browser a chance to paint between the parts):**
 
 ```javascript
 button.addEventListener('click', async () => {
-  // Show immediate feedback
-  button.disabled = true;
-  showLoadingSpinner();
+  showSpinner()
+  for (const chunk of chunks) {
+    await yieldToMain()
+    processChunk(chunk)
+  }
+  renderResults()
+})
 
-  // Defer heavy work
-  await scheduler.yield();
-  const result = await processLargeDatasetAsync(items);
-  renderResults(result);
-  button.disabled = false;
-});
-// User sees spinner within 16ms
-
-dropdown.addEventListener('change', (event) => {
-  // Batch DOM updates
-  const updates = items.map(item => ({
-    element: item,
-    display: shouldShow(item) ? 'block' : 'none'
-  }));
-
-  requestAnimationFrame(() => {
-    updates.forEach(({ element, display }) => {
-      element.style.display = display;
-    });
-  });
-});
-// Single reflow, completes within 50ms
+// Safari does not have scheduler.yield(), so a fallback is necessary
+function yieldToMain() {
+  return globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0))
+}
 ```
 
-**INP optimization strategies:**
-- Show immediate visual feedback on interaction
-- Use `requestAnimationFrame` for DOM updates
-- Break long tasks with `scheduler.yield()` or `setTimeout`
-- Avoid synchronous layout (forced reflows)
+**Incorrect (each read after a write forces a new layout):**
 
-Reference: [web.dev INP](https://web.dev/articles/inp)
+```javascript
+for (const row of rows) {
+  row.style.height = `${row.scrollHeight}px`
+}
+```
+
+**Correct (all reads first, then all writes):**
+
+```javascript
+const heights = rows.map((row) => row.scrollHeight)
+rows.forEach((row, index) => {
+  row.style.height = `${heights[index]}px`
+})
+```
+
+In React, mark a slow state update with `startTransition`, so that typing and clicks can interrupt the render. Move work that needs no DOM to a Web Worker.
+
+Reference: [web.dev - optimize INP](https://web.dev/articles/optimize-inp) · [Optimize long tasks](https://web.dev/articles/optimize-long-tasks)

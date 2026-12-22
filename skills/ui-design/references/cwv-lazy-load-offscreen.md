@@ -1,60 +1,40 @@
 ---
 title: Lazy Load Offscreen Images and Iframes
-impact: CRITICAL
-impactDescription: reduces initial page weight by 30-60%
-tags: cwv, lazy-loading, images, performance, lcp
+impact: MEDIUM-HIGH
+impactDescription: images and embeds that nobody scrolls to are not downloaded
+tags: cwv, lazy-loading, images, performance, iframes
 ---
 
 ## Lazy Load Offscreen Images and Iframes
 
-Loading all images upfront wastes bandwidth and delays LCP. Lazy loading defers offscreen resources until the user scrolls near them.
+`loading="lazy"` delays an image or iframe until the user scrolls near it. Use it for everything below the first screen, and never for the LCP image.
 
-**Incorrect (all images load immediately):**
-
-```html
-<!-- All 50 product images load on page load -->
-<div class="product-grid">
-  <img src="product-1.jpg" alt="Product 1">
-  <img src="product-2.jpg" alt="Product 2">
-  <!-- ... 48 more images ... -->
-  <img src="product-50.jpg" alt="Product 50">
-</div>
-<!-- 15MB of images downloaded before user can interact -->
-
-<!-- YouTube embed loads 1MB+ immediately -->
-<iframe src="https://youtube.com/embed/abc123"></iframe>
-```
-
-**Correct (lazy load below-fold content):**
+**Incorrect (all images and the video player load with the page):**
 
 ```html
-<!-- Above-fold hero loads immediately -->
-<img
-  src="hero.webp"
-  alt="Featured product"
-  fetchpriority="high"
->
+<ul class="product-grid">
+  <li><img src="product-1.jpg" alt="Oak desk" width="400" height="300"></li>
+  <!-- ... -->
+  <li><img src="product-50.jpg" alt="Floor lamp" width="400" height="300"></li>
+</ul>
 
-<!-- Below-fold images lazy load -->
-<div class="product-grid">
-  <img src="product-1.jpg" alt="Product 1" loading="lazy">
-  <img src="product-2.jpg" alt="Product 2" loading="lazy">
-  <!-- Browser loads images as user scrolls -->
-</div>
-
-<!-- Lazy load iframe with facade -->
-<lite-youtube videoid="abc123" playlabel="Play video">
-  <button type="button" class="lty-playbtn">
-    <span class="visually-hidden">Play video</span>
-  </button>
-</lite-youtube>
-<!-- Loads ~300KB facade instead of 1MB+ YouTube embed -->
+<iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Product tour"></iframe>
 ```
 
-**Lazy loading guidelines:**
-- Never lazy load LCP/above-fold images
-- Use native `loading="lazy"` for broad support
-- Replace heavy embeds (YouTube, maps) with facades
-- Use IntersectionObserver for custom lazy loading
+**Correct (loaded near the viewport, space reserved):**
 
-Reference: [web.dev Lazy Loading](https://web.dev/articles/lazy-loading-images)
+```html
+<ul class="product-grid">
+  <li><img src="product-1.jpg" alt="Oak desk" width="400" height="300"></li>
+  <!-- The rows below the first screen are lazy -->
+  <li><img src="product-50.jpg" alt="Floor lamp" width="400" height="300" loading="lazy"></li>
+</ul>
+
+<iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Product tour" width="560" height="315" loading="lazy"></iframe>
+```
+
+- Set `width` and `height`. Without a size, the image shifts the page when it loads.
+- For a heavy embed near the top, show a picture with a play button and load the player on click.
+- `next/image` is lazy by default.
+
+Reference: [web.dev - browser-level lazy loading](https://web.dev/articles/browser-level-image-lazy-loading) · [Embed best practices](https://web.dev/articles/embed-best-practices)

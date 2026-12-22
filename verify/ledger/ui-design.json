@@ -1,0 +1,338 @@
+{
+  "access-alt-text": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The WAI tutorial asks for the action on functional images, an empty alt on decorative ones, and \"the most concise description possible\". Probe browser.test.ts: the alt text becomes the name of the link.",
+    "source": "https://www.w3.org/WAI/tutorials/images/tips/",
+    "refuted": "Gave a limit of 125 characters that neither WAI nor WebAIM states, and a chart text with a wrong percentage (4.2 to 5.2 is 24%, not 23%). The long description was only for screen readers; it is visible now. Functional images were missing.",
+    "hash": "4f27ef284a8d",
+    "against": null
+  },
+  "access-aria-labels": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an icon button has no name in the accessibility tree, and aria-label replaces the badge text in the link name. APG rule 2 prefers visible text.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The reference pointed to a tutorial about form labels. The rule did not say that aria-label replaces the content, or that visible text must stay in the name (WCAG 2.5.3).",
+    "hash": "cd8303dad7e5",
+    "against": null
+  },
+  "access-focus-indicators": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a mouse click on a button does not match :focus-visible; forced colors remove box-shadow; scroll-padding-top brings the number of covered links from more than 0 to 0. Criteria and levels read in the WCAG 2.2 pages.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Presented Focus Appearance (2.4.13, level AAA) as the WCAG 2.2 requirement, and compared the wrong colors for it. Focus Not Obscured (2.4.11, AA, new in 2.2) was missing.",
+    "hash": "cd1f620ebf29",
+    "against": null
+  },
+  "access-heading-hierarchy": {
+    "verdict": "JUDGEMENT",
+    "evidence": "WAI: \"Skipping heading ranks can be confusing and should be avoided where possible\", and it is ok to skip ranks when closing subsections.",
+    "source": "https://www.w3.org/WAI/tutorials/page-structure/headings/",
+    "refuted": "Called a skipped level \"invalid\" and required one h1 for each page. Neither is a WCAG requirement. The linked criterion 2.4.6 says that it does not cover this. CRITICAL lowered to HIGH.",
+    "hash": "92ea28a086fb",
+    "against": null
+  },
+  "access-keyboard-navigation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Tab skips a clickable div; a button with popovertarget opens with Enter, Tab enters the popover, Escape closes it and returns the focus. APG says that site navigation should not use the menu role.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct block had role=\"menu\" without the keyboard behavior and with a button that opened nothing. It also said that Space activates links.",
+    "hash": "7e0866b27662",
+    "against": null
+  },
+  "access-semantic-html": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Tab does not reach a div with a click handler. Landmarks are described in the WAI page regions tutorial.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "impactDescription claimed an SEO improvement without a source.",
+    "hash": "f2291a98a0d0",
+    "against": null
+  },
+  "access-target-size": {
+    "verdict": "JUDGEMENT",
+    "evidence": "SC 2.5.8 (AA): 24 by 24 CSS pixels, with the 24px circle spacing exception and the inline exception. SC 2.5.5 (AAA): 44 by 44.",
+    "source": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+    "refuted": "Required 8px between targets (WCAG has the circle exception instead) and said that 44px meets the Android guideline, which is 48dp. Repeated resp-touch-targets; this rule now covers the WCAG minimum for every pointer.",
+    "hash": "70379810fb55",
+    "against": null
+  },
+  "anim-duration-easing": {
+    "verdict": "JUDGEMENT",
+    "evidence": "NN/g: about 100 ms for feedback, 200-300 ms for a modal, 500 ms feels like a drag, exits shorter than entrances, linear motion looks unnatural.",
+    "source": "https://www.nngroup.com/articles/animation-duration/",
+    "refuted": "Recommended page transitions of 300-500 ms and claimed that durations \"reduce perceived latency\", without a source.",
+    "hash": "e22767745277",
+    "against": null
+  },
+  "anim-gpu-properties": {
+    "verdict": "JUDGEMENT",
+    "evidence": "web.dev: \"Today there are only two properties for which that is true - transforms and opacity\". Agrees with tailwind/anim-gpu-accelerated.",
+    "source": "https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count",
+    "refuted": "Listed filter as compositor-only and promised 60fps. The Correct block had a permanent will-change, against anim-will-change.",
+    "hash": "ef34a0d23aef",
+    "against": null
+  },
+  "anim-reduced-motion": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the global 0.01ms override also sets the fade to 1e-05s; with the opt-in, reduced motion keeps the fade and drops the movement. SC 2.2.2 (A) covers movement over five seconds.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct block defined a 0.2s fade and cancelled it with the global override in the same media query. \"35% of users\" had no source. LOW-MEDIUM raised to HIGH.",
+    "hash": "7e4bdf389a87",
+    "against": null
+  },
+  "anim-will-change": {
+    "verdict": "PROVEN",
+    "evidence": "MDN: a last resort, not for too many elements, switch it on and off by script. Probe: will-change: transform makes the element the containing block of a fixed child.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Set will-change in an IntersectionObserver for everything on the screen, waited for animationend after a transition, and gave a limit of 3-4 layers without a source. One line did not compile. LOW-MEDIUM lowered to LOW.",
+    "hash": "1a516ff29b3f",
+    "against": null
+  },
+  "color-contrast-ratio": {
+    "verdict": "PROVEN",
+    "evidence": "Probe parses the six ratios in the rule and compares them with the calculated ones. 18pt and 14pt bold are 24px and about 18.5px in the WCAG page.",
+    "source": "probes/ui-design/numbers.test.ts",
+    "refuted": "All six ratios were wrong, for example #999 is 2.8:1 and not 2.5:1, white on #5fa8d3 is 2.6:1 and not 3.8:1. The table called text below 18px normal; the limit is 24px. \"8%+ of users\" had no source. Raised to CRITICAL, as in shadcn/ally-ensure-color-contrast.",
+    "hash": "f58be467bf31",
+    "against": null
+  },
+  "color-dark-mode": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without color-scheme an input stays white in dark mode and light-dark() gives the light color; with it both change, and a color-scheme override on the root switches back. light-dark() is Baseline widely available since 2026-11-13. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The title said color scheme, but color-scheme was missing, so inputs and scrollbars stayed light. \"Over 80% of users prefer dark mode\", less eye strain, less battery use and \"avoid pure black\" had no source.",
+    "hash": "16d293326b91",
+    "against": null
+  },
+  "color-not-only-indicator": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: ::after on an input has no box, on a paragraph it has one. SC 1.4.1 is level A.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct block marked the required input with ::after, which does not render, repeated the warning sign twice and had a label without for. Raised from MEDIUM to HIGH.",
+    "hash": "8093f85a6068",
+    "against": null
+  },
+  "color-semantic-palette": {
+    "verdict": "PROVEN",
+    "evidence": "Probe checks that every text and background pair of the tokens passes 4.5:1 in both modes. Naming by role agrees with tailwind/theme-semantic-tokens and shadcn/style-use-tailwind-theme-extend.",
+    "source": "probes/ui-design/numbers.test.ts",
+    "refuted": "The error and success tokens on the recommended surface had 4.4:1 and 3.0:1, below AA.",
+    "hash": "3a471e567868",
+    "against": null
+  },
+  "cwv-critical-css": {
+    "verdict": "JUDGEMENT",
+    "evidence": "web.dev: inline critical CSS sparingly, because it is not cached and delays the HTML; aim for 14 KB compressed. The critters repository is archived and points to beasties. Run in a scratch project: beasties 0.5.7 keeps the @layer statement and blocks in the inlined CSS. probes/tailwind/browser.test.ts shows that an unlayered copy overrides the responsive utility.",
+    "source": "https://web.dev/articles/extract-critical-css",
+    "refuted": "Claimed \"200-500ms faster FCP\" without a source, recommended the archived critters and PurgeCSS, which does not extract critical CSS, and did not name the costs. Agrees now with tailwind/bundle-split-critical-css. CRITICAL lowered to MEDIUM.",
+    "hash": "aab7f551074d",
+    "against": null
+  },
+  "cwv-improve-inp": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with a 500 ms task in the click handler the next frame comes after more than 490 ms; with a yield between parts it comes in less than 200 ms. The Scheduler API is not in Safari (Baseline limited). Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Called scheduler.yield() without a fallback, which throws in Safari, and hid the slow work in an undefined async function. \"Within 16ms\" and \"within 50ms\" had no measurement.",
+    "hash": "1ea9032d7f63",
+    "against": null
+  },
+  "cwv-lazy-load-offscreen": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the browser does not request a lazy image that is 20,000px below the viewport, and requests one at the top.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Claimed \"30-60%\", 1 MB and 300 KB without a source. The lazy images had no size, so they shifted the page. CRITICAL lowered to MEDIUM-HIGH.",
+    "hash": "3be86499ded4",
+    "against": null
+  },
+  "cwv-minimize-cls": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an image with width and height reserves 300px before it loads, one without does not; size-adjust on a local() face changes the fallback text width. Font metric overrides are Baseline newly available since 2026-12-14. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Put size-adjust and ascent-override on the web font itself. They belong on a second @font-face for the fallback font. The ad example reserved 250px for a 300px ad.",
+    "hash": "27ac00df3a1a",
+    "against": null
+  },
+  "cwv-optimize-lcp": {
+    "verdict": "JUDGEMENT",
+    "evidence": "web.dev: the resource must be discoverable in the HTML, \"never lazy-load your LCP image\", raise it with fetchpriority. Next.js 16.5.3 docs: priority is deprecated, use loading=\"eager\" with fetchPriority=\"high\". Compiles against next.",
+    "source": "https://web.dev/articles/optimize-lcp",
+    "refuted": "Claimed \"improves SEO rankings by 8-15%\" and \"30-50% smaller\" formats without a source, and preloaded an image that the HTML already contains. CRITICAL lowered to HIGH.",
+    "hash": "b873873c9f6f",
+    "against": null
+  },
+  "cwv-responsive-images": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: at 1200px, the sizes attribute loads the 800px file and a missing one loads the 1200px file; a 390px phone loads the 400px file.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct hero image had loading=\"lazy\", against cwv-optimize-lcp. \"40-70%\" had no source, and the claim that CSS backgrounds cannot be responsive is false (image-set() and media queries).",
+    "hash": "0c043a5bfdaa",
+    "against": null
+  },
+  "form-autocomplete": {
+    "verdict": "JUDGEMENT",
+    "evidence": "SC 1.3.5 (AA) and the MDN value list. web.dev recommends a single name field, and current-password and new-password.",
+    "source": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
+    "refuted": "Claimed \"30%+\" without a source. The Correct block had no labels and a select without options or an end tag.",
+    "hash": "06b63028fc72",
+    "against": null
+  },
+  "form-error-messages": {
+    "verdict": "JUDGEMENT",
+    "evidence": "SC 3.3.3: give suggestions, unless this puts the security at risk. GOV.UK: message next to the field, keep the answers. WAI connects the message with aria-describedby.",
+    "source": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
+    "refuted": "Claimed \"30%\" fewer support requests without a source. No message was connected to its field, one told an attacker that an account exists, and another used the \"must\" form that the rule forbids.",
+    "hash": "734baa43b1d9",
+    "against": null
+  },
+  "form-inline-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe runs the listeners: no error for an empty field on blur or while typing, an error on blur, removal while the user corrects it, focus on the first invalid field on submit. Timing agrees with react-hook-form/formcfg-validation-mode.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Claimed \"reduces form abandonment by 22%\" without a source, and said both \"required fields: validate on blur\" and \"never validate empty required fields on blur\".",
+    "hash": "69a13cfc0f07",
+    "against": null
+  },
+  "form-input-types": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a number input gives 42 for \"0042\", and ArrowUp changes it. web.dev recommends inputmode=\"numeric\" for numbers that are not incremented.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct block used placeholders instead of labels, and the table promised keys that differ between keyboards, such as \".com\" and +/-.",
+    "hash": "5613e9367f1b",
+    "against": null
+  },
+  "form-labels-above": {
+    "verdict": "JUDGEMENT",
+    "evidence": "GOV.UK: align labels above the input, and do not use placeholder text in place of a label. web.dev gives the same position.",
+    "source": "https://design-system.service.gov.uk/components/text-input/",
+    "refuted": "Claimed \"15%\" faster completion without a source, and allowed a label inside the field.",
+    "hash": "cc6ef9505fe7",
+    "against": null
+  },
+  "layout-grid-system": {
+    "verdict": "PROVEN",
+    "evidence": "Probe at 360px: a card with span 4 of 12 columns is 88px wide, auto-fit with minmax gives 312px, and minmax(0, 1fr) shrinks below its content while 1fr does not.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "The Correct block had a fixed 12-column grid without breakpoints, so cards were 88px wide on a phone. HIGH lowered to MEDIUM.",
+    "hash": "523056aca130",
+    "against": null
+  },
+  "layout-proximity-grouping": {
+    "verdict": "JUDGEMENT",
+    "evidence": "NN/g: items close together are perceived as one group, and varying whitespace unites or separates elements.",
+    "source": "https://www.nngroup.com/articles/gestalt-proximity/",
+    "refuted": "Gave a \"1:3 ratio minimum\" without a source. HIGH lowered to MEDIUM.",
+    "hash": "bf89edee190f",
+    "against": null
+  },
+  "layout-scannable-content": {
+    "verdict": "JUDGEMENT",
+    "evidence": "NN/g: the F-pattern appears on text with little formatting, it \"is negative for users and businesses\", and \"Good design can prevent F-shape scanning\". The list of remedies is from the same article.",
+    "source": "https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/",
+    "refuted": "Was layout-f-pattern: \"Design for F-Pattern Reading Behavior\", with CTAs on the F. The source that it linked says the opposite. \"30-50%\" had no source.",
+    "hash": "75d80472958a",
+    "against": null
+  },
+  "layout-single-cta": {
+    "verdict": "JUDGEMENT",
+    "evidence": "GOV.UK: \"Avoid using multiple default buttons on a single page\", button text describes the action, and avoid disabled buttons.",
+    "source": "https://design-system.service.gov.uk/components/button/",
+    "refuted": "Claimed better click-through rates without a source and linked a page that cannot be read without JavaScript. HIGH lowered to MEDIUM.",
+    "hash": "7278e9eea9ba",
+    "against": null
+  },
+  "layout-visual-hierarchy": {
+    "verdict": "JUDGEMENT",
+    "evidence": "NN/g names color and contrast, scale and grouping, at most three sizes, and the squint test.",
+    "source": "https://www.nngroup.com/articles/visual-hierarchy-ux-definition/",
+    "refuted": "Claimed \"20-40%\" more clicks without a source, and ranked the F-pattern position as a tool. Sizes in px did not follow the browser font size. HIGH lowered to MEDIUM.",
+    "hash": "e8b4f458e0ae",
+    "against": null
+  },
+  "layout-whitespace": {
+    "verdict": "JUDGEMENT",
+    "evidence": "GOV.UK defines spacing as a scale of steps that is applied everywhere.",
+    "source": "https://design-system.service.gov.uk/styles/spacing/",
+    "refuted": "Claimed \"reduces cognitive load by 20%\" without a source and repeated the grouping advice of layout-proximity-grouping. It now covers the spacing scale only. HIGH lowered to MEDIUM.",
+    "hash": "2a9487f86278",
+    "against": null
+  },
+  "resp-container-queries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: in a 300px sidebar at a 1200px viewport the container query keeps the column and the media query does not; an inline-size container in a flex row collapses to 0px. Baseline widely available since 2025-08-14. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Said \"90%+ (all modern browsers as of 2024)\" without a source. HIGH lowered to MEDIUM, as in tailwind/resp-container-queries.",
+    "hash": "d1e61a3ef4b2",
+    "against": null
+  },
+  "resp-fluid-typography": {
+    "verdict": "PROVEN",
+    "evidence": "Probe calculates the size at browser zoom 110% to 500%: with a maximum of 2.5 times the minimum the text reaches 200% on every width, a larger range fails, and a size in vw alone never grows.",
+    "source": "probes/ui-design/numbers.test.ts",
+    "refuted": "Did not mention zoom, although clamp() with vw can fail WCAG 1.4.4. \"Jarring jumps\" are not visible to a user whose window has one width. HIGH lowered to MEDIUM.",
+    "hash": "3cfa606c49ae",
+    "against": null
+  },
+  "resp-mobile-first": {
+    "verdict": "JUDGEMENT",
+    "evidence": "GOV.UK: design for small screens first, starting with a single column. SC 1.4.10 sets 320 CSS pixels, which is 1280px at 400% zoom. Range syntax is Baseline widely available. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "https://design-system.service.gov.uk/styles/layout/",
+    "refuted": "Claimed \"20-30% smaller CSS\" and \"60%+ mobile traffic\" without a source, and gave mobile-first indexing as a reason: that is about the content, not about min-width queries. HIGH lowered to MEDIUM, as in tailwind/resp-mobile-first.",
+    "hash": "4887f84839b1",
+    "against": null
+  },
+  "resp-touch-targets": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a touch device matches pointer: coarse and not hover: hover. SC 2.5.5 asks for 44px, Android for 48dp.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Repeated access-target-size, claimed \"reduces tap errors by 50%+\", and called 24px, the WCAG AA minimum, nearly impossible to tap. It now teaches pointer and hover queries. Agrees with tailwind/resp-hover-capability.",
+    "hash": "b75ed8c70dcc",
+    "against": null
+  },
+  "resp-viewport-meta": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a 390px phone without the tag gives a 980px layout, with it 390px. The Next.js docs say that the defaults are added, and the viewport export compiles.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Added unrelated tags, among them apple-mobile-web-app-capable, and did not say that Next.js writes the tag.",
+    "hash": "9c9d6600106c",
+    "against": null
+  },
+  "typo-font-display": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The table of web.dev gives the block and swap periods, and the 3 seconds for Chromium and Firefox. next/font uses swap by default (Next.js docs).",
+    "source": "https://web.dev/articles/font-best-practices",
+    "refuted": "Said that optional shows text immediately and works only from the cache. It hides text for about 100 ms and uses a font that arrives in that time.",
+    "hash": "081fb241cb36",
+    "against": null
+  },
+  "typo-line-height": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: line-height: 150% on the parent gives a 40px heading a 24px line height, 1.5 gives 60px. MDN recommends at least 1.5 for paragraphs.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Used SC 1.4.12 as a source for the values, but it only requires that text can be spaced by the user. The table of values per line length had no source.",
+    "hash": "556f54989f4b",
+    "against": null
+  },
+  "typo-preload-fonts": {
+    "verdict": "JUDGEMENT",
+    "evidence": "web.dev: be cautious with preload, it takes resources from other requests; inline the font declarations first. A font preload without crossorigin is fetched twice.",
+    "source": "https://web.dev/articles/preload-critical-assets",
+    "refuted": "Recommended two preloads without naming the cost, misspelled the name of the subset tool (glyphanger for glyphhanger) and gave file sizes without a source.",
+    "hash": "56b95c4d3074",
+    "against": null
+  },
+  "typo-readable-line-length": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: 65ch of English text in Arial holds more than 75 characters per line, 60ch between 65 and 75. GOV.UK sets 75 characters, SC 1.4.8 (AAA) 80.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Said that 65ch is about 65 characters. The digit 0 is wider than an average letter, so the line is longer than the limit in the rule. \"20%+\" had no source.",
+    "hash": "593425dc58a6",
+    "against": null
+  },
+  "typo-system-font-stack": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a button does not inherit the font of the body without font: inherit. The system-ui family is Baseline widely available since 2024-03-07. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "source": "probes/ui-design/browser.test.ts",
+    "refuted": "Used an obsolete list of vendor names, and said that every element waits for its own font download. MEDIUM-HIGH lowered to LOW-MEDIUM.",
+    "hash": "20fc3bd82993",
+    "against": null
+  }
+}

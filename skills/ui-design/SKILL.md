@@ -5,7 +5,7 @@ description: Accessible, responsive frontend UI and UX design.
 
 # UI/UX Best Practices Frontend Design
 
-Comprehensive UI/UX and frontend design best practices guide. Contains 42 rules across 8 categories, prioritized by impact to guide accessible, performant, and user-friendly interface development.
+UI/UX and frontend design rules based on WCAG 2.2, Core Web Vitals and Baseline browser support. Contains 42 rules across 8 categories, prioritized by impact.
 
 ## When to Apply
 
@@ -21,81 +21,81 @@ Reference these guidelines when:
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
 | 1 | Accessibility & WCAG Compliance | CRITICAL | `access-` |
-| 2 | Core Web Vitals Optimization | CRITICAL | `cwv-` |
-| 3 | Visual Hierarchy & Layout | HIGH | `layout-` |
-| 4 | Responsive & Mobile-First Design | HIGH | `resp-` |
-| 5 | Typography & Font Loading | MEDIUM-HIGH | `typo-` |
-| 6 | Color & Contrast | MEDIUM | `color-` |
-| 7 | Forms & Validation UX | MEDIUM | `form-` |
-| 8 | Animation & Performance | LOW-MEDIUM | `anim-` |
+| 2 | Color & Contrast | HIGH | `color-` |
+| 3 | Core Web Vitals Optimization | HIGH | `cwv-` |
+| 4 | Forms & Validation UX | MEDIUM-HIGH | `form-` |
+| 5 | Responsive & Mobile-First Design | MEDIUM-HIGH | `resp-` |
+| 6 | Visual Hierarchy & Layout | MEDIUM | `layout-` |
+| 7 | Typography & Font Loading | MEDIUM | `typo-` |
+| 8 | Animation & Performance | MEDIUM | `anim-` |
 
 ## Quick Reference
 
 ### 1. Accessibility & WCAG Compliance (CRITICAL)
 
-- `access-semantic-html` - Use semantic HTML elements for screen readers
-- `access-keyboard-navigation` - Ensure full keyboard navigation
-- `access-focus-indicators` - Provide visible focus indicators
-- `access-alt-text` - Provide meaningful alt text for images
-- `access-aria-labels` - Use ARIA labels for icon-only controls
-- `access-target-size` - Ensure minimum touch target size (24×24px)
-- `access-heading-hierarchy` - Maintain logical heading hierarchy
+- `access-semantic-html` - Use semantic elements for landmarks, headings, links and buttons
+- `access-keyboard-navigation` - Make every action work with the keyboard, with native elements first
+- `access-focus-indicators` - Show the focus, and do not cover it with sticky content
+- `access-alt-text` - Write the text that would replace the image
+- `access-aria-labels` - Name icon-only controls
+- `access-heading-hierarchy` - Choose heading levels from the structure
+- `access-target-size` - Make targets at least 24×24px
 
-### 2. Core Web Vitals Optimization (CRITICAL)
+### 2. Color & Contrast (HIGH)
 
-- `cwv-optimize-lcp` - Optimize Largest Contentful Paint under 2.5s
-- `cwv-minimize-cls` - Minimize Cumulative Layout Shift under 0.1
-- `cwv-improve-inp` - Improve Interaction to Next Paint under 200ms
-- `cwv-responsive-images` - Serve responsive images with srcset
-- `cwv-lazy-load-offscreen` - Lazy load offscreen images and iframes
-- `cwv-critical-css` - Inline critical CSS and defer the rest
-
-### 3. Visual Hierarchy & Layout (HIGH)
-
-- `layout-visual-hierarchy` - Establish clear visual hierarchy
-- `layout-whitespace` - Use whitespace to improve readability
-- `layout-f-pattern` - Design for F-pattern reading behavior
-- `layout-grid-system` - Use a consistent grid system
-- `layout-single-cta` - Establish a clear primary action per task context
-- `layout-proximity-grouping` - Group related elements with proximity
-
-### 4. Responsive & Mobile-First Design (HIGH)
-
-- `resp-mobile-first` - Design mobile-first with min-width queries
-- `resp-fluid-typography` - Use fluid typography with clamp()
-- `resp-container-queries` - Use container queries for components
-- `resp-touch-targets` - Size touch targets for mobile (44×44px)
-- `resp-viewport-meta` - Configure viewport meta tag correctly
-
-### 5. Typography & Font Loading (MEDIUM-HIGH)
-
-- `typo-font-display` - Use font-display to control loading behavior
-- `typo-preload-fonts` - Preload critical web fonts
-- `typo-readable-line-length` - Constrain line length (45-75ch)
-- `typo-line-height` - Set appropriate line height (1.5-1.7)
-- `typo-system-font-stack` - Use system font stack for UI elements
-
-### 6. Color & Contrast (MEDIUM)
-
-- `color-contrast-ratio` - Meet WCAG contrast ratio requirements (4.5:1)
+- `color-contrast-ratio` - Meet the WCAG contrast ratios (4.5:1 for text)
 - `color-not-only-indicator` - Never use color alone to convey information
-- `color-dark-mode` - Support dark mode with prefers-color-scheme
+- `color-dark-mode` - Support dark mode with color-scheme and light-dark()
 - `color-semantic-palette` - Use semantic color names in design tokens
 
-### 7. Forms & Validation UX (MEDIUM)
+### 3. Core Web Vitals Optimization (HIGH)
 
-- `form-inline-validation` - Use inline validation after field blur
-- `form-error-messages` - Write actionable error messages
-- `form-labels-above` - Place labels above input fields
-- `form-input-types` - Use correct HTML input types for mobile
-- `form-autocomplete` - Enable browser autocomplete with correct attributes
+- `cwv-optimize-lcp` - Load the LCP image early and with high priority
+- `cwv-minimize-cls` - Reserve space for images, embeds and fonts
+- `cwv-improve-inp` - Paint the feedback first and split long work
+- `cwv-responsive-images` - Serve responsive images with srcset and sizes
+- `cwv-lazy-load-offscreen` - Lazy load offscreen images and iframes
+- `cwv-critical-css` - Keep render-blocking CSS small
 
-### 8. Animation & Performance (LOW-MEDIUM)
+### 4. Forms & Validation UX (MEDIUM-HIGH)
 
-- `anim-gpu-properties` - Animate only GPU-accelerated properties
-- `anim-will-change` - Use will-change sparingly for animation hints
+- `form-labels-above` - Give each field a visible label above it
+- `form-error-messages` - Say what is wrong and how to correct it
+- `form-autocomplete` - Add the standard autocomplete values
+- `form-inline-validation` - Validate a field when the user leaves it
+- `form-input-types` - Select the phone keyboard with type and inputmode
+
+### 5. Responsive & Mobile-First Design (MEDIUM-HIGH)
+
+- `resp-viewport-meta` - Set the viewport tag and allow zoom
+- `resp-touch-targets` - Adapt controls to touch input and missing hover
+- `resp-mobile-first` - Write the small layout first, then add min-width queries
+- `resp-container-queries` - Use container queries for components
+- `resp-fluid-typography` - Use clamp() for headings, with a limit that keeps zoom working
+
+### 6. Visual Hierarchy & Layout (MEDIUM)
+
+- `layout-visual-hierarchy` - Show importance with size, contrast and space
+- `layout-single-cta` - Establish a clear primary action per task context
+- `layout-proximity-grouping` - Group related elements with proximity
+- `layout-scannable-content` - Format content for scanning
+- `layout-grid-system` - Use CSS Grid tracks that adapt
+- `layout-whitespace` - Take spacing from one scale
+
+### 7. Typography & Font Loading (MEDIUM)
+
+- `typo-font-display` - Use font-display to control loading behavior
+- `typo-preload-fonts` - Preload only the most important web font
+- `typo-readable-line-length` - Limit body text to 45-75 characters per line
+- `typo-line-height` - Set a unitless line height
+- `typo-system-font-stack` - Use the system font for UI text
+
+### 8. Animation & Performance (MEDIUM)
+
 - `anim-reduced-motion` - Respect user motion preferences
-- `anim-duration-easing` - Use appropriate animation duration and easing
+- `anim-gpu-properties` - Animate transform and opacity
+- `anim-duration-easing` - Use appropriate duration and easing
+- `anim-will-change` - Use will-change only for a measured problem
 
 ## How to Use
 

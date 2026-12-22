@@ -1,63 +1,42 @@
 ---
-title: Use Correct HTML Input Types for Mobile Keyboards
+title: Use Correct Input Types and inputmode
 impact: MEDIUM
-impactDescription: reduces typing effort by showing appropriate keyboard
-tags: form, input-types, mobile, keyboard, html
+impactDescription: phones show the keyboard that fits the data
+tags: form, input-types, inputmode, mobile, html
 ---
 
-## Use Correct HTML Input Types for Mobile Keyboards
+## Use Correct Input Types and inputmode
 
-Using `type="text"` for all inputs forces mobile users to switch keyboards manually. Proper input types trigger optimized keyboards with relevant keys.
+The `type` and `inputmode` attributes select the keyboard on a phone. `type="email"` and `type="url"` also validate the value.
 
-**Incorrect (generic text input for everything):**
-
-```html
-<input type="text" name="email" placeholder="Email">
-<!-- Shows full QWERTY, user must find @ symbol -->
-
-<input type="text" name="phone" placeholder="Phone">
-<!-- Shows full QWERTY, user must switch to number keyboard -->
-
-<input type="text" name="search" placeholder="Search...">
-<!-- No "Search" or "Go" button on mobile keyboard -->
-
-<input type="text" name="url" placeholder="Website URL">
-<!-- No ".com" shortcut or "/" key prominent -->
-```
-
-**Correct (semantic input types):**
+**Incorrect (a full keyboard for a code, and a spin button for a card number):**
 
 ```html
-<!-- Email: shows @ and .com on keyboard -->
-<input type="email" name="email" placeholder="Email" autocomplete="email">
+<label for="code">Security code</label>
+<input id="code" name="code" type="text">
 
-<!-- Phone: shows numeric keypad -->
-<input type="tel" name="phone" placeholder="Phone" autocomplete="tel">
-
-<!-- Search: shows Search/Go button instead of Enter -->
-<input type="search" name="query" placeholder="Search...">
-
-<!-- URL: shows "/" and ".com" shortcuts -->
-<input type="url" name="website" placeholder="Website URL" autocomplete="url">
-
-<!-- Number: shows numeric keypad -->
-<input
-  type="text"
-  inputmode="numeric"
-  pattern="[0-9]*"
-  name="zipcode"
-  placeholder="ZIP Code"
->
+<label for="card">Card number</label>
+<input id="card" name="card" type="number">
 ```
 
-**Input types and their keyboards:**
-| Type | Keyboard shows |
-|------|----------------|
-| `email` | @ symbol prominent |
-| `tel` | Number pad |
-| `url` | .com, / shortcuts |
-| `search` | Search button |
-| `number` | Number pad with +/- |
-| `inputmode="numeric"` | Number pad only |
+**Correct (digits keyboard, value kept as text):**
 
-Reference: [web.dev Input Types](https://web.dev/articles/payment-and-address-form-best-practices#input_types)
+```html
+<label for="code">Security code</label>
+<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code">
+
+<label for="card">Card number</label>
+<input id="card" name="card" inputmode="numeric" autocomplete="cc-number">
+```
+
+| Data | Use |
+|---|---|
+| Email, phone, web address | `type="email"`, `type="tel"`, `type="url"` |
+| Code, card or account number | `inputmode="numeric"` |
+| Price or other decimal | `inputmode="decimal"` |
+| Quantity that a user increases or decreases | `type="number"` |
+| Search field | `type="search"` with `enterkeyhint="search"` |
+
+`type="number"` is for amounts. It removes the leading zeros when the value becomes a number, and the arrow keys change the value.
+
+Reference: [web.dev - payment and address forms](https://web.dev/articles/payment-and-address-form-best-practices) · [MDN inputmode](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode)

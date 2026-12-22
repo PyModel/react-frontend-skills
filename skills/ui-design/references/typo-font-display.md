@@ -1,61 +1,41 @@
 ---
 title: Use font-display to Control Loading Behavior
-impact: MEDIUM-HIGH
-impactDescription: eliminates FOIT, reduces CLS from font loading
+impact: MEDIUM
+impactDescription: text is readable while the font loads
 tags: typo, font-display, performance, fout, foit
 ---
 
 ## Use font-display to Control Loading Behavior
 
-Without `font-display`, browsers may hide text until custom fonts load (FOIT). This creates invisible content and frustrates users. Control this behavior explicitly.
+By default the browser hides text while its web font loads, for up to 3 seconds in Chromium and Firefox. Choose a `font-display` for each `@font-face`.
 
-**Incorrect (default browser FOIT behavior):**
+**Incorrect (invisible text on a slow connection):**
 
 ```css
 @font-face {
-  font-family: 'Brand Font';
-  src: url('brand-font.woff2') format('woff2');
-  /* No font-display specified */
-  /* Safari hides text indefinitely until font loads */
-  /* Chrome/Firefox hide for 3s, then show fallback */
+  font-family: "Brand";
+  src: url("/fonts/brand.woff2") format("woff2");
 }
-/* Users see blank space where text should be */
 ```
 
-**Correct (explicit font-display strategy):**
+**Correct (fallback text at once, then the brand font):**
 
 ```css
-/* Option 1: swap - always show text, swap when ready */
 @font-face {
-  font-family: 'Brand Font';
-  src: url('brand-font.woff2') format('woff2');
+  font-family: "Brand";
+  src: url("/fonts/brand.woff2") format("woff2");
   font-display: swap;
 }
-/* Text visible immediately with fallback */
-/* Swaps to custom font when loaded (may cause reflow) */
-
-/* Option 2: optional - no swap if not cached */
-@font-face {
-  font-family: 'Brand Font';
-  src: url('brand-font.woff2') format('woff2');
-  font-display: optional;
-}
-/* Text visible immediately */
-/* Custom font only used if already cached (no CLS) */
-
-/* Option 3: fallback - short block, then fallback */
-@font-face {
-  font-family: 'Brand Font';
-  src: url('brand-font.woff2') format('woff2');
-  font-display: fallback;
-}
-/* 100ms block period, then fallback */
-/* Swap window of ~3s before giving up */
 ```
 
-**font-display values:**
-- `swap`: Show fallback immediately, always swap (may cause CLS)
-- `optional`: No CLS, but font may not appear on first visit
-- `fallback`: Brief block, then swap window (balanced)
+**Select by what matters more:**
 
-Reference: [web.dev font best practices](https://web.dev/articles/font-best-practices#choose-an-appropriate-font-display-strategy)
+| Value | Text is hidden for | Font can replace the fallback | Use for |
+|---|---|---|---|
+| `swap` | about 0 ms | At any time, which can shift the text | Headings and logos that need the font |
+| `fallback` | about 100 ms | For about 3 s | Body text |
+| `optional` | about 100 ms | No | Body text where stability matters more than the font |
+
+With `optional`, a visitor with a slow connection sees the fallback for the whole visit. With `swap`, add a fallback font of the same size (see `cwv-minimize-cls`). `next/font` uses `swap` by default.
+
+Reference: [web.dev - font best practices](https://web.dev/articles/font-best-practices) · [MDN font-display](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display)

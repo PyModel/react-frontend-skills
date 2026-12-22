@@ -1,75 +1,45 @@
 ---
-title: Animate Only GPU-Accelerated Properties
-impact: LOW-MEDIUM
-impactDescription: maintains 60fps, eliminates jank on complex animations
-tags: anim, gpu, transform, opacity, performance
+title: Animate transform and opacity
+impact: MEDIUM
+impactDescription: skips layout and paint on every frame
+tags: anim, compositor, transform, opacity, performance
 ---
 
-## Animate Only GPU-Accelerated Properties
+## Animate transform and opacity
 
-Animating layout properties like `width`, `height`, or `top` triggers expensive reflows. GPU-accelerated properties (`transform`, `opacity`) animate on a separate compositor layer without affecting layout.
+The compositor can run a change of `transform` or `opacity` without layout and paint, also while the main thread is busy. A change of `width`, `height`, `top` or `margin` makes the browser calculate the layout again on every frame.
 
-**Incorrect (animating layout-triggering properties):**
-
-```css
-.sidebar {
-  transition: width 0.3s ease;
-}
-.sidebar.collapsed {
-  width: 60px; /* Triggers layout recalculation */
-}
-
-.modal {
-  transition: top 0.3s ease;
-}
-.modal.open {
-  top: 50%; /* Triggers reflow on every frame */
-}
-
-.card:hover {
-  margin-top: -10px; /* Shifts all siblings, expensive */
-}
-/* Each frame: layout → paint → composite */
-/* Results in dropped frames and jank */
-```
-
-**Correct (GPU-accelerated transforms):**
+**Incorrect (layout on every frame):**
 
 ```css
-.sidebar {
-  transition: transform 0.3s ease;
-  will-change: transform;
-}
-.sidebar.collapsed {
-  transform: translateX(-200px); /* GPU compositor handles this */
+.drawer {
+  position: fixed;
+  left: -320px;
+  transition: left 250ms ease-out;
 }
 
-.modal {
-  transition: transform 0.3s ease, opacity 0.3s ease;
+.drawer.open {
+  left: 0;
 }
-.modal.open {
-  transform: translate(-50%, -50%); /* No layout recalculation */
-  opacity: 1;
-}
-
-.card {
-  transition: transform 0.2s ease;
-}
-.card:hover {
-  transform: translateY(-10px); /* Only this element moves */
-}
-/* Each frame: composite only */
-/* Smooth 60fps animation */
 ```
 
-**GPU-accelerated properties:**
-- `transform` (translate, scale, rotate, skew)
-- `opacity`
-- `filter` (blur, brightness, etc.)
+**Correct (moves on the compositor):**
 
-**Properties that trigger layout (avoid animating):**
-- `width`, `height`, `padding`, `margin`
-- `top`, `right`, `bottom`, `left`
-- `font-size`, `line-height`
+```css
+.drawer {
+  position: fixed;
+  left: 0;
+  transform: translateX(-100%);
+  transition: transform 250ms ease-out;
+}
 
-Reference: [CSS Triggers](https://csstriggers.com/)
+.drawer.open {
+  transform: none;
+}
+```
+
+- Name the property in `transition`. `all` also animates layout properties that change by accident.
+- A transform does not move the neighbors. If they must move, change the layout in one step, or accept the cost for one small element.
+- `translate`, `scale` and `rotate` as separate properties are Baseline widely available and behave like `transform`.
+
+Reference: [web.dev - animations guide](https://web.dev/articles/animations-guide) · [Compositor-only properties](https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count)

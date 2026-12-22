@@ -1,62 +1,47 @@
 ---
 title: Enable Browser Autocomplete with Correct Attributes
-impact: MEDIUM
-impactDescription: reduces form filling time by 30%+
-tags: form, autocomplete, autofill, ux, html
+impact: MEDIUM-HIGH
+impactDescription: the browser and password manager fill the field, and users type less
+tags: form, autocomplete, autofill, wcag, html
 ---
 
 ## Enable Browser Autocomplete with Correct Attributes
 
-Browser autofill saves users significant typing time. Using correct `autocomplete` attributes helps browsers fill forms accurately. Disabling autocomplete frustrates users.
+Add an `autocomplete` value to each field that asks for data about the user. WCAG 1.3.5 (level AA) requires it for the purposes that the HTML standard lists. Do not switch autofill off.
 
-**Incorrect (autocomplete disabled or missing):**
-
-```html
-<!-- Explicitly disabled (frustrating) -->
-<input type="email" autocomplete="off" name="email">
-
-<!-- No autocomplete attribute (browser guesses wrong) -->
-<input type="text" name="field1" placeholder="First name">
-<input type="text" name="field2" placeholder="Last name">
-<!-- Browser may fill "field1" with wrong data -->
-
-<!-- Wrong autocomplete values -->
-<input type="text" autocomplete="name" name="address">
-```
-
-**Correct (proper autocomplete attributes):**
+**Incorrect (off, or a value for different data):**
 
 ```html
-<!-- Personal information -->
-<input type="text" name="firstName" autocomplete="given-name">
-<input type="text" name="lastName" autocomplete="family-name">
-<input type="email" name="email" autocomplete="email">
-<input type="tel" name="phone" autocomplete="tel">
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="off">
 
-<!-- Address fields -->
-<input type="text" name="address" autocomplete="street-address">
-<input type="text" name="city" autocomplete="address-level2">
-<input type="text" name="state" autocomplete="address-level1">
-<input type="text" name="zip" autocomplete="postal-code">
-<select name="country" autocomplete="country">
-
-<!-- Payment (for payment forms) -->
-<input type="text" name="cardNumber" autocomplete="cc-number">
-<input type="text" name="cardName" autocomplete="cc-name">
-<input type="text" name="expiry" autocomplete="cc-exp">
-
-<!-- Login forms -->
-<input type="text" name="username" autocomplete="username">
-<input type="password" name="password" autocomplete="current-password">
-
-<!-- New password (signup/change) -->
-<input type="password" name="newPassword" autocomplete="new-password">
+<label for="address">Address</label>
+<input id="address" name="address" autocomplete="name">
 ```
 
-**Common autocomplete values:**
-- Names: `given-name`, `family-name`, `name`
-- Contact: `email`, `tel`, `url`
-- Address: `street-address`, `postal-code`, `country`
-- Payment: `cc-number`, `cc-name`, `cc-exp`
+**Correct (the standard value for each field):**
 
-Reference: [HTML autocomplete attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete)
+```html
+<label for="name">Full name</label>
+<input id="name" name="name" autocomplete="name">
+
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email">
+
+<label for="address">Street address</label>
+<textarea id="address" name="address" autocomplete="shipping street-address"></textarea>
+```
+
+**Values that are often forgotten or wrong:**
+
+| Field | Value |
+|---|---|
+| Password on the sign-in form | `current-password` |
+| Password on the sign-up or reset form | `new-password` |
+| Code from an SMS, email or authenticator app | `one-time-code` |
+| City, state or province | `address-level2`, `address-level1` |
+| Card number, expiry, security code | `cc-number`, `cc-exp`, `cc-csc` |
+
+Use one field for the full name, unless you must store the parts. In React the attribute is `autoComplete`.
+
+Reference: [MDN autocomplete](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete) · [WCAG 2.2 Identify Input Purpose](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) · [web.dev - address forms](https://web.dev/articles/payment-and-address-form-best-practices)

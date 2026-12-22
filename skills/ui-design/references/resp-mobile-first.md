@@ -1,18 +1,17 @@
 ---
 title: Design Mobile-First with min-width Queries
-impact: HIGH
-impactDescription: 20-30% smaller CSS, supports 60%+ mobile traffic
+impact: MEDIUM
+impactDescription: the phone layout is complete, not a set of removed features
 tags: resp, mobile-first, media-queries, css, responsive
 ---
 
 ## Design Mobile-First with min-width Queries
 
-Mobile-first design starts with the smallest viewport and progressively enhances for larger screens. Desktop-first approaches often result in broken or cramped mobile experiences.
+Write the single-column layout as the base, and add columns when there is room. In the other direction, the phone layout is what remains after overrides, and content is often hidden to make it fit.
 
-**Incorrect (desktop-first with max-width degradation):**
+**Incorrect (phone users lose the navigation):**
 
 ```css
-/* Desktop styles first */
 .navigation {
   display: flex;
   gap: 32px;
@@ -23,61 +22,46 @@ Mobile-first design starts with the smallest viewport and progressively enhances
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* Then override everything for mobile */
 @media (max-width: 768px) {
   .navigation {
-    display: none; /* Just hide it?! */
+    display: none;
   }
 
   .card-grid {
     grid-template-columns: 1fr;
   }
 }
-/* Mobile is an afterthought, features hidden or broken */
 ```
 
-**Correct (mobile-first with min-width enhancement):**
+**Correct (the base works at 320px, larger screens add to it):**
 
 ```css
-/* Mobile styles are the base */
 .navigation {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 }
 
 .card-grid {
   display: grid;
-  grid-template-columns: 1fr;
   gap: 16px;
 }
 
-/* Enhance for tablet */
-@media (min-width: 768px) {
-  .navigation {
-    flex-direction: row;
-    gap: 24px;
-  }
-
+@media (width >= 48rem) {
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Enhance for desktop */
-@media (min-width: 1024px) {
+@media (width >= 64rem) {
   .card-grid {
     grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
   }
 }
-/* Mobile experience is complete, larger screens get enhancements */
 ```
 
-**Mobile-first benefits:**
-- Forces prioritization of essential content
-- Smaller base CSS file (add vs. override)
-- Better performance on slower mobile connections
-- Aligns with Google's mobile-first indexing
+- Test at 320px. WCAG 1.4.10 requires that content reflows at this width, because a 1280px window at 400% zoom has it too.
+- Choose a breakpoint where the layout breaks, not for a device.
+- Range syntax (`width >= 48rem`) is Baseline widely available.
 
-Reference: [Google Mobile-First Indexing](https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing)
+Reference: [GOV.UK layout](https://design-system.service.gov.uk/styles/layout/) · [WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)

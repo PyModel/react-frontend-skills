@@ -1,74 +1,45 @@
 ---
 title: Place Labels Above Input Fields
-impact: MEDIUM
-impactDescription: improves form completion speed by 15%
+impact: MEDIUM-HIGH
+impactDescription: the label stays visible, connected and readable on a phone
 tags: form, labels, layout, ux, accessibility
 ---
 
 ## Place Labels Above Input Fields
 
-Labels placed above inputs create a clear visual path and work better on mobile. Left-aligned labels require horizontal eye movement and break at narrow widths.
+Give each field a visible label above it. The label and the field then use the full width, also on a phone. A placeholder is not a label: it disappears when the user types.
 
-**Incorrect (labels beside inputs):**
-
-```html
-<div class="form-row">
-  <label>Email Address</label>
-  <input type="email">
-</div>
-
-<style>
-.form-row {
-  display: flex;
-  align-items: center;
-}
-.form-row label {
-  width: 150px;
-  text-align: right;
-  padding-right: 12px;
-}
-</style>
-<!-- Eye must zigzag horizontally -->
-<!-- Breaks on mobile (labels get cut off or wrap awkwardly) -->
-```
-
-**Correct (labels above inputs):**
+**Incorrect (placeholder as label, and a label that is not connected):**
 
 ```html
-<div class="form-field">
-  <label for="email">Email Address</label>
-  <input type="email" id="email" name="email">
+<input type="email" name="email" placeholder="Email address">
+
+<div class="row">
+  <label>Phone</label>
+  <input type="tel" name="phone">
 </div>
-
-<style>
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 24px;
-}
-
-.form-field label {
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-}
-
-.form-field input {
-  padding: 12px;
-  font-size: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-}
-</style>
-<!-- Eye flows straight down -->
-<!-- Works at any viewport width -->
 ```
 
-**Label placement rules:**
-- Top-aligned labels: Best for most forms (faster completion)
-- Inline labels (in field): Only for single fields (search bars)
-- Left-aligned labels: Only when vertical space is critical
-- Always use `for` attribute linking label to input `id`
+**Correct (visible, above, connected with `for` and `id`):**
 
-Reference: [UX Movement Label Placement](https://uxmovement.com/forms/why-infield-top-aligned-form-labels-are-quickest-to-scan/)
+```html
+<style>
+  .field {
+    display: grid;
+    gap: 0.5rem;
+  }
+</style>
+
+<div class="field">
+  <label for="email">Email address</label>
+  <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-hint">
+  <p id="email-hint">We send the receipt to this address.</p>
+</div>
+```
+
+- Put a format example in a hint below the label, not in the placeholder.
+- A click on a connected label moves the focus to the field, which makes the target larger.
+- Checkboxes and radio buttons have the label after the control.
+- A search field with a visible search button can use an `aria-label`.
+
+Reference: [GOV.UK text input](https://design-system.service.gov.uk/components/text-input/) · [web.dev - sign-in forms](https://web.dev/articles/sign-in-form-best-practices)

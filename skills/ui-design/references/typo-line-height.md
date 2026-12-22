@@ -1,66 +1,40 @@
 ---
-title: Set Appropriate Line Height for Text Blocks
-impact: MEDIUM-HIGH
-impactDescription: improves readability, reduces eye strain
+title: Set a Unitless Line Height
+impact: MEDIUM
+impactDescription: lines do not overlap when the font size changes
 tags: typo, line-height, readability, leading, css
 ---
 
-## Set Appropriate Line Height for Text Blocks
+## Set a Unitless Line Height
 
-Tight line spacing makes text hard to read and causes eye strain. Too much spacing breaks visual flow. Optimal line height depends on font size and line length.
+Use about 1.5 for paragraphs and less for large headings. Write the value without a unit: each element then multiplies its own font size. A length or a percentage is calculated once and inherited as pixels.
 
-**Incorrect (tight or inconsistent line height):**
+**Incorrect (the 40px heading gets a 24px line height, and its lines overlap):**
 
 ```css
 body {
-  line-height: 1; /* Lines touch, hard to track */
+  font-size: 16px;
+  line-height: 150%;
 }
 
-p { line-height: 18px; } /* Fixed px breaks with font-size changes */
-
-.content {
-  line-height: 2.5; /* Too loose, disconnects lines */
-}
-/* Inconsistent line heights across the page */
-```
-
-**Correct (contextual unitless line heights):**
-
-```css
-/* Base for body text: 1.5-1.7 */
-body {
-  font-size: 18px;
-  line-height: 1.6; /* Unitless = relative to font-size */
-}
-
-/* Tighter for large headings */
 h1 {
-  font-size: 48px;
-  line-height: 1.1; /* Large text needs less leading */
-}
-
-h2 {
-  font-size: 32px;
-  line-height: 1.2;
-}
-
-/* Looser for wider measure */
-.wide-content {
-  max-width: 75ch;
-  line-height: 1.7; /* Wider lines need more leading */
-}
-
-/* Tighter for UI elements */
-.button {
-  line-height: 1.2; /* UI text can be tighter */
+  font-size: 40px;
 }
 ```
 
-**Line height guidelines by context:**
-- Body text (40-60ch): 1.5-1.6
-- Wide body text (60-80ch): 1.6-1.8
-- Large headings (32px+): 1.1-1.2
-- Small headings: 1.2-1.3
-- UI labels/buttons: 1.1-1.3
+**Correct (relative to each element's own size):**
 
-Reference: [WCAG 2.2 SC 1.4.12 Text Spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)
+```css
+body {
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+```
+
+Do not give text a fixed height. WCAG 1.4.12 requires that nothing is cut off when a user sets the line height to 1.5 and adds letter and word spacing. Use `min-height` and padding.
+
+Reference: [MDN line-height](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/line-height) · [WCAG 2.2 Text Spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)

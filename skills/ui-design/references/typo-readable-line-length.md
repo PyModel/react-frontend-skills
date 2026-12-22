@@ -1,58 +1,35 @@
 ---
 title: Constrain Line Length for Readability
-impact: MEDIUM-HIGH
-impactDescription: improves reading comprehension by 20%+
+impact: MEDIUM
+impactDescription: the eye finds the start of the next line
 tags: typo, line-length, readability, measure, ux
 ---
 
 ## Constrain Line Length for Readability
 
-Lines that are too long or too short reduce reading comprehension. Optimal line length is 45-75 characters for body text. Users lose their place in overly wide text blocks.
+Limit body text to about 45 to 75 characters per line. In a long line, the reader loses the start of the next one. WCAG 1.4.8 (level AAA) sets the limit at 80 characters.
 
-**Incorrect (full-width text lines):**
+**Incorrect (a line is as wide as the screen):**
 
 ```css
 .article-content {
   width: 100%;
-  padding: 0 20px;
+  padding-inline: 20px;
 }
-/* On wide screens, lines stretch to 150+ characters */
-/* Eye has to travel too far to find next line */
-/* Reading comprehension drops significantly */
 ```
 
-**Correct (constrained line length with ch units):**
+**Correct (limited, and full width on a phone):**
 
 ```css
 .article-content {
-  max-width: 65ch; /* ~65 characters per line */
-  margin: 0 auto;
-  padding: 0 24px;
+  max-width: 60ch;
+  margin-inline: auto;
+  padding-inline: 20px;
 }
-
-.article-content p {
-  font-size: 18px;
-  line-height: 1.6;
-}
-
-/* For multi-column layouts */
-.two-column-layout {
-  display: grid;
-  grid-template-columns: minmax(auto, 65ch) 300px;
-  gap: 48px;
-}
-/* Main content constrained, sidebar separate */
 ```
 
-**Line length by context:**
-- Body text: 45-75 characters (65ch ideal)
-- Headings: Can be wider (up to 85ch)
-- Captions/notes: Shorter (35-50ch)
-- Mobile: Full width is acceptable at small viewports
+**`ch` is not a character count.** It is the width of the digit 0, which is wider than an average letter. `65ch` of English text holds about 77 characters in Arial and more in Georgia. Use a value of about `55ch` to `60ch`.
 
-**Why `ch` unit:**
-- 1ch = width of the "0" character in current font
-- Adapts to font-size changes automatically
-- More accurate than pixel-based max-width
+Put the limit on the text, not on the page: tables, code and images can be wider.
 
-Reference: [Butterick Typography Line Length](https://practicaltypography.com/line-length.html)
+Reference: [GOV.UK layout](https://design-system.service.gov.uk/styles/layout/) · [WCAG 2.2 Visual Presentation](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html)

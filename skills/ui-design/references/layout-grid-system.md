@@ -1,67 +1,55 @@
 ---
-title: Use a Consistent Grid System
-impact: HIGH
-impactDescription: creates visual harmony and faster layout development
-tags: layout, grid, css-grid, flexbox, consistency
+title: Use CSS Grid Tracks That Adapt
+impact: MEDIUM
+impactDescription: cards keep a readable width on every screen without breakpoints
+tags: layout, grid, css-grid, responsive, consistency
 ---
 
-## Use a Consistent Grid System
+## Use CSS Grid Tracks That Adapt
 
-Grid systems create alignment and consistency across pages. Without a grid, elements feel randomly placed and layouts become difficult to maintain.
+Let the grid calculate the number of columns from a minimum card width. A fixed 12-column grid needs new spans at each breakpoint. Without them, its columns are too narrow on a phone.
 
-**Incorrect (arbitrary positioning and widths):**
-
-```css
-.header { padding: 15px 23px; }
-.hero-section { max-width: 1150px; margin: 0 auto; }
-.feature-card { width: 31.333%; margin-right: 17px; }
-.sidebar { width: 287px; }
-.footer { padding: 43px 20px; }
-/* Arbitrary numbers everywhere */
-/* No relationship between element sizes */
-```
-
-**Correct (consistent grid-based layout):**
+**Incorrect (on a 360px phone, each card is 88px wide):**
 
 ```css
-:root {
-  --grid-columns: 12;
-  --grid-gutter: 24px;
-  --container-max: 1200px;
-  --spacing-unit: 8px;
-}
-
-.container {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: 0 var(--grid-gutter);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: var(--grid-gutter);
+  gap: 24px;
 }
 
 .feature-card {
-  grid-column: span 4; /* 4 of 12 columns = 1/3 width */
+  grid-column: span 4;
 }
-
-.sidebar {
-  grid-column: span 3; /* 3 of 12 columns = 1/4 width */
-}
-
-.main-content {
-  grid-column: span 9; /* 9 of 12 columns */
-}
-/* All widths derive from 12-column grid */
-/* Gutters and spacing use consistent scale */
 ```
 
-**Grid system benefits:**
-- 12-column grid divides evenly (1, 2, 3, 4, 6, 12)
-- Consistent gutters create visual rhythm
-- Responsive breakpoints modify column spans
-- CSS Grid makes implementation straightforward
+**Correct (as many columns as fit, and one column on a phone):**
 
-Reference: [CSS Tricks Grid Guide](https://css-tricks.com/snippets/css/complete-guide-grid/)
+```css
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 24px;
+}
+```
+
+**Correct (a page frame with named roles):**
+
+```css
+.page {
+  display: grid;
+  gap: 24px;
+}
+
+@media (width >= 64rem) {
+  .page {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+```
+
+- `min(100%, 16rem)` prevents overflow when the container is narrower than 16rem.
+- `minmax(0, 1fr)` lets a column shrink below its content, such as a long code line or a table. Plain `1fr` does not.
+- Use `auto-fill` instead of `auto-fit` if a few cards must not stretch over the full row.
+
+Reference: [MDN - auto-placement and minmax()](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/minmax) · [web.dev - learn grid](https://web.dev/learn/css/grid)

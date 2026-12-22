@@ -1,30 +1,33 @@
 ---
 title: Use Container Queries for Component-Based Layouts
-impact: HIGH
-impactDescription: enables truly reusable responsive components
+impact: MEDIUM
+impactDescription: a component fits the space it gets, in a sidebar and in the main column
 tags: resp, container-queries, css, components, responsive
 ---
 
 ## Use Container Queries for Component-Based Layouts
 
-Media queries respond to viewport width, not component context. Container queries let components adapt to their container, making them truly reusable in any layout.
+A media query looks at the viewport. A component in a sidebar must look at the sidebar. Size container queries are Baseline widely available.
 
-**Incorrect (media queries break in different contexts):**
+**Incorrect (in a 300px sidebar on a wide screen, the card is still a row):**
 
 ```css
-.product-card { display: flex; flex-direction: column; }
-
-@media (min-width: 600px) {
-  .product-card { flex-direction: row; }
+.product-card {
+  display: flex;
+  flex-direction: column;
 }
-/* Card goes horizontal at 600px viewport */
-/* But what if it's in a 300px sidebar? Still horizontal = broken */
+
+@media (width >= 600px) {
+  .product-card {
+    flex-direction: row;
+  }
+}
 ```
 
-**Correct (container queries adapt to parent width):**
+**Correct (the parent is the container, the card asks for its width):**
 
 ```css
-.card-container {
+.product-card-slot {
   container-type: inline-size;
 }
 
@@ -34,31 +37,19 @@ Media queries respond to viewport width, not component context. Container querie
   gap: 16px;
 }
 
-@container (min-width: 400px) {
+@container (width >= 400px) {
   .product-card {
     flex-direction: row;
   }
 
-  .product-card .image {
+  .product-card img {
     flex: 0 0 40%;
   }
 }
-
-@container (min-width: 600px) {
-  .product-card .image {
-    flex: 0 0 50%;
-  }
-}
-/* Card responds to its container, not viewport */
-/* Works in main content, sidebar, or modal */
 ```
 
-**Container query use cases:**
-- Cards that appear in multiple column layouts
-- Navigation that collapses based on available space
-- Widgets used in main content and sidebars
-- Design system components that must work anywhere
+- An element cannot query itself. Put `container-type` on a wrapper.
+- `inline-size` means that the content does not set the width of the container. In a flex row or an `auto` track, give the container a width, or it collapses.
+- Use media queries for the page frame, and for user preferences such as reduced motion.
 
-**Browser support:** 90%+ (all modern browsers as of 2024)
-
-Reference: [MDN Container Queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
+Reference: [MDN container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries)

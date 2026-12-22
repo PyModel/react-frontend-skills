@@ -1,66 +1,50 @@
 ---
 title: Minimize Cumulative Layout Shift
-impact: CRITICAL
-impactDescription: CLS under 0.1 prevents frustrating misclicks
+impact: HIGH
+impactDescription: content does not move under the pointer while the page loads
 tags: cwv, cls, layout-shift, images, fonts
 ---
 
 ## Minimize Cumulative Layout Shift
 
-CLS measures visual stability. Layout shifts cause users to click wrong elements, lose reading position, and perceive poor quality. Target CLS below 0.1.
+CLS measures content that moves without a user action. Good is 0.1 or less. Reserve the space for everything that arrives later.
 
-**Incorrect (elements cause layout shifts):**
-
-```html
-<!-- Image without dimensions -->
-<img src="product.jpg" alt="Product photo">
-<!-- Content below shifts down when image loads -->
-
-<!-- Late-loading ad slot -->
-<div class="ad-container"></div>
-<!-- Injects 300px tall ad, pushes content down -->
-
-<!-- Font swap shifts text -->
-<style>
-  body { font-family: 'Custom Font', sans-serif; }
-</style>
-<!-- Text reflows when custom font loads -->
-```
-
-**Correct (stable layout reserved):**
+**Incorrect (each of these pushes the content down):**
 
 ```html
-<!-- Explicit dimensions prevent shift -->
-<img
-  src="product.jpg"
-  alt="Product photo"
-  width="400"
-  height="300"
-  style="aspect-ratio: 4/3;"
->
+<!-- No size: the height is 0 until the file arrives -->
+<img src="product.jpg" alt="Oak desk">
 
-<!-- Reserved space for ad -->
-<div class="ad-container" style="min-height: 250px;">
-  <!-- Ad loads into reserved space -->
-</div>
-
-<!-- Font with fallback metrics -->
-<style>
-  @font-face {
-    font-family: 'Custom Font';
-    src: url('custom.woff2') format('woff2');
-    font-display: optional;
-    size-adjust: 105%;
-    ascent-override: 95%;
-  }
-</style>
-<!-- Fallback font metrics match custom font -->
+<!-- Empty until a script fills it -->
+<div class="ad-slot"></div>
 ```
 
-**CLS prevention strategies:**
-- Always set width/height or aspect-ratio on images
-- Reserve space for ads, embeds, and iframes
-- Use `font-display: optional` or match fallback metrics
-- Avoid inserting content above existing content
+**Correct (the space exists from the first paint):**
 
-Reference: [web.dev CLS](https://web.dev/articles/cls)
+```html
+<!-- The attributes give the ratio, the CSS makes it responsive -->
+<img src="product.jpg" alt="Oak desk" width="800" height="600" style="max-width: 100%; height: auto">
+
+<div class="ad-slot" style="min-height: 250px"></div>
+```
+
+**Web fonts:** the swap moves the text when the two fonts have different widths. Give the fallback font the size of the web font:
+
+```css
+@font-face {
+  font-family: "Brand Fallback";
+  src: local("Arial");
+  size-adjust: 104%;
+  ascent-override: 92%;
+}
+
+body {
+  font-family: "Brand", "Brand Fallback", sans-serif;
+}
+```
+
+Calculate the numbers for your font pair. `next/font` generates this fallback for you. `size-adjust` works in all current browsers, and `ascent-override` is Baseline newly available since December 2026.
+
+Do not insert a banner above content that is already visible, unless it answers a click.
+
+Reference: [web.dev - optimize CLS](https://web.dev/articles/optimize-cls) · [CSS size-adjust](https://web.dev/articles/css-size-adjust)

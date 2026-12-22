@@ -1,48 +1,39 @@
 ---
 title: Maintain Logical Heading Hierarchy
-impact: CRITICAL
-impactDescription: enables screen reader users to navigate and understand page structure
+impact: HIGH
+impactDescription: screen reader users can move from heading to heading and understand the structure
 tags: access, headings, hierarchy, navigation, wcag
 ---
 
 ## Maintain Logical Heading Hierarchy
 
-Screen reader users navigate by jumping between headings. Skipped heading levels break this navigation pattern and make page structure unclear.
+Screen reader users move through a page by its headings. Choose the level from the structure, not from the font size, and do not skip a level on the way down.
 
-**Incorrect (skipped heading levels):**
+**Incorrect (levels chosen by size, and a heading that is not one):**
 
 ```html
 <h1>Company Website</h1>
-<h3>Our Products</h3>  <!-- Skipped h2 -->
-<h5>Product Details</h5>  <!-- Skipped h4 -->
-
-<div class="section-title">Services</div>  <!-- Not a heading at all -->
-<h2>Contact Us</h2>
-<!-- Screen reader users cannot build mental model of page structure -->
+<h3>Our Products</h3>
+<h5>Pricing</h5>
+<div class="section-title">Services</div>
+<!-- "Services" is missing from the list of headings -->
 ```
 
-**Correct (sequential heading hierarchy):**
+**Correct (each level is one step below its parent):**
 
 ```html
 <h1>Company Website</h1>
 
 <h2>Our Products</h2>
-<h3>Enterprise Solutions</h3>
-<h4>Product Details</h4>
+<h3>Enterprise</h3>
 <h4>Pricing</h4>
-<h3>Small Business Tools</h3>
+<h3>Small Business</h3>
 
 <h2>Services</h2>
-
-<h2>Contact Us</h2>
-<!-- Headings descend: h1 → h2 → h3 → h4 -->
-<!-- Each section starts at appropriate level -->
 ```
 
-**Heading rules:**
-- One `<h1>` per page (usually the page title)
-- Never skip levels (h2 → h4 is invalid)
-- Headings should describe the section content
-- Style with CSS, not heading level choice
+- It is correct to go up more than one level, for example from `h4` to the `h2` of the next section.
+- WAI advises against skipped levels, but a skipped level alone is not a WCAG failure. Text that looks like a heading and is not marked up as one is a failure of 1.3.1.
+- For a different size, change the CSS and keep the level.
 
-Reference: [WCAG Headings and Labels](https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels.html)
+Reference: [WAI headings tutorial](https://www.w3.org/WAI/tutorials/page-structure/headings/) · [WCAG 2.2 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)
