@@ -8,6 +8,8 @@ export declare function escapeRegex(text: string): string
 
 export interface User { id: string; name: string; email: string; isAdmin: boolean; isTester: boolean; isActive: boolean }
 export interface Cart { lines: { price: number }[]; readonly total: number }
+export interface Item { id: string; name: string }
+export declare function fuzzyMatch(item: Item, query: string): boolean
 export declare const db: {
   user: {
     findUnique(query: { where: { id: string | number } }): Promise<User | null>

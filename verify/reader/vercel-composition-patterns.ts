@@ -13,5 +13,5 @@ export interface ComposerContextValue { state: ComposerState; actions: ComposerA
 export declare const ComposerContext: Context<ComposerContextValue | null>
 export declare function useComposer(): ComposerContextValue
 export declare const initialState: ComposerState
-export declare function useForwardMessage(): () => void
+export declare function useForwardMessage(): (message: ComposerState) => void
 export declare function useGlobalChannel(channelId: string): { state: ComposerState } & ComposerActions

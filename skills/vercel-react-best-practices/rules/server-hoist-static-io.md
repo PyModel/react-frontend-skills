@@ -1,15 +1,15 @@
 ---
 title: Hoist Static I/O to Module Level
 impact: HIGH
-impactDescription: avoids repeated file/network I/O per request
+impactDescription: avoids repeated file reads per request
 tags: server, io, performance, next.js, route-handlers, og-image
 ---
 
 ## Hoist Static I/O to Module Level
 
-**Impact: HIGH (avoids repeated file/network I/O per request)**
+**Impact: HIGH (avoids repeated file reads per request)**
 
-When loading static assets (fonts, logos, images, config files) in route handlers or server functions, hoist the I/O operation to module level. Module-level code runs once when the module is first imported, not on every request. This eliminates redundant file system reads or network fetches that would otherwise run on every invocation.
+When loading static assets (fonts, logos, images, config files) in route handlers or server functions, hoist the I/O operation to module level. Module-level code runs once when the module is first imported, not on every request. This eliminates file system reads that would otherwise run on every invocation.
 
 **Incorrect (reads font file on every request):**
 
@@ -109,6 +109,7 @@ When not to use this pattern:
 
 - Assets that vary per request or user
 - Files that may change during runtime (use caching with TTL instead)
+- Network requests: one failure stays in the module as a rejected promise until the process restarts
 - Large files that would consume too much memory if kept loaded
 - Sensitive data that shouldn't persist in memory
 

@@ -20,6 +20,7 @@ function UserProfile({ user, theme }: Props) {
   // Defined inside to access `theme` - BAD
   const Avatar = () => (
     <img
+      alt=""
       src={user.avatarUrl}
       className={theme === 'dark' ? 'avatar-dark' : 'avatar-light'}
     />
@@ -55,6 +56,7 @@ type Props = {
 function Avatar({ src, theme }: { src: string; theme: string }) {
   return (
     <img
+      alt=""
       src={src}
       className={theme === 'dark' ? 'avatar-dark' : 'avatar-light'}
     />

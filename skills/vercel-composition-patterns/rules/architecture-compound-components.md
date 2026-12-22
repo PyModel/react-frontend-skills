@@ -64,10 +64,11 @@ function ComposerProvider({
 }
 
 function ComposerFrame({ children }: { children: React.ReactNode }) {
-  return <form>{children}</form>
+  // Without an action, Enter in the input reloads the page
+  return <form action={useComposer().actions.submit}>{children}</form>
 }
 
-function ComposerInput() {
+function ComposerInput({ placeholder }: { placeholder?: string }) {
   const {
     state,
     actions: { update },
@@ -76,6 +77,7 @@ function ComposerInput() {
   return (
     <TextInput
       ref={inputRef}
+      placeholder={placeholder}
       value={state.input}
       onChangeText={(text) => update((s) => ({ ...s, input: text }))}
     />
@@ -83,10 +85,7 @@ function ComposerInput() {
 }
 
 function ComposerSubmit() {
-  const {
-    actions: { submit },
-  } = useComposer()
-  return <Button onPress={submit}>Send</Button>
+  return <Button type="submit">Send</Button>
 }
 
 // Export as compound component

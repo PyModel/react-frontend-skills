@@ -3,6 +3,7 @@ import { memo, startTransition, useDeferredValue, useLayoutEffect, useEffect, us
 import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { useSearchParams } from 'next/navigation'
 import { afterEach, expect, test, vi } from 'vitest'
+import { rows, rowsWithoutBreak, slowRowWork } from '../react/input-delay'
 
 afterEach(cleanup)
 
@@ -122,6 +123,28 @@ test('rerender-move-effect-to-event: a theme change repeats the request that an 
   expect(post.mock.calls.filter(([from]) => from === 'handler')).toHaveLength(1)
 })
 
+test('rerender-move-effect-to-event: a handler that does not await reports success for a failed request', async () => {
+  const toast = vi.fn()
+  const post = async () => { throw new Error('500') }
+  function Form({ awaits }: { awaits: boolean }) {
+    async function handleSubmit() {
+      try {
+        const request = post()
+        if (awaits) await request
+        else request.catch(() => {})
+        toast('Registered')
+      } catch {
+        toast('Registration failed')
+      }
+    }
+    return <button onClick={handleSubmit}>{String(awaits)}</button>
+  }
+  render(<><Form awaits={false} /><Form awaits /></>)
+  await act(async () => void fireEvent.click(screen.getByText('false')))
+  await act(async () => void fireEvent.click(screen.getByText('true')))
+  expect(toast.mock.calls.flat()).toEqual(['Registered', 'Registration failed'])
+})
+
 test('rerender-no-inline-components: an inline component remounts and loses focus, state and DOM', () => {
   const Outside = () => <input aria-label="outside" />
   function Parent({ n }: { n: number }) {
@@ -224,4 +247,44 @@ test('rerender-transitions: the urgent update commits first, the transition in a
   render(<App />)
   fireEvent.click(screen.getByText('go'))
   expect(commits).toEqual(['0-0', '1-0', '1-1'])
+})
+
+const SlowRow = ({ row }: { row: string }) => (slowRowWork(), <li>{row}</li>)
+const Timeline = ({ version }: { version: string }) => <ul data-query={version}>{rows.map((row) => <SlowRow key={row} row={row} />)}</ul>
+const OneSlowComponent = ({ version }: { version: string }) => (rows.forEach(slowRowWork), <p data-query={version} />)
+
+test.each([
+  ['an urgent update blocks for the whole timeline', false, Timeline, rows.length],
+  ['a transition still blocks for one slow component', true, OneSlowComponent, rows.length],
+  ['a transition stops between components', true, Timeline, undefined],
+])('rerender-transitions: %s', async (_name, transition, Slow, blocked) => {
+  function Tracker() {
+    const [version, setVersion] = useState('')
+    const update = (value: string) => (transition ? startTransition(() => setVersion(value)) : setVersion(value))
+    return <><input onChange={(e) => update(e.target.value)} /><Slow version={version} /></>
+  }
+  const most = await rowsWithoutBreak(<Tracker />)
+  if (blocked) expect(most).toBe(blocked)
+  else expect(most).toBeLessThan(rows.length / 4)
+})
+
+test.each([
+  ['one filter call in useMemo blocks until it returns', true, true],
+  ['rows without memo render in the urgent update too', false, false],
+  ['input can interrupt memoized rows that match one item each', false, true],
+])('rerender-use-deferred-value: %s', async (_name, oneFilter, wrap) => {
+  const matches = (_row: string, _query: string) => (slowRowWork(), true)
+  const Row = ({ row, query }: { row: string; query: string }) => (matches(row, query) ? <li>{row}</li> : null)
+  const Split = ({ query }: { query: string }) => <ul data-query={query}>{rows.map((row) => <Row key={row} row={row} query={query} />)}</ul>
+  const Filtered = ({ query }: { query: string }) => <p data-query={query}>{useMemo(() => rows.filter((row) => matches(row, query)), [query]).length}</p>
+  const Plain = oneFilter ? Filtered : Split
+  const Results = wrap ? memo(Plain) : Plain
+  function Search() {
+    const [query, setQuery] = useState('')
+    const deferred = useDeferredValue(query)
+    return <><input value={query} onChange={(e) => setQuery(e.target.value)} /><Results query={deferred} /></>
+  }
+  const most = await rowsWithoutBreak(<Search />)
+  if (!oneFilter && wrap) expect(most).toBeLessThan(rows.length / 4)
+  else expect(most).toBe(rows.length)
 })

@@ -16,7 +16,7 @@ function ProjectList({ projects }: { projects: Project[] }) {
   return (
     <div>
       {projects.map(project => {
-        // slugify() called 100+ times for same project names
+        // slugify() runs again for the same project names
         const slug = slugify(project.name)
         
         return <ProjectCard key={project.id} slug={slug} />
@@ -57,7 +57,7 @@ function ProjectList({ projects }: { projects: Project[] }) {
 }
 ```
 
-**Simpler pattern for single-value functions:**
+**Simpler pattern for single-value functions (browser only; a server would share the value between users):**
 
 ```typescript
 let isLoggedInCache: boolean | null = null
@@ -67,7 +67,8 @@ function isLoggedIn(): boolean {
     return isLoggedInCache
   }
   
-  isLoggedInCache = document.cookie.includes('auth=')
+  // Only a UI hint: the session cookie must be HttpOnly, so scripts cannot read it
+  isLoggedInCache = document.cookie.includes('logged_in=1')
   return isLoggedInCache
 }
 

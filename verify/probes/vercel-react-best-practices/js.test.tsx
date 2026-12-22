@@ -125,3 +125,29 @@ test('js-combine-iterations: three filters visit each item three times', () => {
   }
   expect(combined).toEqual(split)
 })
+
+test('js-request-idle-callback: the fallback gives a deadline that runs out, so a chunked loop yields and finishes', async () => {
+  expect('requestIdleCallback' in globalThis).toBe(false) // jsdom has none, like Safari
+  const scheduleIdleWork = (callback: IdleRequestCallback) => {
+    const start = Date.now()
+    const timeRemaining = () => Math.max(0, 50 - (Date.now() - start))
+    return window.setTimeout(() => callback({ didTimeout: false, timeRemaining }), 1)
+  }
+  let left = 12
+  let chunks = 0
+  await new Promise<void>((resolve) => {
+    const processChunk: IdleRequestCallback = (deadline) => {
+      chunks++
+      while (left > 0 && deadline.timeRemaining() > 0) {
+        const end = performance.now() + 10
+        while (performance.now() < end);
+        left--
+      }
+      if (left > 0) scheduleIdleWork(processChunk)
+      else resolve()
+    }
+    scheduleIdleWork(processChunk)
+  })
+  expect(left).toBe(0)
+  expect(chunks).toBeGreaterThan(1)
+})

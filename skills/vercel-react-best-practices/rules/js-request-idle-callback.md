@@ -28,22 +28,23 @@ function handleSearch(query: string) {
 **Correct (defers non-critical work to idle time):**
 
 ```typescript
+// Safari has no requestIdleCallback, so a direct call throws there
+export const scheduleIdleWork: typeof requestIdleCallback =
+  globalThis.requestIdleCallback ??
+  ((callback) => {
+    const start = Date.now()
+    const timeRemaining = () => Math.max(0, 50 - (Date.now() - start))
+    return window.setTimeout(() => callback({ didTimeout: false, timeRemaining }), 1)
+  })
+
 function handleSearch(query: string) {
   const results = searchItems(query)
   setResults(results)
 
   // Defer non-critical work to idle periods
-  requestIdleCallback(() => {
-    analytics.track('search', { query })
-  })
-
-  requestIdleCallback(() => {
-    saveToRecentSearches(query)
-  })
-
-  requestIdleCallback(() => {
-    prefetchTopResults(results.slice(0, 3))
-  })
+  scheduleIdleWork(() => analytics.track('search', { query }))
+  scheduleIdleWork(() => saveToRecentSearches(query))
+  scheduleIdleWork(() => prefetchTopResults(results.slice(0, 3)))
 }
 ```
 
@@ -51,7 +52,7 @@ function handleSearch(query: string) {
 
 ```typescript
 // Ensure analytics fires within 2 seconds even if browser stays busy
-requestIdleCallback(
+scheduleIdleWork(
   () => analytics.track('page_view', { path: location.pathname }),
   { timeout: 2000 }
 )
@@ -72,22 +73,12 @@ function processLargeDataset(items: Item[]) {
 
     // Schedule next chunk if more items remain
     if (index < items.length) {
-      requestIdleCallback(processChunk)
+      scheduleIdleWork(processChunk)
     }
   }
 
-  requestIdleCallback(processChunk)
+  scheduleIdleWork(processChunk)
 }
-```
-
-**With fallback for unsupported browsers (Safari has no `requestIdleCallback`, so a direct call throws there):**
-
-```typescript
-const scheduleIdleWork = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1))
-
-scheduleIdleWork(() => {
-  // Non-critical work
-})
 ```
 
 **When to use:**

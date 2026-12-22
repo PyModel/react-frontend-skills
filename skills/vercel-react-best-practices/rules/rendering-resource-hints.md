@@ -25,7 +25,8 @@ import { preconnect, prefetchDNS } from 'react-dom'
 
 export default function App() {
   prefetchDNS('https://analytics.example.com')
-  preconnect('https://api.example.com')
+  // fetch() without credentials cannot reuse a connection opened without crossOrigin
+  preconnect('https://api.example.com', { crossOrigin: 'anonymous' })
 
   return <main>{/* content */}</main>
 }
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   preinit('/styles/critical.css', { as: 'style', precedence: 'high' })
 
   return (
-    <html>
+    <html lang="en">
       <body>{children}</body>
     </html>
   )
@@ -63,7 +64,7 @@ function Navigation() {
 
   return (
     <nav>
-      <a href="/dashboard" onMouseEnter={preloadDashboard}>
+      <a href="/dashboard" onMouseEnter={preloadDashboard} onFocus={preloadDashboard}>
         Dashboard
       </a>
     </nav>

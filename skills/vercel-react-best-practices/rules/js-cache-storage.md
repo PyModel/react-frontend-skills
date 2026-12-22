@@ -31,7 +31,7 @@ function getLocalStorage(key: string) {
 }
 
 function setLocalStorage(key: string, value: string) {
-  localStorage.setItem(key, value)
+  localStorage.setItem(key, value)  // can throw: see client-localstorage-schema
   storageCache.set(key, value)  // keep cache in sync
 }
 ```
@@ -56,7 +56,7 @@ function getCookie(name: string) {
 
 **Important (invalidate on external changes):**
 
-If storage can change externally (another tab, server-set cookies), invalidate cache:
+Other tabs, `Set-Cookie` responses, and `document.cookie` writes bypass the cache:
 
 ```typescript
 window.addEventListener('storage', (e) => {
@@ -64,10 +64,6 @@ window.addEventListener('storage', (e) => {
   else storageCache.clear()  // key is null after localStorage.clear()
 })
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    storageCache.clear()
-    cookieCache.clear()
-  }
-})
+// Secure contexts only. Fires for scripts and Set-Cookie, but not for HttpOnly cookies
+cookieStore.addEventListener('change', () => cookieCache.clear())
 ```

@@ -86,8 +86,8 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const forwardMessage = useForwardMessage()
   const inputRef = useRef(null)
   const actions = useMemo(
-    () => ({ update: setState, submit: forwardMessage }),
-    [forwardMessage]
+    () => ({ update: setState, submit: () => forwardMessage(state) }),
+    [state, forwardMessage]
   )
   const meta = useMemo(() => ({ inputRef }), [])
 
@@ -120,5 +120,5 @@ function ChannelProvider({
 ```
 
 The same `Composer.Input` component works with both providers because it only
-depends on the context interface, not the implementation. The memoized `actions`
-and `meta` keep the context value stable; React Compiler does this for you.
+depends on the context interface, not the implementation. With `useMemo`, the
+context value changes only when the state does; React Compiler does this for you.

@@ -84,8 +84,8 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const forwardMessage = useForwardMessage()
   const inputRef = useRef(null)
   const actions = useMemo(
-    () => ({ update: setState, submit: forwardMessage }),
-    [forwardMessage]
+    () => ({ update: setState, submit: () => forwardMessage(state) }),
+    [state, forwardMessage]
   )
   const meta = useMemo(() => ({ inputRef }), [])
 
@@ -122,8 +122,8 @@ submit action because it's within the provider. Even though it's a one-off
 component, it can still access the composer's state and actions from outside the
 UI itself.
 
-`actions` and `meta` are memoized, so that the provider passes the same objects
-on each render. React Compiler does this for you.
+`actions` and `meta` are memoized, so that a render of the provider gives the
+consumers new objects only when the state changes. React Compiler does this for you.
 
 **Key insight:** Components that need shared state don't have to be visually
 nested inside each other—they just need to be within the same provider.

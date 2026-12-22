@@ -1,55 +1,45 @@
 ---
 title: Avoid Barrel File Imports
-impact: CRITICAL
-impactDescription: avoids loading thousands of unused modules
+impact: MEDIUM
+impactDescription: the dev server, tests and unbundled server code load only the modules they use
 tags: bundle, imports, tree-shaking, barrel-files, performance
 ---
 
 ## Avoid Barrel File Imports
 
-Import directly from source files instead of barrel files to avoid loading thousands of unused modules. **Barrel files** are entry points that re-export multiple modules (e.g., `index.js` that does `export * from './module'`).
+A **barrel file** is an entry point that re-exports many modules, such as an `index.ts` with `export * from './module'`. Code that runs unbundled (tests, scripts, packages in `serverExternalPackages`) loads every module behind it, and a bundler must analyze them all. Some icon and component libraries have [up to 10,000 re-exports](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js) in their entry file.
 
-Popular icon and component libraries can have **up to 10,000 re-exports** in their entry file. Vercel measured **200-800ms just to import** many popular React packages, which affects both development speed and production cold starts.
+A production bundle drops unused exports from both forms. It keeps a module that does work at the top level, also when nobody uses its exports.
 
-**Why tree-shaking doesn't help:** When a library is marked as external (not bundled), the bundler can't optimize it. If you bundle it to enable tree-shaking, builds become substantially slower analyzing the entire module graph.
-
-**Incorrect (imports entire library):**
+**Incorrect (loads every component to use two of them):**
 
 ```tsx
-import { Dialog, Tabs, Tooltip } from 'radix-ui'
-// Loads every primitive to use three of them
+import { Button, TextField } from '@/components' // index.ts with export * for each file
 ```
 
-**Correct - Next.js (recommended):**
+**Correct (loads only what you use):**
+
+```tsx
+import { Button } from '@/components/button'
+import { TextField } from '@/components/text-field'
+```
+
+**Packages:** import by name from the documented entry. In Next.js, Turbopack optimizes these imports without configuration. Add a package to `optimizePackageImports` only when you build with `--webpack`, or when `next dev` still loads all of it:
 
 ```js
-// next.config.js - add packages that are not optimized by default
+// next.config.js - lucide-react, @mui/material, date-fns and others are already in the default list
 module.exports = {
   experimental: {
-    optimizePackageImports: ['radix-ui']
+    optimizePackageImports: ['@acme/ui']
   }
 }
 ```
 
-```tsx
-// Keep the standard imports - Next.js transforms them to direct imports
-import { Dialog, Tabs, Tooltip } from 'radix-ui'
-// Full TypeScript support, no manual path wrangling
-```
-
-Next.js already optimizes many libraries by default, such as `lucide-react`, `@mui/material`, `date-fns`, `lodash-es`, `recharts`, and `react-icons`. Do not list those ([full list](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)).
-
-This is the recommended approach because it preserves TypeScript type safety and editor autocompletion while still eliminating the barrel import cost.
-
-**Correct - Direct imports (non-Next.js projects):**
+If another dev server or a test runner is slow, use a subpath that the package lists in `exports` with types:
 
 ```tsx
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
 import Check from 'lucide-react/icons/check'
-// Loads only what you use
 ```
 
-> **TypeScript warning:** Use only subpaths that the package lists in `exports` with types. `lucide-react/icons/check` is typed; the older `lucide-react/dist/esm/icons/check` does not resolve.
-
-Reference: [How we optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+Reference: [Next.js local development](https://nextjs.org/docs/app/guides/local-development), [optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)

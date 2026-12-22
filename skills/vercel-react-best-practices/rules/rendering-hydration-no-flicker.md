@@ -7,7 +7,7 @@ tags: rendering, ssr, hydration, localStorage, flicker
 
 ## Prevent Hydration Mismatch Without Flickering
 
-When rendering content that depends on client-side storage (localStorage, cookies), avoid both SSR breakage and post-hydration flickering by injecting a synchronous script that updates the DOM before React hydrates.
+When rendered output depends on `localStorage`, avoid both SSR breakage and post-hydration flickering with an inline script that updates the DOM before the browser paints the content. Put the script before the content: the browser can paint what it has parsed before it reaches a later script. A value in a cookie needs no script, because the server can read it.
 
 **Incorrect (breaks SSR):**
 
@@ -55,28 +55,21 @@ Component first renders with default value (`light`), then updates after hydrati
 ```tsx
 function ThemeWrapper({ children }: { children: ReactNode }) {
   return (
-    <>
-      <div id="theme-wrapper" suppressHydrationWarning>
-        {children}
-      </div>
+    <div suppressHydrationWarning>
       <script
         dangerouslySetInnerHTML={{
           __html: `
-            (function() {
-              try {
-                var theme = localStorage.getItem('theme') || 'light';
-                var el = document.getElementById('theme-wrapper');
-                if (el) el.className = theme;
-              } catch (e) {}
-            })();
+            try {
+              document.currentScript.parentElement.className =
+                localStorage.getItem('theme') || 'light';
+            } catch (e) {}
           `,
         }}
       />
-    </>
+      {children}
+    </div>
   )
 }
 ```
 
-The inline script executes synchronously before showing the element, ensuring the DOM already has the correct value. React reports the class the script added as an attribute mismatch ("some attributes of the server rendered HTML didn't match"). `suppressHydrationWarning` marks that one element's mismatch as expected; React keeps the script's class. No flickering, no hydration warning.
-
-This pattern is especially useful for theme toggles, user preferences, authentication states, and any client-only data that should render immediately without flashing default values.
+The script runs when the browser parses the start of the element, so `children` never paint with the wrong class. React reports the class the script added as an attribute mismatch ("some attributes of the server rendered HTML didn't match"). `suppressHydrationWarning` marks that one element's mismatch as expected; React keeps the script's class. Use this pattern for themes and display preferences. With a Content Security Policy, give the script a `nonce`.

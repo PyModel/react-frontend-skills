@@ -21,7 +21,7 @@ Use `defer` for scripts that depend on DOM or other scripts. Use `async` for ind
 ```tsx
 export default function Document() {
   return (
-    <html>
+    <html lang="en">
       <head>
         <script src="https://example.com/analytics.js" />
         <script src="/scripts/utils.js" />
@@ -37,7 +37,7 @@ export default function Document() {
 ```tsx
 export default function Document() {
   return (
-    <html>
+    <html lang="en">
       <head>
         {/* Independent script - use async */}
         <script src="https://example.com/analytics.js" async />
@@ -58,7 +58,7 @@ import Script from 'next/script'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>
         {children}
         <Script src="https://example.com/analytics.js" strategy="afterInteractive" />

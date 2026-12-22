@@ -7,16 +7,16 @@ tags: bundle, third-party, analytics, defer
 
 ## Defer Non-Critical Third-Party Libraries
 
-Analytics, logging, and error tracking don't block user interaction. Load them after hydration.
+Users do not wait for analytics, so load it after hydration. Do not defer error tracking, or you lose early errors: start it in `instrumentation-client.ts`, which runs before hydration.
 
-**Incorrect (blocks initial bundle):**
+**Incorrect (analytics code is in the initial bundle):**
 
 ```tsx
-import { Analytics } from '@vercel/analytics/react'
+import { Analytics } from '@vercel/analytics/next'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>
         {children}
         <Analytics />
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 import dynamic from 'next/dynamic'
 
 export const DeferredAnalytics = dynamic(
-  () => import('@vercel/analytics/react').then(m => m.Analytics),
+  () => import('@vercel/analytics/next').then(m => m.Analytics),
   { ssr: false }
 )
 ```
@@ -46,7 +46,7 @@ import { DeferredAnalytics } from './deferred-analytics'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>
         {children}
         <DeferredAnalytics />

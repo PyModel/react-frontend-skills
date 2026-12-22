@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createContext, memo, type ReactNode, type RefObject, use, useMemo, useRef, useState } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -89,4 +90,30 @@ test('an inline value re-renders consumers with each provider render, a memoized
 test('a provider without meta crashes an input that reads meta.inputRef', () => {
   const value = { state: { input: '' }, actions: { update() {}, submit() {} } } as unknown as Value
   expect(() => render(<Context value={value}><Input /></Context>)).toThrow(/inputRef/)
+})
+
+test('Enter submits the current state once through the form action; a form without an action navigates', async () => {
+  const forward = vi.fn()
+  function Provider({ children }: { children: ReactNode }) {
+    const [state, setState] = useState({ input: '' })
+    const inputRef = useRef(null)
+    const value = useMemo(() => ({ state, actions: { update: setState, submit: () => forward(state) }, meta: { inputRef } }), [state])
+    return <Context value={value}>{children}</Context>
+  }
+  const Frame = ({ children }: { children: ReactNode }) => <form action={useComposer().actions.submit}>{children}</form>
+  const prevented: boolean[] = []
+  const record = (event: Event) => {
+    prevented.push(event.defaultPrevented)
+    event.preventDefault() // jsdom cannot navigate
+  }
+  window.addEventListener('submit', record)
+  const view = render(<Provider><Frame><Input /><button type="submit">send</button></Frame></Provider>)
+  await userEvent.type(screen.getByRole('textbox'), 'hello{enter}')
+  expect(forward.mock.calls).toEqual([[{ input: 'hello' }]])
+  expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('hello')
+  view.unmount()
+  render(<Provider><form><Input /><button type="submit">send</button></form></Provider>)
+  await userEvent.type(screen.getByRole('textbox'), 'hello{enter}')
+  expect(prevented).toEqual([true, false])
+  window.removeEventListener('submit', record)
 })

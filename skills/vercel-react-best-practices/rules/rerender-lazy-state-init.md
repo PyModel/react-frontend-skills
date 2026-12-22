@@ -43,11 +43,9 @@ function FilteredList({ items }: { items: Item[] }) {
 }
 
 function UserProfile() {
-  // JSON.parse runs only on initial render
-  const [settings, setSettings] = useState(() => {
-    const stored = localStorage.getItem('settings')
-    return stored ? JSON.parse(stored) : {}
-  })
+  // loadSettings() runs only on initial render. It reads localStorage in a
+  // try/catch (see client-localstorage-schema)
+  const [settings, setSettings] = useState(() => loadSettings())
   
   return <SettingsForm settings={settings} onChange={setSettings} />
 }

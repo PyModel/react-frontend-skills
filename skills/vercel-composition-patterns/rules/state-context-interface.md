@@ -62,7 +62,7 @@ function useComposer() {
 **UI components consume the interface, not the implementation:**
 
 ```tsx
-function ComposerInput() {
+function ComposerInput({ placeholder }: { placeholder?: string }) {
   const {
     state,
     actions: { update },
@@ -73,6 +73,7 @@ function ComposerInput() {
   return (
     <TextInput
       ref={meta.inputRef}
+      placeholder={placeholder}
       value={state.input}
       onChangeText={(text) => update((s) => ({ ...s, input: text }))}
     />
@@ -87,13 +88,17 @@ function ComposerInput() {
 function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
   const inputRef = useRef(null)
-  const submit = useForwardMessage()
+  const forwardMessage = useForwardMessage()
 
   // Without useMemo, each render of the provider re-renders every consumer.
   // React Compiler does this for you
   const value = useMemo(
-    () => ({ state, actions: { update: setState, submit }, meta: { inputRef } }),
-    [state, submit]
+    () => ({
+      state,
+      actions: { update: setState, submit: () => forwardMessage(state) },
+      meta: { inputRef },
+    }),
+    [state, forwardMessage]
   )
   return <ComposerContext value={value}>{children}</ComposerContext>
 }
@@ -180,8 +185,7 @@ function MessagePreview() {
 ```
 
 The `ForwardButton` and `MessagePreview` are not visually inside the composer
-box, but they can still access its state and actions. This is the power of
-lifting state into providers.
+box, but they can still access its state and actions.
 
 Every consumer re-renders when `state` changes, also one that reads only
 `actions`. If that is slow, give `actions` and `meta` their own context.

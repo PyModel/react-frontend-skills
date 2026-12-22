@@ -1,8 +1,9 @@
-import { cleanup, render } from '@testing-library/react'
-import { Activity, act, useEffect, useState } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Activity, act, useEffect, useState, useTransition } from 'react'
 import { preconnect, prefetchDNS, preinit, preload } from 'react-dom'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
+import { ErrorBoundary } from 'react-error-boundary'
 import { afterEach, expect, test, vi } from 'vitest'
 
 afterEach(() => {
@@ -72,7 +73,7 @@ async function hydrate(element: React.ReactNode, html: string, beforeHydration: 
 test('rendering-hydration-no-flicker: the class from the script stays, and suppressHydrationWarning silences the report', async () => {
   const script = { __html: 'void 0' }
   const App = ({ quiet }: { quiet: boolean }) => (
-    <><div id="theme" suppressHydrationWarning={quiet}>text</div><script dangerouslySetInnerHTML={script} /></>
+    <div id="theme" suppressHydrationWarning={quiet}><script dangerouslySetInnerHTML={script} />text</div>
   )
   const setClass = (root: HTMLElement) => root.querySelector('#theme')!.classList.add('dark')
   const loud = await hydrate(<App quiet={false} />, renderToString(<App quiet={false} />), setClass)
@@ -93,14 +94,41 @@ test('rendering-hydration-suppress-warning: the server text stays after hydratio
 test('rendering-resource-hints: the calls become link elements in the server HTML', () => {
   function App() {
     prefetchDNS('https://analytics.example.com')
-    preconnect('https://api.example.com')
+    preconnect('https://api.example.com', { crossOrigin: 'anonymous' })
     preload('/fonts/inter.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
     preinit('/styles/critical.css', { as: 'style' })
     return <html><head /><body>content</body></html>
   }
   const html = renderToString(<App />)
   expect(html).toContain('rel="dns-prefetch"')
-  expect(html).toContain('rel="preconnect"')
+  expect(html).toMatch(/rel="preconnect"[^>]*crossorigin=""/i)
   expect(html).toMatch(/rel="preload"[^>]*as="font"/)
   expect(html).toMatch(/rel="stylesheet"[^>]*data-precedence="default"/)
+})
+
+test('rendering-usetransition-loading: a failed request leaves the manual spinner on; a transition reaches the error boundary', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const fetchResults = async (_value: string): Promise<string[]> => { throw new Error('500') }
+  function Manual() {
+    const [isLoading, setIsLoading] = useState(false)
+    const search = async (value: string) => {
+      setIsLoading(true)
+      await fetchResults(value)
+      setIsLoading(false)
+    }
+    return <><input onChange={(e) => void search(e.target.value).catch(() => {})} />{isLoading && 'spinner'}</>
+  }
+  function Transition() {
+    const [isPending, begin] = useTransition()
+    return <><input onChange={(e) => begin(async () => void (await fetchResults(e.target.value)))} />{isPending && 'spinner'}</>
+  }
+  const typeInto = async (element: React.ReactNode) => {
+    const view = render(<ErrorBoundary fallback="boundary">{element}</ErrorBoundary>)
+    await act(async () => void fireEvent.change(screen.getByRole('textbox'), { target: { value: 'a' } }))
+    const text = view.container.textContent
+    view.unmount()
+    return text
+  }
+  expect(await typeInto(<Manual />)).toBe('spinner')
+  expect(await typeInto(<Transition />)).toBe('boundary')
 })

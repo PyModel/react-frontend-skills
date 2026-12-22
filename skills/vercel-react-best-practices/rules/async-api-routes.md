@@ -7,27 +7,27 @@ tags: api-routes, server-actions, waterfalls, parallelization
 
 ## Prevent Waterfall Chains in API Routes
 
-In API routes and Server Actions, start independent operations immediately, even if you don't await them yet.
+In API routes and Server Actions, check the session first, then run independent operations together.
 
-**Incorrect (config waits for auth, data waits for both):**
+**Incorrect (data waits for config, which it does not need):**
 
 ```typescript
 export async function GET(request: Request) {
   const session = await auth()
+  if (!session) return new Response('Unauthorized', { status: 401 })
   const config = await fetchConfig()
   const data = await fetchData(session.user.id)
   return Response.json({ data, config })
 }
 ```
 
-**Correct (auth and config start immediately, data waits only for auth):**
+**Correct (config and data run together):**
 
 ```typescript
 export async function GET(request: Request) {
-  const [config, data] = await Promise.all([
-    fetchConfig(),
-    auth().then(session => fetchData(session.user.id))
-  ])
+  const session = await auth()
+  if (!session) return new Response('Unauthorized', { status: 401 })
+  const [config, data] = await Promise.all([fetchConfig(), fetchData(session.user.id)])
   return Response.json({ data, config })
 }
 ```

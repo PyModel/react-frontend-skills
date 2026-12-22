@@ -20,7 +20,7 @@ function LoadingSpinner() {
       height="24" 
       viewBox="0 0 24 24"
     >
-      <circle cx="12" cy="12" r="10" stroke="currentColor" />
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeDasharray="47 16" />
     </svg>
   )
 }
@@ -37,7 +37,7 @@ function LoadingSpinner() {
         height="24" 
         viewBox="0 0 24 24"
       >
-        <circle cx="12" cy="12" r="10" stroke="currentColor" />
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeDasharray="47 16" />
       </svg>
     </div>
   )

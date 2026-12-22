@@ -15,7 +15,7 @@ Preload heavy bundles before they're needed to reduce perceived latency.
 function EditorButton({ onClick }: { onClick: () => void }) {
   const preload = () => {
     if (typeof window !== 'undefined') {
-      void import('./monaco-editor')
+      import('./monaco-editor').catch(() => {}) // Only a hint: the click handles a real failure
     }
   }
 
@@ -37,7 +37,7 @@ function EditorButton({ onClick }: { onClick: () => void }) {
 function FlagsProvider({ children, flags }: Props) {
   useEffect(() => {
     if (flags.editorEnabled && typeof window !== 'undefined') {
-      void import('./monaco-editor').then(mod => mod.init())
+      import('./monaco-editor').then(mod => mod.init()).catch(reportError)
     }
   }, [flags.editorEnabled])
 
@@ -45,4 +45,4 @@ function FlagsProvider({ children, flags }: Props) {
 }
 ```
 
-The `typeof window !== 'undefined'` check prevents bundling preloaded modules for SSR, optimizing server bundle size and build speed.
+In Next.js, the `typeof window !== 'undefined'` check keeps the preloaded module out of the server bundle.
