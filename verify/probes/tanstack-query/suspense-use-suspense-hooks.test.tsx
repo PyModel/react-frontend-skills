@@ -2,7 +2,9 @@ import * as React from 'react'
 import { expect, test, vi } from 'vitest'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { act, screen } from '@testing-library/react'
-import { mount, newClient, wait } from './harness'
+import { mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 test('enabled is a type error, and at runtime the hook overrides it and fetches anyway', async () => {
   const queryFn = vi.fn(async () => 'Ada')

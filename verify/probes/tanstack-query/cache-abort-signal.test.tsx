@@ -2,7 +2,9 @@ import { Suspense } from 'react'
 import { act } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { QueryObserver, useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { mount, newClient, wait } from './harness'
+import { mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 // Requests stay in flight until the test releases them, so no timer can win a race
 const inFlight = () => {

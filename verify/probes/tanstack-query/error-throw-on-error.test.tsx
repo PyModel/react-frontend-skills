@@ -2,7 +2,9 @@ import * as React from 'react'
 import { expect, test, vi } from 'vitest'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { act, screen, waitFor } from '@testing-library/react'
-import { Boundary, mount, newClient, wait } from './harness'
+import { Boundary, mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 test('throwOnError does not cover the pending state: data is undefined on the first render', async () => {
   const seen: unknown[] = []

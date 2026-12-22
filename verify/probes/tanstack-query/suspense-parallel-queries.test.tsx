@@ -2,7 +2,9 @@ import * as React from 'react'
 import { expect, test } from 'vitest'
 import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
-import { mount, newClient, wait } from './harness'
+import { mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 const recorder = () => {
   const log: string[] = []

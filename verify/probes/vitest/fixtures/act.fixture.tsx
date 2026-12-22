@@ -11,7 +11,7 @@ it('no act warning from an unawaited click', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   render(<Counter />)
   userEvent.click(screen.getByRole('button'))
-  await new Promise((resolve) => setTimeout(resolve, 100))
+  await vi.waitFor(() => screen.getByText('Count: 1'))
   expect(error.mock.calls.map(String)).toEqual([])
   expect(screen.getByText('Count: 1')).toBeDefined()
 })

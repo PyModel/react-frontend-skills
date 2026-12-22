@@ -2,7 +2,9 @@ import * as React from 'react'
 import { expect, test } from 'vitest'
 import { usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { act, screen } from '@testing-library/react'
-import { mount, newClient, wait } from './harness'
+import { mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 test('a manual list that omits a rendered property leaves the UI stale', async () => {
   const client = newClient({ staleTime: Infinity })

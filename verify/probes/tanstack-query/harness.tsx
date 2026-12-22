@@ -1,9 +1,25 @@
 import * as React from 'react'
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query'
 import { cleanup, render } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 
-afterEach(cleanup)
+// A virtual clock that moves to the next timer when nothing else runs. The order of the timers then
+// depends on their delays only, not on the load of the machine. React schedules Suspense on real
+// macrotasks, so a file that suspends calls realClock() and waits for conditions instead. So does a
+// file in which a query must outlive an idle moment: the clock would jump to its gcTime.
+let virtual = true
+export const realClock = () => {
+  virtual = false
+}
+beforeEach(() => {
+  if (!virtual) return
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  vi.setTimerTickMode('nextTimerAsync')
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 export const newClient = (queries: DefaultOptions['queries'] = {}) =>
   new QueryClient({ defaultOptions: { queries: { retry: false, ...queries } } })

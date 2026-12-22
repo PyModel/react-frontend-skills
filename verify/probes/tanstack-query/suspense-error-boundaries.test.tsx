@@ -2,7 +2,9 @@ import * as React from 'react'
 import { expect, test, vi } from 'vitest'
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query'
 import { act, screen } from '@testing-library/react'
-import { Boundary, mount, newClient, wait } from './harness'
+import { Boundary, mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 const setup = (withReset: boolean) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})

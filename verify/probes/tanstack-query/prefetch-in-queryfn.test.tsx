@@ -2,7 +2,9 @@ import { expect, test, vi } from 'vitest'
 import * as React from 'react'
 import { noop, queryOptions, QueryObserver, useQuery } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
-import { mount, newClient, wait } from './harness'
+import { mount, newClient, wait, realClock } from './harness'
+
+realClock()
 
 test('with the default staleTime a finished prefetch is fetched again on mount; a shared staleTime prevents it', async () => {
   for (const [staleTime, expected] of [[0, 2], [60_000, 1]] as const) {

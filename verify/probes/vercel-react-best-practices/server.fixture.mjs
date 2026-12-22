@@ -28,15 +28,15 @@ const fields = { whole: sent(await flight(h(Client, { user }))), single: sent(aw
 
 // server-parallel-fetching: when does each fetch start?
 async function starts(build) {
-  const started = {}
-  const begin = performance.now()
+  const log = []
   const load = async (name) => {
-    started[name] = performance.now() - begin
+    log.push('start ' + name)
     await wait(60)
+    log.push('end ' + name)
     return name
   }
   await flight(h(build(load)))
-  return started
+  return log
 }
 const nested = await starts((load) => {
   const Sidebar = async () => h('nav', null, await load('sidebar'))

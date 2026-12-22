@@ -17,8 +17,8 @@ test('server-serialization: every field of a passed object is in the payload', (
 })
 
 test('server-parallel-fetching: a child starts after its parent, siblings start together', () => {
-  expect(result.nested.sidebar - result.nested.header).toBeGreaterThan(50)
-  expect(Math.abs(result.siblings.sidebar - result.siblings.header)).toBeLessThan(30)
+  expect(result.nested).toEqual(['start header', 'end header', 'start sidebar', 'end sidebar'])
+  expect(result.siblings.slice(0, 2)).toEqual(['start header', 'start sidebar'])
 })
 
 test('server-no-shared-module-state: overlapping renders read the value of the other request', () => {
@@ -40,16 +40,23 @@ test('server-cache-lru: the entry lives across calls until its ttl ends', () => 
 })
 
 test('server-parallel-nested-fetching: chained fetches do not wait for the slowest first step', async () => {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
   const run = async (chained: boolean) => {
-    const begin = performance.now()
-    const authorStart: number[] = []
-    const getChat = async (id: number) => (await wait(id === 0 ? 80 : 5), { author: id })
-    const getUser = async (id: number) => void (authorStart[id] = performance.now() - begin)
-    if (chained) await Promise.all([0, 1].map((id) => getChat(id).then((chat) => getUser(chat.author))))
-    else await Promise.all((await Promise.all([0, 1].map(getChat))).map((chat) => getUser(chat.author)))
-    return authorStart[1]
+    const slow = Promise.withResolvers<void>()
+    const authors: number[] = []
+    const getChat = async (id: number) => {
+      if (id === 0) await slow.promise
+      return { author: id }
+    }
+    const getUser = async (id: number) => void authors.push(id)
+    const done = chained
+      ? Promise.all([0, 1].map((id) => getChat(id).then((chat) => getUser(chat.author))))
+      : Promise.all([0, 1].map(getChat)).then((chats) => Promise.all(chats.map((chat) => getUser(chat.author))))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    const whileSlow = [...authors]
+    slow.resolve()
+    await done
+    return whileSlow
   }
-  expect(await run(false)).toBeGreaterThan(70)
-  expect(await run(true)).toBeLessThan(50)
+  expect(await run(false)).toEqual([])
+  expect(await run(true)).toEqual([1])
 })
