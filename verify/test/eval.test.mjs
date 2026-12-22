@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { TASKS, USES } from '../eval/codegen.mjs'
@@ -126,6 +128,19 @@ test('a package that does not exist is not clean, and a real one that is not ins
 
 test('every task names the library that its skill is about', () => {
   for (const { id, skill } of TASKS) assert.ok(USES[skill], id)
+})
+
+test('parallel calls stay inside the budget', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rfs-stub-'))
+  const stub = join(dir, 'claude')
+  writeFileSync(stub, `#!${process.execPath}\nsetTimeout(() => console.log(JSON.stringify({ result: '[]', total_cost_usd: 0.05, num_turns: 1 })), 50)\n`, { mode: 0o755 })
+  const run = spawnSync(process.execPath, [join(WORKSPACE, 'eval', 'run.mjs'), 'selection', '--split', 'holdout', '--repeat', '1', '--max-usd', '1', '--yes'], { encoding: 'utf8', env: { ...process.env, CLAUDE_BIN: stub } })
+  const summary = JSON.parse(run.stdout)
+  rmSync(summary.file)
+  rmSync(dir, { recursive: true })
+  assert.equal(summary.errors, 0)
+  assert.ok(summary.notRun > 0)
+  assert.ok(summary.spent > 0.8 && summary.spent <= 1.0001, String(summary.spent))
 })
 
 test('no paid call happens without --yes and a budget', () => {

@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { skillNames } from '../src/extract.mjs'
@@ -16,7 +16,7 @@ import { TASKS, USES } from './codegen.mjs'
 import { NONE, RELATED, WANTED } from './selection.mjs'
 
 const CLAUDE = process.env.CLAUDE_BIN ?? 'claude'
-const CONCURRENCY = 4
+const CONCURRENCY = 12
 const TIMEOUT_MS = 600_000
 
 // USD per million tokens, https://platform.claude.com/docs/en/about-claude/pricing (2026-12-21).
@@ -110,9 +110,13 @@ async function regrade(paths) {
   for (const path of paths) {
     const saved = JSON.parse(readFileSync(path, 'utf8'))
     const results = []
-    for (const { id, run, turns, answer, error } of saved.results) {
-      results.push(answer === undefined ? { id, run, error } : { id, run, turns, answer, ...(await gradeSafely(TASKS.find((task) => task.id === id), answer)) })
+    const queue = saved.results.entries()
+    const worker = async () => {
+      for (const [index, { id, run, turns, answer, error }] of queue) {
+        results[index] = answer === undefined ? { id, run, error } : { id, run, turns, answer, ...(await gradeSafely(TASKS.find((task) => task.id === id), answer)) }
+      }
     }
+    await Promise.all(Array.from({ length: Math.max(1, Math.floor(availableParallelism() / 2)) }, worker))
     const summary = summarizeCode(results)
     writeFileSync(path.replace(/(\.graded)?\.json$/, '.graded.json'), JSON.stringify({ ...saved, ...summary, results }, null, 2))
     console.log(JSON.stringify({ skills: saved.skills, model: saved.model, spent: saved.spent, ...summary }))
@@ -145,25 +149,30 @@ function describe(skillsDir) {
 
 async function runAll(jobs, maxUsd, work) {
   const results = []
-  let spent = 0
-  let stopped = false
   const queue = [...jobs]
-  const worker = async () => {
-    while (queue.length && !stopped) {
-      if (spent >= maxUsd) {
-        stopped = true
-        break
-      }
-      const job = queue.shift()
-      try {
-        const { usd, ...result } = await work(job, maxUsd - spent)
-        spent += usd
-        results.push({ ...job, ...result })
-      } catch (error) {
-        results.push({ ...job, error: error.message })
-      }
+  let spent = 0
+  let active = 0
+  let largest = 0
+  const runNext = async () => {
+    const job = queue.shift()
+    active++
+    try {
+      const { usd, ...result } = await work(job, maxUsd - spent)
+      spent += usd
+      largest = Math.max(largest, usd)
+      results.push({ ...job, ...result })
+    } catch (error) {
+      results.push({ ...job, error: error.message })
+    } finally {
+      active--
     }
   }
+  // Calls that still run have no known cost, so each one counts as the most expensive call so far.
+  const worker = async () => {
+    while (queue.length && spent + (active + 1) * largest <= maxUsd) await runNext()
+  }
+  // The first call runs alone and shows what a call costs.
+  if (queue.length) await runNext()
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
   return { results, spent, notRun: jobs.length - results.length }
 }
