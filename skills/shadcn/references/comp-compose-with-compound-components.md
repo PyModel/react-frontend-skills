@@ -53,12 +53,12 @@ function Setting({ disabled = false, ...props }: React.ComponentProps<typeof Car
   )
 }
 
-function SettingSwitch(props: React.ComponentProps<typeof Switch>) {
-  const disabled = useContext(SettingDisabledContext)
-  return <Switch disabled={disabled} {...props} />
+function SettingSwitch({ disabled, ...props }: React.ComponentProps<typeof Switch>) {
+  const settingDisabled = useContext(SettingDisabledContext)
+  return <Switch disabled={settingDisabled || disabled} {...props} />
 }
 
-function NotificationSetting({ locked }: { locked: boolean }) {
+function NotificationSetting({ locked, ...switchProps }: { locked: boolean } & React.ComponentProps<typeof SettingSwitch>) {
   return (
     <Setting disabled={locked}>
       <CardHeader>
@@ -66,7 +66,7 @@ function NotificationSetting({ locked }: { locked: boolean }) {
           Notifications <Badge>Beta</Badge>
         </CardTitle>
         <CardAction>
-          <SettingSwitch aria-label="Notifications" />
+          <SettingSwitch aria-label="Notifications" {...switchProps} />
         </CardAction>
       </CardHeader>
     </Setting>

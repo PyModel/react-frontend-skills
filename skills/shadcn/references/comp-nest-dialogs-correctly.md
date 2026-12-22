@@ -37,6 +37,8 @@ A menu is different: its content unmounts when an item is chosen, and a dialog i
 </>
 ```
 
+In Radix this dialog has no trigger that gets the focus back: return it to the menu trigger in `onCloseAutoFocus` (see `state-use-controlled-dialog-state`).
+
 **Correct (from a dialog: nested, with its own trigger):**
 
 ```tsx
@@ -46,7 +48,7 @@ A menu is different: its content unmounts when an item is chosen, and a dialog i
     <DialogHeader>
       <DialogTitle>Settings</DialogTitle>
     </DialogHeader>
-    <AlertDialog>
+    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
       <AlertDialogTrigger>Delete account</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -55,7 +57,14 @@ A menu is different: its content unmounts when an item is chosen, and a dialog i
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={deleteAccount}>Delete</AlertDialogAction>
+          <AlertDialogAction
+            onClick={() => {
+              deleteAccount()
+              setConfirmOpen(false) // In Base UI the action is a plain button and closes nothing
+            }}
+          >
+            Delete
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

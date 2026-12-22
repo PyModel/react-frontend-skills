@@ -28,7 +28,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 function UserCardSkeleton() {
   return (
-    <Card role="status" aria-label="Loading profile">
+    <Card role="status">
+      <span className="sr-only">Loading profile</span>
       <CardHeader className="flex items-center gap-4">
         <Skeleton className="size-12 rounded-full" />
         <div className="flex flex-col gap-2">

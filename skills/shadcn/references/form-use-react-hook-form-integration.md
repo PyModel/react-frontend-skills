@@ -7,7 +7,7 @@ tags: form, react-hook-form, validation, field, integration
 
 ## Use React Hook Form with shadcn/ui Forms
 
-Build a form from React Hook Form's `Controller` and shadcn's `Field` components. `data-invalid` on `Field` colors the label, `aria-invalid` marks the control, and `FieldError` renders the message with `role="alert"`. `FormField`, `FormItem` and `FormMessage` are not part of the current styles: their `form` registry item installs no file.
+Build a form from React Hook Form's `Controller` and shadcn's `Field` components. `data-invalid` on `Field` colors the label, `aria-invalid` marks the control, and `FieldError` renders the message with `role="alert"`; link it with `aria-describedby`. `FormField`, `FormItem` and `FormMessage` are not part of the current styles: their `form` registry item installs no file.
 
 **Incorrect (placeholder instead of label, and the error is not linked or announced):**
 
@@ -52,7 +52,8 @@ function LoginForm() {
   })
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    // Without noValidate the browser stops an invalid type="email" with its own bubble, and no FieldError shows
+    <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
         <Controller
           name="email"
@@ -66,8 +67,9 @@ function LoginForm() {
                 type="email"
                 autoComplete="email"
                 aria-invalid={fieldState.invalid}
+                aria-describedby={fieldState.invalid ? "email-error" : undefined}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && <FieldError id="email-error" errors={[fieldState.error]} />}
             </Field>
           )}
         />

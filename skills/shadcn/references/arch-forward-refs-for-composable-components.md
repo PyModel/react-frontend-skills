@@ -35,8 +35,16 @@ interface SearchInputProps extends React.ComponentProps<"input"> {
   onSearch: (query: string) => void
 }
 
-function SearchInput({ onSearch, ...props }: SearchInputProps) {
-  return <Input {...props} onKeyDown={(e) => e.key === "Enter" && onSearch(e.currentTarget.value)} />
+function SearchInput({ onSearch, onKeyDown, ...props }: SearchInputProps) {
+  return (
+    <Input
+      {...props}
+      onKeyDown={(e) => {
+        onKeyDown?.(e) // The wrapper uses this prop too: call the caller's handler
+        if (e.key === "Enter") onSearch(e.currentTarget.value)
+      }}
+    />
+  )
 }
 
 function SearchForm() {

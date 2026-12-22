@@ -60,7 +60,7 @@ function SettingsTabs({ tabs }: { tabs: TabEntry[] }) {
 | Component | Keys | Difference |
 |---|---|---|
 | Tabs | Left/Right, Home/End move the focus | Radix also selects the tab. Base UI selects on Enter or Space, unless `TabsList` has `activateOnFocus` |
-| Menu | Enter opens, Up/Down move, Escape closes and returns to the trigger | None |
+| Menu | Enter opens, Up/Down move, Escape closes and returns to the trigger | Base UI wraps at the ends. Radix stops, unless `DropdownMenuContent` has `loop` |
 | Accordion | Enter or Space toggles | Radix also moves between the headers with Up/Down |
 
 Reference: [WAI-ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)

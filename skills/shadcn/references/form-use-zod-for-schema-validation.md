@@ -35,7 +35,7 @@ const registrationSchema = z.object({
   email: z.email({ error: "Enter a valid email address" }),
   // An empty input is "", which coerces to 0 and fails min()
   age: z.coerce.number<string>({ error: "Enter a number" }).min(18, { error: "You must be 18 or older" }),
-  website: z.url({ error: "Enter a full URL" }).or(z.literal("")),
+  website: z.httpUrl({ error: "Enter an http or https URL" }).or(z.literal("")), // z.url() accepts javascript:
 })
 
 type RegistrationInput = z.input<typeof registrationSchema> // age: string
@@ -58,8 +58,14 @@ function RegistrationForm() {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Age</FieldLabel>
-              <Input {...field} id={field.name} inputMode="numeric" aria-invalid={fieldState.invalid} />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              <Input
+                {...field}
+                id={field.name}
+                inputMode="numeric"
+                aria-invalid={fieldState.invalid}
+                aria-describedby={fieldState.invalid ? "age-error" : undefined}
+              />
+              {fieldState.invalid && <FieldError id="age-error" errors={[fieldState.error]} />}
             </Field>
           )}
         />

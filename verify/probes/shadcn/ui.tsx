@@ -18,13 +18,18 @@ beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
 })
 
+/** Text of the focused element, or null when nothing has the focus: <body> also contains the text of the page. */
+export const focused = () => (document.activeElement === document.body ? null : document.activeElement?.textContent)
+
 interface RootProps { open?: boolean; onOpenChange?: (open: boolean) => void; children?: ReactNode }
 interface PartProps { children?: ReactNode }
+interface ContentProps extends PartProps { onCloseAutoFocus?: (event: Event) => void }
 
 export interface Kit {
   Root: (props: RootProps) => ReactElement
   Trigger: (props: PartProps) => ReactElement
-  Content: (props: PartProps) => ReactElement
+  /** onCloseAutoFocus exists in Radix only */
+  Content: (props: ContentProps) => ReactElement
   Title: (props: PartProps) => ReactElement
   Close: (props: PartProps) => ReactElement
 }

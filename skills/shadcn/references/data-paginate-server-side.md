@@ -59,7 +59,8 @@ function ProductTable({ columns }: { columns: ColumnDef<typeof features, Product
       <ProductRows rows={table.getRowModel().rows.map((row) => row.original)} />
       <div className="flex items-center justify-end gap-2 py-4">
         <span className="text-sm text-muted-foreground">
-          Page {pagination.pageIndex + 1} of {table.getPageCount()}
+          Page {pagination.pageIndex + 1}
+          {data && ` of ${table.getPageCount()}`}
         </span>
         <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
           Previous

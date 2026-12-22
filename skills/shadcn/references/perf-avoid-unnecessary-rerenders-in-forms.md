@@ -40,6 +40,7 @@ function CheckoutForm() {
         <TextField control={form.control} name="name" label="Name" />
         <TextField control={form.control} name="coupon" label="Coupon" />
         <OrderTotal control={form.control} />
+        <Button type="submit">Pay</Button>
       </FieldGroup>
     </form>
   )

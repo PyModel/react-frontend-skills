@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, type UseFormReturn } from 'react-hook-form'
+import { useDebouncedCallback, type DebouncedState } from 'use-debounce'
 import { afterEach, expect, test } from 'vitest'
 import { z } from 'zod'
 
@@ -39,8 +41,8 @@ test('before the first submit, onBlur keeps the error while the user corrects it
   expect(await run('onTouched')).toEqual(['none', 'short', 'none'])
 })
 
-test('a manual error is lost when mode onBlur runs the resolver on blur; the default mode keeps it', async () => {
-  const run = async (mode: 'onBlur' | 'onSubmit') => {
+test('a manual error is lost when mode onBlur or onTouched runs the resolver on blur; the default mode keeps it', async () => {
+  const run = async (mode: 'onBlur' | 'onTouched' | 'onSubmit') => {
     const { unmount } = render(<Form mode={mode} />)
     await type(input(), 'taken')
     await settle(() => form.setError('name', { type: 'server', message: 'taken' }))
@@ -50,6 +52,7 @@ test('a manual error is lost when mode onBlur runs the resolver on blur; the def
     return message
   }
   expect(await run('onBlur')).toBe('none')
+  expect(await run('onTouched')).toBe('none')
   expect(await run('onSubmit')).toBe('taken')
 })
 
@@ -81,4 +84,49 @@ test('reset(saved) makes the saved values the new defaults, so the form is not d
   expect(form.getFieldState('name').isDirty || form.formState.isDirty).toBe(true)
   await submit()
   expect([input().value, form.formState.isDirty]).toEqual(['saved', false])
+})
+
+test('type="email" without noValidate: the browser stops the submit, so the schema error never shows', async () => {
+  const emailSchema = z.object({ email: z.email({ error: 'schema error' }) })
+  function EmailForm({ noValidate }: { noValidate: boolean }) {
+    const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: 'abc' } })
+    return <form noValidate={noValidate} onSubmit={handleSubmit(() => {})}><input type="email" {...register('email')} /><p>{formState.errors.email?.message ?? 'none'}</p><button>send</button></form>
+  }
+  const run = async (noValidate: boolean) => {
+    const { unmount } = render(<EmailForm noValidate={noValidate} />)
+    const blocked = new Promise<boolean>((resolve) => {
+      input().addEventListener('invalid', () => resolve(true))
+      document.querySelector('form')!.addEventListener('submit', () => resolve(false))
+    })
+    fireEvent.click(screen.getByText('send'))
+    const stopped = await blocked
+    if (!stopped) await screen.findByText('schema error')
+    unmount()
+    return stopped
+  }
+  expect(await run(false)).toBe(true)
+  expect(await run(true)).toBe(false)
+})
+
+test('form-handle-async-validation: a pending check reports the name that the user just registered, unless onSubmit cancels it', async () => {
+  let check: DebouncedState<(name: string) => void>
+  function Username({ cancel }: { cancel: boolean }) {
+    const [registered] = useState(() => new Set<string>())
+    const { register, handleSubmit, setError, formState } = useForm({ defaultValues: { name: '' } })
+    check = useDebouncedCallback((name: string) => { if (registered.has(name)) setError('name', { message: 'taken' }) }, 60_000)
+    const save = ({ name }: Values) => { if (cancel) check.cancel(); registered.add(name) }
+    return <form onSubmit={handleSubmit(save)}><input {...register('name', { onChange: (event: { target: { value: string } }) => check(event.target.value) })} /><p>{formState.errors.name?.message ?? 'none'}</p><i>{String(formState.isSubmitSuccessful)}</i></form>
+  }
+  const run = async (cancel: boolean) => {
+    const { unmount } = render(<Username cancel={cancel} />)
+    fireEvent.input(input(), { target: { value: 'alice' } })
+    fireEvent.submit(document.querySelector('form')!)
+    await screen.findByText('true')
+    act(() => { check.flush() }) // The pause ends: a pending check runs now
+    const message = shown()
+    unmount()
+    return message
+  }
+  expect(await run(false)).toBe('taken')
+  expect(await run(true)).toBe('none')
 })

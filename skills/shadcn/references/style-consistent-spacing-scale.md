@@ -34,7 +34,9 @@ function ProfileCard({ user }: { user: User }) {
   return (
     <Card>
       <CardHeader className="flex items-center gap-4">
-        <Avatar className="size-12" />
+        <Avatar className="size-12">
+          <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+        </Avatar>
         <div className="flex flex-col gap-1">
           <CardTitle>{user.name}</CardTitle>
           <CardDescription>{user.email}</CardDescription>

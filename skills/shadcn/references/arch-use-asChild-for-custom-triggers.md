@@ -37,14 +37,16 @@ A trigger renders its own `<button>`. To use your own element, tell the trigger 
 </DropdownMenuTrigger>
 ```
 
-A component of your own in this position must spread its props and `ref` onto the element.
+A component of your own in this position must spread its props and `ref` onto the element. If it does not render a `<button>`, set `nativeButton={false}` on the Base UI trigger.
 
 **A link that looks like a button:** in Base UI, `Button` always sets `role="button"`, so `<Button render={<a />}>` is announced as a button. Style the link instead. In Radix, `<Button asChild>` keeps the link role.
 
 ```tsx
 // Base UI
 <Link href="/docs" className={buttonVariants({ variant: "outline" })}>Read the docs</Link>
+```
 
+```tsx
 // Radix
 <Button asChild variant="outline">
   <Link href="/docs">Read the docs</Link>

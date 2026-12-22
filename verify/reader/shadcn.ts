@@ -3,7 +3,7 @@
 //
 // A component that differs between the bases accepts the props of both registry versions (Base UI
 // or Radix), because the rules show both. `Ui` fails on a prop that neither of them has.
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, RefObject } from 'react'
 import type { Accordion as BaseAccordion } from '@base-ui/react/accordion'
 import type { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import type { Avatar as BaseAvatar } from '@base-ui/react/avatar'
@@ -39,6 +39,7 @@ export declare const Spinner: Ui<ComponentProps<'svg'>>
 export declare const Skeleton: Ui<ComponentProps<'div'>>
 export declare const Switch: Ui<BaseSwitch.Root.Props>
 export declare const Avatar: Ui<BaseAvatar.Root.Props & { size?: 'default' | 'sm' | 'lg' }>
+export declare const AvatarFallback: Ui<BaseAvatar.Fallback.Props>
 
 export declare const Card: Ui<ComponentProps<'div'> & { size?: 'default' | 'sm' }>
 export declare const CardHeader: Ui<ComponentProps<'div'>>
@@ -151,6 +152,9 @@ export interface AppStore { openNavSections: string[]; setOpenNavSections: (sect
 export declare function useAppStore(): AppStore
 export declare const renameOpen: boolean
 export declare function setRenameOpen(open: boolean): void
+export declare const confirmOpen: boolean
+export declare function setConfirmOpen(open: boolean): void
+export declare const openerRef: RefObject<HTMLButtonElement | null>
 
 export declare const TaskItems: Ui<{ tasks: Task[] }>
 export declare const ProductRows: Ui<{ rows: Product[] }>

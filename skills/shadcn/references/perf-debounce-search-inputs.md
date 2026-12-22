@@ -42,7 +42,8 @@ function UserSearch() {
     queryKey: ["users", debouncedQuery],
     queryFn: ({ signal }) => searchUsers(debouncedQuery, { signal }),
     enabled: debouncedQuery !== "",
-    placeholderData: keepPreviousData, // The old results stay until the new ones arrive
+    // The old results stay until the new ones arrive, but not when the input is empty
+    placeholderData: debouncedQuery ? keepPreviousData : undefined,
   })
 
   return (

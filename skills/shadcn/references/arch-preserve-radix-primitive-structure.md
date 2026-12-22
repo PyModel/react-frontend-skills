@@ -46,6 +46,6 @@ function SettingsDialog({ children }: { children: React.ReactNode }) {
 
 - `Dialog`, `Sheet`, `Drawer`: trigger and content inside the root, and always a `*Title` in the content. Add `className="sr-only"` to hide it.
 - `Tabs`: `TabsTrigger` inside `TabsList`. `TabsContent` is a sibling of `TabsList`.
-- `Select`, `DropdownMenu`, `ContextMenu`, `Command`: items and labels inside their `*Group`. In Base UI a `DropdownMenuLabel` outside `DropdownMenuGroup` throws.
+- `Select`, `DropdownMenu`, `ContextMenu`, `Command`: items and labels inside their `*Group`. A `SelectLabel` outside its group throws, and in Base UI a `DropdownMenuLabel` too.
 
 Reference: [shadcn/ui Dialog](https://ui.shadcn.com/docs/components/dialog) · [Component composition](https://ui.shadcn.com/docs/changelog/2026-04-component-composition)

@@ -56,7 +56,8 @@ function CountryCombobox({ value, onChange }: CountryComboboxProps) {
       value={value}
       onValueChange={onChange}
       itemToStringLabel={(country: Country) => country.name} // Shown and searched
-      itemToStringValue={(country: Country) => country.code} // Submitted with the form
+      itemToStringValue={(country: Country) => country.code} // Submitted when the Combobox has a name
+      isItemEqualToValue={(a: Country, b: Country) => a.code === b.code} // Default: the same object
     >
       <ComboboxInput placeholder="Search countries" aria-label="Country" />
       <ComboboxContent>

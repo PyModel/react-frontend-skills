@@ -17,8 +17,8 @@ function AlertBanner({ type, children }: { type: "info" | "error"; children: Rea
     <div
       className={`rounded-lg p-4 ${
         type === "info"
-          ? "border-primary/20 bg-primary/5 text-foreground"
-          : "border-destructive/20 bg-destructive/5 text-destructive"
+          ? "border-border bg-card text-card-foreground"
+          : "border-destructive bg-card text-destructive"
       }`}
     >
       {children}
@@ -33,11 +33,11 @@ function AlertBanner({ type, children }: { type: "info" | "error"; children: Rea
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-const alertBannerVariants = cva("rounded-lg border p-4", {
+const alertBannerVariants = cva("rounded-lg border bg-card p-4", {
   variants: {
     type: {
-      info: "border-primary/20 bg-primary/5 text-foreground",
-      error: "border-destructive/20 bg-destructive/5 text-destructive",
+      info: "border-border text-card-foreground",
+      error: "border-destructive text-destructive",
     },
   },
   defaultVariants: { type: "info" },

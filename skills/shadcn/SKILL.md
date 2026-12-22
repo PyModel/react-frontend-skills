@@ -35,7 +35,7 @@ Reference these guidelines when:
 
 - [`ally-preserve-aria-attributes`](references/ally-preserve-aria-attributes.md) - Keep the primitive's ARIA attributes intact
 - [`ally-provide-sr-only-labels`](references/ally-provide-sr-only-labels.md) - Name icon-only buttons
-- [`ally-maintain-focus-management`](references/ally-maintain-focus-management.md) - Use the modal components, which trap and restore the focus
+- [`ally-maintain-focus-management`](references/ally-maintain-focus-management.md) - Use the modal components for the focus; in Radix, restore it yourself when there is no trigger
 - [`ally-preserve-keyboard-navigation`](references/ally-preserve-keyboard-navigation.md) - Keep the keyboard patterns; they differ between Radix and Base UI
 - [`ally-ensure-color-contrast`](references/ally-ensure-color-contrast.md) - Check the contrast of every token pair, including the generated ones
 
@@ -64,7 +64,7 @@ Reference these guidelines when:
 - [`form-use-react-hook-form-integration`](references/form-use-react-hook-form-integration.md) - Build forms from Controller and Field
 - [`form-use-zod-for-schema-validation`](references/form-use-zod-for-schema-validation.md) - Derive validation and types from one Zod schema
 - [`form-show-validation-errors-correctly`](references/form-show-validation-errors-correctly.md) - Show errors on submit or on leaving the field
-- [`form-handle-async-validation`](references/form-handle-async-validation.md) - Debounce server checks and repeat them on submit
+- [`form-handle-async-validation`](references/form-handle-async-validation.md) - Debounce server checks, cancel them on submit and check again
 - [`form-reset-form-state-correctly`](references/form-reset-form-state-correctly.md) - Reset after success; pass loaded data to values
 
 ### 5. Data Display (MEDIUM-HIGH)
@@ -87,7 +87,7 @@ Reference these guidelines when:
 ### 7. Performance Optimization (MEDIUM)
 
 - [`perf-lazy-load-heavy-components`](references/perf-lazy-load-heavy-components.md) - Load editors, charts and maps when the user opens them
-- [`perf-memoize-expensive-renders`](references/perf-memoize-expensive-renders.md) - Let React Compiler memoize; use memo only for a measured problem
+- [`perf-memoize-expensive-renders`](references/perf-memoize-expensive-renders.md) - Give list rows stable props; React Compiler or memo can then skip them
 - [`perf-optimize-icon-imports`](references/perf-optimize-icon-imports.md) - Import icons by name from the package entry
 - [`perf-avoid-unnecessary-rerenders-in-forms`](references/perf-avoid-unnecessary-rerenders-in-forms.md) - Read live form values with useWatch in a child
 - [`perf-debounce-search-inputs`](references/perf-debounce-search-inputs.md) - Debounce and cancel server searches

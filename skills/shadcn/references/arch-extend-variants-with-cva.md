@@ -32,15 +32,13 @@ function StatusBadge({ status }: { status: string }) {
 **Correct (new variants in the component you own):**
 
 ```tsx
-// components/ui/badge.tsx
+// components/ui/badge.tsx: add the two lines, and keep the rest of the generated file
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
 
 const badgeVariants = cva("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", {
   variants: {
     variant: {
       default: "bg-primary text-primary-foreground",
-      // Keep the other generated variants here
       success: "bg-success text-success-foreground",
       warning: "bg-warning text-warning-foreground",
     },
@@ -48,12 +46,10 @@ const badgeVariants = cva("inline-flex items-center rounded-full px-2 py-0.5 tex
   defaultVariants: { variant: "default" },
 })
 
-function Badge({ className, variant, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />
-}
-
+// The generated Badge takes its variant prop from here: <Badge variant="success">Paid</Badge>
+type BadgeVariant = VariantProps<typeof badgeVariants>["variant"]
 // @ts-expect-error "sucess" is not a variant
-const typo = <Badge variant="sucess">Paid</Badge>
+const typo: BadgeVariant = "sucess"
 ```
 
 Define `success` and `warning` as theme tokens first (see `style-use-tailwind-theme-extend`).

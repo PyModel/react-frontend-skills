@@ -37,7 +37,7 @@ Put `Controller`, `Field` and the error wiring into one component per control ty
 </FieldGroup>
 ```
 
-**Correct (one text field and one select field):**
+**Correct (one text field and one select field; in a Radix project remove `items`, which Radix does not have):**
 
 ```tsx
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form"
@@ -53,7 +53,7 @@ function TextField<T extends FieldValues>({
   name,
   label,
   ...props
-}: FormFieldProps<T> & Omit<React.ComponentProps<"input">, "name">) {
+}: FormFieldProps<T> & Omit<React.ComponentProps<"input">, "name" | "value" | "onChange" | "onBlur" | "ref">) {
   return (
     <Controller
       name={name}
@@ -61,8 +61,14 @@ function TextField<T extends FieldValues>({
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-          <Input {...props} {...field} id={field.name} aria-invalid={fieldState.invalid} />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          <Input
+            {...props}
+            {...field}
+            id={field.name}
+            aria-invalid={fieldState.invalid}
+            aria-describedby={fieldState.invalid ? `${field.name}-error` : undefined}
+          />
+          {fieldState.invalid && <FieldError id={`${field.name}-error`} errors={[fieldState.error]} />}
         </Field>
       )}
     />
@@ -82,9 +88,21 @@ function SelectField<T extends FieldValues>({
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-          {/* Base UI reads the label of the selected value from items. Radix has no items prop */}
-          <Select items={options} name={field.name} value={field.value} onValueChange={field.onChange}>
-            <SelectTrigger id={field.name} ref={field.ref} onBlur={field.onBlur} aria-invalid={fieldState.invalid}>
+          {/* Without items, Base UI shows the value of the selected option, not its label */}
+          <Select
+            items={options}
+            name={field.name}
+            value={field.value}
+            disabled={field.disabled}
+            onValueChange={field.onChange}
+          >
+            <SelectTrigger
+              id={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              aria-invalid={fieldState.invalid}
+              aria-describedby={fieldState.invalid ? `${field.name}-error` : undefined}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,7 +115,7 @@ function SelectField<T extends FieldValues>({
               </SelectGroup>
             </SelectContent>
           </Select>
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          {fieldState.invalid && <FieldError id={`${field.name}-error`} errors={[fieldState.error]} />}
         </Field>
       )}
     />
@@ -116,6 +134,7 @@ function UserForm() {
         <TextField control={form.control} name="firstName" label="First name" autoComplete="given-name" />
         <TextField control={form.control} name="lastName" label="Last name" autoComplete="family-name" />
         <SelectField control={form.control} name="role" label="Role" options={roleOptions} />
+        <Button type="submit">Save</Button>
       </FieldGroup>
     </form>
   )

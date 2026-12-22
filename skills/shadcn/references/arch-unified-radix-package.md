@@ -24,7 +24,7 @@ import { Dialog as DialogPrimitive, Tooltip as TooltipPrimitive } from "radix-ui
 
 **Notes:**
 
-- The entry re-exports every primitive. In Next.js, add `radix-ui` to `experimental.optimizePackageImports`, because it is not in the default list.
+- The entry re-exports every primitive and is side-effect free, so a production bundle keeps only the primitives that you use.
 - Base UI projects import one primitive per path instead: `import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"`.
 
 Reference: [Unified Radix UI package](https://ui.shadcn.com/docs/changelog/2026-02-radix-ui)

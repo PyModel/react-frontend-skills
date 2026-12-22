@@ -7,7 +7,7 @@ tags: shadcn, cli, registry, mcp, tooling
 
 ## Use the Current CLI for Component Lifecycle
 
-Add, inspect and update components with the shadcn CLI (v4). It reads `components.json`, picks the files for the project's primitive library and style, installs the dependencies, and shows a diff before it writes.
+Add, inspect and update components with the shadcn CLI (v4). It reads `components.json`, picks the files for the project's primitive library and style, and installs the dependencies. With `--diff` it shows the changes and writes nothing.
 
 **Incorrect (hand-copied source: wrong base or style, missing dependencies, no upstream diff):**
 

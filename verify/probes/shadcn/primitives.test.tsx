@@ -7,14 +7,12 @@ import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { useRender } from '@base-ui/react/use-render'
 import { Accordion, DropdownMenu, Slot, Tabs } from 'radix-ui'
-import { act, render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import './ui'
+import { focused } from './ui'
 
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)))
-const focused = () => document.activeElement?.textContent
-const press = async (user: ReturnType<typeof userEvent.setup>, keys: string) => { await user.keyboard(keys); await settle() }
+const focusIs = (text: string) => waitFor(() => { expect(focused()).toBe(text) })
 
 test('a button inside a trigger nests buttons; asChild and render do not', () => {
   const nested = (node: ReactElement) => {
@@ -31,6 +29,18 @@ test('a button inside a trigger nests buttons; asChild and render do not', () =>
   expect(nested(<BaseMenu.Root><BaseMenu.Trigger render={<button />}>a</BaseMenu.Trigger></BaseMenu.Root>)).toBe(0)
 })
 
+test('a Base UI trigger that renders no <button> logs an error, unless nativeButton is false', () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const errors = (nativeButton?: boolean) => {
+    logged.mockClear()
+    const { unmount } = render(<BaseMenu.Root><BaseMenu.Trigger nativeButton={nativeButton} render={<div />}>menu</BaseMenu.Trigger></BaseMenu.Root>)
+    unmount()
+    return logged.mock.calls.length
+  }
+  expect([errors(), errors(false)]).toEqual([1, 0])
+  logged.mockRestore()
+})
+
 test('a Base UI Button that renders <a> is announced as a button; a Radix Slot keeps the link', () => {
   render(<><BaseButton render={<a href="/docs" />} nativeButton={false}>base</BaseButton><Slot.Root><a href="/docs">radix</a></Slot.Root></>)
   expect(screen.getByText('base').getAttribute('role')).toBe('button')
@@ -42,31 +52,34 @@ test('Radix tabs: arrow keys move the focus and select; Base UI tabs: Enter sele
   const { unmount } = render(<Tabs.Root defaultValue="a"><Tabs.List><Tabs.Trigger value="a">a</Tabs.Trigger><Tabs.Trigger value="b">b</Tabs.Trigger><Tabs.Trigger value="c">c</Tabs.Trigger></Tabs.List></Tabs.Root>)
   const selected = () => screen.getByRole('tab', { selected: true }).textContent
   await user.click(screen.getByText('a'))
-  await press(user, '{ArrowRight}')
-  expect([focused(), selected()]).toEqual(['b', 'b'])
-  await press(user, '{End}')
-  expect(focused()).toBe('c')
+  await user.keyboard('{ArrowRight}')
+  await focusIs('b')
+  await waitFor(() => { expect(selected()).toBe('b') })
+  await user.keyboard('{End}')
+  await focusIs('c')
   unmount()
 
   render(<BaseTabs.Root defaultValue="a"><BaseTabs.List><BaseTabs.Tab value="a">a</BaseTabs.Tab><BaseTabs.Tab value="b">b</BaseTabs.Tab><BaseTabs.Tab value="c">c</BaseTabs.Tab></BaseTabs.List></BaseTabs.Root>)
   await user.click(screen.getByText('a'))
-  await press(user, '{ArrowRight}')
-  expect([focused(), selected()]).toEqual(['b', 'a'])
-  await press(user, '{Enter}')
-  expect(selected()).toBe('b')
-  await press(user, '{End}')
-  expect(focused()).toBe('c')
+  await user.keyboard('{ArrowRight}')
+  await focusIs('b')
+  await user.keyboard('{End}')
+  await focusIs('c')
+  // Two moves of the focus, and still the first tab
+  expect(selected()).toBe('a')
+  await user.keyboard('{Enter}')
+  await waitFor(() => { expect(selected()).toBe('c') })
 })
 
 test('accordion: both bases link trigger and region; only Radix moves the focus with the arrow keys', async () => {
   const user = userEvent.setup()
-  const check = () => {
+  const check = () => waitFor(() => {
     const trigger = screen.getByText('one')
     const region = screen.getByRole('region')
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect(trigger.getAttribute('aria-controls')).toBe(region.id)
     expect(region.getAttribute('aria-labelledby')).toBe(trigger.id)
-  }
+  })
   const { unmount } = render(
     <Accordion.Root type="single" collapsible>
       <Accordion.Item value="1"><Accordion.Header><Accordion.Trigger>one</Accordion.Trigger></Accordion.Header><Accordion.Content>1</Accordion.Content></Accordion.Item>
@@ -74,10 +87,9 @@ test('accordion: both bases link trigger and region; only Radix moves the focus 
     </Accordion.Root>
   )
   await user.click(screen.getByText('one'))
-  await settle()
-  check()
-  await press(user, '{ArrowDown}')
-  expect(focused()).toBe('two')
+  await check()
+  await user.keyboard('{ArrowDown}')
+  await focusIs('two')
   unmount()
 
   render(
@@ -87,28 +99,32 @@ test('accordion: both bases link trigger and region; only Radix moves the focus 
     </BaseAccordion.Root>
   )
   await user.click(screen.getByText('one'))
-  await settle()
-  check()
-  await press(user, '{ArrowDown}')
-  expect(focused()).toBe('one')
+  await check()
+  // If ArrowDown had moved the focus, Tab would leave the accordion
+  await user.keyboard('{ArrowDown}')
+  await user.tab()
+  expect(focused()).toBe('two')
 })
 
-test('menus: Enter opens on the first item, the arrow keys move, Escape returns to the trigger', async () => {
+test('menus: Enter opens on the first item, Down moves and wraps only in Base UI, Escape returns to the trigger', async () => {
   const user = userEvent.setup()
-  const walk = async () => {
+  const walk = async (afterLast: string) => {
     screen.getByText('menu').focus()
-    await press(user, '{Enter}')
-    const first = focused()
-    await press(user, '{ArrowDown}')
-    const second = focused()
-    await press(user, '{Escape}')
-    return [first, second, focused()]
+    await user.keyboard('{Enter}')
+    await focusIs('one')
+    await user.keyboard('{ArrowDown}')
+    await focusIs('two')
+    // Down on the last item, then Up: 'one' without a wrap, 'two' after a wrap
+    await user.keyboard('{ArrowDown}{ArrowUp}')
+    await focusIs(afterLast)
+    await user.keyboard('{Escape}')
+    await focusIs('menu')
   }
   const { unmount } = render(<DropdownMenu.Root><DropdownMenu.Trigger>menu</DropdownMenu.Trigger><DropdownMenu.Portal><DropdownMenu.Content><DropdownMenu.Item>one</DropdownMenu.Item><DropdownMenu.Item>two</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Portal></DropdownMenu.Root>)
-  expect(await walk()).toEqual(['one', 'two', 'menu'])
+  await walk('one')
   unmount()
   render(<BaseMenu.Root><BaseMenu.Trigger>menu</BaseMenu.Trigger><BaseMenu.Portal><BaseMenu.Positioner><BaseMenu.Popup><BaseMenu.Item>one</BaseMenu.Item><BaseMenu.Item>two</BaseMenu.Item></BaseMenu.Popup></BaseMenu.Positioner></BaseMenu.Portal></BaseMenu.Root>)
-  expect(await walk()).toEqual(['one', 'two', 'menu'])
+  await walk('two')
 })
 
 test('a component of your own takes asChild through Slot, or render through useRender', () => {
@@ -147,8 +163,8 @@ test('pointer-events: none on a wrapper does not disable a switch for the keyboa
   render(<><div style={{ pointerEvents: 'none' }}><BaseSwitch.Root aria-label="wrapped" /></div><BaseSwitch.Root aria-label="off" disabled /></>)
   const wrapped = screen.getByRole('switch', { name: 'wrapped' })
   await user.tab()
-  await press(user, ' ')
-  expect(wrapped.getAttribute('aria-checked')).toBe('true')
+  await user.keyboard(' ')
+  await waitFor(() => { expect(wrapped.getAttribute('aria-checked')).toBe('true') })
   await user.tab()
-  expect(document.activeElement).toBe(document.body)
+  expect(focused()).toBeNull()
 })

@@ -32,20 +32,9 @@ function StatusIcon({ icon: Icon }: { icon: LucideIcon }) {
 <StatusIcon icon={CheckIcon} />
 ```
 
-**If the dev server is slow outside Next.js,** use the documented subpath: `import Check from "lucide-react/icons/check"`. The path `lucide-react/dist/esm/icons/check` is not in the package's `exports` and does not resolve.
+**If the dev server is slow outside Next.js,** use the documented subpath: `import Check from "lucide-react/icons/check"`. The path `lucide-react/dist/esm/icons/check` does not resolve.
 
-**Another icon library in Next.js** that is not in the default list:
-
-```ts
-// next.config.ts
-import type { NextConfig } from "next"
-
-const nextConfig: NextConfig = {
-  experimental: { optimizePackageImports: ["@acme/icons"] },
-}
-
-export default nextConfig
-```
+**Another icon library in Next.js:** Turbopack drops the unused icons of a side-effect-free package without configuration. Add the package to `experimental.optimizePackageImports` only when you build with `--webpack`, or when the bundle report still shows icons that no file uses.
 
 Use the icon library that the project configured: read `iconLibrary` from `npx shadcn@latest info`. Inside `Button`, set `data-icon="inline-start"` or `"inline-end"` on the icon and no size or margin classes, because the component sizes it.
 

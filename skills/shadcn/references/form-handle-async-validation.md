@@ -31,7 +31,6 @@ function UsernameForm() {
 **Correct (debounced feedback, authoritative check on submit):**
 
 ```tsx
-import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import { useDebouncedCallback } from "use-debounce"
@@ -45,30 +44,27 @@ type FormValues = z.infer<typeof schema>
 const takenError = { type: "server", message: "Username already taken" }
 
 function UsernameForm() {
-  const [isChecking, setIsChecking] = useState(false)
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { username: "" } })
 
   const checkUsername = useDebouncedCallback(async (username: string) => {
     if (!schema.shape.username.safeParse(username).success) return
-    setIsChecking(true)
-    try {
-      const available = await isUsernameAvailable(username)
-      // Ignore an answer for a value that is no longer in the input
-      if (!available && form.getValues("username") === username) form.setError("username", takenError)
-    } catch {
-      // Early feedback only: the submit checks again
-    } finally {
-      setIsChecking(false)
-    }
+    // Early feedback only: the submit checks again, so ignore a failure here
+    const available = await isUsernameAvailable(username).catch(() => true)
+    // Ignore an answer for a value that is no longer in the input
+    if (!available && form.getValues("username") === username) form.setError("username", takenError)
   }, 500)
 
   async function onSubmit(values: FormValues) {
-    if (!(await isUsernameAvailable(values.username))) {
-      form.setError("username", takenError)
-      return
+    checkUsername.cancel() // After the insert it would report the user's own name as taken
+    try {
+      if (await isUsernameAvailable(values.username)) await createAccount(values)
+      else form.setError("username", takenError)
+    } catch {
+      form.setError("root", { message: "The account was not created. Try again." })
     }
-    await createAccount(values)
   }
+
+  const { errors, isSubmitting } = form.formState
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -78,27 +74,23 @@ function UsernameForm() {
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Username</FieldLabel>
-            <InputGroup>
-              <InputGroupInput
-                {...field}
-                id={field.name}
-                aria-invalid={fieldState.invalid}
-                onChange={(event) => {
-                  form.clearErrors("username")
-                  field.onChange(event)
-                  void checkUsername(event.target.value)
-                }}
-              />
-              {isChecking && (
-                <InputGroupAddon align="inline-end">
-                  <Spinner />
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            <Input
+              {...field}
+              id={field.name}
+              aria-invalid={fieldState.invalid}
+              aria-describedby={fieldState.invalid ? "username-error" : undefined}
+              onChange={(event) => {
+                form.clearErrors("username")
+                field.onChange(event)
+                void checkUsername(event.target.value)
+              }}
+            />
+            {fieldState.invalid && <FieldError id="username-error" errors={[fieldState.error]} />}
           </Field>
         )}
       />
+      {errors.root && <FieldError errors={[errors.root]} />}
+      <Button type="submit" disabled={isSubmitting}>Create account</Button>
     </form>
   )
 }

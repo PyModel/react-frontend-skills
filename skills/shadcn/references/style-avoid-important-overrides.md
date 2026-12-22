@@ -9,7 +9,7 @@ tags: style, important, specificity, tailwind, overrides
 
 shadcn/ui components merge `className` with `cn()`, so a normal utility already replaces the component's own. Use a variant, a theme token or `className` first. Keep Tailwind's `!` modifier for styles that you cannot edit, such as inline styles of a third-party widget.
 
-**Incorrect (no caller can change these colors again):**
+**Incorrect (a caller's `bg-primary` no longer changes the color):**
 
 ```tsx
 function WarningButton({ className, ...props }: React.ComponentProps<typeof Button>) {
@@ -32,7 +32,7 @@ If the look is used more than once, add a variant (see `arch-extend-variants-wit
 If a class does not win:
 
 1. Check that the component passes `className` last to `cn()`.
-2. Check the state prefix: `bg-warning` does not replace `hover:bg-primary/90`.
+2. Check the state prefix: `bg-warning` does not replace `hover:bg-primary/80`.
 3. Check the element. The class can belong on `DialogContent` or `SelectTrigger`, not on the root.
 
 Reference: [Tailwind important modifier](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier)

@@ -34,7 +34,8 @@ function LogViewer({ logs }: { logs: LogEntry[] }) {
   const virtualizer = useVirtualizer({
     count: logs.length,
     getScrollElement: () => scrollRef.current,
-    getItemKey: (index) => logs[index]!.id,
+    // Stable: a new function makes the virtualizer rebuild the layout of every row in each render
+    getItemKey: useCallback((index: number) => logs[index]!.id, [logs]),
     estimateSize: () => 40,
     overscan: 5,
   })

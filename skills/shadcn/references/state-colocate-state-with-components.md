@@ -34,13 +34,14 @@ function SidebarNav() {
 ```tsx
 function SidebarNav() {
   return (
-    // Radix: <Accordion type="multiple" defaultValue={["docs"]}>
     <Accordion defaultValue={["docs"]}>
       <NavSections />
     </Accordion>
   )
 }
 ```
+
+This is Base UI. In a Radix project, write `<Accordion type="single" collapsible defaultValue="docs">`.
 
 **Where state belongs:**
 

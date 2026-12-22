@@ -47,14 +47,17 @@ function Notes() {
 **Correct (React without Next.js; `lazy` needs a default export):**
 
 ```tsx
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useState } from "react"
 
 const RichTextEditor = lazy(async () => {
   const { RichTextEditor } = await import("@/components/rich-text-editor")
   return { default: RichTextEditor }
 })
 
-function NotesEditor() {
+function Notes() {
+  const [isEditing, setIsEditing] = useState(false)
+  if (!isEditing) return <Button onClick={() => setIsEditing(true)}>Edit</Button>
+
   return (
     <Suspense fallback={<Skeleton className="h-75 w-full" />}>
       <RichTextEditor />

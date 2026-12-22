@@ -31,12 +31,13 @@ function Gallery({ images }: { images: ProductImage[] }) {
 
 ```tsx
 function ProductPage({ images }: { images: ProductImage[] }) {
-  const [selectedId, setSelectedId] = useState(images[0]?.id)
-  const selected = images.find((image) => image.id === selectedId)
+  const [selectedId, setSelectedId] = useState<string>()
+  // The first image, until the user selects one and when the selected one is gone
+  const selected = images.find((image) => image.id === selectedId) ?? images[0]
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
-      <Thumbnails images={images} selectedId={selectedId} onSelect={setSelectedId} />
+      <Thumbnails images={images} selectedId={selected?.id} onSelect={setSelectedId} />
       <ImageDetails image={selected} />
     </div>
   )
@@ -52,6 +53,7 @@ function Thumbnails({ images, selectedId, onSelect }: {
       {images.map((image) => (
         <Button
           key={image.id}
+          className="h-auto p-1"
           variant={image.id === selectedId ? "secondary" : "ghost"}
           aria-pressed={image.id === selectedId}
           onClick={() => onSelect(image.id)}

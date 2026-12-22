@@ -37,7 +37,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 
 function Faq({ items }: { items: FaqEntry[] }) {
   return (
-    // Radix: <Accordion type="single" collapsible>
     <Accordion>
       {items.map((item) => (
         <AccordionItem key={item.id} value={item.id}>
@@ -49,6 +48,8 @@ function Faq({ items }: { items: FaqEntry[] }) {
   )
 }
 ```
+
+This is Base UI. In a Radix project, write `<Accordion type="single" collapsible>`.
 
 Add only what the primitive cannot know: an accessible name (`aria-label`, a `*Title`) and `aria-invalid` on a control with an error.
 

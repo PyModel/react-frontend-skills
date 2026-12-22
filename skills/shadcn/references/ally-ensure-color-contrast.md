@@ -36,5 +36,6 @@ Every `*-foreground` token is text on its pair. Check each pair, in `:root` and 
 - `muted-foreground` on `background`, `card` and `muted`, because components use it on all three.
 - `ring` and `input` against the surface behind them. A focus ring or a border that is the only sign of a control needs 3:1. The generated light `ring` has 2.6:1 on white; `oklch(0.6 0 0)` has 3.9:1.
 - An opacity modifier such as `text-muted-foreground/70`, which lowers the ratio.
+- `destructive` on its own tint. The generated destructive `Button` and `Badge` put it on `bg-destructive/10`: 4.0:1 in the light theme. With `oklch(0.52 0.21 27.3)` it is 5.1:1.
 
 Reference: [WCAG 2.2 contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
