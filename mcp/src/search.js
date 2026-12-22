@@ -8,6 +8,15 @@ const PHRASE_BONUS = 1.5
 // SKILL.md and _sections.md mention every rule, so they match everything a little.
 const INDEX_FILE_FACTOR = 0.5
 
+// Question words are rare in the rules, so without this list "how do I" would outweigh the topic.
+const STOP_WORDS = new Set(
+  `a about after all also am an and any are as at be because been before but by can could did do does doing done each
+  for from get gets getting had has have having he her here him his how i if in into is it its just keep like make makes
+  me my need no of off on once one or our out over own really she should so some such than that the their them then there
+  these they this those to too up us use uses using very want was we were what when where which while who why will with
+  without would you your`.split(/\s+/)
+)
+
 // "caching", "cached" and "caches" all index as "cach". Short words stay as they are.
 function stem(word) {
   return word.length > 4 ? word.replace(/(?:ing|ed|es|s|e)$/, '') : word
@@ -15,6 +24,12 @@ function stem(word) {
 
 export function searchTerms(text) {
   return (text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(stem)
+}
+
+function queryTerms(query) {
+  const words = query.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const topic = words.filter((word) => !STOP_WORDS.has(word))
+  return [...new Set((topic.length ? topic : words).map(stem))]
 }
 
 function weightedTerms(file) {
@@ -55,7 +70,7 @@ export class SearchIndex {
   // Files that contain at least one query term, best first.
   search(query, { skill, limit }) {
     const phrase = query.normalize('NFKC').trim().toLowerCase()
-    const terms = [...new Set(searchTerms(query))]
+    const terms = queryTerms(query)
     const matches = []
     for (const { file, counts, length } of this.documents) {
       if (skill && file.skillName !== skill) continue

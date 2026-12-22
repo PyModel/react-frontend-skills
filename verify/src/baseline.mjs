@@ -26,6 +26,13 @@ export function auditedRelease(skill) {
   return entry ? `${entry.package}@${pins()[entry.package]}` : undefined
 }
 
+// A full version of the audited major in a SKILL.md must be the pinned one.
+export function skillVersionProblems(skill, text, version) {
+  const [major] = version.split('.')
+  const stated = text.match(new RegExp(`(?<![\\w.])${major}\\.\\d+\\.\\d+(?![\\w.]*\\d)`, 'g')) ?? []
+  return stated.filter((found) => found !== version).map((found) => `${skill}/SKILL.md states ${found}, the pin is ${version}`)
+}
+
 // Every surface that states the baseline must state the pins.
 export function surfaceProblems(root) {
   const versions = pins()
@@ -37,6 +44,7 @@ export function surfaceProblems(root) {
     const { audited } = PACKAGES.find((entry) => entry.skill === skill)
     if (audited !== version) problems.push(`bin/packages.mjs says ${skill} was audited at ${audited}, the pin is ${version}`)
     if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) problems.push(`verify/package.json must pin ${name} to an exact version`)
+    problems.push(...skillVersionProblems(skill, readFileSync(join(root, 'skills', skill, 'SKILL.md'), 'utf8'), version))
     if (!readme.includes(`\`${name}\` ${version}`)) problems.push(`README.md baseline table does not state ${name} ${version}`)
     if (!agents.includes(`${label} ${version}`)) problems.push(`AGENTS.md baseline does not state ${label} ${version}`)
   }
