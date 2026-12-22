@@ -5,7 +5,9 @@ description: nuqs type-safe URL search-param state.
 
 # Community nuqs Best Practices for Next.js
 
-Comprehensive guide for type-safe URL query state management with nuqs in Next.js applications. Contains 42 rules across 8 categories, prioritized by impact to guide code generation, refactoring, and code review.
+Type-safe URL query state with nuqs 2.10 (2.10.3) in Next.js. Contains 40 rules across 8 categories, prioritized by impact.
+
+Three facts cause most failures. Files that server code imports take their parsers from `nuqs/server`. A component that calls a nuqs hook needs `<Suspense>` above it in a prerendered page. Updates do not reach the server unless the parameter has `shallow: false`.
 
 ## When to Apply
 
@@ -21,9 +23,9 @@ Reference these guidelines when:
 
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
-| 1 | Parser Configuration | CRITICAL | `parser-` |
-| 2 | Adapter & Setup | CRITICAL | `setup-` |
-| 3 | State Management | HIGH | `state-` |
+| 1 | Adapter & Setup | CRITICAL | `setup-` |
+| 2 | Parser Configuration | HIGH | `parser-` |
+| 3 | State Management | MEDIUM-HIGH | `state-` |
 | 4 | Server Integration | HIGH | `server-` |
 | 5 | Performance Optimization | MEDIUM | `perf-` |
 | 6 | History & Navigation | MEDIUM | `history-` |
@@ -32,49 +34,48 @@ Reference these guidelines when:
 
 ## Quick Reference
 
-### 1. Parser Configuration (CRITICAL)
+### 1. Adapter & Setup (CRITICAL)
+
+- [`setup-nuqs-adapter`](references/setup-nuqs-adapter.md) - Wrap app with NuqsAdapter
+- [`setup-use-client`](references/setup-use-client.md) - Call hooks in a Client Component below Suspense
+- [`setup-import-server`](references/setup-import-server.md) - Import from nuqs/server in server and shared files
+- [`setup-nextjs-version`](references/setup-nextjs-version.md) - Verify framework compatibility before setup
+- [`setup-shared-parsers`](references/setup-shared-parsers.md) - Define shared parsers in dedicated file
+
+### 2. Parser Configuration (HIGH)
 
 - [`parser-use-typed-parsers`](references/parser-use-typed-parsers.md) - Use typed parsers for non-string values
 - [`parser-with-default`](references/parser-with-default.md) - Use withDefault for non-nullable state
 - [`parser-enum-validation`](references/parser-enum-validation.md) - Use enum parsers for constrained values
 - [`parser-array-format`](references/parser-array-format.md) - Choose correct array parser format
 - [`parser-json-validation`](references/parser-json-validation.md) - Validate JSON parser input
-- [`parser-date-format`](references/parser-date-format.md) - Select appropriate date parser
+- [`parser-date-format`](references/parser-date-format.md) - Select the date parser that matches the value
 - [`parser-index-offset`](references/parser-index-offset.md) - Use parseAsIndex for 1-based URL display
 - [`parser-hex-colors`](references/parser-hex-colors.md) - Use parseAsHex for color values
 
-### 2. Adapter & Setup (CRITICAL)
-
-- [`setup-nuqs-adapter`](references/setup-nuqs-adapter.md) - Wrap app with NuqsAdapter
-- [`setup-use-client`](references/setup-use-client.md) - Add 'use client' directive for hooks
-- [`setup-import-server`](references/setup-import-server.md) - Import server utilities from nuqs/server
-- [`setup-nextjs-version`](references/setup-nextjs-version.md) - Ensure compatible Next.js version
-- [`setup-shared-parsers`](references/setup-shared-parsers.md) - Define shared parsers in dedicated file
-
-### 3. State Management (HIGH)
+### 3. State Management (MEDIUM-HIGH)
 
 - [`state-use-query-states`](references/state-use-query-states.md) - Use useQueryStates for related parameters
-- [`state-functional-updates`](references/state-functional-updates.md) - Use functional updates for derived state
+- [`state-functional-updates`](references/state-functional-updates.md) - Use functional updates for a value based on the previous one
 - [`state-clear-with-null`](references/state-clear-with-null.md) - Clear URL parameters with null
 - [`state-controlled-inputs`](references/state-controlled-inputs.md) - Handle controlled input value properly
-- [`state-avoid-derived`](references/state-avoid-derived.md) - Avoid derived state from URL parameters
+- [`state-avoid-derived`](references/state-avoid-derived.md) - Do not copy URL state into useState (breaks Back and Forward)
 - [`state-options-inheritance`](references/state-options-inheritance.md) - Use withOptions for parser-level configuration
 - [`state-setter-return`](references/state-setter-return.md) - Use setter return value for URL access
 
 ### 4. Server Integration (HIGH)
 
-- [`server-search-params-cache`](references/server-search-params-cache.md) - Use createSearchParamsCache for Server Components
+- [`server-search-params-cache`](references/server-search-params-cache.md) - Parse searchParams with createLoader, or createSearchParamsCache for nested components
 - [`server-shallow-false`](references/server-shallow-false.md) - Use shallow:false to trigger server re-renders
 - [`server-use-transition`](references/server-use-transition.md) - Integrate useTransition for loading states
 - [`server-parse-before-get`](references/server-parse-before-get.md) - Call parse() before get() in Server Components
-- [`server-share-parsers`](references/server-share-parsers.md) - Share parsers between client and server
 - [`server-next15-async`](references/server-next15-async.md) - Await async searchParams in App Router pages
 
 ### 5. Performance Optimization (MEDIUM)
 
 - [`perf-throttle-updates`](references/perf-throttle-updates.md) - Throttle URL updates with limitUrlUpdates
 - [`perf-clear-on-default`](references/perf-clear-on-default.md) - Use clearOnDefault for clean URLs
-- [`perf-avoid-rerender`](references/perf-avoid-rerender.md) - Memoize components using URL state
+- [`perf-avoid-rerender`](references/perf-avoid-rerender.md) - Call URL hooks low in the component tree
 - [`perf-serialize-utility`](references/perf-serialize-utility.md) - Use createSerializer for link URLs
 - [`perf-debounce-search`](references/perf-debounce-search.md) - Debounce server-bound search updates
 
@@ -83,7 +84,6 @@ Reference these guidelines when:
 - [`history-push-navigation`](references/history-push-navigation.md) - Use history:push for navigation-like state
 - [`history-replace-ephemeral`](references/history-replace-ephemeral.md) - Use history:replace for ephemeral state
 - [`history-scroll-behavior`](references/history-scroll-behavior.md) - Control scroll behavior on URL changes
-- [`history-back-sync`](references/history-back-sync.md) - Handle browser back/forward navigation
 
 ### 7. Debugging & Testing (LOW-MEDIUM)
 

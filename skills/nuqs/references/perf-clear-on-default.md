@@ -1,32 +1,31 @@
 ---
 title: Use clearOnDefault for Clean URLs
-impact: MEDIUM
-impactDescription: reduces URL length by 20-50% for default values
+impact: LOW-MEDIUM
+impactDescription: one short URL for the default view
 tags: perf, clearOnDefault, url-cleanup, defaults, seo
 ---
 
 ## Use clearOnDefault for Clean URLs
 
-By default, nuqs removes parameters from the URL when they match the default value. This keeps URLs clean. Set `clearOnDefault: false` only when you need the parameter always visible.
+When state is set to its default value, nuqs removes the key from the URL. Keep this behaviour. Set `clearOnDefault: false` only when a shared link must keep its meaning after you change the default in the code.
 
-**Incorrect (default always shown in URL):**
+**Incorrect (`/products` and `/products?page=1` are two URLs for one view):**
 
 ```tsx
 'use client'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
 export default function Pagination() {
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1).withOptions({
-    clearOnDefault: false // Unnecessary!
-  }))
-  // URL always shows ?page=1 even on first page
-  // Clutters shareable URLs, hurts SEO
+  const [page, setPage] = useQueryState(
+    'page',
+    parseAsInteger.withDefault(1).withOptions({ clearOnDefault: false })
+  )
 
-  return <button onClick={() => setPage(1)}>First</button>
+  return <button onClick={() => setPage(1)}>First (now {page})</button>
 }
 ```
 
-**Correct (clean URLs by default):**
+**Correct (page 1 is always `/products`):**
 
 ```tsx
 'use client'
@@ -34,22 +33,22 @@ import { useQueryState, parseAsInteger } from 'nuqs'
 
 export default function Pagination() {
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-  // clearOnDefault: true (default)
-  // page=1: URL is /search (clean)
-  // page=2: URL is /search?page=2
 
-  return (
-    <div>
-      <button onClick={() => setPage(1)}>First</button>
-      <button onClick={() => setPage(p => p + 1)}>Next</button>
-    </div>
-  )
+  return <button onClick={() => setPage(1)}>First (now {page})</button>
 }
 ```
 
-**When clearOnDefault: false is appropriate:**
-- Analytics tracking requires all parameters
-- API expects explicit parameter even for default
-- Debugging where you need to see all state
+**When `clearOnDefault: false` is right:**
 
-Reference: [nuqs clearOnDefault](https://nuqs.dev/docs/options)
+```tsx
+import { parseAsStringLiteral } from 'nuqs/server'
+
+// The default sort may change later. Links that users share now must keep "newest".
+export const sort = parseAsStringLiteral(['newest', 'popular'])
+  .withDefault('newest')
+  .withOptions({ clearOnDefault: false })
+```
+
+nuqs never writes a default to the URL by itself, also with `false`: the key appears when the state is set. For state that does not change the content of the page, also set a canonical URL without the query string.
+
+Reference: [nuqs clearOnDefault](https://nuqs.dev/docs/options#clear-on-default)

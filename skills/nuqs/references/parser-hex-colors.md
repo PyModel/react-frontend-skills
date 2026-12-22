@@ -1,15 +1,15 @@
 ---
 title: Use parseAsHex for Color Values
-impact: MEDIUM
-impactDescription: 50% shorter URLs for color parameters
+impact: LOW
+impactDescription: a color in the URL reads as hexadecimal, not as a decimal number
 tags: parser, parseAsHex, colors, hexadecimal
 ---
 
 ## Use parseAsHex for Color Values
 
-When storing color values in URLs, `parseAsHex` provides cleaner hexadecimal representation instead of decimal numbers.
+For a numeric color in the URL, `parseAsHex` writes hexadecimal digits. The state stays a number.
 
-**Incorrect (decimal in URL):**
+**Incorrect (`?color=16711680` tells the reader nothing):**
 
 ```tsx
 'use client'
@@ -20,7 +20,6 @@ export default function ColorPicker() {
     'color',
     parseAsInteger.withDefault(0xff0000)
   )
-  // URL: ?color=16711680 (not human-readable)
 
   const hexString = color.toString(16).padStart(6, '0')
 
@@ -45,8 +44,7 @@ export default function ColorPicker() {
     'color',
     parseAsHex.withDefault(0xff0000)
   )
-  // URL: ?color=ff0000 (human-readable)
-  // State: 16711680 (number for calculations)
+  // URL: ?color=ff0000, state: 16711680
 
   const hexString = color.toString(16).padStart(6, '0')
 
@@ -60,9 +58,6 @@ export default function ColorPicker() {
 }
 ```
 
-**Benefits:**
-- URLs are readable: `?color=ff0000` vs `?color=16711680`
-- State is numeric for calculations
-- Standard hex color format in URL
+The parser drops leading zero bytes: blue (`0x0000ff`) is `?color=ff`. Keep the `padStart(6, '0')` when you build a CSS color.
 
-Reference: [nuqs parseAsHex](https://nuqs.dev/docs/parsers)
+Reference: [nuqs parseAsHex](https://nuqs.dev/docs/parsers/built-in#hexadecimal)

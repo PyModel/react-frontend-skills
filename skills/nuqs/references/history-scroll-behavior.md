@@ -1,15 +1,15 @@
 ---
 title: Control Scroll Behavior on URL Changes
 impact: MEDIUM
-impactDescription: prevents jarring scroll jumps on state changes
+impactDescription: users keep their place on a filter change and see the top of a new page
 tags: history, scroll, ux, navigation, viewport
 ---
 
 ## Control Scroll Behavior on URL Changes
 
-By default, nuqs doesn't scroll on URL changes. Use the `scroll` option to control whether state changes scroll to the top of the page.
+By default, nuqs does not scroll when it changes the URL. Set `scroll: true` only for changes that replace the main content, such as pagination.
 
-**Incorrect (unwanted scroll on filter change):**
+**Incorrect (each filter change moves the user to the top):**
 
 ```tsx
 'use client'
@@ -17,7 +17,7 @@ import { useQueryState, parseAsString } from 'nuqs'
 
 export default function FilterPanel() {
   const [filter, setFilter] = useQueryState('filter', parseAsString.withDefault('').withOptions({
-    scroll: true // Bad for filters - user loses their place!
+    scroll: true
   }))
 
   return (
@@ -57,4 +57,4 @@ export default function SearchPage() {
 }
 ```
 
-Reference: [nuqs Scroll Option](https://nuqs.dev/docs/options)
+Reference: [nuqs Scroll Option](https://nuqs.dev/docs/options#scroll)

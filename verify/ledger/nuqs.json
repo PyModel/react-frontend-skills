@@ -1,0 +1,315 @@
+{
+  "advanced-custom-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the example parser is bijective and returns null for \":up\" and \"secret:asc\".",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Correct parser accepted any string, so ?sort=x gave a sort by an unknown column. It now returns null for a value that it does not accept.",
+    "hash": "5a65e3b9c7a8",
+    "against": "nuqs@2.10.3"
+  },
+  "advanced-eq-function": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without eq, setting an object equal to the default writes ?sort=name; with eq the key leaves the URL. The source calls eq only against the default value.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that eq prevents URL updates when the same value is set twice; nuqs uses it only for the comparison with the default. Removed the array example (parseAsArrayOf has eq) and the unvalidated JSON.parse example.",
+    "hash": "ad4fa6b27b9c",
+    "against": "nuqs@2.10.3"
+  },
+  "advanced-framework-adapters": {
+    "verdict": "PROVEN",
+    "evidence": "The d.ts marks nuqs/adapters/react-router as deprecated and for v6 only, and documents serverSearch. adapters.mdx states that shallow: false has no effect in a React SPA and advises the own search params API of TanStack Router.",
+    "source": "node_modules/nuqs/dist/adapters/react-router.d.ts",
+    "refuted": "The Incorrect block used the Next.js adapter outside Next.js, an unlikely mistake, and the table recommended the deprecated Remix and React Router v6 adapters. Fixed.",
+    "hash": "6df401a37dfe",
+    "against": "nuqs@2.10.3"
+  },
+  "advanced-url-keys": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: urlKeys renames the key in the URL only. The d.ts shows urlKeys as an option of the hook, createLoader, createSerializer and createSearchParamsCache; batching.mdx recommends the UrlKeys type for the shared map.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"50-70%\" shorter URLs and less bandwidth, and used the global Map class as a component. Rewritten around the real failure: a loader without the same map.",
+    "hash": "7f9530d7591f",
+    "against": "nuqs@2.10.3"
+  },
+  "debug-common-errors": {
+    "verdict": "PROVEN",
+    "evidence": "The error table of the package source has the codes 303, 404, 409, 414, 429 and 500 with these texts. The adapter, Suspense, cache and value={null} rows are executed in the two nuqs probes.",
+    "source": "node_modules/nuqs/dist/server.js",
+    "refuted": "Named an error that nuqs does not produce (\"Cannot read property 'push' of undefined\"), listed a hydration mismatch from different defaults and had no Suspense row. Rewritten with the real messages.",
+    "hash": "3cc6e784fc97",
+    "against": "nuqs@2.10.3"
+  },
+  "debug-enable-logging": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with only the localStorage flag nothing is logged; after import \"nuqs/debug\" the hook messages appear. The source calls performance.mark with the message text.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Told readers to set the flag only, which logs nothing in 2.10.3, showed log lines and timing marker names (nuqs:parse, nuqs:serialize, nuqs:update) that do not exist, and claimed \"5-10x\". Rewritten.",
+    "hash": "522dba6fb685",
+    "against": "nuqs@2.10.3"
+  },
+  "debug-testing": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the example test passes as written with withNuqsTestingAdapter; without an adapter the hook throws; without hasMemory a second update does not include the first.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "a8005f871999",
+    "against": "nuqs@2.10.3"
+  },
+  "history-push-navigation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the React adapter: two pushes add two history entries and Back shows page 2. options.mdx names tabs and modals as uses and warns against a global push.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Listed filter panel expansion as a use for push, against the maintainers' warning. Removed.",
+    "hash": "2dba4de7017c",
+    "against": "nuqs@2.10.3"
+  },
+  "history-replace-ephemeral": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two updates with replace add no history entry. A submitted form with key={query} shows the earlier query after Back.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The hybrid example copied the query into useState, so the input kept the old text after Back and contradicted state-avoid-derived. Fixed.",
+    "hash": "413d21348197",
+    "against": "nuqs@2.10.3"
+  },
+  "history-scroll-behavior": {
+    "verdict": "PROVEN",
+    "evidence": "The hook sets scroll to false by default, and the App Router adapter calls window.scrollTo(0, 0) only when scroll is true.",
+    "source": "node_modules/nuqs/dist/impl.app-DV95crWs.js",
+    "hash": "be39f5c71672",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-array-format": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsArrayOf parses 1,x,3 to [1,3] and parseAsNativeArrayOf has the default []. The PHP manual (faq.html) states that repeated keys without [] overwrite each other.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Recommended parseAsNativeArrayOf for \"PHP/Rails backends\"; PHP keeps only the last value unless the key ends in []. Added withDefault([]) to a parser that already has it. Fixed.",
+    "hash": "7272a55a7066",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-date-format": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsIsoDate reads midnight UTC, shows the previous day in New York, writes the previous day for a local midnight at +02:00, and throws RangeError for new Date(\"\").",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Incorrect block (parseAsIsoDateTime in a date picker) caused no wrong date, and both blocks threw a RangeError when the user cleared the input. Rewritten around the UTC day with valueAsDate.",
+    "hash": "1b255c0424b8",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-enum-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsStringLiteral([\"asc\",\"desc\"]).parse(\"malicious\") is null. The d.ts shows parseAsStringEnum and parseAsNumberLiteral with the same contract.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "d40b31a35d9f",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-hex-colors": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsHex writes 0xff0000 as ff0000 and 0x0000ff as ff.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"50% shorter URLs\" and a \"standard hex color format\"; leading zero bytes are dropped, so blue is ?color=ff. Fixed.",
+    "hash": "9b4718db6a46",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-index-offset": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsIndex reads \"1\" as 0, writes 4 as \"5\" and reads \"0\" as -1.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Promised \"no off-by-one bugs\"; ?page=0 gives -1. Added the clamp note, HIGH lowered to MEDIUM.",
+    "hash": "d4a6491be88f",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-json-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: malformed JSON, a rejected shape and a missing validator all give null without a throw; a Zod schema passes valid data. The d.ts requires a Standard Schema or (value) => T | null.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that parseAsJson<T>() without a validator passes bad data and crashes on malformed JSON; it does not compile and always returns null. The type-guard validator returned a boolean and the Zod example did not compile. Rewritten with a schema.",
+    "hash": "f37f149922c8",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-use-typed-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsInteger gives a number or null, accepts \"12abc\" as 12 and \"-5\" as -5 (no range check). The snippet compiler confirms the Incorrect state is string | null and the Correct state is number | null.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Incorrect block converted with Number() and worked, so it did not show the harm; the list named parseAsJson<T>() without its required validator. Fixed. CRITICAL lowered to HIGH.",
+    "hash": "d8a365c63afc",
+    "against": "nuqs@2.10.3"
+  },
+  "parser-with-default": {
+    "verdict": "PROVEN",
+    "evidence": "useQueryStates returns state ?? defaultValue ?? null, so a missing or rejected value gives the default and the URL is not written. The snippet compiler confirms number versus number | null.",
+    "source": "node_modules/nuqs/dist/index.js",
+    "refuted": "Rated CRITICAL although a fallback at each use works the same; lowered to MEDIUM.",
+    "hash": "29b4e73ed8d7",
+    "against": "nuqs@2.10.3"
+  },
+  "perf-avoid-rerender": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a change re-renders the children of the hook owner, but not a memoized child or a sibling. Only the React and React Router adapters import the key-isolation module; the Next.js adapter uses useSearchParams for all keys. react.dev states that React Compiler replaces manual memo.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Recommended React.memo first; react.dev calls it unnecessary with React Compiler. The rule now moves the hook down and names memo as the second option.",
+    "hash": "d8097acbdc8d",
+    "against": "nuqs@2.10.3"
+  },
+  "perf-clear-on-default": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a value equal to the default leaves the URL. options.mdx gives a changing default as the reason for clearOnDefault: false and says the default is not written unless it is set. seo.mdx recommends the canonical URL.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"20-50%\" shorter URLs and that the URL \"always shows ?page=1\"; the default is never written on load. Listed analytics and debugging as reasons for false. Fixed.",
+    "hash": "7131bed9b987",
+    "against": "nuqs@2.10.3"
+  },
+  "perf-debounce-search": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with a call-level debounce the input value changes at once and the URL after the delay; a call without it writes at once. options.mdx recommends the call-level form, and client-side fetching with a debounced value.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "5385722f4ead",
+    "against": "nuqs@2.10.3"
+  },
+  "perf-serialize-utility": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: serialize({page:2}) returns \"?page=2\", serialize({page:1}) returns \"\" for the default, and a base keeps its other parameters. A check in Chrome showed that an empty href resolves to the current URL with its query.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The examples wrote `?${serialize(...)}`, which gives \"??page=2\", and gave a result with a default value in it. Fixed.",
+    "hash": "2e5094e1a761",
+    "against": "nuqs@2.10.3"
+  },
+  "perf-throttle-updates": {
+    "verdict": "PROVEN",
+    "evidence": "The source sets the default throttle to 50 ms, 120 ms for Safari 17+ and 320 ms for older Safari, and ignores a lower value. options.mdx recommends throttle for a steady rate and debounce when only the final value matters.",
+    "source": "node_modules/nuqs/dist/debounce-DfBW1PC1.js",
+    "refuted": "The Incorrect block was a search input and the Correct block an unrelated slider without shallow: false, where a throttle saves no request. Rewritten with one component.",
+    "hash": "61ab1b985866",
+    "against": "nuqs@2.10.3"
+  },
+  "server-next15-async": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: destructuring a loader result that is not awaited gives undefined, and an await at the top of the page fails next build with Cache Components. The Incorrect block compiles.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Said that the wrong prop type is a type error at parse(); that code compiles and returns undefined. The Correct page awaited at the top. Fixed.",
+    "hash": "54c8ae5dadd7",
+    "against": "nuqs@2.10.3"
+  },
+  "server-parse-before-get": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: get() without parse() throws \"Empty search params cache\"; with parse() in the parent the nested component renders the values.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Claimed get() may return undefined; it always throws. The page awaited parse() at the top, which fails next build with Cache Components. Fixed.",
+    "hash": "1230e1d4b08d",
+    "against": "nuqs@2.10.3"
+  },
+  "server-search-params-cache": {
+    "verdict": "PROVEN",
+    "evidence": "Probes in a built app: the loader gives a page its parsed values below Suspense, get() gives them to a nested component, and get() inside use cache throws. The nuqs docs present the loader first and the cache for deeply nested components. The source throws the layout message NUQS-500.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Taught createSearchParamsCache as the only way and never mentioned createLoader; the page awaited searchParams at the top, which fails next build with Cache Components. Rewritten.",
+    "hash": "8040443b406c",
+    "against": "nuqs@2.10.3"
+  },
+  "server-shallow-false": {
+    "verdict": "PROVEN",
+    "evidence": "The App Router adapter calls router.replace only when shallow is false; otherwise it only writes the History API. options.mdx names the searchParams prop, getServerSideProps and loaders as the readers.",
+    "source": "node_modules/nuqs/dist/impl.app-DV95crWs.js",
+    "hash": "e52df4a62556",
+    "against": "nuqs@2.10.3"
+  },
+  "server-use-transition": {
+    "verdict": "PROVEN",
+    "evidence": "The adapter runs router.replace inside the startTransition functions that the hooks pass. options.mdx (Transitions) states that shallow: false must be set explicitly.",
+    "source": "https://nuqs.dev/docs/options#transitions",
+    "refuted": "Claimed \"100% visibility\", showed a text search without a debounce against perf-debounce-search, and disabled the fieldset while pending, which takes focus from the control. Fixed.",
+    "hash": "913b881650e4",
+    "against": "nuqs@2.10.3"
+  },
+  "setup-import-server": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component that uses parsers imported from nuqs fails next build, createSearchParamsCache is not exported by nuqs, and one nuqs/server file serves both a loader and a client hook.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Told readers to import parsers from nuqs in client code and nuqs/server on the server, which leaves no correct import for a shared file. Now nuqs/server for shared files.",
+    "hash": "b40eddbfd104",
+    "against": "nuqs@2.10.3"
+  },
+  "setup-nextjs-version": {
+    "verdict": "PROVEN",
+    "evidence": "The peerDependencies of nuqs 2.10.3 state next >=14.2.0, react >=18.2.0 || ^19, react-router up to ^8 and @tanstack/react-router ^1. The adapters page states that TanStack Start is not covered.",
+    "source": "node_modules/nuqs/package.json",
+    "hash": "de153f212aa0",
+    "against": "nuqs@2.10.3"
+  },
+  "setup-nuqs-adapter": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a hook rendered without an adapter throws \"nuqs requires an adapter to work with your framework\" (NUQS-404); the default context value throws in the package source. The App Router setup builds and serves in next-app.test.ts.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed the hooks \"may fail silently\" and \"prevents 100% of hook failures\"; they always throw. Listed nuqs/adapters/react as \"with react-router\". Fixed, adapter list moved to advanced-framework-adapters.",
+    "hash": "41ae14967ef8",
+    "against": "nuqs@2.10.3"
+  },
+  "setup-shared-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: two hooks on one key with different parsers both return the last value set (\"abc\" from an integer hook), and one parser file from nuqs/server serves the loader and the client hook in a real build.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The shared file imported parsers from nuqs, which breaks server use, and claimed that TypeScript catches mismatches between separate definitions. Fixed; server-share-parsers merged into this rule.",
+    "hash": "e4b34495ea43",
+    "against": "nuqs@2.10.3"
+  },
+  "setup-use-client": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: next build fails for useQueryState in a Server Component, and also for a \"use client\" page without Suspense, with and without Cache Components. The page with Suspense builds and returns 200.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "The Correct example put \"use client\" on the page without Suspense: next build fails with the missing-suspense error. No rule mentioned Suspense. Fixed.",
+    "hash": "c341848931f0",
+    "against": "nuqs@2.10.3"
+  },
+  "state-avoid-derived": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the React adapter: after history.back() the hook shows page 2 and a useState copy keeps its first value. react.dev recommends computing derived values during render.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Recommended useMemo for a comparison and an addition, claimed the sync effect \"can cause loops\", and allowed a debounced local copy that contradicts perf-debounce-search. Fixed; history-back-sync merged into this rule.",
+    "hash": "da47bc15f2ca",
+    "against": "nuqs@2.10.3"
+  },
+  "state-clear-with-null": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: setting \"\" writes ?q= for a parser without a default and removes the key when \"\" is the default. null removes the key in every case.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that an empty string or 0 always stays in the URL; a value equal to the default is removed. Fixed, HIGH lowered to MEDIUM.",
+    "hash": "163cc121fc29",
+    "against": "nuqs@2.10.3"
+  },
+  "state-controlled-inputs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with value={null} the input keeps the text \"react\" after setQuery(null) and React logs an error; with a fallback the input is empty.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Named only a console warning as the harm and quoted the wrong moment for it; the real harm is an input that keeps the old text. HIGH lowered to MEDIUM.",
+    "hash": "6ba45d7d9ccc",
+    "against": "nuqs@2.10.3"
+  },
+  "state-functional-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two setCount(count + 1) calls add 1, two setCount(c => c + 1) calls add 2.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "0c7dfd76a80a",
+    "against": "nuqs@2.10.3"
+  },
+  "state-options-inheritance": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: call options win over parser options, parser options over hook options, and hook options over the adapter defaultOptions.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The shared parser file imported from nuqs (not usable on the server), and the example set history: push on a text search, which history-replace-ephemeral forbids. Rewritten.",
+    "hash": "16c0382993f9",
+    "against": "nuqs@2.10.3"
+  },
+  "state-setter-return": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the setter resolves to a URLSearchParams whose string is q=a+b, and location.search changes only when the promise resolves.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed the promise resolves to a search string. It is a URLSearchParams. Fixed.",
+    "hash": "6204fa7bfd7a",
+    "against": "nuqs@2.10.3"
+  },
+  "state-use-query-states": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: setters called in one tick make one URL update and one history entry; useQueryStates updates a subset of keys, and null clears only its own keys.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that three useQueryState setters cause three URL updates and three history entries; they are batched into one. Rewritten around one object and one setter, HIGH lowered to MEDIUM.",
+    "hash": "cb12b80297d7",
+    "against": "nuqs@2.10.3"
+  }
+}

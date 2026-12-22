@@ -1,73 +1,58 @@
 ---
 title: Define Shared Parsers in Dedicated File
 impact: HIGH
-impactDescription: prevents parser mismatch bugs between components
-tags: setup, parsers, organization, reusability, consistency
+impactDescription: prevents a different type or default for the same key
+tags: setup, parsers, organization, reusability, client-server
 ---
 
 ## Define Shared Parsers in Dedicated File
 
-When multiple components use the same URL parameters, define parsers in a shared file. This prevents mismatches where one component uses `parseAsInteger` and another uses `parseAsString` for the same parameter.
+Define the parsers of a page once, in a file that server and client code import. Two definitions of one key drift apart, and TypeScript cannot compare them. Hooks on the same key also share the last value that was set, even when their parsers differ, so one of them receives the wrong type.
 
-**Incorrect (duplicate parser definitions):**
+**Incorrect (the server shows page 1, the client shows page 0):**
 
 ```tsx
-// components/Pagination.tsx
+// app/search/page.tsx
+import { createLoader, parseAsInteger } from 'nuqs/server'
+
+const loadSearchParams = createLoader({ page: parseAsInteger.withDefault(1) })
+
+// components/pagination.tsx
 'use client'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
 export function Pagination() {
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-  return <button onClick={() => setPage(p => p + 1)}>Next</button>
-}
+  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(0))
 
-// components/PageInfo.tsx
-'use client'
-import { useQueryState } from 'nuqs'
-
-export function PageInfo() {
-  const [page] = useQueryState('page') // String parser - mismatch!
-  return <span>Page: {page}</span> // Shows "1" not 1
+  return <button onClick={() => setPage(p => p + 1)}>Page {page}</button>
 }
 ```
 
-**Correct (shared parsers):**
+**Correct (one definition):**
 
 ```tsx
-// lib/searchParams.ts
-import { parseAsInteger, parseAsString, parseAsStringLiteral } from 'nuqs'
+// lib/search-params.ts
+import { createLoader, parseAsInteger, parseAsString } from 'nuqs/server' // also works in client files
 
 export const searchParams = {
-  page: parseAsInteger.withDefault(1),
-  query: parseAsString.withDefault(''),
-  sort: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('asc')
+  q: parseAsString.withDefault(''),
+  page: parseAsInteger.withDefault(1)
 }
 
-// components/Pagination.tsx
+export const loadSearchParams = createLoader(searchParams)
+
+// components/pagination.tsx
 'use client'
 import { useQueryState } from 'nuqs'
-import { searchParams } from '@/lib/searchParams'
+import { searchParams } from '@/lib/search-params'
 
 export function Pagination() {
   const [page, setPage] = useQueryState('page', searchParams.page)
-  return <button onClick={() => setPage(p => p + 1)}>Next</button>
-}
 
-// components/PageInfo.tsx
-'use client'
-import { useQueryState } from 'nuqs'
-import { searchParams } from '@/lib/searchParams'
-
-export function PageInfo() {
-  const [page] = useQueryState('page', searchParams.page)
-  return <span>Page: {page}</span> // Correctly typed as number
+  return <button onClick={() => setPage(p => p + 1)}>Page {page}</button>
 }
 ```
 
-**Benefits:**
-- Single source of truth for parser configuration
-- TypeScript catches mismatches at compile time
-- Easy to update defaults in one place
-- Shared between client and server (with proper imports)
+If several components use the same keys, export a hook such as `useSearchFilters()` that calls `useQueryStates(searchParams)`.
 
-Reference: [nuqs Documentation](https://nuqs.dev/docs)
+Reference: [nuqs Tips and tricks](https://nuqs.dev/docs/tips-tricks)

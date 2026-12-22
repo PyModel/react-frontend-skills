@@ -1,82 +1,60 @@
 ---
 title: Call parse() Before get() in Server Components
 impact: HIGH
-impactDescription: prevents undefined values and runtime errors
-tags: server, parse, get, searchParamsCache, initialization
+impactDescription: prevents the "Empty search params cache" error
+tags: server, parse, get, createSearchParamsCache, initialization
 ---
 
 ## Call parse() Before get() in Server Components
 
-`createSearchParamsCache` requires calling `parse()` at the page level before calling `get()` in nested components. Forgetting `parse()` causes `get()` to return undefined or throw.
+A cache from `createSearchParamsCache` is empty until `parse()` runs. `get()` and `all()` throw on an empty cache. Await `parse()` in a component above all components that call `get()`.
 
-**Incorrect (missing parse):**
+**Incorrect (`get()` throws `Empty search params cache`, NUQS-500):**
 
 ```tsx
 // app/search/page.tsx
-import { ResultsHeader } from './ResultsHeader'
+import { searchParamsCache } from '@/lib/search-params'
 
-export default async function SearchPage({ searchParams }) {
-  // Missing: await searchParamsCache.parse(searchParams)
-
-  return (
-    <div>
-      <ResultsHeader /> {/* Will fail or return undefined */}
-      <Results />
-    </div>
-  )
+function ResultsHeader() {
+  return <h1>Results for {searchParamsCache.get('q')}</h1>
 }
 
-// components/ResultsHeader.tsx
-import { searchParamsCache } from '@/lib/searchParams'
-
-export function ResultsHeader() {
-  const query = searchParamsCache.get('q') // Error: cache not initialized
-  return <h1>Results for {query}</h1>
+export default function SearchPage() {
+  return <ResultsHeader />
 }
 ```
 
-**Correct (parse at page level):**
+**Correct (the parent parses, then renders the readers):**
 
 ```tsx
 // app/search/page.tsx
-import { searchParamsCache } from '@/lib/searchParams'
-import { ResultsHeader } from './ResultsHeader'
+import { Suspense } from 'react'
 import type { SearchParams } from 'nuqs/server'
+import { searchParamsCache } from '@/lib/search-params'
 
-type PageProps = {
+type Props = {
   searchParams: Promise<SearchParams>
 }
 
-export default async function SearchPage({ searchParams }: PageProps) {
-  // Parse FIRST, before rendering any children
-  await searchParamsCache.parse(searchParams)
-
+export default function SearchPage({ searchParams }: Props) {
   return (
-    <div>
-      <ResultsHeader /> {/* Now get() works */}
-      <Results />
-    </div>
+    <Suspense fallback={<p>Loading results...</p>}>
+      <Search searchParams={searchParams} />
+    </Suspense>
   )
 }
 
-// components/ResultsHeader.tsx
-import { searchParamsCache } from '@/lib/searchParams'
+async function Search({ searchParams }: Props) {
+  await searchParamsCache.parse(searchParams)
 
-export function ResultsHeader() {
-  const query = searchParamsCache.get('q') // Works correctly
-  return <h1>Results for {query}</h1>
+  return <ResultsHeader />
+}
+
+function ResultsHeader() {
+  return <h1>Results for {searchParamsCache.get('q')}</h1>
 }
 ```
 
-**Parse and destructure in one step:**
+A component beside `Search` can render before `parse()` finishes, so it must not call `get()`.
 
-```tsx
-export default async function SearchPage({ searchParams }: PageProps) {
-  const { q, page } = await searchParamsCache.parse(searchParams)
-  // Use q and page directly, or let children use get()
-
-  return <Results query={q} page={page} />
-}
-```
-
-Reference: [nuqs Server Cache](https://nuqs.dev/docs/server-side)
+Reference: [nuqs Server Cache](https://nuqs.dev/docs/server-side#cache)

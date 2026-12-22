@@ -1,82 +1,69 @@
 ---
 title: Use Framework-Specific Adapters
 impact: LOW
-impactDescription: prevents URL sync failures in non-Next.js apps
-tags: advanced, adapters, remix, react-router, frameworks
+impactDescription: connects the hooks to the router that the app uses
+tags: advanced, adapters, react-router, tanstack-router, vite, frameworks
 ---
 
 ## Use Framework-Specific Adapters
 
-nuqs works with multiple React frameworks through adapters. Use the correct adapter for your framework to ensure proper URL synchronization.
+Outside Next.js, import `NuqsAdapter` from the entry point of your router. For Next.js, see [setup-nuqs-adapter](setup-nuqs-adapter.md).
 
-**Incorrect (wrong adapter for React Router):**
+| Router | Import path |
+|--------|-------------|
+| React Router v8 | `nuqs/adapters/react-router/v8` |
+| React Router v7 | `nuqs/adapters/react-router/v7` |
+| No router (Vite, server-rendered islands) | `nuqs/adapters/react` |
+| TanStack Router (experimental) | `nuqs/adapters/tanstack-router` |
+
+**Incorrect (the unversioned path is the deprecated React Router v6 adapter):**
 
 ```tsx
-// src/main.tsx
-import { NuqsAdapter } from 'nuqs/adapters/next/app' // Wrong!
-import { BrowserRouter } from 'react-router-dom'
+// app/root.tsx
+import { NuqsAdapter } from 'nuqs/adapters/react-router'
+import { Outlet } from 'react-router'
 
-function App() {
+export default function App() {
   return (
-    <BrowserRouter>
-      <NuqsAdapter> {/* This won't work with React Router */}
-        <Routes />
-      </NuqsAdapter>
-    </BrowserRouter>
-  )
-}
-```
-
-**Correct (React Router v7/v8 adapter):**
-
-```tsx
-// src/main.tsx
-import { NuqsAdapter } from 'nuqs/adapters/react-router/v7'
-import { BrowserRouter } from 'react-router'
-
-function App() {
-  return (
-    <BrowserRouter>
-      <NuqsAdapter>
-        <Routes />
-      </NuqsAdapter>
-    </BrowserRouter>
-  )
-}
-```
-
-On React Router v8, import from `nuqs/adapters/react-router/v8` instead — it currently re-exports the v7 adapter, but pinning the v8 path keeps your imports correct if the implementations ever diverge.
-
-**TanStack Router (experimental):**
-
-```tsx
-// src/routes/__root.tsx
-import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  component: () => (
     <NuqsAdapter>
       <Outlet />
     </NuqsAdapter>
-  ),
-})
+  )
+}
 ```
 
-Requires `@tanstack/react-router` v1; this adapter is currently experimental.
+**Correct (the path names the installed major version):**
 
-**Available adapters:**
+```tsx
+// app/root.tsx
+import { NuqsAdapter } from 'nuqs/adapters/react-router/v8'
+import { Outlet } from 'react-router'
 
-| Framework | Import Path |
-|-----------|-------------|
-| Next.js App Router | `nuqs/adapters/next/app` |
-| Next.js Pages Router | `nuqs/adapters/next/pages` |
-| React Router v6 | `nuqs/adapters/react-router/v6` |
-| React Router v7 | `nuqs/adapters/react-router/v7` |
-| React Router v8 | `nuqs/adapters/react-router/v8` |
-| TanStack Router (experimental) | `nuqs/adapters/tanstack-router` |
-| Remix | `nuqs/adapters/remix` |
-| Plain React | `nuqs/adapters/react` |
-| Testing | `nuqs/adapters/testing` |
+export default function App() {
+  return (
+    <NuqsAdapter>
+      <Outlet />
+    </NuqsAdapter>
+  )
+}
+```
+
+**React without a router:**
+
+```tsx
+// src/main.tsx
+import { NuqsAdapter } from 'nuqs/adapters/react'
+import { createRoot } from 'react-dom/client'
+
+createRoot(document.getElementById('root')!).render(
+  <NuqsAdapter>
+    <App />
+  </NuqsAdapter>
+)
+```
+
+This adapter has no server to notify, so `shallow: false` has no effect. If the server renders the first HTML (Astro, Hono), pass the query string of the request as `serverSearch`. Without it, the server renders the defaults.
+
+In a TanStack Router app, prefer the router's own typed search params. Use the adapter for shared components that already depend on nuqs.
 
 Reference: [nuqs Adapters](https://nuqs.dev/docs/adapters)

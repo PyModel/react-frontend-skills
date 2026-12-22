@@ -1,62 +1,63 @@
 ---
 title: Use urlKeys for Shorter URLs
 impact: LOW
-impactDescription: reduces URL length by 50-70% for verbose params
-tags: advanced, urlKeys, serializer, url-length, abbreviation
+impactDescription: short keys in the URL, descriptive names in the code
+tags: advanced, urlKeys, UrlKeys, serializer, url-length
 ---
 
 ## Use urlKeys for Shorter URLs
 
-Map verbose parameter names to shorter URL keys for cleaner, more shareable URLs while keeping descriptive names in code.
+`urlKeys` maps the names in your code to shorter keys in the URL. Define the map beside the parsers and pass it to each hook, loader and serializer that uses them.
 
-**Incorrect (verbose URL parameters):**
+**Incorrect (the hook writes `?lat=`, the loader still reads `?latitude=`):**
 
 ```tsx
-'use client'
-import { useQueryStates, parseAsFloat, parseAsInteger } from 'nuqs'
+// lib/map-params.ts
+import { createLoader, parseAsFloat } from 'nuqs/server'
 
-export default function MapView() {
-  const [coords, setCoords] = useQueryStates({
-    latitude: parseAsFloat.withDefault(0),
-    longitude: parseAsFloat.withDefault(0),
-    zoomLevel: parseAsInteger.withDefault(10)
+export const mapParams = {
+  latitude: parseAsFloat.withDefault(0),
+  longitude: parseAsFloat.withDefault(0)
+}
+export const loadMapParams = createLoader(mapParams)
+
+// components/map-view.tsx
+'use client'
+import { useQueryStates } from 'nuqs'
+
+export function MapView() {
+  const [coords] = useQueryStates(mapParams, {
+    urlKeys: { latitude: 'lat', longitude: 'lng' }
   })
-  // URL: ?latitude=48.8566&longitude=2.3522&zoomLevel=12
-  // Long, harder to share, uses more bandwidth
-
-  return <Map {...coords} />
+  return <StoreMap {...coords} zoomLevel={10} />
 }
 ```
 
-**Correct (abbreviated URL keys):**
+**Correct (one map for all of them):**
 
 ```tsx
+// lib/map-params.ts
+import { createLoader, parseAsFloat, type UrlKeys } from 'nuqs/server'
+
+export const mapParams = {
+  latitude: parseAsFloat.withDefault(0),
+  longitude: parseAsFloat.withDefault(0)
+}
+export const mapUrlKeys: UrlKeys<typeof mapParams> = {
+  latitude: 'lat',
+  longitude: 'lng'
+}
+export const loadMapParams = createLoader(mapParams, { urlKeys: mapUrlKeys })
+
+// components/map-view.tsx
 'use client'
-import { useQueryStates, parseAsFloat, parseAsInteger } from 'nuqs'
+import { useQueryStates } from 'nuqs'
 
-export default function MapView() {
-  const [coords, setCoords] = useQueryStates(
-    {
-      latitude: parseAsFloat.withDefault(0),
-      longitude: parseAsFloat.withDefault(0),
-      zoomLevel: parseAsInteger.withDefault(10)
-    },
-    {
-      urlKeys: {
-        latitude: 'lat',
-        longitude: 'lng',
-        zoomLevel: 'z'
-      }
-    }
-  )
-  // URL: ?lat=48.8566&lng=2.3522&z=12
-  // Shorter, cleaner URLs
-
-  // Code still uses descriptive names
-  console.log(coords.latitude, coords.longitude, coords.zoomLevel)
-
-  return <Map {...coords} />
+export function MapView() {
+  const [coords] = useQueryStates(mapParams, { urlKeys: mapUrlKeys })
+  // /stores?lat=48.8566&lng=2.3522
+  return <StoreMap {...coords} zoomLevel={10} />
 }
 ```
 
-Reference: [nuqs urlKeys](https://nuqs.dev/docs/utilities)
+Reference: [nuqs urlKeys](https://nuqs.dev/docs/batching#shorter-search-params-keys)

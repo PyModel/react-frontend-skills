@@ -1,15 +1,15 @@
 ---
 title: Use Setter Return Value for URL Access
 impact: MEDIUM
-impactDescription: enables accurate URL tracking for analytics/sharing
+impactDescription: gives the URL that nuqs wrote, after it wrote it
 tags: state, setter, return-value, url, analytics
 ---
 
 ## Use Setter Return Value for URL Access
 
-The state setter returns a Promise that resolves to the new URL search string. Use this for analytics, logging, or when you need the resulting URL immediately.
+URL writes are rate-limited, so the URL is still the old one directly after a setter call. The setter returns a Promise that resolves to the new `URLSearchParams` when the write is done. Use it for share links and analytics.
 
-**Incorrect (manually constructing URL):**
+**Incorrect (the hand-written URL loses the other parameters):**
 
 ```tsx
 'use client'
@@ -20,7 +20,6 @@ export default function ShareButton() {
 
   const share = () => {
     setQuery('shared-term')
-    // Manual URL construction - may not match nuqs output
     const url = `${window.location.pathname}?q=shared-term`
     navigator.clipboard.writeText(url)
   }
@@ -29,7 +28,7 @@ export default function ShareButton() {
 }
 ```
 
-**Correct (use return value):**
+**Correct (wait for the write, then read the URL):**
 
 ```tsx
 'use client'
@@ -39,10 +38,8 @@ export default function ShareButton() {
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
 
   const share = async () => {
-    const searchString = await setQuery('shared-term')
-    // searchString is "q=shared-term" or similar
-    const url = `${window.location.origin}${window.location.pathname}?${searchString}`
-    await navigator.clipboard.writeText(url)
+    await setQuery('shared-term')
+    await navigator.clipboard.writeText(window.location.href)
   }
 
   return <button onClick={share}>Share</button>
@@ -53,26 +50,11 @@ export default function ShareButton() {
 
 ```tsx
 const trackSearch = async (term: string) => {
-  const searchString = await setQuery(term)
-  analytics.track('search', {
-    term,
-    url: `?${searchString}`
-  })
+  const search = await setQuery(term)
+  analytics.track('search', { term, page: search.get('page') })
 }
 ```
 
-**With useQueryStates:**
+`String(search)` has no leading `?`.
 
-```tsx
-const [coords, setCoords] = useQueryStates({
-  lat: parseAsFloat,
-  lng: parseAsFloat
-})
-
-const shareLocation = async () => {
-  const searchString = await setCoords({ lat: 48.8566, lng: 2.3522 })
-  // searchString: "lat=48.8566&lng=2.3522"
-}
-```
-
-Reference: [nuqs Documentation](https://nuqs.dev/docs)
+Reference: [nuqs Batching](https://nuqs.dev/docs/batching#multiple-updates-batching)

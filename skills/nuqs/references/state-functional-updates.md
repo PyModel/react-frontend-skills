@@ -1,15 +1,15 @@
 ---
 title: Use Functional Updates for State Derived from Previous Value
 impact: HIGH
-impactDescription: prevents stale closure bugs and race conditions
+impactDescription: prevents lost updates from a stale closure
 tags: state, functional-updates, closures, setState, increment
 ---
 
 ## Use Functional Updates for State Derived from Previous Value
 
-When the new state depends on the previous state (incrementing, toggling, appending), use functional updates. Direct state references in closures can be stale.
+When the new state depends on the previous state (incrementing, toggling, appending), use functional updates. The value in the closure is from the last render.
 
-**Incorrect (stale closure):**
+**Incorrect (stale closure: +2 adds 1):**
 
 ```tsx
 'use client'
@@ -19,9 +19,8 @@ export default function Counter() {
   const [count, setCount] = useQueryState('count', parseAsInteger.withDefault(0))
 
   const incrementTwice = () => {
-    setCount(count + 1) // Uses stale `count`
-    setCount(count + 1) // Still uses same stale `count`
-    // Result: increments by 1, not 2
+    setCount(count + 1)
+    setCount(count + 1) // same `count` as the line above
   }
 
   return <button onClick={incrementTwice}>+2</button>
@@ -38,9 +37,8 @@ export default function Counter() {
   const [count, setCount] = useQueryState('count', parseAsInteger.withDefault(0))
 
   const incrementTwice = () => {
-    setCount(c => c + 1) // Gets latest value
-    setCount(c => c + 1) // Gets updated value
-    // Result: correctly increments by 2
+    setCount(c => c + 1)
+    setCount(c => c + 1) // gets the result of the line above
   }
 
   return <button onClick={incrementTwice}>+2</button>
@@ -65,4 +63,4 @@ setTags(t => [...t, 'new-tag'])
 setTags(t => t.filter(tag => tag !== 'remove-me'))
 ```
 
-Reference: [nuqs State Updates](https://nuqs.dev/docs)
+Reference: [nuqs Basic usage](https://nuqs.dev/docs/basic-usage)

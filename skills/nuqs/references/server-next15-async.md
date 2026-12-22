@@ -1,45 +1,55 @@
 ---
 title: Await searchParams in Next.js App Router Pages
 impact: HIGH
-impactDescription: prevents build errors from treating async searchParams as a plain object
+impactDescription: prevents undefined values from an unresolved Promise
 tags: server, nextjs, async, searchParams, promise
 ---
 
 ## Await searchParams in Next.js App Router Pages
 
-In the Next.js App Router, a page's `searchParams` prop is a Promise that must be awaited. Passing it to the cache without `await` causes TypeScript errors and runtime issues.
+A page's `searchParams` prop is a Promise. Type it as `Promise<SearchParams>`, pass it to the loader or to `parse()`, and await the result.
 
-**Incorrect (no await, wrong prop type):**
-
-```tsx
-// app/search/page.tsx
-import { searchParamsCache } from '@/lib/searchParams'
-
-type PageProps = {
-  searchParams: { q?: string } // Wrong type: it is a Promise
-}
-
-export default async function SearchPage({ searchParams }: PageProps) {
-  const { q } = searchParamsCache.parse(searchParams) // Type error
-}
-```
-
-**Correct (await the Promise):**
+**Incorrect (the wrong prop type hides the Promise, so `q` is `undefined`):**
 
 ```tsx
 // app/search/page.tsx
-import { searchParamsCache } from '@/lib/searchParams'
 import type { SearchParams } from 'nuqs/server'
+import { loadSearchParams } from '@/lib/search-params'
 
-type PageProps = {
-  searchParams: Promise<SearchParams>
-}
-
-export default async function SearchPage({ searchParams }: PageProps) {
-  const { q, page } = await searchParamsCache.parse(searchParams)
+export default function SearchPage({ searchParams }: { searchParams: SearchParams }) {
+  const { q, page } = loadSearchParams(searchParams)
 
   return <Results query={q} page={page} />
 }
 ```
+
+**Correct (await the parsed values in a component below `<Suspense>`):**
+
+```tsx
+// app/search/page.tsx
+import { Suspense } from 'react'
+import type { SearchParams } from 'nuqs/server'
+import { loadSearchParams } from '@/lib/search-params'
+
+type Props = {
+  searchParams: Promise<SearchParams>
+}
+
+export default function SearchPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={<p>Loading results...</p>}>
+      <SearchResults searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function SearchResults({ searchParams }: Props) {
+  const { q, page } = await loadSearchParams(searchParams)
+
+  return <Results query={q} page={page} />
+}
+```
+
+With `cacheComponents: true`, an `await` at the top of the page fails `next build`.
 
 Reference: [Next.js - page searchParams](https://nextjs.org/docs/app/api-reference/file-conventions/page#searchparams-optional)

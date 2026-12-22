@@ -1,84 +1,56 @@
 ---
 title: Avoid Derived State from URL Parameters
 impact: HIGH
-impactDescription: prevents sync bugs and unnecessary re-renders
-tags: state, derived-state, anti-pattern, single-source-of-truth
+impactDescription: prevents a stale UI after Back, Forward and updates from other components
+tags: state, derived-state, back-button, popstate, single-source-of-truth
 ---
 
 ## Avoid Derived State from URL Parameters
 
-Don't copy URL state into local `useState`. This creates two sources of truth that can drift out of sync. Use the URL state directly or compute derived values.
+Do not copy URL state into `useState`. nuqs updates the hook when the user goes back or forward and when another component sets the key. A copy misses these changes.
 
-**Incorrect (duplicated state):**
-
-```tsx
-'use client'
-import { useState, useEffect } from 'react'
-import { useQueryState, parseAsInteger } from 'nuqs'
-
-export default function Pagination() {
-  const [urlPage] = useQueryState('page', parseAsInteger.withDefault(1))
-  const [page, setPage] = useState(urlPage) // Duplicated!
-
-  useEffect(() => {
-    setPage(urlPage) // Sync attempt - can cause loops
-  }, [urlPage])
-
-  return <span>Page: {page}</span>
-}
-```
-
-**Correct (single source of truth):**
+**Incorrect (after Back, the URL says page 2 and the text says page 3):**
 
 ```tsx
 'use client'
+import { useState } from 'react'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
-export default function Pagination() {
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-
-  return <span>Page: {page}</span>
-}
-```
-
-**For derived values, use useMemo:**
-
-```tsx
-'use client'
-import { useMemo } from 'react'
-import { useQueryState, parseAsInteger } from 'nuqs'
-
-export default function Pagination() {
-  const [page] = useQueryState('page', parseAsInteger.withDefault(1))
-
-  // Derived value, not duplicated state
-  const isFirstPage = useMemo(() => page === 1, [page])
-  const pageRange = useMemo(
-    () => ({ start: (page - 1) * 10, end: page * 10 }),
-    [page]
+export function Pagination() {
+  const [urlPage, setUrlPage] = useQueryState(
+    'page',
+    parseAsInteger.withDefault(1).withOptions({ history: 'push' })
   )
+  const [page, setPage] = useState(urlPage)
 
-  return (
-    <div>
-      <span>Page: {page}</span>
-      {isFirstPage && <span>(First page)</span>}
-    </div>
-  )
+  const next = () => {
+    setPage(page + 1)
+    setUrlPage(page + 1)
+  }
+
+  return <button onClick={next}>Page {page}</button>
 }
 ```
 
-**Exception: Debounced input**
+**Correct (the hook is the only state, the rest is computed during render):**
 
 ```tsx
-// OK to have local state for debounced input
-const [query, setQuery] = useQueryState('q')
-const [inputValue, setInputValue] = useState(query ?? '')
+'use client'
+import { useQueryState, parseAsInteger } from 'nuqs'
 
-// Debounce URL updates
-useEffect(() => {
-  const timeout = setTimeout(() => setQuery(inputValue || null), 300)
-  return () => clearTimeout(timeout)
-}, [inputValue, setQuery])
+const PAGE_SIZE = 10
+
+export function Pagination() {
+  const [page, setPage] = useQueryState(
+    'page',
+    parseAsInteger.withDefault(1).withOptions({ history: 'push' })
+  )
+  const firstRow = (page - 1) * PAGE_SIZE + 1
+
+  return <button onClick={() => setPage(p => p + 1)}>Page {page}, from row {firstRow}</button>
+}
 ```
 
-Reference: [React Derived State](https://react.dev/learn/you-might-not-need-an-effect#updating-state-based-on-props-or-state)
+An effect that copies the value back into `useState` renders the stale value first. A search input needs no local copy either: the hook state updates at once, only the URL write is delayed ([perf-debounce-search](perf-debounce-search.md)).
+
+Reference: [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect#updating-state-based-on-props-or-state)

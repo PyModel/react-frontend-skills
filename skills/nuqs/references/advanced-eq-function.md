@@ -1,94 +1,53 @@
 ---
 title: Implement eq Function for Object Parsers
 impact: LOW
-impactDescription: prevents unnecessary URL updates for equivalent objects
-tags: advanced, eq, equality, objects, optimization
+impactDescription: an object equal to the default leaves the URL
+tags: advanced, eq, equality, objects, clearOnDefault
 ---
 
 ## Implement eq Function for Object Parsers
 
-When creating custom parsers for objects, implement the `eq` function to define equality. Without it, nuqs uses reference equality, causing unnecessary URL updates for equivalent but different object instances.
+nuqs compares a new value with the default to decide if the key can leave the URL. A custom parser compares with `===`, so two objects with the same content are different. Give a parser for objects an `eq` function.
 
-**Incorrect (reference equality):**
+**Incorrect (`setRange({ min: 0, max: 100 })` leaves `?price=0-100` in the URL):**
 
 ```tsx
-import { createParser } from 'nuqs'
+import { createParser } from 'nuqs/server'
 
-interface Filters {
-  minPrice: number
-  maxPrice: number
+interface PriceRange {
+  min: number
+  max: number
 }
 
-const parseAsFilters = createParser<Filters>({
+export const parseAsPriceRange = createParser<PriceRange>({
   parse(query) {
-    const [min, max] = query.split('-').map(Number)
-    return { minPrice: min, maxPrice: max }
+    const match = /^(\d+)-(\d+)$/.exec(query)
+    return match ? { min: Number(match[1]), max: Number(match[2]) } : null
   },
-  serialize({ minPrice, maxPrice }) {
-    return `${minPrice}-${maxPrice}`
-  }
-  // Missing eq - uses reference equality
-})
-
-// Problem: setting same values creates new object references
-setFilters({ minPrice: 0, maxPrice: 100 })
-setFilters({ minPrice: 0, maxPrice: 100 }) // Triggers URL update even though values are same
+  serialize: ({ min, max }) => `${min}-${max}`
+}).withDefault({ min: 0, max: 100 })
 ```
 
-**Correct (value equality):**
+**Correct (the default range has a clean URL):**
 
 ```tsx
-import { createParser } from 'nuqs'
+import { createParser } from 'nuqs/server'
 
-interface Filters {
-  minPrice: number
-  maxPrice: number
+interface PriceRange {
+  min: number
+  max: number
 }
 
-const parseAsFilters = createParser<Filters>({
+export const parseAsPriceRange = createParser<PriceRange>({
   parse(query) {
-    const [min, max] = query.split('-').map(Number)
-    return { minPrice: min, maxPrice: max }
+    const match = /^(\d+)-(\d+)$/.exec(query)
+    return match ? { min: Number(match[1]), max: Number(match[2]) } : null
   },
-  serialize({ minPrice, maxPrice }) {
-    return `${minPrice}-${maxPrice}`
-  },
-  eq(a, b) {
-    return a.minPrice === b.minPrice && a.maxPrice === b.maxPrice
-  }
-})
-
-// Now same values don't trigger unnecessary updates
-setFilters({ minPrice: 0, maxPrice: 100 })
-setFilters({ minPrice: 0, maxPrice: 100 }) // No URL update - values are equal
+  serialize: ({ min, max }) => `${min}-${max}`,
+  eq: (a, b) => a.min === b.min && a.max === b.max
+}).withDefault({ min: 0, max: 100 })
 ```
 
-**For arrays:**
+The built-in date, array and JSON parsers have their own `eq`.
 
-```tsx
-const parseAsIdList = createParser<number[]>({
-  parse(query) {
-    return query.split(',').map(Number)
-  },
-  serialize(value) {
-    return value.join(',')
-  },
-  eq(a, b) {
-    return a.length === b.length && a.every((v, i) => v === b[i])
-  }
-})
-```
-
-**For nested objects:**
-
-```tsx
-import isEqual from 'lodash/isEqual' // or deep-equal
-
-const parseAsConfig = createParser<Config>({
-  parse: JSON.parse,
-  serialize: JSON.stringify,
-  eq: isEqual // Deep equality comparison
-})
-```
-
-Reference: [nuqs Custom Parsers](https://nuqs.dev/docs/parsers/making-your-own)
+Reference: [nuqs Custom Parsers](https://nuqs.dev/docs/parsers/making-your-own#equality-function)

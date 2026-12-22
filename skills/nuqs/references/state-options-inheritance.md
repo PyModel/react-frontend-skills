@@ -1,78 +1,54 @@
 ---
 title: Use withOptions for Parser-Level Configuration
 impact: MEDIUM
-impactDescription: reduces boilerplate and ensures consistent behavior
-tags: state, withOptions, configuration, parsers, reusability
+impactDescription: every hook on a key uses the same options
+tags: state, withOptions, defaultOptions, configuration, parsers
 ---
 
 ## Use withOptions for Parser-Level Configuration
 
-Instead of passing options to every `useQueryState` call, configure options on the parser itself with `withOptions`. This ensures consistent behavior and reduces repetition.
+Options such as `shallow` and `history` belong to the parameter, not to the component. Set them on the shared parser with `withOptions`.
 
-**Incorrect (repeated options):**
-
-```tsx
-'use client'
-import { throttle, useQueryState, parseAsString } from 'nuqs'
-
-export default function SearchPage() {
-  const [query, setQuery] = useQueryState('q', {
-    ...parseAsString,
-    shallow: false,
-    limitUrlUpdates: throttle(500),
-    history: 'push'
-  })
-
-  const [filter, setFilter] = useQueryState('filter', {
-    ...parseAsString,
-    shallow: false,
-    limitUrlUpdates: throttle(500),
-    history: 'push'
-  })
-
-  // Repeated configuration for each parameter
-}
-```
-
-**Correct (parser-level options):**
+**Incorrect (the second component forgets `shallow: false`, so its updates do not reach the server):**
 
 ```tsx
-// lib/searchParams.ts
-import { parseAsString, parseAsInteger, throttle } from 'nuqs'
-
-const serverSyncOptions = {
-  shallow: false,
-  limitUrlUpdates: throttle(500),
-  history: 'push' as const
-}
-
-export const searchParams = {
-  query: parseAsString.withDefault('').withOptions(serverSyncOptions),
-  filter: parseAsString.withDefault('').withOptions(serverSyncOptions),
-  page: parseAsInteger.withDefault(1).withOptions(serverSyncOptions)
-}
-
-// components/SearchPage.tsx
 'use client'
 import { useQueryState } from 'nuqs'
-import { searchParams } from '@/lib/searchParams'
+import { searchParams } from '@/lib/search-params'
 
-export default function SearchPage() {
-  const [query, setQuery] = useQueryState('q', searchParams.query)
-  const [filter, setFilter] = useQueryState('filter', searchParams.filter)
-  const [page, setPage] = useQueryState('page', searchParams.page)
+export function CategoryFilter() {
+  const [category, setCategory] = useQueryState('category', { ...searchParams.category, shallow: false })
+  return <button onClick={() => setCategory('books')}>{category}</button>
+}
 
-  // All use the same options consistently
+export function ClearCategory() {
+  const [, setCategory] = useQueryState('category', searchParams.category)
+  return <button onClick={() => setCategory(null)}>Clear</button>
 }
 ```
 
-**Options can be chained:**
+**Correct (the parser carries its options):**
 
 ```tsx
-parseAsInteger
-  .withDefault(1)
-  .withOptions({ shallow: false })
-  .withOptions({ limitUrlUpdates: throttle(300) }) // Merges with previous options
+// lib/search-params.ts
+import { parseAsInteger, parseAsString } from 'nuqs/server'
+
+export const searchParams = {
+  category: parseAsString.withDefault('').withOptions({ shallow: false }),
+  page: parseAsInteger.withDefault(1).withOptions({ shallow: false, history: 'push' })
+}
+
+// components/clear-category.tsx
+'use client'
+import { useQueryState } from 'nuqs'
+import { searchParams } from '@/lib/search-params'
+
+export function ClearCategory() {
+  const [, setCategory] = useQueryState('category', searchParams.category)
+  return <button onClick={() => setCategory(null)}>Clear</button>
+}
 ```
+
+The options of a setter call win over the parser, the parser over the `useQueryStates` options, and those over `<NuqsAdapter defaultOptions={{ shallow: false }}>`, which sets a default for the whole app.
 
 Reference: [nuqs Options](https://nuqs.dev/docs/options)

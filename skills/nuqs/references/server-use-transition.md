@@ -1,96 +1,61 @@
 ---
 title: Integrate useTransition for Loading States
-impact: HIGH
-impactDescription: 100% visibility into server fetch pending state
-tags: server, useTransition, loading, suspense, streaming
+impact: MEDIUM
+impactDescription: shows that the server is rendering the new result
+tags: server, useTransition, loading, pending, streaming
 ---
 
 ## Integrate useTransition for Loading States
 
-When using `shallow: false`, integrate React's `useTransition` to track when the server is fetching new data. This enables loading indicators during URL-triggered server updates.
+With `shallow: false`, the hook state changes at once, but the server-rendered part keeps the old result until the response arrives. Pass `startTransition` from `useTransition` to the hook to get `isPending` for that time.
 
-**Incorrect (no loading feedback):**
+**Incorrect (the old results stay on screen with no sign of the update):**
 
 ```tsx
 'use client'
 import { useQueryState, parseAsString } from 'nuqs'
 
-export default function SearchBox() {
-  const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({
-    shallow: false
-  }))
-  // User types, waits with no feedback while server fetches
+export function CategoryFilter() {
+  const [category, setCategory] = useQueryState(
+    'category',
+    parseAsString.withDefault('').withOptions({ shallow: false })
+  )
 
   return (
-    <input
-      value={query}
-      onChange={e => setQuery(e.target.value)}
-      placeholder="Search..."
-    />
+    <select value={category} onChange={e => setCategory(e.target.value)}>
+      <option value="">All</option>
+      <option value="books">Books</option>
+    </select>
   )
 }
 ```
 
-**Correct (loading state):**
+**Correct (pending state):**
 
 ```tsx
 'use client'
 import { useTransition } from 'react'
 import { useQueryState, parseAsString } from 'nuqs'
 
-export default function SearchBox() {
+export function CategoryFilter() {
   const [isPending, startTransition] = useTransition()
-  const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({
-    shallow: false,
-    startTransition
-  }))
-
-  return (
-    <div>
-      <input
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-        placeholder="Search..."
-      />
-      {isPending && <span className="spinner" />}
-    </div>
-  )
-}
-```
-
-**With disabled interaction during load:**
-
-```tsx
-'use client'
-import { useTransition } from 'react'
-import { useQueryStates, parseAsString, parseAsInteger } from 'nuqs'
-
-export default function FilterPanel() {
-  const [isPending, startTransition] = useTransition()
-  const [filters, setFilters] = useQueryStates(
-    {
-      category: parseAsString.withDefault(''),
-      page: parseAsInteger.withDefault(1)
-    },
-    {
-      shallow: false,
-      startTransition
-    }
+  const [category, setCategory] = useQueryState(
+    'category',
+    parseAsString.withDefault('').withOptions({ shallow: false, startTransition })
   )
 
   return (
-    <fieldset disabled={isPending}>
-      <select
-        value={filters.category}
-        onChange={e => setFilters({ category: e.target.value, page: 1 })}
-      >
+    <>
+      <select value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All</option>
-        <option value="electronics">Electronics</option>
+        <option value="books">Books</option>
       </select>
-      {isPending && <p>Updating results...</p>}
-    </fieldset>
+      {isPending && <span role="status">Updating results...</span>}
+    </>
   )
 }
 ```
 
-Reference: [nuqs useTransition Integration](https://nuqs.dev/docs/options)
+`startTransition` does not set `shallow: false` for you. Do not disable the control while `isPending` is true: the user loses keyboard focus.
+
+Reference: [nuqs Transitions](https://nuqs.dev/docs/options#transitions)

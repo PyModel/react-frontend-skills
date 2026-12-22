@@ -9,15 +9,21 @@ tags: perf, debounce, limitUrlUpdates, search, server-load
 
 For `shallow: false` searches, use nuqs' `debounce()` rate limit so the URL and server update after typing settles. The hook state still updates immediately. Prefer a call-level debounce because clearing the field or pressing Enter usually needs an immediate update.
 
-**Incorrect (every value triggers server navigation):**
+**Incorrect (typing "react" sends a request for `r`, `re`, `rea`, ...):**
 
 ```tsx
-const [query, setQuery] = useQueryState(
-  'q',
-  parseAsString.withOptions({ shallow: false })
-)
+'use client'
 
-<input value={query ?? ''} onChange={(event) => setQuery(event.target.value)} />
+import { parseAsString, useQueryState } from 'nuqs'
+
+export default function SearchBox() {
+  const [query, setQuery] = useQueryState(
+    'q',
+    parseAsString.withDefault('').withOptions({ shallow: false })
+  )
+
+  return <input value={query} onChange={(event) => setQuery(event.target.value)} />
+}
 ```
 
 **Correct (rate-limit the server-bound URL update):**
@@ -71,12 +77,6 @@ export default function SearchBox() {
 
 Debouncing URL writes is intended for server-side fetching through RSCs or route loaders. If TanStack Query or another client library fetches from the hook's returned state, debounce that state before invoking the client query instead; nuqs state itself is immediate.
 
-`useDeferredValue` defers rendering work; it does not impose a fixed debounce window and is not a substitute for controlling server request frequency:
-
-```tsx
-// This can defer rendering but does not guarantee one request after 500 ms.
-const deferredQuery = useDeferredValue(query)
-useQuery({ queryKey: ['search', deferredQuery], queryFn: search })
-```
+`useDeferredValue` defers rendering; it has no fixed delay and does not limit requests.
 
 Reference: [nuqs debounce option](https://nuqs.dev/docs/options#debounce)
