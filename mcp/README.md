@@ -32,7 +32,7 @@ The server uses stdio transport. Do not wrap it with a command that writes non-p
 | Tool | Purpose |
 | --- | --- |
 | `list_skills` | List all skills with descriptions, file counts, and resource URIs. |
-| `search_skills` | Search documentation with an optional exact skill filter and a bounded result count. |
+| `search_skills` | Rank documentation for a plain-language question, with an optional exact skill filter and a bounded result count. |
 | `get_skill` | Return the complete `SKILL.md` for an exact skill name. |
 | `get_reference` | Return one Markdown file by skill name and relative path. |
 

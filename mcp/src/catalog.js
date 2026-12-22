@@ -2,6 +2,7 @@ import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
+import { SearchIndex } from './search.js'
 
 export const MAX_SEARCH_LIMIT = 20
 export const DEFAULT_SEARCH_LIMIT = 10
@@ -98,10 +99,6 @@ function fileUri(id) {
   return `react-skills://file/${id}`
 }
 
-function normalizeQuery(value) {
-  return value.normalize('NFKC').trim().toLowerCase()
-}
-
 function boundedSnippet(lines, lineIndex) {
   const start = Math.max(0, lineIndex - 1)
   const end = Math.min(lines.length, lineIndex + 2)
@@ -109,44 +106,6 @@ function boundedSnippet(lines, lineIndex) {
 
   if (snippet.length <= MAX_SNIPPET_LENGTH) return snippet
   return `${snippet.slice(0, MAX_SNIPPET_LENGTH - 1)}…`
-}
-
-function matchingLine(lines, normalizedQuery, tokens) {
-  const exactIndex = lines.findIndex((line) => line.toLowerCase().includes(normalizedQuery))
-  if (exactIndex !== -1) return exactIndex
-
-  const tokenIndex = lines.findIndex((line) => {
-    const normalizedLine = line.toLowerCase()
-    return tokens.some((token) => normalizedLine.includes(token))
-  })
-
-  return tokenIndex === -1 ? 0 : tokenIndex
-}
-
-function searchScore(file, normalizedQuery, tokens) {
-  const normalizedPath = `${file.skillName}/${file.relativePath}`.toLowerCase()
-  const normalizedTitle = file.title.toLowerCase()
-  const normalizedDescription = file.description.toLowerCase()
-  const searchable = `${normalizedPath}\n${normalizedTitle}\n${normalizedDescription}\n${file.normalizedContent}`
-
-  if (!tokens.every((token) => searchable.includes(token))) return 0
-
-  let score = 1
-  if (file.skillName.toLowerCase() === normalizedQuery) score += 300
-  if (normalizedPath === normalizedQuery) score += 250
-  if (normalizedPath.includes(normalizedQuery)) score += 100
-  if (normalizedTitle.includes(normalizedQuery)) score += 80
-  if (normalizedDescription.includes(normalizedQuery)) score += 50
-  if (file.normalizedContent.includes(normalizedQuery)) score += 30
-
-  for (const token of tokens) {
-    if (normalizedPath.includes(token)) score += 12
-    if (normalizedTitle.includes(token)) score += 10
-    if (normalizedDescription.includes(token)) score += 6
-    if (file.normalizedContent.includes(token)) score += 3
-  }
-
-  return score
 }
 
 function normalizeReferencePath(referencePath) {
@@ -172,6 +131,7 @@ class SkillsCatalog {
     this.skillsDirectory = skillsDirectory
     this.skills = skills
     this.files = files
+    this.index = new SearchIndex(files)
     this.skillsByName = new Map(skills.map((skill) => [skill.name, skill]))
     this.filesById = new Map(files.map((file) => [file.id, file]))
     this.filesByPath = new Map(
@@ -213,37 +173,16 @@ class SkillsCatalog {
   }
 
   search(query, { skill, limit = DEFAULT_SEARCH_LIMIT } = {}) {
-    const normalizedQuery = normalizeQuery(query)
-    if (!normalizedQuery) return []
-
-    const tokens = [...new Set(normalizedQuery.split(/\s+/).filter(Boolean))]
     const boundedLimit = Math.min(Math.max(1, limit), MAX_SEARCH_LIMIT)
-    const sourceFiles = skill
-      ? this.files.filter((file) => file.skillName === skill)
-      : this.files
-
-    return sourceFiles
-      .map((file) => ({ file, score: searchScore(file, normalizedQuery, tokens) }))
-      .filter(({ score }) => score > 0)
-      .sort(
-        (left, right) =>
-          right.score - left.score ||
-          left.file.skillName.localeCompare(right.file.skillName) ||
-          left.file.relativePath.localeCompare(right.file.relativePath)
-      )
-      .slice(0, boundedLimit)
-      .map(({ file, score }) => {
-        const lineIndex = matchingLine(file.lines, normalizedQuery, tokens)
-        return {
-          skill: file.skillName,
-          path: file.relativePath,
-          title: file.title,
-          line: lineIndex + 1,
-          score,
-          snippet: boundedSnippet(file.lines, lineIndex),
-          uri: file.uri,
-        }
-      })
+    return this.index.search(query, { skill, limit: boundedLimit }).map(({ file, score, line }) => ({
+      skill: file.skillName,
+      path: file.relativePath,
+      title: file.title,
+      line: line + 1,
+      score,
+      snippet: boundedSnippet(file.lines, line),
+      uri: file.uri,
+    }))
   }
 }
 
