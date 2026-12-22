@@ -36,8 +36,9 @@ beforeAll(() => {
 | Last line printed | Look at |
 |-------------------|---------|
 | None | `server.listen()` did not run before the request, or another tool replaced `fetch` |
-| 1 | Compare the printed method and absolute URL with the handler |
-| 2 | The resolver threw, never settled, or returned nothing. In the last case the request goes to the real network |
+| 1 | No handler matched: compare the printed method and absolute URL with the handler. Or the resolver never settled |
+| 2 | The resolver returned nothing, so the request goes to the real network |
+| 3, status 500 without line 2 | The resolver threw: read the error that MSW prints |
 | 3 | The app: response parsing, client cache, or an assertion that ran too early |
 
 **In the browser:** the console prints "Mocking enabled" when the worker started. If it does not, open `/mockServiceWorker.js`. An HTML page or a 404 there means that the worker script is not served (see [setup-vite-plugin](setup-vite-plugin.md)).

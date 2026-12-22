@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import useSWR, { SWRConfig } from 'swr'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw/http'
@@ -17,7 +18,7 @@ afterAll(() => server.close())
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
 function UserProfile() {
-  const { data } = useSWR<{ name: string }>('/api/user', fetcher, { dedupingInterval: 60_000 })
+  const { data } = useSWR<{ name: string }>('/api/user', fetcher)
   return <p>{data ? data.name : 'Loading'}</p>
 }
 const jane = () => server.use(http.get('/api/user', () => HttpResponse.json({ name: 'Jane' })))
@@ -43,6 +44,32 @@ describe('SWR', () => {
     jane()
     renderFresh(<UserProfile />)
     expect(await screen.findByText('Jane')).toBeDefined()
+  })
+})
+
+describe('TanStack Query with one client for the file', () => {
+  const Profile = () => {
+    const { data } = useQuery<{ name: string }>({ queryKey: ['user'], queryFn: () => fetcher('/api/user') })
+    return <p>{data ? data.name : 'Loading'}</p>
+  }
+  const renderWith = (client: QueryClient) =>
+    render(
+      <QueryClientProvider client={client}>
+        <Profile />
+      </QueryClientProvider>
+    )
+  it('the second render has no loading state, but a refetch does bring the override', async () => {
+    const client = new QueryClient()
+    renderWith(client)
+    await screen.findByText('John')
+    cleanup()
+    jane()
+    renderWith(client)
+    expect(screen.queryByText('Loading')).toBeNull()
+    expect(await screen.findByText('Jane')).toBeDefined()
+    cleanup()
+    renderWith(new QueryClient())
+    expect(screen.getByText('Loading')).toBeDefined()
   })
 })
 

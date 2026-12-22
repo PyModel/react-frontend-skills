@@ -9,7 +9,7 @@ tags: test, cache, swr, react-query, tanstack-query, apollo, isolation
 
 TanStack Query, SWR and Apollo Client cache responses outside your components. Create the cache per test. MSW cannot help here: a request that the cache answers never reaches a handler.
 
-**Incorrect (the second test renders the first test's response):**
+**Incorrect (the second test starts with the first test's response):**
 
 ```typescript
 const queryClient = new QueryClient()
@@ -25,11 +25,10 @@ it('displays the user', async () => {
   expect(await screen.findByText('John')).toBeInTheDocument()
 })
 
-it('displays another user', async () => {
-  server.use(http.get('/api/user', () => HttpResponse.json({ name: 'Jane' })))
+it('displays a loading state', () => {
   renderApp()
-  // 'John' is still in the cache
-  expect(await screen.findByText('Jane')).toBeInTheDocument()
+  // Fails after the first test: 'John' is in the cache, so nothing is loading
+  expect(screen.getByText('Loading…')).toBeInTheDocument()
 })
 ```
 

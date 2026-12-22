@@ -21,7 +21,7 @@ it('fetches user', async () => {
 })
 ```
 
-**Correct (one setup file, listed in `test.setupFiles`):**
+**Correct (one setup file, listed in `setupFiles` of the Vitest config):**
 
 ```typescript
 // vitest.setup.ts

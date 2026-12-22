@@ -60,7 +60,7 @@ it('retries after failure and succeeds', async () => {
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 
-http.get('/api/order/:id', function* () {
+http.get('/api/order/1', function* () {
   yield HttpResponse.json({ status: 'pending' })
   yield HttpResponse.json({ status: 'processing' })
   return HttpResponse.json({ status: 'completed' })
@@ -70,6 +70,7 @@ http.get('/api/order/:id', function* () {
 - Several `{ once: true }` handlers in one `server.use()` call answer in list order.
 - `server.restoreHandlers()` makes used one-time handlers answer again.
 - `server.resetHandlers()` restarts a generator from its first response.
+- A generator has one position per handler. With `/api/order/:id`, requests for different ids advance the same sequence.
 
 **When NOT to use this pattern:**
 - Single-state tests that don't involve retries or polling

@@ -34,15 +34,16 @@ export const test = testBase.extend<{ worker: SetupWorker }>({
 import { test as testBase } from 'vitest'
 import { worker } from './mocks/browser'
 
-export const test = testBase.extend('worker', { auto: true, scope: 'file' }, async ({}, { onCleanup }) => {
-  await worker.start({ onUnhandledFrame: 'error' })
-  onCleanup(() => worker.stop())
-  return worker
-})
-
-test.afterEach(({ worker }) => {
-  worker.resetHandlers()
-})
+export const test = testBase
+  .extend('startedWorker', { auto: true, scope: 'file' }, async ({}, { onCleanup }) => {
+    await worker.start({ onUnhandledFrame: 'error' })
+    onCleanup(() => worker.stop())
+    return worker
+  })
+  .extend('worker', { auto: true }, ({ startedWorker }, { onCleanup }) => {
+    onCleanup(() => startedWorker.resetHandlers())
+    return startedWorker
+  })
 
 // dashboard.test.tsx - with `import { test } from './test-extend'`
 import { http, HttpResponse } from 'msw/http'
@@ -54,7 +55,7 @@ test('shows an error when the user cannot be loaded', async ({ worker }) => {
     http.get('/api/user', () => new HttpResponse(null, { status: 500 }))
   )
 
-  render(<Dashboard />)
+  await render(<Dashboard />) // from vitest-browser-react
   await expect.element(page.getByText('Error loading')).toBeVisible()
 })
 ```
@@ -80,6 +81,7 @@ export default defineConfig({
 ```
 
 - Keep `auto: true`, so tests that do not name the fixture are mocked too.
+- Reset in a fixture, not in a `test.afterEach()` of the shared file: with `isolate: false` that hook runs for the first test file only.
 - In the browser, `onUnhandledFrame: 'error'` answers an unhandled request with a 500 response.
 
 **When NOT to use this pattern:**

@@ -26,13 +26,16 @@ import { bypass } from 'msw/utils/bypass'
 export const handlers = [
   http.get('/api/user', async ({ request }) => {
     const realResponse = await fetch(bypass(request))
+    // Keep a real 401 or 500: HttpResponse.json() would answer 200
+    if (!realResponse.ok) return realResponse
     const realData = await realResponse.json()
 
     return HttpResponse.json({
       ...realData,
       mockField: 'added by MSW',
     })
-  }),]
+  }),
+]
 ```
 
 **Correct (passthrough() to leave a request alone):**

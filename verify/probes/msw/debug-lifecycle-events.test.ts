@@ -10,6 +10,7 @@ import { passthrough } from 'msw/utils/passthrough'
 const hits: string[] = []
 const real = createServer((request, response) => {
   hits.push(request.url!)
+  if (request.url === '/fails') response.statusCode = 401
   response.setHeader('content-type', 'application/json')
   response.end(JSON.stringify({ real: true }))
 })
@@ -52,7 +53,26 @@ it('emits the documented events for mocked, unhandled and throwing handlers', as
   server.use(http.get(origin + '/throws', () => { throw new Error('boom') }))
   expect((await fetch(origin + '/throws')).status).toBe(500)
   await settle()
-  expect(seen).toContain('unhandledException')
+  expect(seen).toEqual(['request:start', 'unhandledException', 'response:mocked'])
+})
+
+it('a resolver that never settles leaves only request:start', async () => {
+  const seen = record()
+  server.use(http.get(origin + '/hangs', () => new Promise<never>(() => {})))
+  void fetch(origin + '/hangs').catch(() => {})
+  await settle()
+  expect(seen).toEqual(['request:start'])
+})
+
+it('response listeners share one response, separate from the one the app reads', async () => {
+  const reads: string[] = []
+  const read = async (response: Response) => void reads.push(await response.text().catch(() => 'already read'))
+  server.events.on('response:mocked', ({ response }) => read(response))
+  server.events.on('response:mocked', ({ response }) => read(response))
+  server.use(http.get(origin + '/shared', () => HttpResponse.text('body')))
+  expect(await (await fetch(origin + '/shared')).text()).toBe('body')
+  await settle()
+  expect(reads.toSorted()).toEqual(['already read', 'body'])
 })
 
 it('a handler that returns nothing is reported as matched, then bypassed', async () => {
@@ -96,6 +116,19 @@ it('bypass() performs a second, real request; passthrough() lets the original on
   expect(await (await fetch(origin + '/patched')).json()).toEqual({ real: true, mock: true })
   expect(await (await fetch(origin + '/through')).json()).toEqual({ real: true })
   expect(hits).toEqual(['/patched', '/through'])
+})
+
+it('patching a failed real response hides its status unless the handler returns it', async () => {
+  const patch = (keepErrors: boolean) =>
+    http.get(origin + '/fails', async ({ request }) => {
+      const response = await fetch(bypass(request))
+      if (keepErrors && !response.ok) return response
+      return HttpResponse.json({ ...(await response.json()), mock: true })
+    })
+  server.use(patch(false))
+  expect((await fetch(origin + '/fails')).status).toBe(200)
+  server.use(patch(true))
+  expect((await fetch(origin + '/fails')).status).toBe(401)
 })
 
 it('a plain fetch inside its own handler re-enters that handler', async () => {

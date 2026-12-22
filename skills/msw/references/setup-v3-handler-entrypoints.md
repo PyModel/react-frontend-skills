@@ -33,7 +33,7 @@ import { setupWorker } from 'msw/browser'
 
 **Notes:**
 
-- Only these come from the root: `getResponse`, `matchRequestUrl`, and types such as `RequestHandler`, `AnyHandler` and `DefaultBodyType`.
+- Import `getResponse`, `matchRequestUrl`, and types such as `RequestHandler`, `AnyHandler` and `DefaultBodyType` from the root.
 - `msw/graphql` imports the `graphql` package, an optional peer dependency. Install it in the project.
 - MSW is ESM-only; the test runner must be able to load ESM packages.
 

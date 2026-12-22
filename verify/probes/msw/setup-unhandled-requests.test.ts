@@ -36,7 +36,10 @@ it('warns and performs the request by default', async () => {
 it("rejects the request with 'error', except for common assets", async () => {
   server.listen({ onUnhandledFrame: 'error' })
   await expect(fetch(origin + '/user')).rejects.toThrow()
-  expect(await (await fetch(origin + '/logo.svg')).text()).toBe('real network')
+  for (const path of ['/logo.svg', '/data/users.json', '/a.txt', '/a.xml', '/a.csv']) {
+    expect(await (await fetch(origin + path)).text()).toBe('real network')
+  }
+  expect(console.error).toHaveBeenCalledOnce() // only for /user
 })
 
 it('defaults.error() in a callback only prints; the request still reaches the network', async () => {

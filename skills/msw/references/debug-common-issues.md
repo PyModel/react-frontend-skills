@@ -35,13 +35,13 @@ export default defineConfig({
 | Symptom | Cause and fix |
 |---------|---------------|
 | Handler never matches in Node.js | Relative path without a `location`: [handler-absolute-urls](handler-absolute-urls.md) |
-| Handler never matches, URL has a query | [match-query-params](match-query-params.md) |
+| Handler ignores the query in its path | [match-query-params](match-query-params.md) |
 | Another handler answers | [match-handler-order](match-handler-order.md) |
 | `Failed to parse URL` | The client sends a relative URL and there is no `location`: give the client a base URL |
 | Request hangs under fake timers | [test-fake-timers-config](test-fake-timers-config.md) |
 | Data from an earlier test | Client cache: [test-clear-request-cache](test-clear-request-cache.md). Override: [test-reset-handlers](test-reset-handlers.md) |
 | Element not found right after render | [test-async-utilities](test-async-utilities.md) |
 | Cookies missing in Node.js | [advanced-cookies-auth](advanced-cookies-auth.md) |
-| `TextEncoder is not defined` in Jest | [test-jsdom-environment](test-jsdom-environment.md) |
+| `TextEncoder` or `Request` `is not defined` in Jest | [test-jsdom-environment](test-jsdom-environment.md) |
 
 Reference: [MSW debugging runbook](https://mswjs.io/docs/runbook)

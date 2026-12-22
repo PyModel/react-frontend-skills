@@ -9,7 +9,7 @@ tags: test, jest, jsdom, environment, esm, configuration
 
 Vitest needs none of this; prefer it for new projects. In an existing Jest 30 project, MSW 3 needs three things: ESM support (MSW is ESM-only), the Node.js Fetch globals that `jest-environment-jsdom` removes, and `setImmediate`, which Jest's jsdom environment also removes.
 
-**Incorrect (fails with `ReferenceError: TextEncoder is not defined`):**
+**Incorrect (`ReferenceError: TextEncoder is not defined`, or `Request` if `msw/http` loads first):**
 
 ```javascript
 // jest.config.js

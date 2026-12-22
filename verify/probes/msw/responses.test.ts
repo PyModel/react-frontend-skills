@@ -52,6 +52,17 @@ it('a generator resolver yields one response per request and repeats the returne
   expect(await (await fetch('/order')).json()).toBe('pending')
 })
 
+it('a generator has one position for every id of its path', async () => {
+  server.use(
+    http.get('/order/:id', function* () {
+      yield HttpResponse.json('pending')
+      return HttpResponse.json('completed')
+    })
+  )
+  expect(await (await fetch('/order/1')).json()).toBe('pending')
+  expect(await (await fetch('/order/2')).json()).toBe('completed')
+})
+
 it('delay(): real mode is 5 ms in Node, infinite never answers', async () => {
   const spy = vi.spyOn(globalThis, 'setTimeout')
   const durations = () => spy.mock.calls.map(([, ms]) => ms).filter((ms) => ms === 5 || ms === 2147483647)

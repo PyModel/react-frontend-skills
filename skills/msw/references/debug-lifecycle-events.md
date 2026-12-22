@@ -31,7 +31,7 @@ if (process.env.DEBUG_MSW) {
     console.warn('unhandled', request.method, request.url)
   })
   server.events.on('response:mocked', async ({ request, response }) => {
-    // Clone: the app still has to read the body
+    // Clone: every listener gets the same response, and a body can be read once
     console.log(response.status, request.url, await response.clone().text())
   })
 }
@@ -47,11 +47,11 @@ server.events.removeAllListeners() // all
 | Event | When |
 |-------|------|
 | `request:start` | A request was intercepted |
-| `request:match` | A handler was found (`handler`) |
+| `request:match` | A handler matched and its resolver ended (`handler`) |
 | `request:unhandled` | No handler was found |
 | `request:end` | Handling ended |
 | `response:mocked`, `response:bypass` | The client got a mocked or a real `response` |
-| `unhandledException` | A resolver threw (`error`) |
+| `unhandledException` | A resolver threw (`error`); there is no `request:match` then |
 | `websocket:connection`, `websocket:error` | A WebSocket connection was intercepted or failed |
 
 Events of one request share a `requestId`.

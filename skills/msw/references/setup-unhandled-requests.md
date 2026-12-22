@@ -54,7 +54,7 @@ server.listen({
 })
 ```
 
-- Strategies: `'warn'` (default), `'error'`, `'bypass'`. All three ignore common asset requests (`.js`, `.css`, images, fonts); a callback does not, so call `isCommonAssetRequest()` yourself.
+- Strategies: `'warn'` (default), `'error'`, `'bypass'`. All three ignore URLs that end in an asset extension: `.js`, `.css`, images, fonts, but also `.json`, `.txt`, `.xml` and `.csv`. A missing mock for `/data/users.json` is not reported. A callback does not skip them, so call `isCommonAssetRequest()` yourself.
 - In a callback, `defaults.warn()` and `defaults.error()` only print. The request still reaches the network. Use the `'error'` strategy to block it.
 - With `'error'`, `fetch` rejects in Node.js. In the browser it resolves with a 500 response.
 - A handler that matches but returns nothing is not unhandled, so `'error'` does not report it (see [handler-v2-response-syntax](handler-v2-response-syntax.md)).
