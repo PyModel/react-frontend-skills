@@ -55,7 +55,7 @@ const orderSchema = z.object({
 })
 ```
 
-**`.check()`** is the low-level form for library code. An issue that you push to `ctx.issues` there stops all later refinements unless it has `continue: true`.
+**`.check()`** is the low-level form for library code. An issue that you push to `ctx.issues` there stops every later `.refine()` unless it has `continue: true`. Built-in checks such as `.min()` still run.
 
 To stop after a failed check, for example before an expensive one, set `abort: true`: `.min(8, { abort: true })`.
 

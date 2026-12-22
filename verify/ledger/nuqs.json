@@ -39,10 +39,10 @@
     "verdict": "PROVEN",
     "evidence": "The error table of the package source has the codes 303, 404, 409, 414, 429 and 500 with these texts. The adapter, Suspense, cache and value={null} rows are executed in the two nuqs probes.",
     "source": "node_modules/nuqs/dist/server.js",
-    "refuted": "Named an error that nuqs does not produce (\"Cannot read property 'push' of undefined\"), listed a hydration mismatch from different defaults and had no Suspense row. Rewritten with the real messages.",
-    "hash": "3cc6e784fc97",
+    "refuted": "Named an error that nuqs does not produce (\"Cannot read property 'push' of undefined\"), listed a hydration mismatch from different defaults and had no Suspense row. Rewritten with the real messages. Audit: The message with Cache Components was missing.",
+    "hash": "2176777f24f8",
     "against": "nuqs@2.10.3",
-    "audited": "Compared all seven messages with the table in context-Bm6Djcci.js and opened the page of each error code; the causes match."
+    "audited": "Compared the table with the output of next build with and without Cache Components."
   },
   "debug-enable-logging": {
     "verdict": "PROVEN",
@@ -280,10 +280,10 @@
     "verdict": "PROVEN",
     "evidence": "Probes: two hooks on one key with different parsers both return the last value set (\"abc\" from an integer hook), and one parser file from nuqs/server serves the loader and the client hook in a real build.",
     "source": "probes/nuqs/hooks.test.tsx",
-    "refuted": "The shared file imported parsers from nuqs, which breaks server use, and claimed that TypeScript catches mismatches between separate definitions. Fixed; server-share-parsers merged into this rule.",
-    "hash": "e4b34495ea43",
+    "refuted": "The shared file imported parsers from nuqs, which breaks server use, and claimed that TypeScript catches mismatches between separate definitions. Fixed; server-share-parsers merged into this rule. Audit: The shared page parser had no shallow: false, so the server kept showing page 1; server-shallow-false labels that code Incorrect.",
+    "hash": "f77b77ffc4c7",
     "against": "nuqs@2.10.3",
-    "audited": "The probe sets one key through two parsers and reads the wrong type back; the troubleshooting page describes the same effect."
+    "audited": "Clicked through a built app: without shallow: false the URL had page=2 and the server content page 1; with it the content changed."
   },
   "setup-use-client": {
     "verdict": "PROVEN",

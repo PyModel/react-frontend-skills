@@ -68,7 +68,9 @@ useQuery({
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 2, // The default backoff stays: 1s, 2s
+      // The default backoff stays: 1s, 2s. A global value also applies on the server,
+      // where the default is 0, so a failed prefetch would delay the page
+      retry: typeof window === 'undefined' ? 0 : 2,
     },
   },
 })

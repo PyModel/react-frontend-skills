@@ -12,7 +12,7 @@ nuqs errors carry a code and a link, such as `See https://nuqs.dev/NUQS-404`. Fi
 | Message or symptom | Cause | Fix |
 |--------------------|-------|-----|
 | `nuqs requires an adapter to work with your framework` (404) | No `NuqsAdapter` above the component | [setup-nuqs-adapter](setup-nuqs-adapter.md), in tests [debug-testing](debug-testing.md) |
-| `useSearchParams() should be wrapped in a suspense boundary` in `next build` | A hook in a prerendered page without `<Suspense>` | [setup-use-client](setup-use-client.md) |
+| `useSearchParams() should be wrapped in a suspense boundary` or, with Cache Components, ``encountered URL data `useSearchParams()` in a Client Component outside of `<Suspense>` `` in `next build` | A hook in a prerendered page without `<Suspense>` | [setup-use-client](setup-use-client.md) |
 | `Empty search params cache` (500) | `get()` before `parse()`, in a layout, or inside `'use cache'` | [server-parse-before-get](server-parse-before-get.md) |
 | `Multiple adapter contexts detected` (303), `Multiple versions of the library are loaded` (409) | Two versions of nuqs or React in one app | `npm ls nuqs react`, then keep one version |
 | `Max safe URL length exceeded` (414) | More than 2,000 characters in the URL | Move large state out of the URL |

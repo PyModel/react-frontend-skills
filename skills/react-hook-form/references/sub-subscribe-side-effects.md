@@ -34,21 +34,24 @@ function DraftForm() {
 ```tsx
 function DraftForm() {
   const { register, handleSubmit, subscribe } = useForm<DraftValues>({ defaultValues: { title: '', body: '' } })
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
-    const unsubscribe = subscribe({
-      formState: { values: true },
-      callback: ({ values }) => {
-        clearTimeout(timer)
-        timer = setTimeout(() => saveDraft(values), 500)
-      },
-    })
-    return unsubscribe // Keep the timer: a pending save still runs after unmount
-  }, [subscribe])
+  // The cleanup only unsubscribes: a pending save still runs after unmount
+  useEffect(() => subscribe({
+    formState: { values: true },
+    callback: ({ values }) => {
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => saveDraft(values), 500)
+    },
+  }), [subscribe])
+
+  const submit = handleSubmit((values) => {
+    clearTimeout(timer.current) // or the draft is saved again after the submit
+    return onSubmit(values)
+  })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={submit}>
       <input aria-label="Title" {...register('title')} />
       <textarea aria-label="Body" {...register('body')} />
     </form>

@@ -82,9 +82,9 @@
     "verdict": "PROVEN",
     "evidence": "Executed: with a storageState fixture that depends on a worker fixture, a page without an explicit baseURL cannot send a request to a relative URL (\"Invalid URL\"); with baseURL from workerInfo.project.use it logs in. A new page inherits the configured storage state unless storageState is undefined. Docs: parallelIndex per account.",
     "source": "probes/playwright/rules.test.ts",
-    "refuted": "Authenticated in a page that inherits the configured state, so it could start signed in as the shared account; the reference anchor did not exist. Second pass: the Correct fixture failed with \"Invalid URL\": it runs before the `use` options apply to new pages. The old probe used a worker fixture that nothing in the context setup depends on, so it passed.",
-    "audited": "Ran the fixtures file of the rule as written; it failed on the first login request. Fixed and run again.",
-    "hash": "87bb3f05d034",
+    "refuted": "Authenticated in a page that inherits the configured state, so it could start signed in as the shared account; the reference anchor did not exist. Second pass: the Correct fixture failed with \"Invalid URL\": it runs before the `use` options apply to new pages. The old probe used a worker fixture that nothing in the context setup depends on, so it passed. Audit: Did not say that use.baseURL must be set.",
+    "audited": "Ran the fixture with webServer.port only: tests get a base URL, the fixture fails with Invalid URL.",
+    "hash": "0acacb278de8",
     "against": "@playwright/test@1.66.1"
   },
   "auth-session-storage": {
@@ -145,9 +145,9 @@
     "verdict": "PROVEN",
     "evidence": "Executed: getByRole and a CSS locator find a button in an open shadow root, XPath finds none.",
     "source": "probes/playwright/rules.test.ts",
-    "refuted": "Called XPath slow because of a full DOM traversal; no source, and not the documented reason.",
-    "audited": "Re-ran the shadow root probe; XPath finds nothing, CSS and role locators do.",
-    "hash": "ca3ef4b2238f",
+    "refuted": "Called XPath slow because of a full DOM traversal; no source, and not the documented reason. Audit: Said that XPath cannot find elements in a shadow root; a locator chained from inside one can.",
+    "audited": "Ran XPath from the page and from inside an open shadow root.",
+    "hash": "f4d5cd88ea76",
     "against": "@playwright/test@1.66.1"
   },
   "loc-chained-locators": {
@@ -350,9 +350,9 @@
     "verdict": "PROVEN",
     "evidence": "Executed: click waits for a moving button to stop while fill on a moving input does not; a click on an inert element times out and works when inert is removed. The table is the one in the 1.66.1 actionability guide.",
     "source": "probes/playwright/rules.test.ts",
-    "refuted": "Listed \"attached\" as a check and said fill makes all click checks plus editable; fill does not check stable or receives events. Presented a one-time isDisabled() branch as a needed manual wait.",
-    "audited": "Compared every cell of the table with the 1.66 actionability page and re-ran the moving and inert elements.",
-    "hash": "f634090787eb",
+    "refuted": "Listed \"attached\" as a check and said fill makes all click checks plus editable; fill does not check stable or receives events. Presented a one-time isDisabled() branch as a needed manual wait. Audit: Said that all other locator actions wait, against the note about press.",
+    "audited": "Ran press on hidden and disabled inputs: it does not wait.",
+    "hash": "e018a3c7524f",
     "against": "@playwright/test@1.66.1"
   },
   "wait-avoid-hard-waits": {

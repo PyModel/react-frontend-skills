@@ -28,19 +28,19 @@
     "verdict": "PROVEN",
     "evidence": "Probe: with fresh data, refetchOnWindowFocus and refetchOnReconnect 'always' refetch, true does not; mutations run once by default. Default backoff 1s + 2s + 4s = 7 s is measured in the error-retry-config probe.",
     "source": "probes/tanstack-query/cache-global-defaults.test.tsx",
-    "refuted": "The Correct block set refetchOnWindowFocus/refetchOnReconnect to 'always' with the comment 'Refetch stale on focus'. 'always' ignores staleTime and refetches fresh data. Removed both options and the ones equal to library defaults. The dev-only staleTime 0 block made development differ from production; replaced it with a test client. Second pass: The comment 'Refetches only after an invalidation' was false: a remount after gcTime and 'always' refetch too.",
-    "hash": "8005afa45469",
+    "refuted": "The Correct block set refetchOnWindowFocus/refetchOnReconnect to 'always' with the comment 'Refetch stale on focus'. 'always' ignores staleTime and refetches fresh data. Removed both options and the ones equal to library defaults. The dev-only staleTime 0 block made development differ from production; replaced it with a test client. Second pass: The comment 'Refetches only after an invalidation' was false: a remount after gcTime and 'always' refetch too. Audit: Did not say that the global retry applies on the server.",
+    "hash": "2644e5a6ea03",
     "against": "@tanstack/react-query@5.108.9",
-    "audited": "Compared the comment on staleTime: Infinity with the focus probe: 'always' refetches fresh data, so an invalidation is not the only trigger."
+    "audited": "Probe in a Node environment (server-retry): retry: 1 gives two attempts on the server."
   },
   "cache-invalidation-precision": {
     "verdict": "PROVEN",
     "evidence": "Probe: invalidateQueries() refetches the mounted query and only marks the unmounted one invalidated; exact limits the match to the one key, and without exact {status:'active'} also matches {status:'active',page:2} and longer keys. The advice to accept an extra refetch follows TkDodo's article on automatic invalidation, which I opened.",
     "source": "probes/tanstack-query/cache-invalidation-precision.test.tsx",
-    "refuted": "Claimed that a broad invalidation refetches everything (only mounted queries refetch), that ['users'] is 'also bad', and that exact excludes ['users','list'] and {status:'inactive'} (neither matches without exact either). Corrected the prose and comments; impact HIGH to MEDIUM.",
-    "hash": "1ff1001f47e0",
+    "refuted": "Claimed that a broad invalidation refetches everything (only mounted queries refetch), that ['users'] is 'also bad', and that exact excludes ['users','list'] and {status:'inactive'} (neither matches without exact either). Corrected the prose and comments; impact HIGH to MEDIUM. Audit: Said that all mounted queries refetch.",
+    "hash": "0eeea9968dae",
     "against": "@tanstack/react-query@5.108.9",
-    "audited": "Broke the probe with refetchType 'all': the unmounted query refetches and the test goes red."
+    "audited": "Invalidated mounted queries with staleTime static and enabled false: neither refetched."
   },
   "cache-placeholder-vs-initial": {
     "verdict": "PROVEN",
@@ -73,10 +73,10 @@
     "verdict": "PROVEN",
     "evidence": "Probe: the old 4xx check sends one request for a 429; the new shouldRetry sends four for 429 and 503 and one for 404. fetch resolving on 4xx is stated by the query-functions guide, so the rule shows the typed throw. MDN Response.statusText: HTTP/2 does not support status messages. The status text itself is not probed.",
     "source": "probes/tanstack-query/error-conditional-retry.test.tsx",
-    "refuted": "The Correct and global blocks refused every 4xx, although the intro says to retry rate limits. The probe shows one attempt for 429. Both now exempt 408 and 429. Second pass: The error message was response.statusText. Now it contains the status, and the id in the URL is encoded.",
-    "hash": "079004e49c02",
+    "refuted": "The Correct and global blocks refused every 4xx, although the intro says to retry rate limits. The probe shows one attempt for 429. Both now exempt 408 and 429. Second pass: The error message was response.statusText. Now it contains the status, and the id in the URL is encoded. Audit: The global default also turned on retries on the server.",
+    "hash": "71cf8d1f0dfb",
     "against": "@tanstack/react-query@5.108.9",
-    "audited": "Read the Correct fetcher for data that production changes: statusText is empty on HTTP/2 (MDN), so the ApiError had no message."
+    "audited": "Probe in a Node environment (server-retry): the default is one attempt, a global function gives four, the guarded one gives one."
   },
   "error-display-patterns": {
     "verdict": "PROVEN",
@@ -91,19 +91,19 @@
     "verdict": "PROVEN",
     "evidence": "Probe: QueryCache.onError runs once for one failed fetch with two observers and receives query.meta; MutationCache.onError receives (error, variables, onMutateResult, mutation, context). The toast-only-with-data condition is the pattern of the referenced article, which I opened. Probe: with retries on the callback runs once, after the last retry. The /login guard is type-checked only.",
     "source": "probes/tanstack-query/error-global-handler.test.tsx",
-    "refuted": "The MutationCache example named the third argument context. It is onMutateResult; context is now the fifth argument. The handler also showed a toast for first-load errors that the component already shows. Second pass: Said 'once per failed request'; it is once per failure, after the retries. The 401 redirect had no guard for the login page.",
-    "hash": "aba11347ed14",
+    "refuted": "The MutationCache example named the third argument context. It is onMutateResult; context is now the fifth argument. The handler also showed a toast for first-load errors that the component already shows. Second pass: Said 'once per failed request'; it is once per failure, after the retries. The 401 redirect had no guard for the login page. Audit: The handler read window on the server and hid the ApiError behind a ReferenceError.",
+    "hash": "343ea53a556e",
     "against": "@tanstack/react-query@5.108.9",
-    "audited": "Counted the callback with retries on, and read the 401 path for the login page itself: the redirect would reload it forever."
+    "audited": "Ran the handler in Node.js: without the window check a 401 rejects with a ReferenceError."
   },
   "error-retry-config": {
     "verdict": "PROVEN",
     "evidence": "Probe: retryDelay receives 0,1,2,3; with fake timers the default requests go out at 0, 1000, 3000 and 7000 ms; with environmentManager set to server the default is one request. Probe: with retry 5 and the default backoff the last request goes out after 31 seconds.",
     "source": "probes/tanstack-query/error-retry-config.test.tsx",
-    "refuted": "'Linear backoff: 1s, 2s, 3s, 4s' used attempt * 1000, but attempt starts at 0, so the first retry had no delay. Now (attempt + 1) * 1000. The block also did not parse. Second pass: Two examples set a retryDelay that gave the same delays as the default. Removed them.",
-    "hash": "024ffae76e11",
+    "refuted": "'Linear backoff: 1s, 2s, 3s, 4s' used attempt * 1000, but attempt starts at 0, so the first retry had no delay. Now (attempt + 1) * 1000. The block also did not parse. Second pass: Two examples set a retryDelay that gave the same delays as the default. Removed them. Audit: The global number also applied on the server.",
+    "hash": "f34ec05fea5e",
     "against": "@tanstack/react-query@5.108.9",
-    "audited": "Compared each retryDelay override with the default formula: two were equal to it. Measured retry: 5 with fake timers."
+    "audited": "Probe in a Node environment (server-retry): a global number applies on the server, where the default is 0."
   },
   "error-throw-on-error": {
     "verdict": "PROVEN",

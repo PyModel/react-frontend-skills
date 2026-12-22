@@ -7,7 +7,7 @@ tags: util, opacity, modifier, colors, syntax
 
 ## Use Slash Opacity Modifier
 
-Set the opacity of a color with the slash modifier on the color utility (`bg-blue-500/50`). It works on every color utility and with theme colors, arbitrary values and CSS variables.
+Set the opacity of a color with the slash modifier on the color utility (`bg-blue-500/50`). It works with theme colors, arbitrary values and CSS variables, but not with `inherit`: `bg-inherit/50` gives an invalid color.
 
 **Incorrect (`opacity-50` also fades the text and all children):**
 

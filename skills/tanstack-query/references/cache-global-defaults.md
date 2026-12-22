@@ -31,7 +31,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60 * 1000, // Fresh for 1 minute
-      retry: 1,             // Default is 3
+      retry: 1,             // Applies on the server too. Default: 3 in the browser, 0 there
     },
   },
 })

@@ -36,7 +36,8 @@ import { createLoader, parseAsInteger, parseAsString } from 'nuqs/server' // als
 
 export const searchParams = {
   q: parseAsString.withDefault(''),
-  page: parseAsInteger.withDefault(1)
+  // The server renders the results, so a new page must reach it (see server-shallow-false)
+  page: parseAsInteger.withDefault(1).withOptions({ shallow: false })
 }
 
 export const loadSearchParams = createLoader(searchParams)

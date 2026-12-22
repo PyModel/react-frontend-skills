@@ -7,7 +7,7 @@ tags: cache, segment-config, dynamic, revalidate, cache-components
 
 ## Match Route Configuration to the Active Cache Model
 
-Next.js 16 is built around Cache Components (`cacheComponents: true`, the default in `create-next-app`). Route segment config belongs only to projects that have not enabled it.
+Next.js 16 is built around Cache Components (`cacheComponents: true`, the default in `create-next-app`). With it, `'use cache'` replaces the route segment exports that control caching and rendering. `maxDuration` and `ensureStatic` (see [route-ensure-static](route-ensure-static.md)) stay valid.
 
 ### Cache Components enabled
 
@@ -48,7 +48,7 @@ export default async function AboutPage() {
 }
 ```
 
-**Current time and random values:** `new Date()`, `Date.now()` or `Math.random()` in a component that is prerendered fails the build. Decide what the value means: put it in a `'use cache'` function to share it, or call `await io()` first, below `<Suspense>`, to get a fresh value per request.
+**Current time and random values:** `new Date()`, `Date.now()` or `Math.random()` in a prerendered Server Component fails the build, and in a Client Component when no `<Suspense>` is above it. Decide what the value means: put it in a `'use cache'` function to share it, or call `await io()` first, below `<Suspense>`, to get a fresh value per request.
 
 ```tsx
 import { io } from 'next/cache'

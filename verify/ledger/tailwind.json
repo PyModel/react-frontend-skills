@@ -66,9 +66,9 @@
     "verdict": "PROVEN",
     "evidence": "Executed with 4.3.5: Vite 8.4.5 rejects an array of plugin names (\"Invalid PostCSS Plugin found\") and accepts the object form; webpack 5 with postcss-loader 8.2.2 builds with the array. With NODE_ENV=production the plugin output has -webkit-user-select for a custom rule and is minified; in development it has neither. The upgrade guide says to remove postcss-import and autoprefixer.",
     "source": "https://tailwindcss.com/docs/installation/using-postcss",
-    "refuted": "The recommended `plugins: [\"@tailwindcss/postcss\"]` fails in Vite and every postcss-load-config consumer. It also claimed prefixing without saying that it runs in production only. Second pass: said that an array of plugin names works in Next.js only. A webpack build with postcss-loader 8.2.2 accepts it.",
-    "audited": "Built a scratch webpack project with the array form.",
-    "hash": "4fe1837ebac5",
+    "refuted": "The recommended `plugins: [\"@tailwindcss/postcss\"]` fails in Vite and every postcss-load-config consumer. It also claimed prefixing without saying that it runs in production only. Second pass: said that an array of plugin names works in Next.js only. A webpack build with postcss-loader 8.2.2 accepts it. Audit: Did not say that a file without a Tailwind at-rule is passed through without prefixes.",
+    "audited": "Ran the plugin on a plain rule (output unchanged) and on a file with a Tailwind import (prefixed), see postcss.test.ts.",
+    "hash": "d90d496c3f96",
     "against": "tailwindcss@4.3.5"
   },
   "build-turbopack-loader": {
@@ -347,9 +347,10 @@
     "verdict": "PROVEN",
     "evidence": "Executed: the slash modifier compiles to color-mix() for theme colors, CSS variables and arbitrary values; bg-opacity-50 and text-opacity-50 generate nothing. The functions page documents --alpha().",
     "source": "probes/tailwind/rules.test.ts",
-    "audited": "Compiled --alpha() and the bracket opacity form; canonicalize confirms that bg-opacity-50 is not a utility.",
-    "hash": "f58a30a56382",
-    "against": "tailwindcss@4.3.5"
+    "audited": "Compiled bg-inherit/50: it gives color-mix with inherit, which Chrome drops.",
+    "hash": "5a6174bb9b54",
+    "against": "tailwindcss@4.3.5",
+    "refuted": "Audit: Said that the modifier works on every color utility."
   },
   "util-variant-stacking": {
     "verdict": "PROVEN",

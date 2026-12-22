@@ -7,7 +7,7 @@ tags: module, types, tsconfig, globals, type-conflicts
 
 ## List Global Type Packages Explicitly
 
-In TypeScript 7 `types` defaults to `[]`: no `@types` package adds globals until you list it. Without `"node"`, `process` is an error. List only packages that declare globals. A package that you import, such as `react`, brings its own types and needs no entry.
+In TypeScript 7 `types` defaults to `[]`: no `@types` package adds globals until you list it. Without `"node"`, `process` is an error, unless a file imports a package such as `vite` or `next` that loads `@types/node`. List only packages that declare globals. A package that you import, such as `react`, brings its own types and needs no entry.
 
 **Incorrect (`"*"` loads every installed `@types` package into every file):**
 

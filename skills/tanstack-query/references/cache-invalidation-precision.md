@@ -7,7 +7,7 @@ tags: cache, invalidation, mutations, precision
 
 ## Invalidate with Precision
 
-`invalidateQueries` marks every matching query stale and refetches the mounted ones. The others refetch when they are used again. Without a filter it matches the whole cache, so one mutation refetches everything on the screen. Use hierarchical keys to match the entity that changed.
+`invalidateQueries` marks every matching query stale and refetches the mounted ones, except disabled queries and those with `staleTime: 'static'`. The others refetch when they are used again. Without a filter it matches the whole cache, so one mutation refetches everything on the screen. Use hierarchical keys to match the entity that changed.
 
 **Incorrect (refetches every mounted query, related or not):**
 

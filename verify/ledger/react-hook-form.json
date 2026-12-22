@@ -289,10 +289,10 @@
     "verdict": "PROVEN",
     "evidence": "New rule. Probe: three keystrokes cause 0 renders with subscribe, and the callback receives the current values; watch() renders the form each time. With name, only that field calls back. The isolating-subscriptions guide shows the same autosave effect. Probe: without clearTimeout in the cleanup the pending save runs after unmount, with it the edit is lost; an effect on watch() saves per keystroke; Enter in a form without onSubmit is not prevented.",
     "source": "probes/react-hook-form/sub-subscribe-side-effects.test.tsx",
-    "refuted": "Replaces sub-usewatch-with-getvalues, which claimed that a setValue before the useWatch subscription is lost. A probe (sub-subscribe-side-effects.setvalue) shows no lost update from the same component, a child, a parent or before a late mount in 7.94.0. That rule also defined a hook inside a component. Second pass: The cleanup cleared the timer and lost the last edit, and the form had no onSubmit, so Enter reloaded the page.",
-    "hash": "b3adc4b5e9db",
+    "refuted": "Replaces sub-usewatch-with-getvalues, which claimed that a setValue before the useWatch subscription is lost. A probe (sub-subscribe-side-effects.setvalue) shows no lost update from the same component, a child, a parent or before a late mount in 7.94.0. That rule also defined a hook inside a component. Second pass: The cleanup cleared the timer and lost the last edit, and the form had no onSubmit, so Enter reloaded the page. Audit: The draft was saved again after a submit within the delay.",
+    "hash": "e1d98749d064",
     "against": "react-hook-form@7.94.0",
-    "audited": "Unmounted the form with a save pending: the cleanup of the Correct block lost the last edit."
+    "audited": "Submitted with a save pending: without clearTimeout in the submit handler the draft is saved afterwards, with it not (sub-subscribe-side-effects.submit)."
   },
   "sub-useformcontext-sparingly": {
     "verdict": "JUDGEMENT",

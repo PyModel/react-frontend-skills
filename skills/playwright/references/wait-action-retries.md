@@ -7,7 +7,7 @@ tags: wait, auto-wait, actionability, click, fill
 
 ## Let Actions Auto-Wait Before Interacting
 
-`click()`, `fill()` and the other locator actions wait until the element is ready. A manual wait before them adds nothing, and a one-time check such as `isDisabled()` before them adds a race.
+`click()`, `fill()` and the other actions in the table wait until the element is ready. A manual wait before them adds nothing, and a one-time check such as `isDisabled()` before them adds a race.
 
 **Incorrect (redundant manual waits):**
 

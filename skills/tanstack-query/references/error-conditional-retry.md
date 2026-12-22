@@ -63,7 +63,12 @@ async function fetchUser(id: string): Promise<User> {
 
 ```typescript
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: shouldRetry } },
+  defaultOptions: {
+    queries: {
+      // The server does not retry by default. Keep that: 1s + 2s + 4s of backoff would delay the page
+      retry: (failureCount, error) => typeof window !== 'undefined' && shouldRetry(failureCount, error),
+    },
+  },
 })
 ```
 

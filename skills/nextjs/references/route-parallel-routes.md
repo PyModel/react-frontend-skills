@@ -41,6 +41,7 @@ app/dashboard/
 └── @notifications/
     ├── page.tsx
     ├── loading.tsx
+    ├── error.tsx         # without it, an error here replaces the whole page
     └── default.tsx
 ```
 

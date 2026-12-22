@@ -297,10 +297,10 @@
     "verdict": "PROVEN",
     "evidence": "Probe: two chained refines both report; an issue pushed in check() without continue: true stops the next refinement; abort: true skips it. Docs: \".check() is a more low-level API that is generally more complex than .superRefine()\".",
     "source": "probes/zod/refine-perf-rules.test.ts",
-    "refuted": "\"refine() can only report one error at a time\" is false for chained refines. The Correct block wrote three built-in checks by hand with check(), and the inventory example printed a boolean in \"Only ${available} units available\".",
-    "hash": "bb6c66d4b46a",
+    "refuted": "\"refine() can only report one error at a time\" is false for chained refines. The Correct block wrote three built-in checks by hand with check(), and the inventory example printed a boolean in \"Only ${available} units available\". Audit: Said that an issue without continue stops all later refinements; built-in checks still run.",
+    "hash": "b912dc3cdc6a",
     "against": "zod@4.6.7",
-    "audited": "Executed the duplicate-product example with three equal products: each repeat reports at its own index."
+    "audited": "Executed .check() followed by .refine() and .min(): only the refine is skipped."
   },
   "schema-avoid-optional-abuse": {
     "verdict": "PROVEN",

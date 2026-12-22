@@ -32,7 +32,7 @@ import { toast } from 'sonner'
 
 // Not on the login page: a 401 there would reload it forever
 const needsLogin = (error: Error) =>
-  error instanceof ApiError && error.status === 401 && window.location.pathname !== '/login'
+  typeof window !== 'undefined' && error instanceof ApiError && error.status === 401 && window.location.pathname !== '/login'
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({

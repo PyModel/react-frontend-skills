@@ -138,10 +138,10 @@
     "verdict": "PROVEN",
     "evidence": "Probe on disk: a global of an installed @types package is TS2304 by default, resolves with types [\"*\"] or when it is listed, and typeRoots replaces the node_modules/@types lookup (TS2688). The TypeScript 7.0 post lists the new default [] and [\"*\"] as the old behaviour.",
     "source": "probes/typescript/tsconfig.test.ts",
-    "refuted": "The rule said TypeScript loads all @types packages by default, which is false since TypeScript 6 and contradicted tscfg-typescript-7. It listed react (imported, no entry needed) and Jest in a Vitest pack.",
-    "hash": "f11f7f713d9f",
+    "refuted": "The rule said TypeScript loads all @types packages by default, which is false since TypeScript 6 and contradicted tscfg-typescript-7. It listed react (imported, no entry needed) and Jest in a Vitest pack. Audit: Did not say that an imported package can load @types/node.",
+    "hash": "0f9bf7defe24",
     "against": "typescript@7.1.2",
-    "audited": "Replaced the in-memory check by a project with an installed @types package, because the old probe had none to skip."
+    "audited": "Type-checked process in a file that imports vite: no error with an empty types list."
   },
   "module-dynamic-imports": {
     "verdict": "PROVEN",

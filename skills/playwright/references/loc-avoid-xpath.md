@@ -7,7 +7,7 @@ tags: loc, xpath, selectors, anti-pattern
 
 ## Avoid XPath Selectors
 
-XPath encodes the DOM structure, so it breaks when the markup changes although the user sees no difference. It also cannot find elements inside a shadow root; the other Playwright locators can. Use role, label, text and test-id locators, and filter them.
+XPath encodes the DOM structure, so it breaks when the markup changes although the user sees no difference. It also does not enter a shadow root from the page; the other Playwright locators do. Use role, label, text and test-id locators, and filter them.
 
 **Incorrect (XPath selectors):**
 

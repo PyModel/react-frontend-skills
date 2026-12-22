@@ -9,7 +9,7 @@ tags: msw, playwright, e2e, network, fixture
 
 The official [`@msw/playwright`](https://github.com/mswjs/playwright) binding gives Playwright tests the `use()` and `resetHandlers()` API in the Node.js test process. It routes the traffic of the browser context through your handlers, so no worker script is needed.
 
-**Incorrect (overrides cross the process boundary, so they cannot use imports or test variables):**
+**Incorrect (overrides cross the process boundary, so they cannot close over imports or test variables):**
 
 ```typescript
 test('shows dashboard', async ({ page }) => {

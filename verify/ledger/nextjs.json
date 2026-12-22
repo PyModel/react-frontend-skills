@@ -129,9 +129,10 @@
     "verdict": "PROVEN",
     "evidence": "Probe: next build rejects dynamic, revalidate, fetchCache, dynamicParams, runtime and experimental_ppr by name when cacheComponents is on, also in an opengraph-image file. Probe: new Date() in a prerendered Server Component and Math.random() in a Client Component fail the build, and await io() below Suspense gives a new time per request.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "hash": "9e6359db0f1d",
+    "hash": "103751e5c3fa",
     "against": "next@16.5.3",
-    "audited": "Built pages with runtime = \"nodejs\" and with Math.random(); both fail the build as the rule says."
+    "audited": "Built with cacheComponents: maxDuration reaches the functions manifest, ensureStatic builds, and new Date() in a Client Component below Suspense builds.",
+    "refuted": "Audit: Said that route segment config belongs only to projects without Cache Components; maxDuration and ensureStatic stay valid."
   },
   "cache-use-cache-directive": {
     "verdict": "PROVEN",
@@ -263,10 +264,10 @@
     "verdict": "PROVEN",
     "evidence": "Probe: a named slot without default.tsx fails next build once the segment has a child route. The parallel routes reference states the 404 for a missing children default and the slot-specific loading and error files.",
     "source": "probes/nextjs/cache-components.test.ts",
-    "refuted": "The Correct layout ignored children and its file tree had no default.tsx, so the first child route breaks the build. It also presented slots as the fix for slow sections, for which Suspense is enough. Fixed; lowered HIGH to MEDIUM.",
-    "hash": "c9feeb0e746a",
+    "refuted": "The Correct layout ignored children and its file tree had no default.tsx, so the first child route breaks the build. It also presented slots as the fix for slow sections, for which Suspense is enough. Fixed; lowered HIGH to MEDIUM. Audit: The tree gave @notifications no error.tsx, so an error there replaced the whole page.",
+    "hash": "3fe1bfe2cff0",
     "against": "next@16.5.3",
-    "audited": "Read parallel-routes.md for exceptions to the build failure; the rule already states the child-route condition."
+    "audited": "Built the example and opened it in Chrome: an error in a slot without error.tsx replaced the whole page, one with it stayed in its slot."
   },
   "route-partial-prefetching": {
     "verdict": "PROVEN",
