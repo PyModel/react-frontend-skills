@@ -1,69 +1,50 @@
 ---
 title: Establish Clear Visual Hierarchy
-impact: HIGH
-impactDescription: improves CTA click-through rates by 20-40%
+impact: MEDIUM
+impactDescription: users see first what matters most
 tags: layout, hierarchy, typography, contrast, ux
 ---
 
 ## Establish Clear Visual Hierarchy
 
-Visual hierarchy guides users through content in order of importance. Without it, users struggle to find key information and miss calls-to-action.
+Show the importance of an element with its size, its weight or color contrast, and the space around it. If everything looks the same, users do not know where to start. If everything is large, the result is the same.
 
-**Incorrect (flat hierarchy, nothing stands out):**
+**Incorrect (title, text and button have almost the same weight):**
 
 ```css
-.page-content h1 { font-size: 18px; color: #333; }
-.page-content h2 { font-size: 16px; color: #333; }
-.page-content p { font-size: 16px; color: #333; }
-.page-content .cta-button {
-  font-size: 14px;
-  background: #eee;
-  padding: 8px 12px;
-}
-/* Everything looks the same weight and importance */
-/* User's eye has no focal point */
+.page h1 { font-size: 1.125rem; color: #333333; }
+.page h2 { font-size: 1rem; color: #333333; }
+.page p { font-size: 1rem; color: #333333; }
+.page .action { font-size: 0.875rem; background: #eeeeee; }
 ```
 
-**Correct (clear hierarchy through size, weight, and contrast):**
+**Correct (three clear levels and one accent):**
 
 ```css
-.page-content h1 {
-  font-size: 48px;
+.page h1 {
+  font-size: 2.5rem;
   font-weight: 700;
-  color: #1a1a2e;
   line-height: 1.1;
 }
 
-.page-content h2 {
-  font-size: 32px;
+.page h2 {
+  font-size: 1.5rem;
   font-weight: 600;
-  color: #1a1a2e;
 }
 
-.page-content p {
-  font-size: 18px;
-  font-weight: 400;
+.page p {
   color: #4a4a68;
-  line-height: 1.6;
 }
 
-.page-content .cta-button {
-  font-size: 18px;
+.page .action {
+  background: #0055d4;
+  color: #ffffff;
   font-weight: 600;
-  background: #0066ff;
-  color: white;
-  padding: 16px 32px;
-  border-radius: 8px;
 }
-/* Clear progression: h1 > h2 > p */
-/* CTA stands out with color contrast and size */
 ```
 
-**Hierarchy tools (in order of impact):**
-- Size: Larger elements draw attention first
-- Color/Contrast: High contrast creates focal points
-- Weight: Bold text stands out from regular
-- Whitespace: Isolation increases importance
-- Position: Top-left is scanned first (F-pattern)
+- Use at most three text sizes on one screen: small, medium and large.
+- Keep the bright color for the important items, such as the main action.
+- Squint at the screen: the most important element must still stand out.
 
-Reference: [NNGroup Visual Hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/)
+Reference: [NN/g - visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/)

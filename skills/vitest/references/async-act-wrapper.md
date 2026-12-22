@@ -1,79 +1,48 @@
 ---
-title: Await User Events to Avoid Act Warnings
+title: Await User Events
 impact: CRITICAL
-impactDescription: Prevents "not wrapped in act(...)" warnings and ensures UI updates complete
+impactDescription: without await, the assertion runs before the click is dispatched
 tags: async, act, user-events, react-testing-library, state-updates
 ---
 
-## Await User Events to Avoid Act Warnings
+## Await User Events
 
-When testing React components, user interactions trigger state updates. Forgetting to await these interactions causes the test to continue before React finishes updating, resulting in "not wrapped in act(...)" warnings and flaky assertions.
+Every `user-event` method is asynchronous. Await it, so the event is dispatched and React has rendered before the next line. React Testing Library already wraps these calls in `act()`; do not add your own.
 
-**Incorrect (missing await on user event):**
-
-```typescript
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, it, expect } from 'vitest'
-
-describe('Counter', () => {
-  it('should increment on click', () => {
-    render(<Counter />)
-    const button = screen.getByRole('button', { name: /increment/i })
-
-    // Not awaited - test continues before state update
-    userEvent.click(button)
-
-    // May fail intermittently - state update not complete
-    expect(screen.getByText('Count: 1')).toBeInTheDocument()
-  })
-})
-```
-
-**Correct (awaited user event):**
+**Incorrect (the count is still 0 when the assertion runs):**
 
 ```typescript
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('Counter', () => {
-  it('should increment on click', async () => {
-    const user = userEvent.setup()
-    render(<Counter />)
-    const button = screen.getByRole('button', { name: /increment/i })
-
-    // Awaited - test waits for all state updates
-    await user.click(button)
-
-    expect(screen.getByText('Count: 1')).toBeInTheDocument()
-  })
+it('increments on click', () => {
+  render(<Counter />)
+  userEvent.click(screen.getByRole('button', { name: /increment/i }))
+  expect(screen.getByText('Count: 1')).toBeInTheDocument()
 })
 ```
 
-**Best practice pattern:**
+**Correct (one user per test, every action awaited):**
 
 ```typescript
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { expect, it } from 'vitest'
 
-describe('Form', () => {
-  it('should submit form data', async () => {
-    // Setup user instance for proper event handling
-    const user = userEvent.setup()
-    render(<LoginForm />)
+it('signs the user in', async () => {
+  const user = userEvent.setup()
+  render(<LoginForm />)
 
-    await user.type(screen.getByLabelText(/email/i), 'test@example.com')
-    await user.type(screen.getByLabelText(/password/i), 'password123')
-    await user.click(screen.getByRole('button', { name: /submit/i }))
+  await user.type(screen.getByLabelText(/email/i), 'test@example.com')
+  await user.type(screen.getByLabelText(/password/i), 'password123')
+  await user.click(screen.getByRole('button', { name: /sign in/i }))
 
-    expect(screen.getByText(/welcome/i)).toBeInTheDocument()
-  })
+  // findBy*: the result of a request arrives later than the click
+  expect(await screen.findByText(/welcome/i)).toBeInTheDocument()
 })
 ```
 
-**Benefits:**
-- No act() warnings
-- State updates complete before assertions
-- Deterministic test behavior
+Under fake timers, user events wait for the clock (see [async-fake-timers](async-fake-timers.md)).
 
-Reference: [Testing Library User Event](https://testing-library.com/docs/user-event/intro)
+Reference: [Testing Library user-event](https://testing-library.com/docs/user-event/intro)

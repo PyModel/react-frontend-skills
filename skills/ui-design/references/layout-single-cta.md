@@ -1,64 +1,37 @@
 ---
 title: Establish a Clear Primary Action per Task Context
-impact: HIGH
-impactDescription: reduces decision paralysis, improves click-through rates
-tags: layout, cta, conversion, ux, decisions
+impact: MEDIUM
+impactDescription: users see what to do next
+tags: layout, cta, buttons, ux, decisions
 ---
 
 ## Establish a Clear Primary Action per Task Context
 
-When a region represents one task, give its recommended next action clear visual priority and style alternatives as secondary or tertiary actions. Complex dashboards can legitimately contain multiple primary actions in separate task contexts; do not enforce one button for an entire viewport.
+Give the next step of a task the primary button style, and give the alternatives a weaker one. This applies to one form, dialog or section. A dashboard can have several, one in each independent part.
 
-**Incorrect (multiple competing CTAs):**
-
-```html
-<section class="hero">
-  <h1>Welcome to Our Platform</h1>
-  <div class="cta-buttons">
-    <button class="btn-primary">Start Free Trial</button>
-    <button class="btn-primary">Schedule Demo</button>
-    <button class="btn-primary">Contact Sales</button>
-    <button class="btn-primary">View Pricing</button>
-  </div>
-</section>
-<!-- Four equal-weight CTAs compete for attention -->
-<!-- User doesn't know which to click first -->
-```
-
-**Correct (clear primary action with secondary options):**
+**Incorrect (four equal buttons):**
 
 ```html
 <section class="hero">
-  <h1>Welcome to Our Platform</h1>
-  <div class="cta-buttons">
-    <button class="btn-primary">Start Free Trial</button>
-    <a href="/pricing" class="link-secondary">View Pricing →</a>
-  </div>
+  <h1>Invoices without spreadsheets</h1>
+  <a class="btn-primary" href="/signup">Start free trial</a>
+  <a class="btn-primary" href="/demo">Book a demo</a>
+  <a class="btn-primary" href="/sales">Contact sales</a>
+  <a class="btn-primary" href="/pricing">View pricing</a>
 </section>
-
-<style>
-  .btn-primary {
-    background: #0066ff;
-    color: white;
-    padding: 16px 32px;
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .link-secondary {
-    color: #0066ff;
-    font-size: 14px;
-    text-decoration: underline;
-  }
-</style>
-<!-- One dominant CTA (filled button) -->
-<!-- Secondary option clearly less prominent (text link) -->
 ```
 
-**CTA hierarchy:**
-- Primary: Filled button, high contrast, largest size
-- Secondary: Outlined button or text link
-- Tertiary: Plain text link, smallest size
-- Rule: Avoid multiple equal-emphasis actions inside the same decision context
+**Correct (one primary, the others are weaker or elsewhere):**
 
-Reference: [Material Design buttons](https://m3.material.io/components/buttons/guidelines)
+```html
+<section class="hero">
+  <h1>Invoices without spreadsheets</h1>
+  <a class="btn-primary" href="/signup">Start free trial</a>
+  <a class="btn-link" href="/pricing">View pricing</a>
+</section>
+```
+
+- Name the action: "Save invoice", not "OK" or "Submit".
+- Avoid a disabled primary button. It does not say what is missing. Let the user submit, and show the errors.
+
+Reference: [Atlassian - one primary call to action](https://atlassian.design/components/button/usage) · [GOV.UK button](https://design-system.service.gov.uk/components/button/)

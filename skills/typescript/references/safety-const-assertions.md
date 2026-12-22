@@ -1,77 +1,48 @@
 ---
 title: Use const Assertions for Literal Types
 impact: MEDIUM-HIGH
-impactDescription: preserves literal types, enables better inference
-tags: safety, const-assertion, literals, inference, readonly
+impactDescription: keeps literal and tuple types that inference would widen
+tags: safety, as-const, literal-types, tuples, readonly
 ---
 
 ## Use const Assertions for Literal Types
 
-The `as const` assertion preserves literal types and makes arrays/objects readonly. This enables precise type inference and prevents accidental mutations.
+TypeScript widens the properties of an object literal to `string` and `number`, and an array literal in a variable to `T[]`. `as const` keeps the literal types, makes arrays into tuples, and marks everything `readonly` for the type checker. It does not freeze the value at runtime.
 
-**Incorrect (widened types):**
-
-```typescript
-const config = {
-  apiUrl: 'https://api.example.com',
-  retries: 3,
-  methods: ['GET', 'POST']
-}
-// Type: { apiUrl: string; retries: number; methods: string[] }
-
-function makeRequest(method: 'GET' | 'POST'): void { }
-
-makeRequest(config.methods[0])
-// Error: Argument of type 'string' is not assignable to 'GET' | 'POST'
-
-const STATUS = {
-  PENDING: 'pending',
-  ACTIVE: 'active'
-}
-// Type: { PENDING: string; ACTIVE: string }
-```
-
-**Correct (const assertion preserves literals):**
+**Incorrect (the values widen, so they no longer fit):**
 
 ```typescript
-const config = {
-  apiUrl: 'https://api.example.com',
-  retries: 3,
-  methods: ['GET', 'POST']
-} as const
-// Type: { readonly apiUrl: 'https://api.example.com'; readonly retries: 3; readonly methods: readonly ['GET', 'POST'] }
+declare function request(method: 'GET' | 'POST', url: string): void
+declare function moveTo(point: readonly [number, number]): void
 
-function makeRequest(method: 'GET' | 'POST'): void { }
+const endpoint = { method: 'GET', url: '/api/orders' }
+request(endpoint.method, endpoint.url) // error: string is not 'GET' | 'POST'
 
-makeRequest(config.methods[0])  // Works: 'GET' is assignable to 'GET' | 'POST'
-
-const STATUS = {
-  PENDING: 'pending',
-  ACTIVE: 'active'
-} as const
-// Type: { readonly PENDING: 'pending'; readonly ACTIVE: 'active' }
-
-type StatusType = typeof STATUS[keyof typeof STATUS]  // 'pending' | 'active'
+const origin = [0, 0]
+moveTo(origin) // error: number[] is not [number, number]
 ```
 
-**For function parameters:**
+**Correct (literal and tuple types are kept):**
 
 ```typescript
-// Incorrect - tuple becomes array
-function setCoordinates(coords: [number, number]): void { }
-setCoordinates([10, 20])  // Error: number[] not assignable to [number, number]
+declare function request(method: 'GET' | 'POST', url: string): void
+declare function moveTo(point: readonly [number, number]): void
 
-// Correct - const preserves tuple
-setCoordinates([10, 20] as const)  // Works
+const endpoint = { method: 'GET', url: '/api/orders' } as const
+request(endpoint.method, endpoint.url)
 
-// Or inline
-function setCoordinates(coords: readonly [number, number]): void { }
+const origin = [0, 0] as const
+moveTo(origin)
 ```
 
-**When to use const assertions:**
-- Configuration objects that shouldn't change
-- Enum-like objects with string values
-- Array/tuple literals passed to functions expecting specific types
-- Creating type-safe lookup tables
+**Derive a union from one list of values:**
 
-Reference: [TypeScript 3.4 Const Assertions](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html#const-assertions)
+```typescript
+const ORDER_STATUSES = ['pending', 'shipped', 'cancelled'] as const
+
+type OrderStatus = (typeof ORDER_STATUSES)[number] // 'pending' | 'shipped' | 'cancelled'
+```
+
+An argument written directly in the call needs no assertion: `moveTo([0, 0])` compiles, because the parameter type guides the inference. Declare such parameters `readonly`, so that they accept constants.
+
+Reference: [const assertions](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html#const-assertions)

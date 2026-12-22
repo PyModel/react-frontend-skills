@@ -1,62 +1,35 @@
 ---
 title: Make Features Self-Contained
-impact: CRITICAL
-impactDescription: Enables independent deployment and parallel team development
-tags: struct, isolation, self-contained, modularity
+impact: HIGH
+impactDescription: a developer can understand and change a feature without reading the rest of the app
+tags: struct, isolation, self-contained, cohesion
 ---
 
 ## Make Features Self-Contained
 
-Each feature folder should contain everything needed to implement that feature. When a feature requires code from multiple places, it becomes entangled with other features and cannot evolve independently.
+A feature folder contains the components, hooks, requests, types and tests that exist only for this feature. Its code imports from its own folder and from `shared/`, and gets everything else as props or arguments.
 
-**Incorrect (scattered feature code):**
-
-```typescript
-// src/components/checkout/CheckoutForm.tsx
-import { useCart } from '../../hooks/useCart';
-import { validateCard } from '../../utils/validation';
-import { CartSummary } from '../cart/CartSummary';
-import { paymentApi } from '../../api/payment';
-
-export function CheckoutForm() {
-  const cart = useCart();
-  // Feature depends on 4 different locations
-}
-```
-
-**Correct (self-contained feature):**
+**Incorrect (the code of checkout is in four other places):**
 
 ```typescript
-// src/features/checkout/components/CheckoutForm.tsx
-import { useCart } from '../hooks/useCart';
-import { validateCard } from '../utils/validation';
-import { CartSummary } from '../components/CartSummary';
-import { submitPayment } from '../api/submit-payment';
-
-export function CheckoutForm() {
-  const cart = useCart();
-  // All imports are within the feature
-}
+// src/components/checkout/checkout-form.tsx
+import { usePaymentMethods } from '../../hooks/use-payment-methods'
+import { validateAddress } from '../../utils/validation'
+import { submitOrder } from '../../api/orders'
+import type { CheckoutValues } from '../../types/checkout'
 ```
 
-**Feature folder structure:**
+**Correct (its own code is inside, the rest is generic):**
 
-```
-features/checkout/
-├── api/
-│   └── submit-payment.ts
-├── components/
-│   ├── CheckoutForm.tsx
-│   └── CartSummary.tsx
-├── hooks/
-│   └── useCart.ts
-├── utils/
-│   └── validation.ts
-└── index.ts
+```typescript
+// src/features/checkout/components/checkout-form.tsx
+import { Button } from '@/shared/components/button'
+import { submitOrder } from '../api/submit-order'
+import { usePaymentMethods } from '../hooks/use-payment-methods'
+import type { CheckoutValues } from '../types'
+import { validateAddress } from '../utils/validate-address'
 ```
 
-**When NOT to use this pattern:**
-- Truly generic utilities (date formatting, string helpers) belong in `shared/`
-- UI primitives (Button, Input) belong in `shared/components/`
+**Data of another feature** is not a reason to copy it or to import it. The checkout form needs cart items: declare them as a prop, and let the page pass them (see `fcomp-props-as-data-boundary`).
 
-Reference: [Bulletproof React - Project Structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
+Reference: [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-high-cohesion)

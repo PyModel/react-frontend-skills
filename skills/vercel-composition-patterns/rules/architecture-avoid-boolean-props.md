@@ -99,4 +99,5 @@ function EditComposer() {
 ```
 
 Each variant is explicit about what it renders. We can share internals without
-sharing a single monolithic parent.
+sharing a single monolithic parent. Render each variant inside its
+provider (see `patterns-explicit-variants`).

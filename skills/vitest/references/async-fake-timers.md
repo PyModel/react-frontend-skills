@@ -1,82 +1,69 @@
 ---
 title: Use Fake Timers for Time-Dependent Code
-impact: CRITICAL
-impactDescription: Eliminates timer-based flaky tests and reduces test duration by 100×
-tags: async, timers, fake-timers, vi.useFakeTimers, flaky-tests
+impact: HIGH
+impactDescription: a one-second debounce is tested without waiting one second, and without a race
+tags: async, timers, fake-timers, vi.useFakeTimers, setSystemTime, user-event
 ---
 
 ## Use Fake Timers for Time-Dependent Code
 
-Real timers (setTimeout, setInterval) introduce non-determinism and slow tests. A 5-second timeout means a 5-second test. Fake timers let you control time programmatically, making tests instant and deterministic.
+Control the clock instead of waiting for it. `vi.useFakeTimers()` replaces `setTimeout`, `setInterval`, `Date` and the other timer APIs. Restore them after each test, because the next test in the file inherits the fake clock.
 
-**Incorrect (real timers):**
+**Incorrect (waits in real time, and fails when the machine is slow):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-describe('Debounce', () => {
-  it('should call function after delay', async () => {
-    const callback = vi.fn()
-    const debounced = debounce(callback, 1000)
+it('calls the function after the delay', async () => {
+  const callback = vi.fn()
+  debounce(callback, 1000)()
 
-    debounced()
-    // Actually waits 1 second - slow and can be flaky
-    await new Promise(r => setTimeout(r, 1100))
-
-    expect(callback).toHaveBeenCalledOnce()
-  })
+  await new Promise((resolve) => setTimeout(resolve, 1100))
+  expect(callback).toHaveBeenCalledOnce()
 })
 ```
 
-**Correct (fake timers):**
+**Correct (advance the clock):**
 
 ```typescript
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-describe('Debounce', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
+beforeEach(() => {
+  vi.useFakeTimers()
+})
 
-  afterEach(() => {
-    vi.useRealTimers()
-  })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
-  it('should call function after delay', () => {
-    const callback = vi.fn()
-    const debounced = debounce(callback, 1000)
+it('calls the function after the delay', () => {
+  const callback = vi.fn()
+  debounce(callback, 1000)()
 
-    debounced()
-    expect(callback).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(999)
+  expect(callback).not.toHaveBeenCalled()
 
-    vi.advanceTimersByTime(1000)
-    expect(callback).toHaveBeenCalledOnce()
-  })
+  vi.advanceTimersByTime(1)
+  expect(callback).toHaveBeenCalledOnce()
 })
 ```
 
-**Timer Control Methods:**
+- Use the `Async` variants (`await vi.advanceTimersByTimeAsync(ms)`) when a promise must settle between timers.
+- `vi.runAllTimers()` runs until no timer is left. An active `setInterval` makes it abort with an error; use `vi.runOnlyPendingTimers()`.
+- `vi.setSystemTime(date)` alone mocks only the date. `vi.useRealTimers()` restores it too.
+
+**Correct (Testing Library needs a clock that moves):**
 
 ```typescript
-// Advance by specific time
-vi.advanceTimersByTime(1000)
+it('counts a click', async () => {
+  // Without shouldAdvanceTime, user events and findBy* never settle
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  render(<Counter />)
 
-// Run all pending timers
-vi.runAllTimers()
-
-// Run only currently pending timers (not new ones they create)
-vi.runOnlyPendingTimers()
-
-// Advance to next timer
-vi.advanceTimersToNextTimer()
-
-// Mock system time
-vi.setSystemTime(new Date('2024-01-01'))
+  await user.click(screen.getByRole('button'))
+  expect(await screen.findByText('Count: 1')).toBeInTheDocument()
+})
 ```
 
-**Benefits:**
-- Tests run instantly regardless of timer duration
-- Deterministic behavior - no flaky failures
-- Full control over time progression
-
-Reference: [Vitest Fake Timers](https://vitest.dev/guide/mocking#timers)
+Reference: [Vitest timers](https://vitest.dev/guide/mocking/timers)

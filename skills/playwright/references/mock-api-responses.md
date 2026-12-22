@@ -1,91 +1,58 @@
 ---
-title: Mock API Responses for Deterministic Tests
+title: Mock Third-Party and Hard-to-Reach API Responses
 impact: MEDIUM-HIGH
-impactDescription: eliminates external dependencies
+impactDescription: gives the page a fixed response for data and errors that the test cannot control
 tags: mock, api, route, intercept, deterministic
 ---
 
-## Mock API Responses for Deterministic Tests
+## Mock Third-Party and Hard-to-Reach API Responses
 
-Real API calls make tests slow and flaky due to network variability, rate limits, and data changes. Mock responses to control exactly what your app receives.
+Mock responses that you do not control (third-party APIs) or cannot produce on demand (a 500, an empty result, a rare edge case). Keep the main flows on your real backend with test data; an end-to-end test with every API mocked does not test the integration.
 
-**Incorrect (real API calls):**
+**Incorrect (depends on a third-party service):**
 
 ```typescript
-// tests/products.spec.ts
-test('displays product list', async ({ page }) => {
-  await page.goto('/products');
-
-  // Depends on real API state - could change anytime
-  // Slow due to network latency
-  // May fail due to rate limits
-  await expect(page.getByTestId('product-card')).toHaveCount(10);
+// tests/weather.spec.ts
+test('displays the forecast', async ({ page }) => {
+  await page.goto('/weather');
+  // Changes daily, and fails when the provider is down or limits requests
+  await expect(page.getByTestId('temperature')).toHaveText('21 °C');
 });
 ```
 
-**Correct (mocked API responses):**
+**Correct (fixed response):**
 
 ```typescript
-// tests/products.spec.ts
-test('displays product list', async ({ page }) => {
-  // Intercept API calls and return mock data
-  await page.route('/api/products', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        products: [
-          { id: 1, name: 'Widget', price: 9.99 },
-          { id: 2, name: 'Gadget', price: 19.99 },
-          { id: 3, name: 'Gizmo', price: 29.99 },
-        ],
-      }),
-    });
-  });
+// tests/weather.spec.ts
+test('displays the forecast', async ({ page }) => {
+  // Register the route before the navigation that sends the request
+  await page.route('https://api.weather.example/**', (route) =>
+    route.fulfill({ json: { temperature: 21, unit: 'C' } })
+  );
 
-  await page.goto('/products');
-
-  // Test against controlled data
-  await expect(page.getByTestId('product-card')).toHaveCount(3);
-  await expect(page.getByText('Widget')).toBeVisible();
-  await expect(page.getByText('$9.99')).toBeVisible();
+  await page.goto('/weather');
+  await expect(page.getByTestId('temperature')).toHaveText('21 °C');
 });
 ```
 
-**Mock error responses:**
+**Error responses:**
 
 ```typescript
 test('shows error message on API failure', async ({ page }) => {
-  await page.route('/api/products', async (route) => {
-    await route.fulfill({
-      status: 500,
-      contentType: 'application/json',
-      body: JSON.stringify({ error: 'Internal Server Error' }),
-    });
-  });
+  await page.route('/api/products', (route) =>
+    route.fulfill({ status: 500, json: { error: 'Internal Server Error' } })
+  );
 
   await page.goto('/products');
-
   await expect(page.getByText('Failed to load products')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 });
 ```
 
-**Mock with pattern matching:**
+**Details:**
+- `json` serializes the value and sets the content type
+- A pattern that starts with `/` resolves against `baseURL`. It must match the query string too: `/api/products` misses `/api/products?page=1`, `/api/products*` matches it
+- The route registered last runs first. Call `route.fallback()` to pass a request to the next handler
+- `page.route` sees browser requests only. Requests from Server Components, Server Actions and route handlers leave the Next.js server (see [next-server-components](next-server-components.md))
+- Requests that a service worker answers are not intercepted. If the app uses one, for example MSW, set `use: { serviceWorkers: 'block' }`
 
-```typescript
-// Mock all API routes
-await page.route('/api/**', async (route) => {
-  const url = route.request().url();
-
-  if (url.includes('/api/user')) {
-    await route.fulfill({ body: JSON.stringify({ name: 'John' }) });
-  } else if (url.includes('/api/products')) {
-    await route.fulfill({ body: JSON.stringify({ products: [] }) });
-  } else {
-    await route.continue(); // Let unmatched requests through
-  }
-});
-```
-
-Reference: [Playwright Network Mocking](https://playwright.dev/docs/mock)
+Reference: [Mock APIs](https://playwright.dev/docs/mock)

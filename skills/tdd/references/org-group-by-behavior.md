@@ -1,68 +1,45 @@
 ---
 title: Group Tests by Behavior Not Method
 impact: MEDIUM
-impactDescription: 2-3× faster test navigation and discovery
+impactDescription: one test per method leaves the second behavior of that method untested
 tags: org, grouping, behavior, describe-blocks
 ---
 
 ## Group Tests by Behavior Not Method
 
-Organize tests around features and behaviors that users care about, not around implementation methods. This makes tests serve as documentation.
+One method can have several behaviors, and one behavior can need several methods. Write one test per behavior, and group the tests by what the user of the code wants to do.
 
-**Incorrect (grouped by method):**
-
-```typescript
-describe('UserService', () => {
-  describe('create', () => {
-    test('test 1', () => { /* ... */ })
-    test('test 2', () => { /* ... */ })
-    test('test 3', () => { /* ... */ })
-  })
-
-  describe('update', () => {
-    test('test 1', () => { /* ... */ })
-    test('test 2', () => { /* ... */ })
-  })
-
-  describe('delete', () => {
-    test('test 1', () => { /* ... */ })
-  })
-})
-// Reader doesn't know what behaviors are being tested
-```
-
-**Correct (grouped by behavior):**
+**Incorrect (one test per method; the overdraft case has no place):**
 
 ```typescript
-describe('UserService', () => {
-  describe('user registration', () => {
-    it('creates user with provided email and name', () => { /* ... */ })
-    it('generates unique user ID', () => { /* ... */ })
-    it('sends welcome email to new user', () => { /* ... */ })
-    it('rejects duplicate email addresses', () => { /* ... */ })
-    it('validates email format', () => { /* ... */ })
-  })
+import { describe, it } from 'vitest'
 
-  describe('profile updates', () => {
-    it('updates user name', () => { /* ... */ })
-    it('validates new email before update', () => { /* ... */ })
-    it('sends verification email when email changes', () => { /* ... */ })
-    it('preserves unchanged fields', () => { /* ... */ })
-  })
-
-  describe('account deletion', () => {
-    it('removes user data', () => { /* ... */ })
-    it('cancels active subscriptions', () => { /* ... */ })
-    it('sends confirmation email', () => { /* ... */ })
-  })
+describe('Account', () => {
+  it('deposit', () => {})
+  it('withdraw', () => {})
+  it('getBalance', () => {})
 })
-// Tests read like feature documentation
 ```
 
-**Benefits:**
-- Tests document features, not implementation
-- Easy to find tests for specific behaviors
-- Missing behaviors become obvious
-- Refactoring methods doesn't require reorganizing tests
+**Correct (groups and names are behavior):**
 
-Reference: [BDD and the Given-When-Then pattern](https://martinfowler.com/bliki/GivenWhenThen.html)
+```typescript
+import { describe, it } from 'vitest'
+
+describe('Account', () => {
+  describe('withdrawing money', () => {
+    it('reduces the balance', () => {})
+    it('rejects an amount above the balance', () => {})
+    it('allows an overdraft up to the agreed limit', () => {})
+  })
+
+  describe('closing the account', () => {
+    it('pays out the remaining balance', () => {})
+    it('rejects later deposits', () => {})
+  })
+})
+```
+
+For a module of independent functions, one `describe` per function is fine. Keep one or two levels.
+
+Reference: [Software Engineering at Google: test behaviors, not methods](https://abseil.io/resources/swe-book/html/ch12.html), [Vitest: grouping with describe](https://vitest.dev/guide/learn/testing-in-practice#grouping-with-describe)

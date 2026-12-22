@@ -1,58 +1,49 @@
 ---
 title: Use React cache() for Request Deduplication
 impact: HIGH
-impactDescription: eliminates duplicate fetches per request
+impactDescription: runs a query once per request instead of once per component
 tags: cache, react-cache, deduplication, server-components
 ---
 
 ## Use React cache() for Request Deduplication
 
-Wrap data fetching functions with `cache()` to deduplicate identical calls within a single render pass. Multiple components can call the same function without triggering multiple fetches.
+Wrap database queries and other non-`fetch` reads in `cache()` so every component in a render pass shares one call. Next.js already memoizes identical GET `fetch` calls during a render, so `cache()` adds nothing around a plain `fetch`.
 
-**Incorrect (duplicate fetches):**
+**Incorrect (one query per component):**
 
 ```typescript
 // lib/data.ts
 export async function getUser(id: string) {
-  const res = await fetch(`/api/users/${id}`)
-  return res.json()
+  return db.user.findUnique({ where: { id } })
 }
 
 // components/Header.tsx
 export async function Header({ userId }: { userId: string }) {
-  const user = await getUser(userId)  // Fetch #1
-  return <h1>Welcome, {user.name}</h1>
+  const user = await getUser(userId) // Query 1
+  return <h1>Welcome, {user?.name}</h1>
 }
 
 // components/Sidebar.tsx
 export async function Sidebar({ userId }: { userId: string }) {
-  const user = await getUser(userId)  // Fetch #2 - duplicate!
-  return <nav>{user.role === 'admin' && <AdminLinks />}</nav>
+  const user = await getUser(userId) // Query 2, same row
+  return <nav>{user?.role === 'admin' && <AdminLinks />}</nav>
 }
 ```
 
-**Correct (deduplicated with cache):**
+**Correct (one query per request):**
 
 ```typescript
 // lib/data.ts
 import { cache } from 'react'
 
 export const getUser = cache(async (id: string) => {
-  const res = await fetch(`/api/users/${id}`)
-  return res.json()
+  return db.user.findUnique({ where: { id } })
 })
-
-// components/Header.tsx
-export async function Header({ userId }: { userId: string }) {
-  const user = await getUser(userId)  // Fetch
-  return <h1>Welcome, {user.name}</h1>
-}
-
-// components/Sidebar.tsx
-export async function Sidebar({ userId }: { userId: string }) {
-  const user = await getUser(userId)  // Cached result reused
-  return <nav>{user.role === 'admin' && <AdminLinks />}</nav>
-}
+// Header and Sidebar stay the same and share the result
 ```
 
-**Note:** React `cache()` deduplicates within a single request. For cross-request caching, use the `'use cache'` directive.
+- Pass primitives. `cache()` compares arguments by identity, so a new object literal always misses.
+- Define the cached function once at module level and import it. A second `cache()` call creates a separate cache.
+- The result lives for one request. To reuse it across requests, use `'use cache'`.
+
+Reference: [cache](https://react.dev/reference/react/cache)

@@ -1,73 +1,61 @@
 ---
 title: Separate App Layer from Features
 impact: HIGH
-impactDescription: Isolates global concerns; enables feature modules to remain pure
+impactDescription: only one layer knows all features, so the features do not have to know each other
 tags: struct, app-layer, providers, routing
 ---
 
 ## Separate App Layer from Features
 
-The app layer handles global concerns: routing, providers, initialization, and global layouts. Features should not contain routing logic or provider setup. This separation allows features to be portable and testable in isolation.
+The app layer owns the route tree, the providers, the global error handling and the pages that combine features. A feature exports components and hooks and does not decide at which URL they appear.
 
-**Incorrect (routing and providers mixed with features):**
-
-```
-src/features/user/
-├── components/
-│   └── UserProfile.tsx
-├── UserRoutes.tsx        # Routing logic in feature
-└── UserProvider.tsx      # Provider in feature
-```
+**Incorrect (the feature owns a part of the route tree):**
 
 ```typescript
-// src/features/user/UserRoutes.tsx
-import { Routes, Route } from 'react-router-dom';
+// src/features/user/user-routes.tsx
+import { Route, Routes } from 'react-router'
 
 export function UserRoutes() {
   return (
     <Routes>
-      <Route path="/profile" element={<UserProfile />} />
+      <Route path="/profile" element={<UserProfile userId="me" />} />
       <Route path="/settings" element={<UserSettings />} />
     </Routes>
-  );
+  )
 }
 ```
 
-**Correct (app layer owns routing and providers):**
-
-```
-src/
-├── app/
-│   ├── providers/
-│   │   ├── AuthProvider.tsx
-│   │   ├── QueryProvider.tsx
-│   │   └── index.tsx
-│   ├── routes/
-│   │   ├── index.tsx
-│   │   └── protected-routes.tsx
-│   └── App.tsx
-└── features/
-    └── user/
-        ├── components/
-        │   ├── UserProfile.tsx
-        │   └── UserSettings.tsx
-        └── index.ts
-```
+**Correct (the app layer maps URLs to pages):**
 
 ```typescript
-// src/app/routes/index.tsx
-import { UserProfile, UserSettings } from '@/features/user';
+// src/app/router.tsx
+import { createBrowserRouter, type RouteObject } from 'react-router'
 
-export const routes = [
-  { path: '/profile', element: <UserProfile /> },
-  { path: '/settings', element: <UserSettings /> },
-];
+// The tests of the pages use the same routes
+export const routes: RouteObject[] = [
+  {
+    Component: AppLayout,
+    ErrorBoundary: AppError,
+    children: [
+      { path: '/users/:userId', Component: UserPage },
+      { path: '/checkout', lazy: { Component: async () => (await import('./pages/checkout-page')).CheckoutPage } },
+    ],
+  },
+]
+
+export const router = createBrowserRouter(routes)
 ```
 
-**App layer responsibilities:**
-- Route definitions and navigation
-- Provider composition (Auth, Query, Theme)
-- Global error boundaries
-- Application initialization
+```
+src/app/
+├── main.tsx            # Render, providers
+├── router.tsx
+├── app-layout.tsx
+└── pages/              # Combine features
+    ├── checkout-page.tsx
+    └── user-page.tsx
+```
 
-Reference: [Feature-Sliced Design](https://feature-sliced.design/)
+In Next.js, the `app/` directory is this layer. Keep `page.tsx` and `layout.tsx` thin and import the features.
+
+Reference: [FSD layers - App](https://feature-sliced.design/docs/reference/layers#app) · [React Router - route object](https://reactrouter.com/start/data/route-object)

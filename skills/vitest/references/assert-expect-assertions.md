@@ -1,95 +1,57 @@
 ---
-title: Use expect.assertions for Async Tests
+title: Use expect.assertions for Callbacks
 impact: MEDIUM
-impactDescription: Prevents tests from passing when async assertions are skipped
-tags: assert, expect.assertions, async, verification
+impactDescription: a test whose callback never runs passes with zero assertions
+tags: assert, expect.assertions, expect.hasAssertions, callbacks
 ---
 
-## Use expect.assertions for Async Tests
+## Use expect.assertions for Callbacks
 
-In async tests with conditional or callback-based assertions, it's possible for the test to complete without any assertions running. `expect.assertions(n)` verifies that exactly n assertions were called.
+When an assertion is inside a callback, a loop or a condition, state how many must run. `expect.assertions(n)` fails the test for any other count, and `expect.hasAssertions()` fails it for zero.
 
-**Incorrect (assertions might not run):**
+**Incorrect (passes when the event never fires):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('EventEmitter', () => {
-  it('should emit data event', () => {
-    const emitter = new EventEmitter()
+it('emits the saved item', () => {
+  const emitter = new EventTarget()
+  emitter.addEventListener('saved', (event) => {
+    expect(event.type).toBe('saved')
+  })
+  save(emitter)
+})
+```
 
-    emitter.on('data', (data) => {
-      expect(data).toBe('test')
-    })
+**Correct (record the event, assert after the call):**
 
-    // If event never fires, test passes with 0 assertions!
-    emitter.emit('data', 'test')
+```typescript
+import { expect, it, vi } from 'vitest'
+
+it('emits the saved item', () => {
+  const onSaved = vi.fn()
+  const emitter = new EventTarget()
+  emitter.addEventListener('saved', onSaved)
+  save(emitter)
+  expect(onSaved).toHaveBeenCalledOnce()
+})
+```
+
+An event target does not pass on what a listener throws. An assertion that fails there leaves the test green, and Vitest reports an unhandled error for the run.
+
+**Correct (a callback that passes errors on: two assertions must run):**
+
+```typescript
+import { expect, it } from 'vitest'
+
+it('visits both users', () => {
+  expect.assertions(2) // fails when a user is skipped
+  forEachUser((user) => {
+    expect(user.email).toContain('@')
   })
 })
 ```
 
-**Correct (assertion count verified):**
+To require at least one assertion in every test, set `expect: { requireAssertions: true }` in the `test` config. In concurrent tests, use `expect` from the test context (see [async-concurrent-expect](async-concurrent-expect.md)).
 
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('EventEmitter', () => {
-  it('should emit data event', () => {
-    expect.assertions(1) // Fails if assertion doesn't run
-
-    const emitter = new EventEmitter()
-
-    emitter.on('data', (data) => {
-      expect(data).toBe('test')
-    })
-
-    emitter.emit('data', 'test')
-  })
-})
-```
-
-**With async callbacks:**
-
-```typescript
-describe('FileProcessor', () => {
-  it('should process all files', async () => {
-    expect.assertions(3) // Expect 3 files to be processed
-
-    const files = ['a.txt', 'b.txt', 'c.txt']
-    const processor = new FileProcessor()
-
-    await processor.processAll(files, (file) => {
-      expect(file).toMatch(/\.txt$/)
-    })
-  })
-})
-```
-
-**Alternative: expect.hasAssertions:**
-
-```typescript
-describe('API', () => {
-  it('should handle all responses', async () => {
-    expect.hasAssertions() // Fails if zero assertions
-
-    const responses = await api.fetchAll()
-
-    responses.forEach(response => {
-      expect(response.status).toBe(200)
-    })
-  })
-})
-```
-
-**When to use:**
-- Event handlers and callbacks
-- Dynamic number of assertions in loops
-- Tests with conditional logic
-- Promise chains with `.then()` assertions
-
-**Benefits:**
-- Catches tests that pass without testing anything
-- Verifies callbacks and events fire as expected
-- More reliable async test coverage
-
-Reference: [Vitest expect.assertions](https://vitest.dev/api/expect#expect-assertions)
+Reference: [expect.assertions](https://vitest.dev/api/expect#expect-assertions)

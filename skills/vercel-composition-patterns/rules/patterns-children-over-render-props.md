@@ -52,7 +52,7 @@ return (
 
 ```tsx
 function ComposerFrame({ children }: { children: React.ReactNode }) {
-  return <form>{children}</form>
+  return <form action={useComposer().actions.submit}>{children}</form>
 }
 
 function ComposerFooter({ children }: { children: React.ReactNode }) {

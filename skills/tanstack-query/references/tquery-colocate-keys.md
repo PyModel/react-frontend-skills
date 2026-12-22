@@ -9,7 +9,7 @@ tags: query, keys, colocation, organization, architecture
 
 Centralizing all query keys in a single file creates a maintenance bottleneck. Colocate keys with their feature modules for better encapsulation and easier refactoring.
 
-**Incorrect (global keys file):**
+**Incorrect (every feature edits one global file):**
 
 ```typescript
 // queries/keys.ts - becomes massive, unrelated keys mixed together

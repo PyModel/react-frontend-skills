@@ -1,89 +1,34 @@
 ---
 title: Use Controlled State for Dialogs Triggered Externally
 impact: LOW-MEDIUM
-impactDescription: enables programmatic dialog control from parent components
+impactDescription: one dialog that a row, a shortcut or a finished request can open and close
 tags: state, controlled, dialog, modal, programmatic
 ---
 
 ## Use Controlled State for Dialogs Triggered Externally
 
-When dialogs need to be opened from parent components or through programmatic events, use controlled state (`open`/`onOpenChange` props) instead of relying on the internal trigger.
+A dialog with a `DialogTrigger` needs no state. Control it with `open` and `onOpenChange` when something else opens or closes it: a table row, a menu item, or a save that succeeded. For a list, render one dialog and store which item it shows. Keep `open` apart from the item: if closing clears the item, the form disappears while the dialog still fades out.
 
-**Incorrect (uncontrolled dialog, hard to open programmatically):**
-
-```tsx
-function UserRow({ user }: { user: User }) {
-  return (
-    <TableRow>
-      <TableCell>{user.name}</TableCell>
-      <TableCell>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button size="sm">Edit</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <EditUserForm user={user} />
-          </DialogContent>
-        </Dialog>
-        {/* Cannot open this dialog from parent table component */}
-      </TableCell>
-    </TableRow>
-  )
-}
-
-function UsersTable() {
-  const handleBulkEdit = () => {
-    // No way to programmatically open edit dialog for selected users
-  }
-}
-```
-
-**Correct (controlled dialog state):**
+**Incorrect (a dialog per row, and nothing closes it after the save):**
 
 ```tsx
-function UserRow({
-  user,
-  editOpen,
-  onEditOpenChange,
-}: {
-  user: User
-  editOpen: boolean
-  onEditOpenChange: (open: boolean) => void
-}) {
-  return (
-    <TableRow>
-      <TableCell>{user.name}</TableCell>
-      <TableCell>
-        <Button size="sm" onClick={() => onEditOpenChange(true)}>
-          Edit
-        </Button>
-        <Dialog open={editOpen} onOpenChange={onEditOpenChange}>
-          <DialogContent>
-            <EditUserForm user={user} onSuccess={() => onEditOpenChange(false)} />
-          </DialogContent>
-        </Dialog>
-      </TableCell>
-    </TableRow>
-  )
-}
-
 function UsersTable({ users }: { users: User[] }) {
-  const [editingUserId, setEditingUserId] = useState<string | null>(null)
-
-  const handleBulkEdit = (userId: string) => {
-    setEditingUserId(userId) // Programmatically open dialog
-  }
-
   return (
     <Table>
       <TableBody>
         {users.map((user) => (
-          <UserRow
-            key={user.id}
-            user={user}
-            editOpen={editingUserId === user.id}
-            onEditOpenChange={(open) => setEditingUserId(open ? user.id : null)}
-          />
+          <TableRow key={user.id}>
+            <TableCell>{user.name}</TableCell>
+            <TableCell>
+              <Dialog>
+                <DialogTrigger>Edit</DialogTrigger>
+                <DialogContent>
+                  <DialogTitle>Edit user</DialogTitle>
+                  <EditUserForm user={user} />
+                </DialogContent>
+              </Dialog>
+            </TableCell>
+          </TableRow>
         ))}
       </TableBody>
     </Table>
@@ -91,11 +36,17 @@ function UsersTable({ users }: { users: User[] }) {
 }
 ```
 
-**Alternative (dialog state in parent, dialog content separate):**
+**Correct (one controlled dialog for the table):**
 
 ```tsx
 function UsersTable({ users }: { users: User[] }) {
-  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [open, setOpen] = useState(false)
+  const [editingUser, setEditingUser] = useState<User>()
+
+  const edit = (user: User) => {
+    setEditingUser(user)
+    setOpen(true)
+  }
 
   return (
     <>
@@ -105,7 +56,7 @@ function UsersTable({ users }: { users: User[] }) {
             <TableRow key={user.id}>
               <TableCell>{user.name}</TableCell>
               <TableCell>
-                <Button size="sm" onClick={() => setEditingUser(user)}>
+                <Button size="sm" aria-label={`Edit ${user.name}`} onClick={() => edit(user)}>
                   Edit
                 </Button>
               </TableCell>
@@ -114,9 +65,10 @@ function UsersTable({ users }: { users: User[] }) {
         </TableBody>
       </Table>
 
-      <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          {editingUser && <EditUserForm user={editingUser} />}
+          <DialogTitle>Edit user</DialogTitle>
+          {editingUser && <EditUserForm key={editingUser.id} user={editingUser} onSaved={() => setOpen(false)} />}
         </DialogContent>
       </Dialog>
     </>
@@ -124,4 +76,19 @@ function UsersTable({ users }: { users: User[] }) {
 }
 ```
 
-Reference: [Radix Dialog Controlled](https://www.radix-ui.com/primitives/docs/components/dialog#api-reference)
+`onOpenChange` also reports Escape and a click outside. If you ignore it, neither closes the dialog.
+
+**Radix: give the focus back.** Base UI returns the focus to the button that opened the dialog. Radix returns it only to a `DialogTrigger`, and without one it stays on `<body>`. Keep the button in a ref (`openerRef.current = event.currentTarget` in its `onClick`) and focus it:
+
+```tsx
+<DialogContent
+  onCloseAutoFocus={(event) => {
+    event.preventDefault()
+    openerRef.current?.focus()
+  }}
+>
+  <DialogTitle>Edit user</DialogTitle>
+</DialogContent>
+```
+
+Reference: [Base UI Dialog](https://base-ui.com/react/components/dialog) · [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog)

@@ -1,64 +1,43 @@
 ---
 title: Assert on Error Messages and Types
 impact: MEDIUM
-impactDescription: prevents false positives from wrong errors
+impactDescription: toThrow() without an argument also passes for a TypeError from a typo
 tags: assert, errors, exceptions, specificity
 ---
 
 ## Assert on Error Messages and Types
 
-When testing error conditions, verify both the error type and message. Catching any error isn't enough - the right error must be thrown.
+State which error you expect. In TDD this is important: before the function exists, the call throws too, so `toThrow()` is green from the start.
 
-**Incorrect (any error passes):**
+**Incorrect (green without any implementation):**
 
 ```typescript
-test('throws on invalid email', () => {
-  // Passes if ANY error is thrown, even unrelated ones
-  expect(() => createUser({ email: 'invalid' })).toThrow()
-})
+import { expect, it } from 'vitest'
 
-test('throws on missing required field', async () => {
-  // Catches network errors, type errors, anything
-  await expect(saveUser({})).rejects.toBeDefined()
+it('rejects a negative amount', () => {
+  expect(() => withdraw(-1)).toThrow()
 })
 ```
 
-**Correct (specific error assertions):**
+**Correct (the class, the message or the fields):**
 
 ```typescript
-test('throws ValidationError for invalid email', () => {
-  expect(() => createUser({ email: 'invalid' }))
-    .toThrow(ValidationError)
+import { expect, it } from 'vitest'
+
+it('rejects a negative amount', () => {
+  expect(() => withdraw(-1)).toThrow(ValidationError)
+  expect(() => withdraw(-1)).toThrow('Amount must be positive')
 })
 
-test('error message indicates invalid email format', () => {
-  expect(() => createUser({ email: 'invalid' }))
-    .toThrow('Invalid email format')
+it('names the invalid field', () => {
+  expect(() => withdraw(-1)).toThrow(expect.objectContaining({ field: 'amount' }))
 })
 
-test('throws with specific error details', () => {
-  expect(() => createUser({ email: 'invalid' }))
-    .toThrow(expect.objectContaining({
-      code: 'VALIDATION_ERROR',
-      field: 'email'
-    }))
-})
-
-test('async operation throws NotFoundError', async () => {
-  await expect(getUser('nonexistent'))
-    .rejects.toThrow(NotFoundError)
-})
-
-test('error includes resource identifier', async () => {
-  await expect(getUser('user-999'))
-    .rejects.toThrow(/user-999/)
+it('rejects an unknown account', async () => {
+  await expect(getAccount('missing')).rejects.toThrow(/missing/)
 })
 ```
 
-**What to assert:**
-- Error class/type when using custom errors
-- Error message content (exact or partial match)
-- Error code or status when applicable
-- Associated data (field name, invalid value)
+Check the class or a code when callers depend on it. Check the text only when a user sees it, or when it carries data such as the id.
 
-Reference: [Unit Testing Best Practices - Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
+Reference: [Vitest toThrow](https://vitest.dev/api/expect#tothrow)

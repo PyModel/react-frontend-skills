@@ -1,52 +1,39 @@
 ---
 title: Choose Post-Submit Revalidation Deliberately
-impact: CRITICAL
-impactDescription: balances correction feedback against validation cost after a failed submit
+impact: LOW-MEDIUM
+impactDescription: balances correction feedback against validation cost after the first submit
 tags: formcfg, revalidate-mode, re-renders, useForm
 ---
 
 ## Choose Post-Submit Revalidation Deliberately
 
-After a failed submit, `reValidateMode` controls when fields with errors revalidate. The default `onChange` gives immediate confirmation as users correct errors. Choose `onBlur` when validation is expensive or errors should settle after field completion; this is a UX trade-off, not a universal performance rule.
+After the first submit, `reValidateMode` replaces `mode`: it controls when a field that the user edits validates again. The default `onChange` confirms each correction at once. Choose `onBlur` when validation is expensive, or when an error must not change while the user types. This is a UX trade-off, not a universal performance rule.
 
-**Incorrect:** Treat `onBlur` as universally faster and better after every failed submit.
-
-**Correct:** Choose `onChange` or `onBlur` from correction UX and measured validation cost.
-
-**Immediate correction feedback (default):**
+**Incorrect (the error stays visible after the user corrected it):**
 
 ```typescript
 const { register, handleSubmit } = useForm({
-  mode: 'onSubmit',
-  reValidateMode: 'onChange',  // Default: after first submit, validates on EVERY keystroke
+  defaultValues: { username: '' },
+  reValidateMode: 'onSubmit', // Validates again only on the next submit
 })
-
-function PaymentForm() {
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('cardNumber', { required: true })} />
-      <input {...register('cvv', { required: true, maxLength: 4 })} />
-    </form>
-  )
-}
 ```
 
-**Deferred correction feedback:**
+**Correct (keep the default):**
 
 ```typescript
 const { register, handleSubmit } = useForm({
-  mode: 'onSubmit',
-  reValidateMode: 'onBlur',  // After first submit, validates only on blur
+  defaultValues: { username: '' }, // reValidateMode: 'onChange'
 })
+```
 
-function PaymentForm() {
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('cardNumber', { required: true })} />
-      <input {...register('cvv', { required: true, maxLength: 4 })} />
-    </form>
-  )
-}
+**Correct (expensive validation, for example a resolver that calls the server):**
+
+```typescript
+const { register, handleSubmit } = useForm({
+  defaultValues: { username: '' },
+  resolver: checkUsernameOnServer,
+  reValidateMode: 'onBlur', // One request per blur instead of one per keystroke
+})
 ```
 
 Reference: [useForm - reValidateMode](https://react-hook-form.com/docs/useform)

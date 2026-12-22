@@ -1,17 +1,19 @@
 ---
 title: Mark Fields Touched When Triggering Validation
 impact: MEDIUM
-impactDescription: trigger() alone validates without touching, so errors gated on isTouched stay hidden; shouldTouch (7.87+) fixes that without setValue workarounds
+impactDescription: shows the errors that block the next step
 tags: valid, trigger, touched, wizard, multi-step
 ---
 
 ## Mark Fields Touched When Triggering Validation
 
-Multi-step forms call `trigger()` before moving to the next step. By default, `trigger()` validates but leaves the fields untouched. Any UI that only shows errors once a field `isTouched` then hides the errors that are blocking the user. Since 7.87, `trigger(names, { shouldTouch: true })` marks the fields as touched, whatever the validation result.
+Multi-step forms call `trigger()` before moving to the next step. By default, `trigger()` validates but leaves the fields untouched. Any UI that only shows errors once a field `isTouched` then hides the errors that are blocking the user. `trigger(names, { shouldTouch: true })` (7.87+) marks the fields as touched, whatever the validation result.
 
 **Incorrect (errors stay hidden, or touched state is faked with setValue):**
 
 ```typescript
+const { trigger, setValue, getValues } = useForm({ defaultValues: { firstName: '', lastName: '' } })
+
 async function goToNextStep() {
   const valid = await trigger(['firstName', 'lastName'])
   // Untouched fields: errors gated on isTouched are not shown
@@ -25,7 +27,7 @@ setValue('firstName', getValues('firstName'), { shouldTouch: true, shouldValidat
 **Correct (validate and touch in one call):**
 
 ```typescript
-const { register, trigger } = useForm<{ firstName: string; lastName: string; plan: string }>()
+const { register, trigger } = useForm({ defaultValues: { firstName: '', lastName: '', plan: '' } })
 
 async function goToNextStep() {
   const valid = await trigger(['firstName', 'lastName'], { shouldTouch: true })

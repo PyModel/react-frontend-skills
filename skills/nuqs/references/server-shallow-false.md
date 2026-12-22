@@ -1,74 +1,43 @@
 ---
 title: Use shallow:false to Trigger Server Re-renders
 impact: HIGH
-impactDescription: enables server-side data refetching on URL change
+impactDescription: Server Components receive the new searchParams
 tags: server, shallow, server-components, data-fetching, rsc
 ---
 
 ## Use shallow:false to Trigger Server Re-renders
 
-By default, nuqs updates are client-side only (`shallow: true`). Set `shallow: false` to trigger Server Component re-renders when URL changes, enabling server-side data fetching.
+By default, nuqs updates the URL on the client only (`shallow: true`). Set `shallow: false` on each parameter that a Server Component, `getServerSideProps` or a route loader reads.
 
-**Incorrect (server data never refreshes):**
+**Incorrect (the URL changes, the server-rendered list does not):**
 
 ```tsx
 'use client'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
-export default function Pagination() {
+export function Pagination() {
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-  // shallow: true (default) - server doesn't see URL changes
-  // Server-fetched data stays stale
 
-  return <button onClick={() => setPage(p => p + 1)}>Next</button>
+  return <button onClick={() => setPage(p => p + 1)}>Next (page {page})</button>
 }
 ```
 
-**Correct (server refetches on change):**
+**Correct (Next.js renders the page again with the new `searchParams`):**
 
 ```tsx
 'use client'
 import { useQueryState, parseAsInteger } from 'nuqs'
 
-export default function Pagination() {
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1).withOptions({
-    shallow: false // Notify server of URL changes
-  }))
-  // Server Components re-render with new page value
-
-  return <button onClick={() => setPage(p => p + 1)}>Next</button>
-}
-```
-
-**With loading state using useTransition:**
-
-```tsx
-'use client'
-import { useTransition } from 'react'
-import { useQueryState, parseAsInteger } from 'nuqs'
-
-export default function Pagination() {
-  const [isPending, startTransition] = useTransition()
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1).withOptions({
-    shallow: false,
-    startTransition // Shows loading during server fetch
-  }))
-
-  return (
-    <div>
-      {isPending && <span>Loading...</span>}
-      <button onClick={() => setPage(p => p + 1)} disabled={isPending}>
-        Next
-      </button>
-    </div>
+export function Pagination() {
+  const [page, setPage] = useQueryState(
+    'page',
+    parseAsInteger.withDefault(1).withOptions({ shallow: false, history: 'push' })
   )
+
+  return <button onClick={() => setPage(p => p + 1)}>Next (page {page})</button>
 }
 ```
 
-**When to use shallow:false:**
-- Pagination with server-fetched data
-- Search that triggers server queries
-- Filters that affect server-rendered content
-- Any state that affects Server Component output
+Keep the default for state that only the client uses: `shallow: false` costs a server request per URL update. For a pending state, see [server-use-transition](server-use-transition.md). For text inputs, see [perf-debounce-search](perf-debounce-search.md).
 
-Reference: [nuqs Shallow Option](https://nuqs.dev/docs/options)
+Reference: [nuqs Shallow Option](https://nuqs.dev/docs/options#shallow)

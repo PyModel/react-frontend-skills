@@ -1,41 +1,34 @@
 ---
 title: Stack Variants Left to Right
-impact: HIGH
-impactDescription: prevents broken responsive/state styles
+impact: MEDIUM
+impactDescription: prevents child variants that select the wrong element
 tags: util, variants, stacking, order, syntax
 ---
 
 ## Stack Variants Left to Right
 
-Stacked variants apply in the order written, left to right: outer context first, inner context last. Order them the way you would say the condition aloud.
+Stacked variants apply in the order written. The order matters when a variant selects another element, such as `*:`, `**:` or an arbitrary `[&_p]:`. A state before it tests the element with the class; a state after it tests the selected element.
 
-**Incorrect (inner variant first, selector chain is wrong):**
-
-```html
-<ul class="*:py-2 first:*:pt-0 last:*:pb-0">
-  <!-- first/last now target the list itself, not its children -->
-</ul>
-
-<div class="group-hover:dark:bg-black">
-  <!-- group-hover applied before dark -->
-</div>
-```
-
-**Correct (left-to-right order):**
+**Incorrect (`first:` tests the list, not its items):**
 
 ```html
-<ul class="*:py-2 *:first:pt-0 *:last:pb-0">
-  <!-- Child selector first, then first/last -->
-</ul>
-
-<div class="dark:group-hover:bg-black">
-  <!-- dark first, then group-hover -->
-</div>
+<!-- :is(.first\:\*\:pt-0:first-child > *) -->
+<ul class="*:py-2 first:*:pt-0 last:*:pb-0">...</ul>
 ```
 
-**Reading order:**
-- Read variants left to right
-- Outer context first, inner context last
-- Matches natural language: "in dark mode, on group hover, make background black"
+**Correct (select the children, then the first and last of them):**
 
-Reference: [Tailwind CSS Hover, Focus and Other States](https://tailwindcss.com/docs/hover-focus-and-other-states)
+```html
+<!-- :is(.\*\:first\:pt-0 > *):first-child -->
+<ul class="*:py-2 *:first:pt-0 *:last:pb-0">...</ul>
+```
+
+With a pseudo-element, write the state first: `hover:before:opacity-100`. `before:hover:` compiles to `::before:hover`, which matches nothing in Chrome.
+
+Media and state variants give the same result in any order: `dark:hover:bg-black` and `hover:dark:bg-black` match under the same conditions. Use one order in the project, for example breakpoint, then `dark:`, then state.
+
+```html
+<button class="md:dark:hover:bg-gray-800">...</button>
+```
+
+Reference: [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states)

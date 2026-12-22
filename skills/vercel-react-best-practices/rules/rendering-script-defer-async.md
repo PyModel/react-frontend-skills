@@ -21,7 +21,7 @@ Use `defer` for scripts that depend on DOM or other scripts. Use `async` for ind
 ```tsx
 export default function Document() {
   return (
-    <html>
+    <html lang="en">
       <head>
         <script src="https://example.com/analytics.js" />
         <script src="/scripts/utils.js" />
@@ -37,7 +37,7 @@ export default function Document() {
 ```tsx
 export default function Document() {
   return (
-    <html>
+    <html lang="en">
       <head>
         {/* Independent script - use async */}
         <script src="https://example.com/analytics.js" async />
@@ -53,16 +53,22 @@ export default function Document() {
 **Note:** In Next.js, prefer the `next/script` component with `strategy` prop instead of raw script tags:
 
 ```tsx
+// app/layout.tsx
 import Script from 'next/script'
 
-export default function Page() {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
-      <Script src="/scripts/utils.js" strategy="beforeInteractive" />
-    </>
+    <html lang="en">
+      <body>
+        {children}
+        <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
+        <Script src="/scripts/chat-widget.js" strategy="lazyOnload" />
+      </body>
+    </html>
   )
 }
 ```
+
+Use `strategy="beforeInteractive"` only for a critical script that the whole site needs before hydration. It works only in the root layout.
 
 Reference: [MDN - Script element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer)

@@ -7,36 +7,46 @@ tags: server, params, searchparams, async
 
 ## Await params and searchParams
 
-`params` is a Promise in pages, layouts, route handlers, `generateMetadata`, and metadata image routes; `searchParams` is a Promise in pages and `generateMetadata`. Type them as `Promise<...>` and await them. Read them with `await` in Server Components, or with React's `use()` in a Client Component that receives them as props (other Client Components use `useParams()`).
+`params` is a Promise in pages, layouts, route handlers, `generateMetadata`, and metadata image routes; `searchParams` is a Promise in pages and `generateMetadata`. Type them as `Promise<...>` and await them. Client Components that receive them as props read them with React's `use()`; other Client Components use `useParams()`.
 
-In an `opengraph-image`/`icon` image function, Next.js 16 passes both `params` and `id` as Promises (`await id`); `generateImageMetadata` still receives synchronous `params`.
+With Cache Components, await them in a component below `<Suspense>`. A page that awaits `params` at the top fails `next build`, unless `generateStaticParams` returns values for the route. `searchParams` always needs the boundary.
 
-**Pages await the Promise:**
+**Incorrect (`params.slug` is `undefined`: the prop is a Promise):**
 
 ```tsx
 // app/blog/[slug]/page.tsx
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Page({ params }: { params: { slug: string } }) {
+  const post = await getPost(params.slug)
+  return <Article post={post} />
+}
+```
+
+**Correct (pass the Promise down, await it below the boundary):**
+
+```tsx
+// app/blog/[slug]/page.tsx
+import { Suspense } from 'react'
+
+type Props = { params: Promise<{ slug: string }> }
+
+export default function Page({ params }: Props) {
+  return (
+    <Suspense fallback={<ArticleSkeleton />}>
+      <Post params={params} />
+    </Suspense>
+  )
+}
+
+async function Post({ params }: Props) {
   const { slug } = await params
   const post = await getPost(slug)
   return <Article post={post} />
 }
 ```
 
-**`searchParams` follows the same rule:**
+`searchParams: Promise<{ q?: string }>` follows the same shape.
 
-```tsx
-// app/search/page.tsx
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>
-}) {
-  const { q } = await searchParams
-  return <Results query={q ?? ''} />
-}
-```
-
-**Route handlers and metadata routes use the same shape:**
+**Route handlers and `generateMetadata` await directly:**
 
 ```ts
 import type { Metadata } from 'next'
@@ -66,12 +76,14 @@ export async function generateMetadata({
 
 import { use } from 'react'
 
-export default function Page({ params }: { params: Promise<{ id: string }> }) {
+export function ChartPanel({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   return <Chart id={id} />
 }
 ```
 
-`generateStaticParams` still returns plain objects; only the `params` prop that a page or layout receives is a Promise.
+`generateStaticParams` returns plain objects. An `opengraph-image` or `icon` function receives both `params` and `id` as Promises, while `generateImageMetadata` receives synchronous `params`.
 
-Reference: [Next.js page params](https://nextjs.org/docs/app/api-reference/file-conventions/page#params-optional)
+After `next dev`, `next build` or `next typegen`, the global helpers `PageProps<'/blog/[slug]'>`, `LayoutProps` and `RouteContext` give these types without writing them by hand.
+
+Reference: [Next.js page params](https://nextjs.org/docs/app/api-reference/file-conventions/page#params-optional) · [Data outside of Suspense](https://nextjs.org/docs/messages/blocking-prerender-runtime)

@@ -1,64 +1,59 @@
 ---
 title: Choose shouldUnregister from Submission Semantics
-impact: HIGH
-impactDescription: reduces memory usage for forms with frequently mounted/unmounted fields
-tags: formcfg, should-unregister, dynamic-forms, memory
+impact: MEDIUM-HIGH
+impactDescription: controls whether hidden fields are submitted
+tags: formcfg, should-unregister, dynamic-forms, conditional-fields
 ---
 
 ## Choose shouldUnregister from Submission Semantics
 
-By default, unmounted fields retain their values and remain in the submitted form data. Set `shouldUnregister: true` only when an unmounted input should behave like a native form control and disappear from submission. This changes data semantics; it is not merely a memory optimization.
+By default, an unmounted field keeps its value and stays in the submitted data. That is right for multi-step forms, and wrong for a field that no longer applies. Set `shouldUnregister: true` on the fields that must disappear from the submission with their input.
 
-**Incorrect (unmounted fields persist in memory):**
+**Incorrect (the company is submitted after the user switched back to a personal account):**
 
-```typescript
-const { register, handleSubmit } = useForm({
-  shouldUnregister: false,  // Default: unmounted fields stay in form state
-})
-
-function MultiStepForm() {
-  const [step, setStep] = useState(1)
+```tsx
+function AccountForm() {
+  const { control, register, handleSubmit } = useForm<AccountValues>({
+    defaultValues: { type: 'personal' },
+  })
+  const type = useWatch({ control, name: 'type' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      {step === 1 && (
-        <input {...register('personalInfo.name')} />
-      )}
-      {step === 2 && (
-        <input {...register('companyInfo.company')} />  {/* Step 1 fields still in memory */}
-      )}
+      <select aria-label="Account type" {...register('type')}>
+        <option value="personal">Personal</option>
+        <option value="business">Business</option>
+      </select>
+      {type === 'business' && <input aria-label="Company" {...register('company')} />}
     </form>
   )
 }
 ```
 
-**Correct (unmounted fields cleaned up automatically):**
+**Correct (the field leaves the data together with its input):**
 
-```typescript
-const { register, handleSubmit } = useForm({
-  shouldUnregister: true,  // Unmounted fields are omitted from submission
-})
-
-function MultiStepForm() {
-  const [step, setStep] = useState(1)
+```tsx
+function AccountForm() {
+  const { control, register, handleSubmit } = useForm<AccountValues>({
+    defaultValues: { type: 'personal' },
+  })
+  const type = useWatch({ control, name: 'type' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      {step === 1 && (
-        <input {...register('personalInfo.name')} />
-      )}
-      {step === 2 && (
-        <input {...register('companyInfo.company')} />  {/* Step 1 fields cleaned up */}
-      )}
+      <select aria-label="Account type" {...register('type')}>
+        <option value="personal">Personal</option>
+        <option value="business">Business</option>
+      </select>
+      {type === 'business' && <input aria-label="Company" {...register('company', { shouldUnregister: true })} />}
     </form>
   )
 }
 ```
 
 **When NOT to use:**
-- Multi-step wizards where you need to preserve values across steps
-- Conditional fields that should retain values when hidden
-
-With `useFieldArray`/`Controller`, avoid `shouldUnregister` when reorder or remount behavior would discard values unexpectedly. Test conditional-field, reset, and default-value flows.
+- Multi-step wizards: each step would lose its values when it unmounts
+- Conditional fields that must keep their value while hidden
+- Forms with `useFieldArray`: `shouldUnregister: true` is not supported there
 
 Reference: [useForm - shouldUnregister](https://react-hook-form.com/docs/useform)

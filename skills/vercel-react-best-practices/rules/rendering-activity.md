@@ -23,4 +23,4 @@ function Dropdown({ isOpen }: Props) {
 }
 ```
 
-Avoids expensive re-renders and state loss.
+Keeps state and DOM while the content is hidden. React cleans up the Effects of hidden content, mounts them again when it is shown, and still re-renders hidden content for new props, at a lower priority.

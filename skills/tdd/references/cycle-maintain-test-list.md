@@ -1,68 +1,46 @@
 ---
 title: Maintain a Test List
-impact: CRITICAL
-impactDescription: prevents scope creep and forgotten cases
-tags: cycle, planning, test-list, organization
+impact: HIGH
+impactDescription: the list says which cases are left, so error cases are not forgotten
+tags: cycle, planning, test-list, todo
 ---
 
 ## Maintain a Test List
 
-Before coding, write down all the test cases you can think of. Work through them one at a time. This prevents scope creep during implementation and ensures edge cases aren't forgotten.
+Before the first test, list the cases that the new behavior must handle: the basic case, the limits and the errors. Then turn one entry at a time into a test. The list is about behavior, not about the design of the code.
 
-**Incorrect (ad-hoc test discovery):**
-
-```typescript
-// Start coding without a plan
-test('parses valid JSON', () => {
-  expect(parseConfig('{"key": "value"}')).toEqual({ key: 'value' })
-})
-// Pass, move on
-
-test('handles nested objects', () => {
-  expect(parseConfig('{"a": {"b": 1}}')).toEqual({ a: { b: 1 } })
-})
-// Pass, move on, forget about error cases
-
-// Ship to production, crashes on invalid input
-// Edge cases discovered by users, not tests
-```
-
-**Correct (test list first):**
+**Incorrect (ends when nothing more comes to mind):**
 
 ```typescript
-/*
- * Test List for parseConfig:
- * [x] parses valid JSON object
- * [x] parses nested objects
- * [x] parses arrays
- * [ ] throws on invalid JSON syntax
- * [ ] throws on non-object root (array, string, number)
- * [ ] handles empty object {}
- * [ ] handles unicode characters
- * [ ] handles escaped quotes in strings
- */
+import { expect, it } from 'vitest'
 
-// Work through list systematically
-test('parses valid JSON object', () => {
-  expect(parseConfig('{"key": "value"}')).toEqual({ key: 'value' })
+it('parses an object', () => {
+  expect(parseConfig('{"port": 80}')).toEqual({ port: 80 })
 })
-
-test('throws on invalid JSON syntax', () => {
-  expect(() => parseConfig('{invalid}')).toThrow('Invalid JSON')
-})
-
-test('throws on non-object root', () => {
-  expect(() => parseConfig('[1, 2, 3]')).toThrow('Config must be an object')
-})
-
-// Add new cases to list as you discover them
-// Cross off completed tests
+// Done? Invalid JSON was never considered
 ```
 
-**Managing the test list:**
-- Keep it visible (comment block, sticky note, or task tracker)
-- Add new cases as you think of them during implementation
-- Prioritize by risk and importance
-- Don't remove items, mark them done
+**Correct (the list is in the test file, and the report counts what is left):**
 
-Reference: [Test Driven Development by Kent Beck](https://www.amazon.com/Test-Driven-Development-Kent-Beck/dp/0321146530)
+```typescript
+import { describe, expect, it } from 'vitest'
+
+describe('parseConfig', () => {
+  it('parses an object', () => {
+    expect(parseConfig('{"port": 80}')).toEqual({ port: 80 })
+  })
+
+  it('rejects invalid JSON', () => {
+    expect(() => parseConfig('{port}')).toThrow('Invalid JSON')
+  })
+
+  it.todo('rejects an array at the top level')
+  it.todo('returns the defaults for an empty object')
+})
+```
+
+- Add new cases to the list when you discover them, and finish the current test first.
+- Do not write all the tests before the code. The first one often changes the interface.
+- The feature is complete when no `todo` is left.
+
+Reference: [Canon TDD, Kent Beck](https://newsletter.kentbeck.com/p/canon-tdd), [Vitest test.todo](https://vitest.dev/api/test#test-todo)

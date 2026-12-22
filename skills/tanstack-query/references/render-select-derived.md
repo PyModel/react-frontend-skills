@@ -20,7 +20,7 @@ function UserStatus({ userId }: { userId: string }) {
 
   // Component re-renders when ANY user field changes
   // (name, email, avatar, preferences, etc.)
-  return <span>{user?.isOnline ? '🟢' : '⚪'}</span>
+  return <span>{user?.isOnline ? 'Online' : 'Offline'}</span>
 }
 ```
 
@@ -35,13 +35,13 @@ function UserStatus({ userId }: { userId: string }) {
   })
 
   // Component only re-renders when isOnline value changes
-  return <span>{isOnline ? '🟢' : '⚪'}</span>
+  return <span>{isOnline ? 'Online' : 'Offline'}</span>
 }
 ```
 
 **Select for computed values:**
 
-```typescript
+```tsx
 function TodoStats() {
   const { data: stats } = useQuery({
     queryKey: ['todos'],
@@ -80,7 +80,7 @@ function UserAvatar({ userId }: { userId: string }) {
     queryFn: () => fetchUser(userId),
     select: (user) => user.avatarUrl,
   })
-  return <img src={avatarUrl} />
+  return <img src={avatarUrl} alt="" />
 }
 // Changing name doesn't re-render UserAvatar!
 ```

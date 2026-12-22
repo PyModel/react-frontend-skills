@@ -1,89 +1,79 @@
 ---
 title: Fetch at Server Component Level
 impact: MEDIUM-HIGH
-impactDescription: Eliminates client-server waterfalls; reduces bundle size by keeping fetch logic on server
+impactDescription: the data is in the first response, and the query code is not in the browser bundle
 tags: query, server-components, rsc, next.js
 ---
 
 ## Fetch at Server Component Level
 
-In React Server Component architectures, fetch data in server components and pass to client components as props. This eliminates client-server waterfalls and keeps data fetching off the client bundle.
+In an app with Server Components, the page or a server component of the feature loads the data. The client component gets it as props and contains only the interaction.
 
-**Incorrect (client component fetching):**
+**Incorrect (the request starts after the JavaScript has loaded):**
 
 ```typescript
-// src/features/post/components/PostPage.tsx
-'use client';
+'use client'
 
 export function PostPage({ postId }: { postId: string }) {
-  const [post, setPost] = useState<Post | null>(null);
+  const [post, setPost] = useState<Post | null>(null)
 
   useEffect(() => {
-    fetch(`/api/posts/${postId}`)  // Client-server waterfall
-      .then(res => res.json())
-      .then(setPost);
-  }, [postId]);
+    getPost(postId).then(setPost)
+  }, [postId])
 
-  if (!post) return <Loading />;
-  return <PostContent post={post} />;
+  return post ? <PostContent post={post} /> : <PostSkeleton />
 }
 ```
 
-**Correct (server component fetching):**
+**Correct (the page loads, the feature renders):**
 
 ```typescript
-// src/features/post/components/PostPage.tsx (Server Component)
-import { getPost } from '../api/get-post';
-import { PostContent } from './PostContent';  // Client component
+// src/app/posts/[id]/page.tsx
+import { getPost } from '@/features/post/server'
 
-export async function PostPage({ postId }: { postId: string }) {
-  const post = await getPost(postId);  // Fetches on server
+type Props = { params: Promise<{ id: string }> }
 
-  return <PostContent post={post} />;
+export default function PostPage({ params }: Props) {
+  return (
+    <Suspense fallback={<PostSkeleton />}>
+      <PostArticle params={params} />
+    </Suspense>
+  )
 }
 
-// src/features/post/components/PostContent.tsx
-'use client';
-
-interface PostContentProps {
-  post: Post;  // Receives data as props, no fetching
-}
-
-export function PostContent({ post }: PostContentProps) {
-  const [likes, setLikes] = useState(post.likes);
+async function PostArticle({ params }: Props) {
+  const { id } = await params
+  const post = await getPost(id)
 
   return (
     <article>
       <h1>{post.title}</h1>
       <p>{post.content}</p>
-      <LikeButton likes={likes} onLike={() => setLikes(l => l + 1)} />
+      <LikeButton postId={post.id} initialLikes={post.likes} />
     </article>
-  );
+  )
 }
 ```
-
-**Composition pattern:**
 
 ```typescript
-// src/app/posts/[id]/page.tsx (Server Component)
-import { PostPage } from '@/features/post';
-import { Comments } from '@/features/comment';
+// src/features/post/components/like-button.tsx
+'use client'
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  // Parallel fetch at app layer
-  const [post, comments] = await Promise.all([
-    getPost(id),
-    getComments(id),
-  ]);
+// likePost is a Server Action: it checks the user and returns the new number
+export function LikeButton({ postId, initialLikes }: { postId: string; initialLikes: number }) {
+  const [likes, like, isPending] = useActionState(() => likePost(postId), initialLikes)
 
   return (
-    <>
-      <PostPage post={post} />
-      <Comments comments={comments} />
-    </>
-  );
+    <form action={like}>
+      <button disabled={isPending}>{likes} likes</button>
+    </form>
+  )
 }
 ```
 
-Reference: [Next.js - Data Fetching](https://nextjs.org/docs/app/building-your-application/data-fetching)
+- Await `params` below `<Suspense>`, as above. With Cache Components, a page that awaits it at the top fails `next build`, unless `generateStaticParams` returns values.
+- Put `import 'server-only'` in the modules with database code. The build then fails if a client component imports one.
+- Export them from a separate entry, `features/post/server.ts`, not from the index that client components use.
+- Pass only the fields that the client component needs. Props are visible in the browser.
+
+Reference: [Next.js - fetching data](https://nextjs.org/docs/app/getting-started/fetching-data) · [Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)

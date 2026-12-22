@@ -41,6 +41,11 @@ test('advertises the complete read-only tool surface', async (context) => {
   assert.ok(response.tools.every((tool) => tool.annotations?.destructiveHint === false))
 })
 
+test('tells the client when to use the tools', async (context) => {
+  const { client } = await connectInMemory(context)
+  assert.match(client.getInstructions(), /search_skills/)
+})
+
 test('serves skill discovery, search, and complete content through tools', async (context) => {
   const { client, catalog } = await connectInMemory(context)
 

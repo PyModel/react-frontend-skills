@@ -1,57 +1,45 @@
 ---
 title: Configure Server Lifecycle in Test Setup
 impact: CRITICAL
-impactDescription: Prevents handler leakage and ensures test isolation; eliminates flaky tests
-tags: setup, lifecycle, vitest, jest, beforeAll, afterEach
+impactDescription: starts interception before the first request and stops handler overrides leaking between tests
+tags: setup, lifecycle, vitest, beforeAll, afterEach
 ---
 
 ## Configure Server Lifecycle in Test Setup
 
-Server lifecycle hooks must be configured in test setup files to ensure proper initialization, cleanup between tests, and graceful shutdown. Missing hooks cause handler pollution and unpredictable test behavior.
+Start the server, reset its handlers between tests and close it from one test setup file. Without `listen()` nothing is intercepted, and without `resetHandlers()` an override from one test answers requests in the next.
 
-**Incorrect (no lifecycle management):**
+**Incorrect (server never started, so the request reaches the real network):**
 
 ```typescript
-// handlers.test.ts
+// user.test.ts
 import { server } from './mocks/node'
 
-// Server never started, handlers never reset
-// Tests may pass/fail randomly depending on execution order
 it('fetches user', async () => {
-  const response = await fetch('/user')
-  // This fails silently - no mocking active
+  const response = await fetch('https://api.example.com/user')
+  expect(await response.json()).toEqual({ name: 'John' })
 })
 ```
 
-**Correct (proper lifecycle hooks):**
+**Correct (one setup file, listed in `setupFiles` of the Vitest config):**
 
 ```typescript
-// vitest.setup.ts or setupTests.ts
+// vitest.setup.ts
 import { beforeAll, afterEach, afterAll } from 'vitest'
 import { server } from './mocks/node'
 
-// Start server before all tests
-beforeAll(() => server.listen())
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
-// Reset handlers after each test to ensure isolation
+// Drops handlers added with server.use()
 afterEach(() => server.resetHandlers())
 
-// Clean shutdown after all tests complete
 afterAll(() => server.close())
 ```
 
-**Jest equivalent:**
+**Notes:**
 
-```typescript
-// setupTests.ts
-import { server } from './mocks/node'
+- `server.listen()` is synchronous. Calling it while the server already listens throws, so keep it in one place.
+- `onUnhandledFrame: 'error'` is explained in [setup-unhandled-requests](setup-unhandled-requests.md).
+- Tests that run in a browser use `setupWorker` instead (see [advanced-vitest-browser](advanced-vitest-browser.md)).
 
-beforeAll(() => server.listen())
-afterEach(() => server.resetHandlers())
-afterAll(() => server.close())
-```
-
-**When NOT to use this pattern:**
-- Browser-based tests use `await worker.start()` and `await worker.stop()` instead
-
-Reference: [MSW Quick Start - Test Setup](https://mswjs.io/docs/quick-start)
+Reference: [MSW Node.js integration](https://mswjs.io/guides/integrations/node)

@@ -1,98 +1,66 @@
 ---
-title: Avoid Over-Mocking
+title: Mock the Boundary, Not Your Own Modules
 impact: HIGH
-impactDescription: Prevents tests that pass despite broken code by testing mocks instead of behavior
-tags: mock, over-mocking, test-quality, false-positives
+impactDescription: a test that replaces every collaborator still passes when the real code is broken
+tags: mock, over-mocking, test-quality, false-positives, boundaries
 ---
 
-## Avoid Over-Mocking
+## Mock the Boundary, Not Your Own Modules
 
-When you mock everything, you're only testing that you called your mocks correctly - not that your code works. Over-mocked tests provide false confidence and break when implementation details change.
+Replace what you cannot run in a test: the network, the clock, randomness. Run your own modules for real, and assert the result instead of the calls between them.
 
-**Incorrect (testing mocks, not behavior):**
+**Incorrect (passes even if validation and saving are both broken):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { database } from './database'
+import { createUser } from './userService'
+import { validator } from './validator'
 
 vi.mock('./database')
 vi.mock('./validator')
-vi.mock('./logger')
-vi.mock('./cache')
 
-import { createUser } from './userService'
-import { database } from './database'
-import { validator } from './validator'
-import { logger } from './logger'
-import { cache } from './cache'
+it('creates a user', async () => {
+  vi.mocked(validator.validate).mockReturnValue(true)
+  vi.mocked(database.insert).mockResolvedValue({ id: 1 })
 
-describe('UserService', () => {
-  it('should create user', async () => {
-    vi.mocked(validator.validate).mockReturnValue(true)
-    vi.mocked(database.insert).mockResolvedValue({ id: 1 })
-    vi.mocked(cache.set).mockResolvedValue(undefined)
+  await createUser({ name: 'Alice', email: 'alice@test.com' })
 
-    await createUser({ name: 'Alice', email: 'alice@test.com' })
-
-    // Testing that mocks were called, not that user was created
-    expect(validator.validate).toHaveBeenCalled()
-    expect(database.insert).toHaveBeenCalled()
-    expect(cache.set).toHaveBeenCalled()
-    expect(logger.info).toHaveBeenCalled()
-  })
+  expect(validator.validate).toHaveBeenCalled()
+  expect(database.insert).toHaveBeenCalled()
 })
 ```
 
-**Correct (test outcomes, mock only boundaries):**
+**Correct (real validation, mocked HTTP):**
 
 ```typescript
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw/http'
+import { expect, it } from 'vitest'
+import { server } from './mocks/node'
 import { createUser } from './userService'
 
-// Only mock external boundaries (network, database)
-const server = setupServer(
-  http.post('*/api/users', async ({ request }) => {
-    const body = await request.json()
-    return HttpResponse.json({ id: 1, ...body })
-  }),
-)
+it('creates a user', async () => {
+  server.use(
+    http.post<never, { name: string; email: string }>('*/api/users', async ({ request }) => {
+      return HttpResponse.json({ id: 1, ...(await request.json()) }, { status: 201 })
+    }),
+  )
 
-describe('UserService', () => {
-  beforeEach(() => server.listen())
-  afterEach(() => server.close())
-
-  it('should create user with validated email', async () => {
-    // Uses real validator, tests actual behavior
-    const user = await createUser({ name: 'Alice', email: 'alice@test.com' })
-
-    expect(user).toMatchObject({
-      id: 1,
-      name: 'Alice',
-      email: 'alice@test.com',
-    })
+  await expect(createUser({ name: 'Alice', email: 'alice@test.com' })).resolves.toMatchObject({
+    id: 1,
+    name: 'Alice',
   })
+})
 
-  it('should reject invalid email', async () => {
-    // Tests real validation logic
-    await expect(createUser({ name: 'Bob', email: 'invalid' }))
-      .rejects.toThrow('Invalid email')
-  })
+it('rejects an invalid email', async () => {
+  await expect(createUser({ name: 'Bob', email: 'invalid' })).rejects.toThrow('Invalid email')
 })
 ```
 
-**What to mock vs what to keep real:**
-
-| Mock | Keep Real |
+| Mock | Keep real |
 |------|-----------|
-| External APIs | Validation logic |
-| Databases | Business rules |
-| File system | Data transformations |
-| Third-party services | Internal utilities |
+| HTTP APIs (MSW) | Validation, calculations, formatting |
+| Time and random values | Your own hooks, stores and utilities |
+| Payment, email and other third-party SDKs | The database, when a test instance is fast enough |
 
-**Benefits:**
-- Tests catch real bugs
-- Less maintenance when implementation changes
-- Confidence that code actually works
-
-Reference: [Vitest Mocking Guide](https://vitest.dev/guide/mocking)
+Reference: [Vitest: when to mock](https://vitest.dev/guide/learn/testing-in-practice#when-to-mock)

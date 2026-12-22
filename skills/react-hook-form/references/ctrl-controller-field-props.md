@@ -1,47 +1,44 @@
 ---
 title: Wire Controller Field Props Correctly for UI Libraries
 impact: HIGH
-impactDescription: prevents form binding bugs and eliminates silent failures in 100% of UI library integrations
+impactDescription: prevents controls that never change the form value
 tags: ctrl, Controller, field-props, ui-libraries
 ---
 
 ## Wire Controller Field Props Correctly for UI Libraries
 
-Different UI libraries expect different prop names. Map Controller's field props correctly: `onChange` sends data back, `onBlur` reports interaction, `value` sets the display, `ref` enables focus on error.
+UI libraries use different names for the value and for the change handler. Map each part of `field`: `value` sets the display, `onChange` accepts an event or a plain value, `onBlur` marks the field as touched, `ref` receives focus on an error, and `name` and `disabled` belong on the control.
 
-**Incorrect (spreading field on incompatible component):**
+**Incorrect (the switch never calls onChange, so the form value never changes):**
 
-```typescript
-function FormWithSelect({ control }: { control: Control<FormData> }) {
+```tsx
+import { Switch } from 'radix-ui'
+
+function NewsletterField({ control }: { control: Control<SettingsValues> }) {
   return (
     <Controller
-      name="country"
+      name="newsletter"
       control={control}
-      render={({ field }) => (
-        <Select {...field} />  // Select may not accept all field props directly
-      )}
+      render={({ field }) => <Switch.Root aria-label="Newsletter" {...field} />}
     />
   )
 }
 ```
 
-**Correct (manually wire required props):**
+**Correct (map the props that differ, and pass the rest):**
 
-```typescript
-function FormWithSelect({ control }: { control: Control<FormData> }) {
+```tsx
+import { Switch } from 'radix-ui'
+
+function NewsletterField({ control }: { control: Control<SettingsValues> }) {
   return (
     <Controller
-      name="country"
+      name="newsletter"
       control={control}
-      render={({ field }) => (
-        <Select
-          value={field.value}
-          onValueChange={field.onChange}  // Map to component's change handler
-          onBlur={field.onBlur}
-        >
-          <SelectItem value="us">United States</SelectItem>
-          <SelectItem value="uk">United Kingdom</SelectItem>
-        </Select>
+      render={({ field: { value, onChange, ...field } }) => (
+        <Switch.Root aria-label="Newsletter" {...field} checked={value} onCheckedChange={onChange}>
+          <Switch.Thumb />
+        </Switch.Root>
       )}
     />
   )
@@ -49,8 +46,9 @@ function FormWithSelect({ control }: { control: Control<FormData> }) {
 ```
 
 **Common mappings by library:**
-- MUI Select: `value`, `onChange` (receives event)
-- Radix/shadcn Select: `value`, `onValueChange` (receives value directly)
-- React Select: `value`, `onChange` (receives option object)
+- Radix and shadcn Switch or Checkbox: `checked`, `onCheckedChange` (receives the value)
+- Radix and shadcn Select: `value`, `onValueChange` (receives the value); `ref` and `onBlur` go on the trigger (see `integ-shadcn-select-wiring`)
+- MUI TextField and Select: `value`, `onChange` (receives an event); `inputRef` instead of `ref`
+- React Select: `value`, `onChange` (receives the option object)
 
 Reference: [useController](https://react-hook-form.com/docs/usecontroller)

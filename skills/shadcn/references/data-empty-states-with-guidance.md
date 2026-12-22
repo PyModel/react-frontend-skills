@@ -1,95 +1,61 @@
 ---
 title: Provide Actionable Empty States
-impact: MEDIUM-HIGH
-impactDescription: increases user action rate by 2-4×
+impact: MEDIUM
+impactDescription: tells users why the list is empty and what to do next
 tags: data, empty-state, ux, guidance, onboarding
 ---
 
 ## Provide Actionable Empty States
 
-When displaying empty data (no results, no items), provide context and clear actions rather than just "No data".
+An empty list has different causes: nothing exists yet, or the search and filters hide everything. Say which one it is and offer the action that solves it. Use shadcn's `Empty` components instead of your own markup.
 
-**Incorrect (unhelpful empty state):**
+**Incorrect (the user cannot see why the list is empty or what to do):**
 
 ```tsx
 function TaskList({ tasks }: { tasks: Task[] }) {
-  if (tasks.length === 0) {
-    return <p className="text-muted-foreground p-4">No tasks found.</p>
-    // User doesn't know why or what to do next
-  }
+  if (tasks.length === 0) return <p className="p-4 text-muted-foreground">No data.</p>
 
-  return <ul>{/* render tasks */}</ul>
+  return <TaskItems tasks={tasks} />
 }
 ```
 
-**Correct (actionable empty state):**
+**Correct (one message and one action per cause):**
 
 ```tsx
-import { Plus, Search, Filter } from "lucide-react"
+import { ListTodoIcon, SearchXIcon } from "lucide-react"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 
-function TaskList({
-  tasks,
-  searchQuery,
-  filter,
-  onCreateTask,
-  onClearFilters,
-}: TaskListProps) {
-  if (tasks.length === 0) {
-    // Different empty states based on context
-    if (searchQuery) {
-      return (
-        <div className="flex flex-col items-center justify-center p-12 text-center">
-          <Search className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-medium">No results for "{searchQuery}"</h3>
-          <p className="text-muted-foreground mt-1 mb-4">
-            Try adjusting your search or filters
-          </p>
-          <Button variant="outline" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        </div>
-      )
-    }
+interface TaskListProps {
+  tasks: Task[]
+  isFiltered: boolean
+  onClearFilters: () => void
+  onCreateTask: () => void
+}
 
-    if (filter !== "all") {
-      return (
-        <div className="flex flex-col items-center justify-center p-12 text-center">
-          <Filter className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-medium">No {filter} tasks</h3>
-          <p className="text-muted-foreground mt-1 mb-4">
-            Tasks marked as {filter} will appear here
-          </p>
-          <Button variant="outline" onClick={() => onClearFilters()}>
-            View all tasks
-          </Button>
-        </div>
-      )
-    }
+function TaskList({ tasks, isFiltered, onClearFilters, onCreateTask }: TaskListProps) {
+  if (tasks.length > 0) return <TaskItems tasks={tasks} />
 
-    // Fresh start - no tasks yet
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed rounded-lg">
-        <Plus className="h-12 w-12 text-muted-foreground mb-4" />
-        <h3 className="text-lg font-medium">No tasks yet</h3>
-        <p className="text-muted-foreground mt-1 mb-4 max-w-sm">
-          Get started by creating your first task to track your work
-        </p>
-        <Button onClick={onCreateTask}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create task
-        </Button>
-      </div>
-    )
-  }
-
-  return <ul>{/* render tasks */}</ul>
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">{isFiltered ? <SearchXIcon /> : <ListTodoIcon />}</EmptyMedia>
+        <EmptyTitle>{isFiltered ? "No matching tasks" : "No tasks yet"}</EmptyTitle>
+        <EmptyDescription>
+          {isFiltered ? "No task matches these filters." : "Create a task to start to track your work."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {isFiltered ? (
+          <Button variant="outline" onClick={onClearFilters}>Clear filters</Button>
+        ) : (
+          <Button onClick={onCreateTask}>Create task</Button>
+        )}
+      </EmptyContent>
+    </Empty>
+  )
 }
 ```
 
-**Empty state guidelines:**
-- Use relevant icons to visually communicate the state
-- Explain why the list is empty (search, filter, fresh start)
-- Provide a clear primary action
-- Keep copy concise and helpful
+A failed request is not an empty list. Show an error with a retry button for it.
 
-Reference: [Empty States Design Patterns](https://www.nngroup.com/articles/empty-state-interface-design/)
+Reference: [shadcn/ui Empty](https://ui.shadcn.com/docs/components/empty) · [Designing empty states](https://www.nngroup.com/articles/empty-state-interface-design/)

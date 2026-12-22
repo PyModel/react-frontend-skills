@@ -1,41 +1,42 @@
 ---
 title: Understand Hover Behavior on Touch Devices
 impact: MEDIUM
-impactDescription: prevents sticky hover states on mobile
+impactDescription: keeps actions and feedback available without a mouse
 tags: resp, hover, touch, mobile, interaction
 ---
 
 ## Understand Hover Behavior on Touch Devices
 
-Tailwind only applies hover styles on devices that support hover, preventing "sticky" hover states on touch devices.
+Tailwind wraps `hover:` in `@media (hover: hover)`, so hover styles do not apply when touch is the primary input. This prevents sticky hover states. It also means that anything only `hover:` reveals cannot be reached by touch.
 
-**Incorrect (relying on hover as the only feedback):**
+**Incorrect (touch users never see the button):**
 
 ```html
-<button class="bg-blue-500 hover:bg-blue-600">
-  <!-- Hover only applies on hover-capable devices; touch gets no feedback -->
-</button>
+<li class="group flex">
+  Invoice 42
+  <button class="opacity-0 group-hover:opacity-100">Delete</button>
+</li>
 ```
 
-**Correct (understanding the behavior):**
+**Correct (hidden only where hover exists, and visible on keyboard focus):**
 
 ```html
-<!-- The default hover behavior is correct for most cases -->
-<button class="bg-blue-500 hover:bg-blue-600">
-  <!-- Desktop: hover works as expected -->
-  <!-- Touch: no sticky hover state -->
-</button>
+<li class="group flex">
+  Invoice 42
+  <button class="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">Delete</button>
+</li>
+```
 
-<!-- For touch-specific feedback, use active: -->
-<button class="bg-blue-500 hover:bg-blue-600 active:bg-blue-700">
-  <!-- Desktop: hover + active -->
-  <!-- Touch: active provides feedback -->
-</button>
+**Give touch its own press feedback with `active:`:**
+
+```html
+<button class="bg-blue-500 hover:bg-blue-600 active:bg-blue-700">Save</button>
 ```
 
 **Generated CSS:**
 
 ```css
+/* Generated CSS */
 @media (hover: hover) {
   .hover\:bg-blue-600:hover {
     background-color: var(--color-blue-600);
@@ -43,17 +44,6 @@ Tailwind only applies hover styles on devices that support hover, preventing "st
 }
 ```
 
-**Touch interaction patterns:**
+Do not use `pointer-fine:` for this: a basic stylus is fine but cannot hover. Use `pointer-coarse:` for larger targets on touch screens, for example `pointer-coarse:p-4`.
 
-```html
-<button class="
-  bg-blue-500
-  hover:bg-blue-600
-  active:bg-blue-700
-  focus-visible:ring-2
-">
-  Touch-friendly button
-</button>
-```
-
-Reference: [Tailwind CSS Hover, Focus and Other States](https://tailwindcss.com/docs/hover-focus-and-other-states#hover)
+Reference: [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states)

@@ -1,73 +1,65 @@
 ---
 title: Use generateMetadata for Dynamic Metadata
 impact: MEDIUM
-impactDescription: dynamic SEO, social sharing optimization
+impactDescription: each page gets its own title, description and social preview
 tags: meta, generateMetadata, seo, dynamic
 ---
 
 ## Use generateMetadata for Dynamic Metadata
 
-Export `generateMetadata` to create dynamic metadata based on route parameters and fetched data. This enables unique titles, descriptions, and OpenGraph images per page.
+Export `generateMetadata` when the title or description depends on route parameters or fetched data. Use the static `metadata` object for everything else; a route segment can export only one of the two.
 
-**Incorrect (static metadata for dynamic pages):**
+**Incorrect (every product has the same title in search results):**
 
-```typescript
+```tsx
 // app/product/[id]/page.tsx
 export const metadata = {
-  title: 'Product',  // Same for all products!
-  description: 'View product details'
-}
-
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const product = await getProduct(id)
-  return <ProductDetails product={product} />
+  title: 'Product',
+  description: 'View product details',
 }
 ```
 
-**Correct (dynamic metadata per product):**
+**Correct (metadata per product):**
 
-```typescript
+```tsx
+// lib/data.ts
+import { cache } from 'react'
+
+// generateMetadata and the page both call this: one query per request
+export const getProduct = cache(async (id: string) => {
+  return db.product.findUnique({ where: { id } })
+})
+
 // app/product/[id]/page.tsx
 import type { Metadata } from 'next'
 
-export async function generateMetadata({
-  params
-}: {
-  params: Promise<{ id: string }>
-}): Promise<Metadata> {
+type Props = { params: Promise<{ id: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const product = await getProduct(id)
+  if (!product) return { title: 'Product not found' }
 
   return {
     title: product.name,
     description: product.description,
     openGraph: {
-      title: product.name,
-      description: product.description,
-      images: [
-        {
-          url: product.image,
-          width: 1200,
-          height: 630,
-          alt: product.name
-        }
-      ]
+      images: [{ url: product.image, width: 1200, height: 630, alt: product.name }],
     },
-    twitter: {
-      card: 'summary_large_image',
-      title: product.name,
-      description: product.description,
-      images: [product.image]
-    }
   }
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const product = await getProduct(id)  // Deduplicated with cache()
-  return <ProductDetails product={product} />
+export default function ProductPage({ params }: Props) {
+  return (
+    <Suspense fallback={<ProductSkeleton />}>
+      <ProductView params={params} />
+    </Suspense>
+  )
 }
 ```
 
-**Note:** Next.js automatically deduplicates `fetch` calls, so `generateMetadata` and the page can call `getProduct` without duplicate requests.
+- Next.js fills missing `openGraph` and `twitter` titles, descriptions and images from the fields above, so do not repeat them.
+- Set `metadataBase` in the root layout so relative image URLs resolve.
+- For dynamically rendered pages Next.js streams the metadata after the first HTML. Crawlers that cannot run JavaScript get it in `<head>`.
+
+Reference: [generateMetadata](https://nextjs.org/docs/app/api-reference/functions/generate-metadata)

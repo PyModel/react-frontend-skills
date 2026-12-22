@@ -7,19 +7,19 @@ tags: cache, staleTime, gcTime, configuration, fundamentals
 
 ## Understand staleTime vs gcTime
 
-`staleTime` and `gcTime` are the most misunderstood TanStack Query options. Confusing them causes excessive refetching or stale data.
+`staleTime` decides when data refetches. `gcTime` decides when unused data is deleted. Confusing them causes excessive refetching or lost cache entries.
 
-**staleTime**: How long data stays "fresh." Fresh data won't trigger background refetches.
+**staleTime**: How long data stays "fresh." Fresh data does not refetch on mount, focus or reconnect.
 
-**gcTime**: How long *unused* queries stay in memory before garbage collection.
+**gcTime**: How long *unused* queries stay in memory before garbage collection. The timer starts when the last component that uses the query unmounts.
 
-**Incorrect (default staleTime causes refetch storms):**
+**Incorrect (every mount refetches data that has not changed):**
 
 ```typescript
 // staleTime defaults to 0 - data is immediately stale
 const { data } = useQuery({
   queryKey: ['user', userId],
-  queryFn: fetchUser,
+  queryFn: () => fetchUser(userId),
   // staleTime: 0 (default) - every component mount triggers refetch
 })
 
@@ -34,18 +34,18 @@ const { data } = useQuery({
 const { data: config } = useQuery({
   queryKey: ['appConfig'],
   queryFn: fetchConfig,
-  staleTime: Infinity, // Never refetch unless manually invalidated
-  gcTime: Infinity,    // Keep in cache forever
+  staleTime: Infinity, // Stale only after an invalidation; 'static' ignores that too
+  gcTime: Infinity,    // Otherwise deleted 5 minutes after the last use, and fetched again
 })
 
 // User data - may change, but not every second
 const { data: user } = useQuery({
   queryKey: ['user', userId],
-  queryFn: fetchUser,
+  queryFn: () => fetchUser(userId),
   staleTime: 5 * 60 * 1000, // Fresh for 5 minutes
 })
 
-// Real-time data - always fresh from server
+// Near real-time data
 const { data: notifications } = useQuery({
   queryKey: ['notifications'],
   queryFn: fetchNotifications,
@@ -57,15 +57,15 @@ const { data: notifications } = useQuery({
 **Common mistake - gcTime less than staleTime:**
 
 ```typescript
-// Problematic: data expires from cache before it goes stale
+// Problematic: 5 minutes after unmount the data is deleted, although it is still fresh
 const { data } = useQuery({
   queryKey: ['users'],
   queryFn: fetchUsers,
   staleTime: 10 * 60 * 1000, // 10 minutes
-  gcTime: 5 * 60 * 1000,     // 5 minutes - cache gone before stale!
+  gcTime: 5 * 60 * 1000,     // 5 minutes (default)
 })
 ```
 
-**Rule of thumb:** `gcTime >= staleTime` to ensure cached data is available when needed.
+**Rule of thumb:** keep `gcTime >= staleTime`, so that fresh data is still there when the user comes back.
 
-Reference: [Important Defaults](https://tanstack.com/query/v5/docs/react/guides/important-defaults)
+Reference: [Important Defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults)

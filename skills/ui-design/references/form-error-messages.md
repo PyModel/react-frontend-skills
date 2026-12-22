@@ -1,61 +1,46 @@
 ---
 title: Write Actionable Error Messages
-impact: MEDIUM
-impactDescription: reduces user confusion and support requests by 30%
-tags: form, errors, messages, ux, validation
+impact: MEDIUM-HIGH
+impactDescription: users know which field is wrong and how to correct it
+tags: form, errors, messages, wcag, validation
 ---
 
 ## Write Actionable Error Messages
 
-Generic error messages like "Invalid input" don't help users fix problems. Effective error messages explain what's wrong and how to fix it.
+Say what is wrong and how to correct it, in text, next to the field. Connect the text to the field, so that a screen reader reads both.
 
-**Incorrect (vague, unhelpful error messages):**
+**Incorrect (does not say what to change, and is not connected):**
 
 ```html
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="new-password">
 <div class="error">Invalid input</div>
-<div class="error">Error</div>
-<div class="error">Please enter a valid value</div>
-<div class="error">This field is required</div>
-<!-- User doesn't know what's wrong or how to fix it -->
 ```
 
-**Correct (specific, actionable error messages):**
+**Correct (specific, and part of the field):**
 
 ```html
-<!-- Explain format requirements -->
-<div class="error">
-  Enter your email address (example: name@company.com)
-</div>
-
-<!-- Explain constraints -->
-<div class="error">
-  Password must be at least 8 characters with one number
-</div>
-
-<!-- Explain what happened -->
-<div class="error">
-  This email is already registered. <a href="/login">Log in</a> or use a different email.
-</div>
-
-<!-- Explain required context -->
-<div class="error">
-  Enter your phone number so we can send delivery updates
-</div>
+<label for="password">Password</label>
+<input
+  id="password"
+  name="password"
+  type="password"
+  autocomplete="new-password"
+  aria-invalid="true"
+  aria-describedby="password-error"
+>
+<p id="password-error" class="error">Use at least 12 characters. You entered 7.</p>
 ```
 
-**Error message guidelines:**
-- State what's wrong specifically
-- Explain how to fix it
-- Use positive language ("Enter..." not "You must...")
-- Keep it brief but complete
-- Position error adjacent to the field
-- Use appropriate tone (helpful, not blaming)
+| Instead of | Write |
+|---|---|
+| Invalid input | Enter a date after today, for example 14 March 2027 |
+| This field is required | Enter your phone number, so that the driver can call you |
+| Error 422 | We could not save the order. The delivery date is no longer available |
 
-**Error message anatomy:**
-```text
-[What's wrong] + [How to fix it]
-"Password too short" + "Use at least 8 characters"
-= "Password must be at least 8 characters"
-```
+- Add `role="alert"` to a message that a script adds. Otherwise a screen reader stays silent until the user returns to the field.
+- Keep what the user typed.
+- Do not blame the user, and do not show codes.
+- On a sign-in or reset form, do not say if the account exists. WCAG 3.3.3 allows this exception for security.
 
-Reference: [NNGroup Error Message Guidelines](https://www.nngroup.com/articles/errors-forms-design-guidelines/)
+Reference: [WCAG 2.2 Error Suggestion](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html) · [GOV.UK error message](https://design-system.service.gov.uk/components/error-message/) · [NN/g - errors in forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/)

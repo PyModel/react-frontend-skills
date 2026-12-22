@@ -1,13 +1,13 @@
 ---
 title: Use withDefault for Non-Nullable State
-impact: CRITICAL
-impactDescription: eliminates null checks throughout component tree
+impact: MEDIUM
+impactDescription: one fallback in the parser instead of one at each use
 tags: parser, withDefault, null-safety, type-inference
 ---
 
 ## Use withDefault for Non-Nullable State
 
-Without `withDefault`, query state is always nullable (`T | null`). This forces null checks everywhere the value is used. Use `withDefault` to provide a fallback value and get non-nullable types.
+Without `withDefault`, query state is nullable (`T | null`), and every use needs its own fallback. `withDefault` gives one fallback and a non-nullable type. The default also replaces a value that the parser rejects.
 
 **Incorrect (nullable state, null checks everywhere):**
 
@@ -56,10 +56,6 @@ export default function Counter() {
 }
 ```
 
-**Benefits:**
-- TypeScript infers non-nullable type
-- No null coalescing needed
-- Functional updates work without null checks
-- Default appears in URL only when `clearOnDefault: false`
+The default is not written to the URL. Leave it out when "not set" has its own meaning, such as "no filter".
 
-Reference: [nuqs withDefault](https://nuqs.dev/docs/parsers)
+Reference: [nuqs withDefault](https://nuqs.dev/docs/basic-usage#default-values)

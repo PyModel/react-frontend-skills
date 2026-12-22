@@ -1,106 +1,58 @@
 ---
-title: Clear Timers and Intervals
+title: Clear Intervals and Pending Timers
 impact: MEDIUM
-impactDescription: prevents callback retention and repeated execution
-tags: mem, timers, intervals, cleanup, memory-leaks
+impactDescription: an interval runs and keeps its callback alive until you clear it
+tags: mem, setInterval, setTimeout, cleanup, useEffect
 ---
 
-## Clear Timers and Intervals
+## Clear Intervals and Pending Timers
 
-`setInterval` and `setTimeout` callbacks retain references to their closure scope. Failing to clear them causes callbacks to execute indefinitely and prevents garbage collection of referenced objects.
+`setInterval` runs until `clearInterval`, and until then its callback and everything it uses stay in memory. A `setTimeout` releases its callback after it runs, but a pending one still fires after its owner is gone.
 
-**Incorrect (intervals never cleared):**
+**Incorrect (no way to stop, each instance ticks forever):**
 
 ```typescript
-class DataPoller {
-  private data: LargeDataset
+class Clock {
+  start(onTick: (now: Date) => void): void {
+    setInterval(() => onTick(new Date()), 1000)
+  }
+}
+```
 
-  start(): void {
-    setInterval(() => {
-      this.data = fetchLatestData()
-      this.updateDashboard()
-    }, 5000)
-    // No reference to interval ID, can't clear it
+**Correct (the owner keeps the timer and clears it):**
+
+```typescript
+class Clock {
+  #timer?: ReturnType<typeof setInterval>
+
+  start(onTick: (now: Date) => void): void {
+    this.stop() // a second start() must not leave the first interval running
+    this.#timer = setInterval(() => onTick(new Date()), 1000)
   }
 
   stop(): void {
-    // Can't stop the interval - it runs forever
-    // 'this' is retained, DataPoller can't be GC'd
-  }
-}
-
-// Each new DataPoller instance creates another interval
-// Old instances can't be cleaned up
-```
-
-**Correct (intervals tracked and cleared):**
-
-```typescript
-class DataPoller {
-  private data: LargeDataset
-  private intervalId: ReturnType<typeof setInterval> | null = null
-
-  start(): void {
-    if (this.intervalId) return  // Prevent duplicate intervals
-
-    this.intervalId = setInterval(() => {
-      this.data = fetchLatestData()
-      this.updateDashboard()
-    }, 5000)
-  }
-
-  stop(): void {
-    if (this.intervalId) {
-      clearInterval(this.intervalId)
-      this.intervalId = null
-    }
+    clearInterval(this.#timer)
   }
 }
 ```
 
-**For multiple timers:**
+`ReturnType<typeof setInterval>` is correct in browsers (`number`) and in Node.js (`Timeout`). `clearInterval` does not stop a request that the last tick started: abort it too, or its result arrives after `stop()`.
+
+**In a React hook,** wrap the callback in `useEffectEvent`. With the callback in the dependency array, an inline function restarts the interval on every render, and it may never fire:
 
 ```typescript
-class AnimationController {
-  private timers = new Set<ReturnType<typeof setTimeout>>()
+import { useEffect, useEffectEvent } from 'react'
 
-  scheduleAnimation(delay: number, callback: () => void): void {
-    const timerId = setTimeout(() => {
-      this.timers.delete(timerId)
-      callback()
-    }, delay)
-    this.timers.add(timerId)
-  }
-
-  cancelAll(): void {
-    for (const timerId of this.timers) {
-      clearTimeout(timerId)
-    }
-    this.timers.clear()
-  }
-}
-```
-
-**React hook pattern:**
-
-```typescript
-function usePolling(callback: () => void, interval: number): void {
-  useEffect(() => {
-    const id = setInterval(callback, interval)
-    return () => clearInterval(id)  // Cleanup on unmount
-  }, [callback, interval])
-}
-
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState(value)
+function useInterval(callback: () => void, delay: number): void {
+  const onTick = useEffectEvent(callback)
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay)
-    return () => clearTimeout(timer)  // Clear on value change or unmount
-  }, [value, delay])
-
-  return debouncedValue
+    const id = setInterval(() => onTick(), delay)
+    return () => clearInterval(id)
+  }, [delay])
 }
 ```
 
-Reference: [MDN clearInterval](https://developer.mozilla.org/en-US/docs/Web/API/clearInterval)
+For polling server data in React, use the `refetchInterval` option of TanStack Query instead of your own timer.
+
+Reference: [MDN clearInterval](https://developer.mozilla.org/en-US/docs/Web/API/Window/clearInterval) · [React useEffectEvent](https://react.dev/reference/react/useEffectEvent)

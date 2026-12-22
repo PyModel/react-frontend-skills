@@ -7,7 +7,7 @@ tags: memo, react-memo, performance, pure
 
 ## Use React.memo for Expensive Pure Components
 
-Wrap components in memo() to skip re-renders when props are the same. Effective for expensive renders with stable props.
+Wrap a component in `memo()` to skip its re-render when its props are the same. This helps when the component is slow to render and often gets the same props. React Compiler does this automatically; add `memo` by hand only where the compiler is off.
 
 **Incorrect (re-renders on parent state change):**
 
@@ -31,7 +31,7 @@ function ProductCard({ product }: { product: Product }) {
     </div>
   )
 }
-// Every ProductCard re-renders when any parent state changes
+// Every ProductCard re-renders whenever ProductList renders
 ```
 
 **Correct (memoized component):**
@@ -51,21 +51,22 @@ const ProductCard = memo(function ProductCard({ product }: { product: Product })
     </div>
   )
 })
-// Only re-renders when product prop changes
+// Re-renders only when product, its own state, or its context changes
 ```
 
-**Custom comparison for complex props:**
+**Custom comparison (rarely needed; compare every prop, including functions):**
 
 ```typescript
+type CardProps = { product: Product; onClick: () => void }
+
 const ProductCard = memo(
-  function ProductCard({ product, onClick }) {
-    // ...
+  function ProductCard({ product, onClick }: CardProps) {
+    return <button onClick={onClick}>{product.name}</button>
   },
-  (prevProps, nextProps) => {
-    // Return true if props are equal (skip re-render)
-    return prevProps.product.id === nextProps.product.id &&
-           prevProps.product.updatedAt === nextProps.product.updatedAt
-  }
+  (prev, next) =>
+    prev.product.id === next.product.id &&
+    prev.product.updatedAt === next.product.updatedAt &&
+    prev.onClick === next.onClick  // Without this, the card keeps a stale handler
 )
 ```
 

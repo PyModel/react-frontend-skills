@@ -12,7 +12,7 @@ tags: object, strictObject, looseObject, unknown-keys
 **Default: strip unknown keys:**
 
 ```typescript
-import * as z from 'zod'
+import { z } from 'zod'
 
 const userSchema = z.object({
   id: z.string(),
@@ -36,7 +36,7 @@ apiRequestSchema.parse({
   payload: {},
   unexpected: true,
 })
-// ZodError: unrecognized key "unexpected"
+// ZodError: Unrecognized key: "unexpected"
 ```
 
 **Preserve unknown keys for pass-through data:**
@@ -48,6 +48,28 @@ const proxySchema = z.looseObject({
 
 proxySchema.parse({ id: '123', upstreamField: 'data' })
 // { id: '123', upstreamField: 'data' }
+```
+
+**Incorrect (a misspelled optional key disappears without an error):**
+
+```typescript
+const settingsSchema = z.object({
+  retries: z.number().optional(),
+})
+
+settingsSchema.parse({ retires: 5 })
+// {}: the typo is stripped, and the default number of retries is used
+```
+
+**Correct (the typo is reported):**
+
+```typescript
+const settingsSchema = z.strictObject({
+  retries: z.number().optional(),
+})
+
+settingsSchema.parse({ retires: 5 })
+// ZodError: Unrecognized key: "retires"
 ```
 
 **Validate additional keys:**
@@ -65,6 +87,8 @@ const metadataSchema = z.object({
 | `z.looseObject()` | Preserve | Proxies and intentionally extensible payloads |
 | `.catchall(schema)` | Validate and preserve | Typed extension fields |
 
-Unknown-key rejection is not a substitute for authorization or output allow-listing. Choose the policy from the boundary contract.
+The policy applies to one object, not to the objects inside it. The methods `.strict()` and `.passthrough()` are legacy; use the constructors. Do not make a response from another service strict: a new field there would break your application.
+
+Rejecting unknown keys does not replace authorization or an allow-list of output fields.
 
 Reference: [Zod object schemas](https://zod.dev/api#objects)

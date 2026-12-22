@@ -45,14 +45,14 @@ function ProductList({ products }: { products: Product[] }) {
 
   return (
     <div>
-      <input value={filter} onChange={e => setFilter(e.target.value)} />
+      <input aria-label="Filter products" value={filter} onChange={e => setFilter(e.target.value)} />
       {filteredProducts.map(p => <ProductCard key={p.id} product={p} />)}
     </div>
   )
 }
 ```
 
-**With memoization for expensive calculations:**
+**With memoization, when a measurement shows that the calculation is slow and React Compiler is off:**
 
 ```typescript
 function ProductList({ products }: { products: Product[] }) {
@@ -63,7 +63,7 @@ function ProductList({ products }: { products: Product[] }) {
     [products, filter]
   )
 
-  return (/* ... */)
+  return <ProductGrid products={filteredProducts} />
 }
 ```
 

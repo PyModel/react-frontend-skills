@@ -17,8 +17,8 @@ tags: cache, placeholderData, initialData, loading, ux
 ```typescript
 // Using initialData for a preview - BAD!
 const { data } = useQuery({
-  queryKey: ['user', userId],
-  queryFn: fetchUser,
+  queryKey: ['users', 'detail', userId],
+  queryFn: () => fetchUser(userId),
   initialData: { name: 'Loading...', id: userId }, // Fake data in cache!
   staleTime: 5 * 60 * 1000,
 })
@@ -28,38 +28,49 @@ const { data } = useQuery({
 
 **Correct (placeholderData for preview):**
 
-```typescript
-// placeholderData for UI preview - GOOD!
-const { data, isPlaceholderData } = useQuery({
-  queryKey: ['user', userId],
-  queryFn: fetchUser,
-  placeholderData: { name: 'Loading...', id: userId },
-  staleTime: 5 * 60 * 1000,
-})
+```tsx
+function UserName({ userId }: { userId: string }) {
+  const { data, error, isPlaceholderData } = useQuery({
+    queryKey: ['users', 'detail', userId],
+    queryFn: () => fetchUser(userId),
+    placeholderData: { name: 'Loading...', id: userId },
+    staleTime: 5 * 60 * 1000,
+  })
 
-// isPlaceholderData tells you if showing placeholder
-return (
-  <div className={isPlaceholderData ? 'opacity-50' : ''}>
-    {data.name}
-  </div>
-)
+  // When the first fetch fails, the placeholder is gone
+  if (!data) return <p role="alert">{error?.message}</p>
+  return <div className={isPlaceholderData ? 'opacity-50' : ''}>{data.name}</div>
+}
+```
+
+**Pagination (keep the previous page while the next one loads):**
+
+```typescript
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+
+const { data, isPlaceholderData } = useQuery({
+  queryKey: ['users', 'list', { page }],
+  queryFn: () => fetchUserList({ page }),
+  placeholderData: keepPreviousData, // Without it, each page that is not cached shows the loading state
+})
 ```
 
 **When to use initialData:**
 
 ```typescript
-// Cache-to-cache: use detail from list
+// Cache-to-cache: only when a list item has every field of the detail.
+// For a partial item use placeholderData: initialData is stored as the real detail
 const { data: user } = useQuery({
-  queryKey: ['user', userId],
+  queryKey: ['users', 'detail', userId],
   queryFn: () => fetchUser(userId),
   initialData: () => {
     // Get from cached list if available
-    const users = queryClient.getQueryData<User[]>(['users'])
+    const users = queryClient.getQueryData<User[]>(['users', 'list'])
     return users?.find(u => u.id === userId)
   },
   initialDataUpdatedAt: () => {
     // Use list's updatedAt for staleTime calculation
-    return queryClient.getQueryState(['users'])?.dataUpdatedAt
+    return queryClient.getQueryState(['users', 'list'])?.dataUpdatedAt
   },
 })
 ```

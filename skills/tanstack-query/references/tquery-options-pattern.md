@@ -7,7 +7,7 @@ tags: query, queryOptions, typescript, prefetching
 
 ## Use queryOptions for Type-Safe Sharing
 
-When sharing query configuration between `useQuery`, `queryClient.query`, and `getQueryData`, inline objects lose type inference. The `queryOptions` helper preserves types across all usage sites.
+When `useQuery`, `queryClient.query` and `getQueryData` repeat the same configuration inline, the copies can drift and `getQueryData` returns `unknown`. The `queryOptions` helper shares one typed definition.
 
 **Incorrect (repeated configuration, lost types):**
 
@@ -66,7 +66,7 @@ export const userQueries = {
   list: (filters: UserFilters) =>
     queryOptions({
       queryKey: userKeys.list(filters),
-      queryFn: () => fetchUsers(filters),
+      queryFn: () => fetchUserList(filters),
     }),
 }
 
@@ -75,4 +75,4 @@ const { data } = useQuery(userQueries.detail(userId))
 await queryClient.query(userQueries.list({ role: 'admin' })).catch(noop)
 ```
 
-Reference: [TanStack Query - TypeScript](https://tanstack.com/query/v5/docs/react/typescript)
+Reference: [TanStack Query - TypeScript](https://tanstack.com/query/latest/docs/framework/react/typescript)

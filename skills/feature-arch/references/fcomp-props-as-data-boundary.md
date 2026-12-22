@@ -1,88 +1,62 @@
 ---
 title: Use Props as Feature Boundaries
 impact: MEDIUM-HIGH
-impactDescription: Creates clear interfaces between features; enables feature composition
-tags: comp, props, interface, boundary
+impactDescription: a feature can change its store without a change in the features that show its data
+tags: fcomp, props, interface, boundary, store
 ---
 
 ## Use Props as Feature Boundaries
 
-When features interact, use props to define the interface. The receiving component should not know about the providing feature's internals. This creates a clear boundary that allows either side to change independently.
+A component gets the data of another feature as props, in the shape that it needs. It does not read the other store. The page reads the store and converts the data.
 
-**Incorrect (feature internals exposed):**
+**Incorrect (the summary knows how the cart stores its data):**
 
 ```typescript
-// Checkout component knows about Cart's internal structure
-import { useCartStore } from '@/features/cart/stores/cartStore';
+// src/features/checkout/components/checkout-summary.tsx
+import { useCartStore } from '@/features/cart'
 
-function CheckoutSummary() {
-  // Directly accessing cart's internal state structure
-  const items = useCartStore(s => s.items);
-  const appliedCoupons = useCartStore(s => s.coupons);
-  const shippingMethod = useCartStore(s => s.shipping.method);
-
-  // If cart store changes structure, this breaks
-  return <div>...</div>;
+export function CheckoutSummary() {
+  const lines = useCartStore((state) => state.lines)
+  const total = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
+  return <p>Total: {formatCurrency(total)}</p>
 }
 ```
 
-**Correct (props as boundary):**
+**Correct (the summary knows only its props):**
 
 ```typescript
-// Define explicit interface for what checkout needs
+// src/features/checkout/components/checkout-summary.tsx
 interface CheckoutSummaryProps {
-  items: Array<{
-    id: string;
-    name: string;
-    price: number;
-    quantity: number;
-  }>;
-  subtotal: number;
-  discount: number;
-  shipping: number;
-  total: number;
+  items: { id: string; name: string; quantity: number }[]
+  total: number
 }
 
-function CheckoutSummary({ items, subtotal, discount, shipping, total }: CheckoutSummaryProps) {
-  // Component only knows about its props, not cart internals
+export function CheckoutSummary({ items, total }: CheckoutSummaryProps) {
   return (
-    <div>
-      {items.map(item => (
-        <LineItem key={item.id} item={item} />
-      ))}
-      <Subtotal amount={subtotal} />
-      {discount > 0 && <Discount amount={discount} />}
-      <Shipping amount={shipping} />
-      <Total amount={total} />
-    </div>
-  );
-}
-
-// App layer transforms cart state to checkout props
-function CheckoutPage() {
-  const cart = useCartStore();
-
-  // Transformation happens at composition point
-  const summaryProps = {
-    items: cart.items.map(i => ({
-      id: i.id,
-      name: i.product.name,
-      price: i.product.price,
-      quantity: i.quantity,
-    })),
-    subtotal: cart.getSubtotal(),
-    discount: cart.getDiscount(),
-    shipping: cart.getShippingCost(),
-    total: cart.getTotal(),
-  };
-
-  return <CheckoutSummary {...summaryProps} />;
+    <section>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            {item.quantity} × {item.name}
+          </li>
+        ))}
+      </ul>
+      <p>Total: {formatCurrency(total)}</p>
+    </section>
+  )
 }
 ```
 
-**Benefits:**
-- CheckoutSummary doesn't import from cart feature
-- Cart can restructure without breaking checkout
-- CheckoutSummary is easily testable with mock props
+```typescript
+// src/app/pages/checkout-page.tsx
+export function CheckoutPage() {
+  const lines = useCartLines()
+  const items = lines.map((line) => ({ id: line.product.id, name: line.product.name, quantity: line.quantity }))
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+  return <CheckoutSummary items={items} total={getCartTotal(lines)} />
+}
+```
+
+The test of `CheckoutSummary` needs an array and a number, and no cart.
+
+Reference: [FSD import rule on layers](https://feature-sliced.design/docs/reference/layers#import-rule-on-layers)

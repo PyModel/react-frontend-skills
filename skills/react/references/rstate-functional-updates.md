@@ -7,9 +7,9 @@ tags: state, useState, functional, closures
 
 ## Use Functional State Updates for Derived Values
 
-When new state depends on previous state, use the functional form of setState. This prevents stale closure bugs and enables stable callbacks.
+When new state depends on previous state, pass a function to the setter. React calls it with the latest queued state, so it is correct after an `await`, in a timer, and for several updates in one event.
 
-**Incorrect (stale closure with direct state):**
+**Incorrect (the callback depends on `count` and changes with it):**
 
 ```typescript
 function Counter() {
@@ -17,7 +17,7 @@ function Counter() {
 
   const increment = useCallback(() => {
     setCount(count + 1)  // Captures count at creation time
-  }, [count])  // Must include count - callback recreated every render
+  }, [count])  // Without count here, it would always set the same value
 
   return <button onClick={increment}>{count}</button>
 }
@@ -42,14 +42,16 @@ function Counter() {
 **Multiple updates in sequence:**
 
 ```typescript
-function handleClick() {
-  // Incorrect - all use same count value
+function addThreeWrong() {
+  // All three calls use the count of this render
   setCount(count + 1)
   setCount(count + 1)
   setCount(count + 1)
-  // Result: count + 1 (not count + 3)
+  // Result: count + 1
+}
 
-  // Correct - each update sees previous result
+function addThree() {
+  // Each update receives the previous result
   setCount(c => c + 1)
   setCount(c => c + 1)
   setCount(c => c + 1)

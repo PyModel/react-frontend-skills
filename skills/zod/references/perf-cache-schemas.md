@@ -1,138 +1,67 @@
 ---
-title: Cache Schema Instances
-impact: LOW-MEDIUM
-impactDescription: Creating schemas on every render/call wastes CPU; module-level or memoized schemas are created once
-tags: perf, cache, memoization, optimization
+title: Create Schemas Once, Outside Hot Paths
+impact: MEDIUM
+impactDescription: the first parse of each schema instance generates its parser; a reused instance does it once
+tags: perf, cache, hot-path, react, memoization
 ---
 
-## Cache Schema Instances
+## Create Schemas Once, Outside Hot Paths
 
-Schema creation has overhead. Creating schemas inside render functions or on every function call wastes CPU cycles. Define schemas at module level or memoize them so they're created once and reused.
+Define a schema at module level. Zod prepares and generates a specialized parser the first time that an object schema parses. A schema that you build inside a function, a loop or a component repeats that work for each call, and it costs far more than the parse itself.
 
-**Incorrect (creating schema every render):**
+**Incorrect (builds the same schema for every item):**
 
 ```typescript
 import { z } from 'zod'
 
-function UserForm() {
-  // Schema created on EVERY render - wasteful
-  const userSchema = z.object({
-    name: z.string().min(1),
-    email: z.email(),
-    age: z.number().int().positive(),
+function validateRows(rows: unknown[]) {
+  return rows.map((row) => {
+    const rowSchema = z.object({ id: z.string(), value: z.number() })
+    return rowSchema.safeParse(row)
   })
-
-  const handleSubmit = (data: unknown) => {
-    const result = userSchema.safeParse(data)
-    // ...
-  }
-
-  return <form onSubmit={handleSubmit}>...</form>
 }
 ```
 
-**Correct (module-level schema):**
+**Correct (one instance):**
 
 ```typescript
 import { z } from 'zod'
 
-// Schema created ONCE at module load
-const userSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  age: z.number().int().positive(),
-})
+const rowSchema = z.object({ id: z.string(), value: z.number() })
 
-type User = z.infer<typeof userSchema>
-
-function UserForm() {
-  const handleSubmit = (data: unknown) => {
-    const result = userSchema.safeParse(data)
-    // ...
-  }
-
-  return <form onSubmit={handleSubmit}>...</form>
+function validateRows(rows: unknown[]) {
+  return rows.map((row) => rowSchema.safeParse(row))
 }
 ```
 
-**For dynamic schemas, use useMemo:**
+**When the schema depends on a prop,** build it with `useMemo`, or leave it to the React Compiler if the project uses it. If only one limit changes, a check after the parse is often simpler.
 
-```typescript
-import { z } from 'zod'
+```tsx
 import { useMemo } from 'react'
-
-function DynamicForm({ minAge }: { minAge: number }) {
-  // Schema only recreated when minAge changes
-  const userSchema = useMemo(() =>
-    z.object({
-      name: z.string().min(1),
-      age: z.number().min(minAge),
-    }),
-    [minAge]
-  )
-
-  // ...
-}
-```
-
-**For server-side, use module cache:**
-
-```typescript
-// schemas/user.ts - created once per process
 import { z } from 'zod'
 
-export const userSchema = z.object({
-  id: z.uuid(),
-  email: z.email(),
-})
-
-// api/users.ts
-import { userSchema } from '@/schemas/user'
-
-export async function POST(req: Request) {
-  const body = await req.json()
-  const result = userSchema.safeParse(body)  // Reuses cached schema
-  // ...
+function useBookingSchema(maxGuests: number) {
+  return useMemo(() => z.object({ guests: z.int().min(1).max(maxGuests) }), [maxGuests])
 }
 ```
 
-**Avoid schema factories in hot paths:**
+**When the schema comes from configuration,** cache it per configuration object. A `WeakMap` releases the schema with its key:
 
 ```typescript
-// BAD: Factory called on every validation
-function createUserSchema(role: string) {
-  return z.object({
-    name: z.string(),
-    permissions: z.array(z.string()),
-  })
-}
+interface FormConfig { fields: readonly string[] }
 
-// Called in hot loop
-users.forEach(user => {
-  createUserSchema(user.role).parse(user)  // New schema every iteration!
-})
+const schemas = new WeakMap<FormConfig, z.ZodObject>()
 
-// GOOD: Cache by key
-const schemaCache = new Map<string, z.ZodObject<any>>()
-
-function getUserSchema(role: string) {
-  if (!schemaCache.has(role)) {
-    schemaCache.set(role, z.object({
-      name: z.string(),
-      permissions: z.array(z.string()),
-    }))
+function schemaFor(config: FormConfig): z.ZodObject {
+  let schema = schemas.get(config)
+  if (!schema) {
+    schema = z.object(Object.fromEntries(config.fields.map((field) => [field, z.string()])))
+    schemas.set(config, schema)
   }
-  return schemaCache.get(role)!
+  return schema
 }
-
-// Reuses cached schemas
-users.forEach(user => {
-  getUserSchema(user.role).parse(user)
-})
 ```
 
-**When NOT to use this pattern:**
-- One-off validation where schema is used once
-- Test files where performance doesn't matter
+Do not use a `Map` with keys that a user controls: it grows without a limit.
 
-Reference: [Zod Performance](https://zod.dev/v4#performance)
+Reference: [Zod - Defining a schema](https://zod.dev/basics#defining-a-schema)

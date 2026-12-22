@@ -1,91 +1,61 @@
 ---
 title: Disable Test Isolation When Safe
 impact: HIGH
-impactDescription: 30-50% faster test execution for well-isolated tests
-tags: perf, isolation, no-isolate, speed, configuration
+impactDescription: files share one environment and module graph per worker instead of building both for every file
+tags: perf, isolation, isolate, doctor, configuration
 ---
 
 ## Disable Test Isolation When Safe
 
-By default, Vitest runs each test file in an isolated environment. This ensures tests don't affect each other but adds overhead. For projects with proper cleanup, disabling isolation speeds up execution significantly.
+By default every test file gets a new worker, a new environment and new module instances. `isolate: false` reuses them, which helps most in suites with many small DOM test files. The price: state from one file is visible in the next.
 
-**Default (full isolation):**
+**Incorrect (switched off without a check; a stub in one file breaks another):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  test: {
-    // Default - each file runs in fresh environment
-    isolate: true,
-  },
+  test: { isolate: false },
 })
 ```
 
-**Optimized (disabled isolation):**
+**Correct (measure and check first):**
 
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    // Faster - files share environment
-    isolate: false,
-  },
-})
+```bash
+# Runs the suite with each option, and isolate: false twice in shuffled order
+npx vitest doctor
 ```
 
-**Prerequisites for disabling isolation:**
-
-1. Tests properly clean up after themselves
-2. No global state modification without restoration
-3. All mocks are restored in afterEach
-4. No test relies on being the first/only test in the environment
-
-**Hybrid approach with projects:**
+**Correct (share only the files that are safe):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
   test: {
     projects: [
       {
-        // Unit tests - safe to share environment
         test: {
           name: 'unit',
-          include: ['src/**/*.test.ts'],
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/**/*.isolated.test.{ts,tsx}'],
           isolate: false,
         },
       },
-      {
-        // Integration tests - need isolation
-        test: {
-          name: 'integration',
-          include: ['tests/integration/**/*.test.ts'],
-          isolate: true,
-        },
-      },
+      { test: { name: 'isolated', include: ['src/**/*.isolated.test.{ts,tsx}'] } },
     ],
   },
 })
 ```
 
-**CLI usage:**
+A file needs isolation when it:
 
-```bash
-# Quick test with isolation disabled
-vitest --no-isolate
+- changes module-level state, or needs a fresh module for `vi.mock`
+- calls `vi.stubGlobal` or `vi.stubEnv` and does not undo it in `afterEach`. The options `unstubGlobals` and `unstubEnvs` undo it only before the next test, so the imports of the next file still see the stub
+- patches prototypes, or adds listeners to `process` or `window`
 
-# Check for tests that depend on isolation
-vitest --no-isolate --reporter=verbose
-```
+`isolate` has no effect on the `vmThreads` and `vmForks` pools.
 
-**When NOT to disable isolation:**
-- Tests modify global state without cleanup
-- Tests use `vi.mock` at the module level without `vi.resetModules`
-- Tests have known order dependencies
-
-**Benefits:**
-- Faster test suite execution
-- Reduced memory usage
-- Quicker feedback loops
-
-Reference: [Vitest Improving Performance](https://vitest.dev/guide/improving-performance#test-isolation)
+Reference: [Vitest: per-file isolation](https://vitest.dev/guide/recipes/disable-isolation)

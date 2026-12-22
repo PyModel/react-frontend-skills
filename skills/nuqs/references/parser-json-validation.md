@@ -1,39 +1,15 @@
 ---
 title: Validate JSON Parser Input
-impact: CRITICAL
-impactDescription: prevents runtime crashes from malformed URL data
-tags: parser, parseAsJson, validation, type-guard, security
+impact: HIGH
+impactDescription: a wrong shape in the URL becomes null or the default, not a render crash
+tags: parser, parseAsJson, validation, zod, standard-schema
 ---
 
 ## Validate JSON Parser Input
 
-`parseAsJson` accepts a validation function. Without validation, malformed or malicious JSON in the URL causes runtime errors or security issues.
+Anyone can edit the URL, so its JSON can have any shape. `parseAsJson` requires a validator: a Standard Schema (Zod, Valibot, ArkType) or a function that returns the value or `null`. Give it a schema, not a type cast.
 
-**Incorrect (no validation):**
-
-```tsx
-'use client'
-import { useQueryState, parseAsJson } from 'nuqs'
-
-interface Filters {
-  minPrice: number
-  maxPrice: number
-  categories: string[]
-}
-
-export default function FilterPanel() {
-  const [filters, setFilters] = useQueryState(
-    'filters',
-    parseAsJson<Filters>() // No validation!
-  )
-  // URL: ?filters={"malicious":true} passes through
-  // URL: ?filters=notjson crashes
-
-  return <div>{filters?.minPrice}</div>
-}
-```
-
-**Correct (with validation):**
+**Incorrect (the cast accepts any shape, so `?filters={}` crashes the render):**
 
 ```tsx
 'use client'
@@ -41,57 +17,40 @@ import { useQueryState, parseAsJson } from 'nuqs'
 
 interface Filters {
   minPrice: number
-  maxPrice: number
   categories: string[]
 }
 
-function isValidFilters(value: unknown): value is Filters {
-  if (!value || typeof value !== 'object') return false
-  const obj = value as Record<string, unknown>
-  return (
-    typeof obj.minPrice === 'number' &&
-    typeof obj.maxPrice === 'number' &&
-    Array.isArray(obj.categories) &&
-    obj.categories.every(c => typeof c === 'string')
-  )
-}
-
 export default function FilterPanel() {
-  const [filters, setFilters] = useQueryState(
-    'filters',
-    parseAsJson<Filters>(isValidFilters).withDefault({
-      minPrice: 0,
-      maxPrice: 1000,
-      categories: []
-    })
-  )
-  // Invalid JSON returns null, falls back to default
+  const [filters] = useQueryState('filters', parseAsJson((value) => value as Filters))
 
-  return (
-    <div>
-      Price: {filters.minPrice} - {filters.maxPrice}
-    </div>
-  )
+  return <div>{filters?.categories.join(', ')}</div>
 }
 ```
 
-**Alternative (with Zod):**
+**Correct (the schema validates the value and gives its type):**
 
 ```tsx
+'use client'
+import { useQueryState, parseAsJson } from 'nuqs'
 import { z } from 'zod'
 
-const FiltersSchema = z.object({
+const filtersSchema = z.object({
   minPrice: z.number(),
-  maxPrice: z.number(),
   categories: z.array(z.string())
 })
 
-const [filters, setFilters] = useQueryState(
-  'filters',
-  parseAsJson<z.infer<typeof FiltersSchema>>(
-    (value) => FiltersSchema.safeParse(value).success ? value : null
+export default function FilterPanel() {
+  const [filters] = useQueryState(
+    'filters',
+    parseAsJson(filtersSchema).withDefault({ minPrice: 0, categories: [] })
   )
-)
+
+  return <div>{filters.categories.join(', ')}</div>
+}
 ```
 
-Reference: [nuqs JSON Parser](https://nuqs.dev/docs/parsers)
+Malformed JSON and values that the schema rejects return the default, or `null` without one. Only synchronous validation works.
+
+For a few flat fields, prefer one key per field with `useQueryStates`. That URL is shorter and easy to read.
+
+Reference: [nuqs JSON Parser](https://nuqs.dev/docs/parsers/built-in#json)

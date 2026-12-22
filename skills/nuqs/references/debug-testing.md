@@ -1,55 +1,51 @@
 ---
 title: Test Components with URL State
 impact: LOW-MEDIUM
-impactDescription: enables reliable CI/CD testing of nuqs components
-tags: debug, testing, jest, vitest, react-testing-library
+impactDescription: sets the initial URL and checks each URL update without a router mock
+tags: debug, testing, vitest, react-testing-library, NuqsTestingAdapter
 ---
 
 ## Test Components with URL State
 
-Test components that use nuqs by providing the NuqsTestingAdapter and controlling URL state in tests.
+Wrap the component in the testing adapter. It sets the initial query string and reports each URL update. Do not mock `nuqs` or `next/navigation`.
 
-**Incorrect (test fails without adapter):**
+**Incorrect (the hook throws `nuqs requires an adapter`):**
 
 ```tsx
-// components/Pagination.test.tsx
 import { render, screen } from '@testing-library/react'
-import Pagination from './Pagination'
+import { expect, it } from 'vitest'
+import { Pagination } from './pagination'
 
-it('displays current page', () => {
-  render(<Pagination />) // Fails: no NuqsAdapter
-  expect(screen.getByText('Page 1')).toBeInTheDocument()
+it('shows the current page', () => {
+  render(<Pagination />)
+  expect(screen.getByRole('button').textContent).toBe('Page 1')
 })
 ```
 
-**Correct (use NuqsTestingAdapter):**
+**Correct (initial URL in, URL updates out):**
 
 ```tsx
-// test/utils.tsx
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
-import { render, type RenderOptions } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { withNuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
+import { expect, it, vi } from 'vitest'
+import { Pagination } from './pagination'
 
-export function renderWithNuqs(
-  ui: React.ReactElement,
-  { searchParams = {}, ...options }: RenderOptions & { searchParams?: Record<string, string> } = {}
-) {
-  return render(
-    <NuqsTestingAdapter searchParams={searchParams}>
-      {ui}
-    </NuqsTestingAdapter>,
-    options
-  )
-}
+it('goes to the next page', async () => {
+  const user = userEvent.setup()
+  const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+  render(<Pagination />, {
+    wrapper: withNuqsTestingAdapter({ searchParams: '?page=5', onUrlUpdate })
+  })
 
-// components/Pagination.test.tsx
-import { screen } from '@testing-library/react'
-import { renderWithNuqs } from '@/test/utils'
-import Pagination from './Pagination'
+  await user.click(screen.getByRole('button', { name: 'Page 5' }))
 
-it('displays current page from URL', () => {
-  renderWithNuqs(<Pagination />, { searchParams: { page: '5' } })
-  expect(screen.getByText('Page 5')).toBeInTheDocument()
+  expect(screen.getByRole('button').textContent).toBe('Page 6')
+  expect(onUrlUpdate).toHaveBeenCalledOnce()
+  expect(onUrlUpdate.mock.calls[0]?.[0].queryString).toBe('?page=6')
 })
 ```
 
-Reference: [nuqs Testing Adapter](https://nuqs.dev/docs/testing)
+The adapter keeps its initial URL, so the query string of a second update does not include the first one. Set `hasMemory: true` when a test makes several updates that build on each other.
+
+Reference: [nuqs Testing](https://nuqs.dev/docs/testing)

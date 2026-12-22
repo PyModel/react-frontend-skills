@@ -1,71 +1,55 @@
 ---
 title: Use Preload Pattern for Critical Data
-impact: MEDIUM-HIGH
-impactDescription: starts fetches earlier in render tree
+impact: MEDIUM
+impactDescription: starts a child's request before the parent's blocking work instead of after it
 tags: server, preload, data-fetching, optimization
 ---
 
 ## Use Preload Pattern for Critical Data
 
-Export a `preload` function that initiates data fetching at the top of the component tree. This starts fetches earlier, reducing time to first byte.
+When a component awaits something before it renders a child, the child's request starts late even though its inputs are already known. Start that request first with a `preload` function. Without blocking work in the parent, preloading gains nothing.
 
-**Incorrect (data fetch starts late in component tree):**
+**Incorrect (the item request waits for the availability check):**
 
-```typescript
-// app/product/[id]/page.tsx
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+```tsx
+async function ItemSection({ id }: { id: string }) {
+  const isAvailable = await checkIsAvailable(id)
 
-  return (
-    <div>
-      <Header />
-      <Breadcrumbs />
-      <ProductDetails id={id} />  {/* Fetch starts here */}
-    </div>
-  )
+  return isAvailable ? <Item id={id} /> : null // getItem starts only now
 }
 
-async function ProductDetails({ id }: { id: string }) {
-  const product = await getProduct(id)  // Fetch delayed by parent render
-  return <div>{product.name}</div>
+async function Item({ id }: { id: string }) {
+  const item = await getItem(id)
+  return <h1>{item?.name}</h1>
 }
 ```
 
-**Correct (preload starts fetch immediately):**
+**Correct (both requests run at the same time):**
 
-```typescript
+```tsx
 // lib/data.ts
+import 'server-only'
 import { cache } from 'react'
 
-export const getProduct = cache(async (id: string) => {
-  const res = await fetch(`/api/products/${id}`)
-  return res.json()
+export const getItem = cache(async (id: string) => {
+  return db.item.findUnique({ where: { id } })
 })
 
-export const preloadProduct = (id: string) => {
-  void getProduct(id)  // Start fetch, don't await
+export const preloadItem = (id: string) => {
+  // Start it, do not await. The catch prevents an unhandled rejection
+  // while the parent waits; Item still receives the error
+  void getItem(id).catch(() => {})
 }
 
-// app/product/[id]/page.tsx
-import { preloadProduct, getProduct } from '@/lib/data'
+// app/item/[id]/item-section.tsx
+export async function ItemSection({ id }: { id: string }) {
+  preloadItem(id)
+  const isAvailable = await checkIsAvailable(id)
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  preloadProduct(id)  // Start fetch immediately
-
-  return (
-    <div>
-      <Header />
-      <Breadcrumbs />
-      <ProductDetails id={id} />
-    </div>
-  )
-}
-
-async function ProductDetails({ id }: { id: string }) {
-  const product = await getProduct(id)  // Uses cached promise
-  return <div>{product.name}</div>
+  return isAvailable ? <Item id={id} /> : null // Item awaits the same promise
 }
 ```
 
-**Note:** The `cache()` wrapper ensures the preloaded data is reused by child components.
+The read must deduplicate, so the child's `getItem(id)` returns the promise that `preloadItem` started: wrap a database call in `cache()` or `'use cache'`. A GET `fetch` does this by itself. The request also runs when the check fails, so preload only what is cheap to waste.
+
+Reference: [Preloading data](https://nextjs.org/docs/app/getting-started/fetching-data#preloading-data)

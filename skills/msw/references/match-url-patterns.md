@@ -1,24 +1,20 @@
 ---
 title: Use URL Path Parameters Correctly
 impact: MEDIUM-HIGH
-impactDescription: Prevents silent handler mismatches; enables dynamic URL matching
+impactDescription: one handler covers every id, and the test sees the id it asked for
 tags: match, url, params, path-parameters, dynamic
 ---
 
 ## Use URL Path Parameters Correctly
 
-Use `:paramName` syntax for dynamic path segments. Parameters are available in the resolver's `params` object. Incorrect patterns cause handlers to never match.
+Use `:name` for a dynamic path segment and read it from `params`. Add `?` for an optional segment and `*` as a wildcard.
 
-**Incorrect (literal URL instead of pattern):**
+**Incorrect (a request for /api/user/456 is unhandled):**
 
 ```typescript
-// Only matches exact string "/api/user/123"
 http.get('/api/user/123', () => {
   return HttpResponse.json({ name: 'John' })
-})
-
-// Request to /api/user/456 is unhandled
-```
+})```
 
 **Correct (parameterized URL):**
 
@@ -39,12 +35,9 @@ export const handlers = [
     })
   }),
 
-  // Optional parameters (use separate handlers)
-  http.get('/api/posts', () => {
-    return HttpResponse.json([{ id: '1' }, { id: '2' }])
-  }),
-  http.get('/api/posts/:postId', ({ params }) => {
-    return HttpResponse.json({ id: params.postId })
+  // Optional parameter: matches /docs and /docs/intro
+  http.get('/docs/:slug?', ({ params }) => {
+    return HttpResponse.json({ slug: params.slug ?? 'index' })
   }),
 ]
 ```
@@ -62,9 +55,9 @@ http.get('*/api/user', () => {
   return HttpResponse.json({ name: 'John' })
 })
 
-// Match all requests of a method
-http.get('*', () => {
-  return HttpResponse.json({ catchAll: true })
+// RegExp: groups become params[0], params[1], …
+http.get(/\/files\/(.+)\.pdf$/, ({ params }) => {
+  return HttpResponse.json({ name: params[0] })
 })
 ```
 
@@ -81,7 +74,6 @@ http.get<UserParams>('/api/user/:userId', ({ params }) => {
 })
 ```
 
-**When NOT to use this pattern:**
-- Exact URL matching for specific endpoints that never vary
+Path parameters are strings, and a repeated segment (`/files/:path+`) arrives as one string, `'a/b/c'`. Prefer a full path over a broad wildcard, which also matches endpoints you did not mean to mock.
 
-Reference: [MSW Request Matching](https://mswjs.io/docs/http/intercepting-requests)
+Reference: [Path parameters](https://mswjs.io/docs/http/intercepting-requests/path-parameters)

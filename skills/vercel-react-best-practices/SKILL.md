@@ -41,7 +41,7 @@ Reference these guidelines when:
 - `async-defer-await` - Move await into branches where actually used
 - `async-parallel` - Use Promise.all() for independent operations
 - `async-dependencies` - Use better-all for partial dependencies
-- `async-api-routes` - Start promises early, await late in API routes
+- `async-api-routes` - Join independent operations in one Promise.all in API routes
 - `async-suspense-boundaries` - Use Suspense to stream content
 
 ### 2. Bundle Size Optimization (CRITICAL)
@@ -109,8 +109,8 @@ Reference these guidelines when:
 
 - `js-batch-dom-css` - Group CSS changes via classes or cssText
 - `js-index-maps` - Build Map for repeated lookups
-- `js-cache-property-access` - Cache object properties in loops
-- `js-cache-function-results` - Cache function results in module-level Map
+- `js-cache-property-access` - Read getters and layout properties once before a loop
+- `js-cache-function-results` - Cache function results in a bounded module-level Map
 - `js-cache-storage` - Cache localStorage/sessionStorage reads
 - `js-combine-iterations` - Combine multiple filter/map into one loop
 - `js-length-check-first` - Check array length before expensive comparison
@@ -125,7 +125,7 @@ Reference these guidelines when:
 ### 8. Advanced Patterns (LOW)
 
 - `advanced-effect-event-deps` - Don't put `useEffectEvent` results in effect deps
-- `advanced-event-handler-refs` - Store event handlers in refs
+- `advanced-event-handler-refs` - Subscribe once and call the latest handler with useEffectEvent
 - `advanced-init-once` - Initialize app once per app load
 - `advanced-use-latest` - useEffectEvent for latest-value callbacks
 

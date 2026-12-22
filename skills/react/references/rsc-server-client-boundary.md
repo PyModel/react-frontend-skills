@@ -7,7 +7,7 @@ tags: rsc, server-components, boundary, optimization
 
 ## Minimize Server/Client Boundary Crossings
 
-Each `'use client'` boundary requires serializing props from server to client. Push boundaries as low as possible in the component tree.
+Every module below a `'use client'` directive ships to the browser, and every prop that crosses the boundary is serialized into the response. Push boundaries as low as possible in the component tree.
 
 **Incorrect (boundary too high, serializes too much):**
 
@@ -16,7 +16,7 @@ Each `'use client'` boundary requires serializing props from server to client. P
 'use client'  // Entire page is client-rendered
 
 export function ProductPage({ product, reviews, related }) {
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState('1')
 
   return (
     <div>
@@ -26,18 +26,20 @@ export function ProductPage({ product, reviews, related }) {
       <RelatedProducts products={related} />  {/* Static content */}
 
       {/* Only this needs client */}
-      <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
+      <input type="number" value={quantity} onChange={e => setQuantity(e.target.value)} />
     </div>
   )
 }
-// All product data serialized across boundary
+// All product data is serialized, and every component here ships to the browser
 ```
 
 **Correct (boundary pushed to leaf):**
 
 ```typescript
 // components/ProductPage.tsx (Server Component)
-export function ProductPage({ product, reviews, related }) {
+type Props = { product: Product; reviews: Review[]; related: Product[] }
+
+export function ProductPage({ product, reviews, related }: Props) {
   return (
     <div>
       <h1>{product.name}</h1>
@@ -54,8 +56,9 @@ export function ProductPage({ product, reviews, related }) {
 'use client'
 
 export function QuantitySelector({ productId }: { productId: string }) {
-  const [quantity, setQuantity] = useState(1)
-  return <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
+  // Keep the text: Number('') is 0 and Number('1a') is NaN
+  const [quantity, setQuantity] = useState('1')
+  return <input aria-label="Quantity" name={productId} type="number" min={1} value={quantity} onChange={e => setQuantity(e.target.value)} />
 }
 // Only productId crosses boundary - minimal serialization
 ```

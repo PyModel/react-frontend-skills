@@ -1,89 +1,44 @@
 ---
-title: Use for-of for Simple Iteration
-impact: LOW-MEDIUM
-impactDescription: reduces iteration boilerplate by 30-50%
-tags: runtime, loops, iteration, for-of, readability
+title: Use for-of for Iteration With Side Effects
+impact: LOW
+impactDescription: no index errors, and break, continue and await work
+tags: runtime, for-of, iteration, loops, readability
 ---
 
-## Use for-of for Simple Iteration
+## Use for-of for Iteration With Side Effects
 
-`for-of` provides clean syntax for array iteration with performance comparable to traditional `for` loops. Use it when you don't need the index and aren't modifying the array.
+Use `for...of` when a loop performs side effects or must stop early. It has no index to get wrong, and `break`, `continue`, `return` and `await` work as expected, which they do not in `forEach`. Use `map`, `filter` and `find` when the loop produces a value.
 
-**Incorrect (index-based when index isn't needed):**
+**Incorrect (`forEach` ignores the promises, so the function returns before the work ends):**
 
 ```typescript
-function calculateTotal(orders: Order[]): number {
-  let total = 0
-  for (let i = 0; i < orders.length; i++) {
-    total += orders[i].amount
-  }
-  return total
-}
-
-function processUsers(users: User[]): void {
-  for (let i = 0; i < users.length; i++) {
-    sendNotification(users[i])
-  }
+async function notifyAll(users: User[]): Promise<void> {
+  users.forEach(async (user) => {
+    await sendNotification(user)
+  })
 }
 ```
 
-**Correct (for-of for clean iteration):**
+**Correct (each notification is awaited in order):**
 
 ```typescript
-function calculateTotal(orders: Order[]): number {
-  let total = 0
-  for (const order of orders) {
-    total += order.amount
-  }
-  return total
-}
-
-function processUsers(users: User[]): void {
+async function notifyAll(users: User[]): Promise<void> {
   for (const user of users) {
-    sendNotification(user)
+    await sendNotification(user)
   }
 }
 ```
 
-**When to use each pattern:**
+If the order does not matter, run them concurrently (see `async-avoid-loop-await`).
+
+**With an index:**
 
 ```typescript
-// for-of: when you only need values
-for (const item of items) {
-  process(item)
-}
-
-// forEach: when you want functional style (but can't break/return)
-items.forEach(item => process(item))
-
-// for-in: only for object keys (never for arrays)
-for (const key in config) {
-  console.log(key, config[key])
-}
-
-// Traditional for: when you need index, or need to modify loop
-for (let i = 0; i < items.length; i++) {
-  if (items[i].id === targetId) {
-    items[i] = updatedItem  // Modifying array
-    break  // Early exit
-  }
-}
-
-// entries(): when you need both index and value
-for (const [index, item] of items.entries()) {
-  console.log(`${index}: ${item.name}`)
+for (const [index, user] of users.entries()) {
+  console.log(`${index + 1}. ${user.name}`)
 }
 ```
 
-**Avoid for-in for arrays:**
+**Do not use `for...in` on arrays.** It visits property names: the index is a string, and extra or inherited enumerable properties are included. For the entries of an object, use `for (const [key, value] of Object.entries(object))`.
 
-```typescript
-// NEVER do this
-for (const index in items) {
-  // index is a string, not number
-  // Iterates inherited properties
-  // Wrong order not guaranteed
-}
-```
-
-Reference: [MDN for...of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of)
+Reference: [MDN for...of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of) · [MDN forEach](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach)

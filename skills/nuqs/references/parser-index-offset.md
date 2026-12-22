@@ -1,15 +1,15 @@
 ---
 title: Use parseAsIndex for 1-Based URL Display
-impact: HIGH
-impactDescription: eliminates off-by-one errors between URL and code
+impact: MEDIUM
+impactDescription: the offset is in one place, not at each array access
 tags: parser, parseAsIndex, pagination, zero-indexed, one-indexed
 ---
 
 ## Use parseAsIndex for 1-Based URL Display
 
-Arrays are 0-indexed in JavaScript, but users expect 1-indexed URLs (page 1, item 1). `parseAsIndex` automatically converts between them.
+Arrays start at 0, but a URL for people starts at page 1. `parseAsIndex` adds 1 when it writes the URL and subtracts 1 when it reads it. Use it when the code needs an index or an offset. When the code uses the page number itself, for example for an API that starts at page 1, keep `parseAsInteger`.
 
-**Incorrect (manual conversion):**
+**Incorrect (each array access must remember `- 1`):**
 
 ```tsx
 'use client'
@@ -17,11 +17,10 @@ import { useQueryState, parseAsInteger } from 'nuqs'
 
 export default function Pagination() {
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-  // URL: ?page=1
-  // Array index: need page - 1 everywhere
+  // URL: ?page=2, array index: page - 1
 
   const items = ['a', 'b', 'c', 'd', 'e']
-  const currentItem = items[page - 1] // Manual conversion
+  const currentItem = items[page - 1]
 
   return (
     <div>
@@ -32,7 +31,7 @@ export default function Pagination() {
 }
 ```
 
-**Correct (automatic conversion):**
+**Correct (state is the array index):**
 
 ```tsx
 'use client'
@@ -43,30 +42,22 @@ export default function Pagination() {
     'page',
     parseAsIndex.withDefault(0)
   )
-  // URL: ?page=1 (user-friendly, 1-indexed)
-  // State: 0 (code-friendly, 0-indexed)
+  // URL: ?page=2, state: 1
 
   const items = ['a', 'b', 'c', 'd', 'e']
-  const currentItem = items[pageIndex] // Direct array access
+  const currentItem = items[pageIndex]
 
   return (
     <div>
       <p>Page {pageIndex + 1}: {currentItem}</p>
-      <button onClick={() => setPageIndex(i => i + 1)}>Next</button>
+      <button disabled={pageIndex >= items.length - 1} onClick={() => setPageIndex(i => i + 1)}>
+        Next
+      </button>
     </div>
   )
 }
 ```
 
-**How it works:**
-- URL `?page=1` → State `0`
-- URL `?page=5` → State `4`
-- State `0` → URL `?page=1`
-- State `4` → URL `?page=5`
+`?page=0` gives `-1`. Clamp the index when the value goes to a query.
 
-**Benefits:**
-- No off-by-one bugs
-- Array indices work directly
-- URLs are human-friendly
-
-Reference: [nuqs parseAsIndex](https://nuqs.dev/docs/parsers)
+Reference: [nuqs parseAsIndex](https://nuqs.dev/docs/parsers/built-in#index)

@@ -15,17 +15,15 @@ Use Next.js's `after()` to schedule work that should execute after a response is
 import { logUserAction } from '@/app/utils'
 
 export async function POST(request: Request) {
-  // Perform mutation
+  const session = await auth()
+  if (!session) return new Response('Unauthorized', { status: 401 })
   await updateDatabase(request)
   
   // Logging blocks the response
   const userAgent = request.headers.get('user-agent') || 'unknown'
-  await logUserAction({ userAgent })
+  await logUserAction({ userId: session.user.id, userAgent })
   
-  return new Response(JSON.stringify({ status: 'success' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  return Response.json({ status: 'success' })
 }
 ```
 
@@ -33,25 +31,21 @@ export async function POST(request: Request) {
 
 ```tsx
 import { after } from 'next/server'
-import { headers, cookies } from 'next/headers'
 import { logUserAction } from '@/app/utils'
 
 export async function POST(request: Request) {
-  // Perform mutation
+  const session = await auth()
+  if (!session) return new Response('Unauthorized', { status: 401 })
   await updateDatabase(request)
   
-  // Log after response is sent
+  // Log after response is sent. Log the user id, never the session cookie:
+  // a session id in a log lets anyone who reads the log take over the session
   after(async () => {
-    const userAgent = (await headers()).get('user-agent') || 'unknown'
-    const sessionCookie = (await cookies()).get('session-id')?.value || 'anonymous'
-    
-    await logUserAction({ sessionCookie, userAgent })
+    const userAgent = request.headers.get('user-agent') || 'unknown'
+    await logUserAction({ userId: session.user.id, userAgent })
   })
   
-  return new Response(JSON.stringify({ status: 'success' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' }
-  })
+  return Response.json({ status: 'success' })
 }
 ```
 
@@ -60,14 +54,15 @@ The response can finish before the callback runs, while Next.js keeps the route 
 **Common use cases:**
 
 - Analytics tracking
-- Audit logging
-- Sending notifications
+- Request logging
 - Non-user-visible cache maintenance
 - Cleanup tasks
 
 **Important notes:**
 
 - `after()` runs even if the response fails or redirects
-- Works in Server Actions, Route Handlers, and Server Components
+- Works in Server Actions, Route Handlers, Server Components, and Proxy
+- In a Server Component, read `cookies()` and `headers()` before `after()` and pass the values in; the callback cannot call them there
+- `after()` is best-effort and is not retried. For work that must complete, such as audit records, emails, or payments, use a background job
 
 Reference: [https://nextjs.org/docs/app/api-reference/functions/after](https://nextjs.org/docs/app/api-reference/functions/after)

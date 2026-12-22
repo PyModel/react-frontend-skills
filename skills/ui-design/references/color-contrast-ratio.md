@@ -1,67 +1,60 @@
 ---
 title: Meet WCAG Contrast Ratio Requirements
-impact: MEDIUM
-impactDescription: makes text readable for 8%+ of users with visual impairments
+impact: CRITICAL
+impactDescription: people with low vision can read the text
 tags: color, contrast, wcag, accessibility, readability
 ---
 
 ## Meet WCAG Contrast Ratio Requirements
 
-Low contrast text is unreadable for users with visual impairments and difficult for everyone in bright environments. WCAG requires minimum contrast ratios for accessibility compliance.
+Calculate the contrast of each text and background pair. The eye is not a reliable judge: orange on white looks strong and fails.
 
-**Incorrect (insufficient contrast ratios):**
+**Incorrect (all three are below 4.5:1):**
 
 ```css
-/* Light gray on white: 2.5:1 ratio - FAILS */
 .subtle-text {
-  color: #999999;
+  color: #999999; /* 2.8:1 on white */
   background: #ffffff;
 }
 
-/* Orange on white: 2.9:1 ratio - FAILS for small text */
 .warning-text {
-  color: #ff9900;
+  color: #ff9900; /* 2.1:1 on white */
   background: #ffffff;
 }
 
-/* White on light blue: 3.8:1 ratio - FAILS AA */
-.hero-title {
-  color: #ffffff;
+.badge {
+  color: #ffffff; /* 2.6:1 on light blue */
   background: #5fa8d3;
 }
-/* Users in sunlight or with low vision cannot read */
 ```
 
-**Correct (WCAG compliant contrast):**
+**Correct (4.5:1 or more):**
 
 ```css
-/* Dark gray on white: 7:1 ratio - PASSES AAA */
-.body-text {
-  color: #4a4a4a;
+.subtle-text {
+  color: #666666; /* 5.7:1 */
   background: #ffffff;
 }
 
-/* Darker orange on white: 4.6:1 ratio - PASSES AA */
 .warning-text {
-  color: #b35900;
+  color: #b35900; /* 4.8:1 */
   background: #ffffff;
 }
 
-/* White on dark blue: 8.5:1 ratio - PASSES AAA */
-.hero-title {
-  color: #ffffff;
+.badge {
+  color: #ffffff; /* 12.1:1 */
   background: #1a365d;
 }
-/* Readable in all lighting conditions */
 ```
 
-**WCAG contrast requirements:**
-| Element | AA Level | AAA Level |
-|---------|----------|-----------|
-| Normal text (<18px) | 4.5:1 | 7:1 |
-| Large text (≥18px bold, ≥24px) | 3:1 | 4.5:1 |
-| UI components & graphics | 3:1 | Not defined |
+**Requirements:**
 
-**Testing tools:** WebAIM Contrast Checker, Chrome DevTools, Stark
+| Content | AA | AAA |
+|---|---|---|
+| Text | 4.5:1 | 7:1 |
+| Large text: from 24px, or from 18.5px bold | 3:1 | 4.5:1 |
+| Borders, icons and states that identify a control | 3:1 | - |
 
-Reference: [WCAG Contrast Guidelines](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)
+Disabled controls and logos have no requirement. Check hover, focus and dark mode colors too, and text on an image at its lightest and darkest place. The color picker of the browser DevTools shows the ratio.
+
+Reference: [WCAG 2.2 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)

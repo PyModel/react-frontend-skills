@@ -1,85 +1,76 @@
 ---
-title: Test Server Components Correctly
+title: Test Async Server Components End-to-End
 impact: MEDIUM
-impactDescription: validates RSC behavior end-to-end
+impactDescription: runs the component where it runs in production, with its data
 tags: next, rsc, server-components, app-router, testing
 ---
 
-## Test Server Components Correctly
+## Test Async Server Components End-to-End
 
-React Server Components (RSC) render on the server and stream HTML to the client. Test them through E2E tests that verify the final rendered output, not unit tests.
+Unit-test tools do not fully support `async` Server Components. Test them in the browser through the page that renders them. A synchronous Server Component without server-only imports can still have a unit test.
 
-**Incorrect (trying to unit test RSC):**
+**Incorrect (rendering an async Server Component in a unit test):**
 
 ```typescript
-// This won't work - RSC can't be tested with React Testing Library
+// UserProfile.test.tsx
 import { render } from '@testing-library/react';
-import { UserProfile } from './UserProfile'; // Server Component
+import { UserProfile } from './UserProfile'; // async Server Component
 
 test('renders user profile', () => {
-  // Error: async Server Components can't render client-side
-  render(<UserProfile userId="123" />);
+  render(<UserProfile userId="123" />); // not supported
 });
 ```
 
-**Correct (E2E test for RSC):**
+**Correct (E2E test against the running app):**
 
 ```typescript
 // tests/user-profile.spec.ts
-test('server component renders user data', async ({ page }) => {
+test('shows the user and their posts', async ({ page }) => {
   await page.goto('/user/123');
 
-  // RSC has rendered and streamed to client
-  await expect(page.getByTestId('user-name')).toHaveText('John Doe');
-  await expect(page.getByTestId('user-email')).toHaveText('john@example.com');
-
-  // Server-fetched data is present
-  await expect(page.getByTestId('user-posts')).toHaveCount(5);
+  await expect(page.getByRole('heading', { name: 'John Doe' })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(5);
 });
 ```
 
-**Mock the API boundary:**
-
-Playwright's `page.route` intercepts browser requests only. A Server Component's server-side `fetch` runs in the Next.js server process, so for RSC data use a test API or run MSW in the app process. The example below mocks a browser request.
+**Control the data on the server.** `page.route` intercepts browser requests only. A `fetch` in a Server Component leaves the Next.js process, and the route handler never sees it. Use one of these:
+- A test database with known records
+- A stub of the external API, with its URL in an environment variable of the test server
+- MSW in the Next.js process (see the `msw` skill)
 
 ```typescript
-// tests/user-profile.spec.ts
-test('client fetch with mocked data', async ({ page }) => {
-  await page.route('/api/user/*', async (route) => {
-    await route.fulfill({
-      body: JSON.stringify({
-        id: '123',
-        name: 'Test User',
-        email: 'test@example.com',
-      }),
-    });
-  });
-
-  await page.goto('/user/123');
-
-  await expect(page.getByTestId('user-name')).toHaveText('Test User');
+// playwright.config.ts
+export default defineConfig({
+  webServer: [
+    { command: 'node tests/stub-api.mjs', url: 'http://localhost:4000/health' },
+    {
+      command: 'npm run build && npm run start',
+      url: 'http://localhost:3000',
+      env: { API_URL: 'http://localhost:4000' },
+      timeout: 180_000,
+    },
+  ],
 });
 ```
 
-**Test Suspense boundaries:**
+List the stub first: the build prerenders pages with data from `API_URL`, and Playwright starts a server only when the previous one is ready.
+
+**Suspense fallbacks:** use `instant()` with `baseURL` to stop at the static shell (see [next-app-router-navigation](next-app-router-navigation.md)).
 
 ```typescript
-test('shows loading state then content', async ({ page }) => {
-  // Slow down API to see loading state
-  await page.route('/api/slow-data', async (route) => {
-    await new Promise((r) => setTimeout(r, 2000));
-    await route.fulfill({ body: JSON.stringify({ data: 'loaded' }) });
-  });
+import { instant } from '@next/playwright';
 
-  await page.goto('/dashboard');
-
-  // Suspense fallback should show first
-  await expect(page.getByTestId('loading-skeleton')).toBeVisible();
-
-  // Then real content streams in
-  await expect(page.getByTestId('dashboard-content')).toBeVisible();
-  await expect(page.getByTestId('loading-skeleton')).toBeHidden();
+test('shows the skeleton, then the stock', async ({ page, baseURL }) => {
+  await instant(
+    page,
+    async () => {
+      await page.goto('/products/1');
+      await expect(page.getByText('Checking stock...')).toBeVisible();
+    },
+    { baseURL }
+  );
+  await expect(page.getByText('12 in stock')).toBeVisible();
 });
 ```
 
-Reference: [Testing Next.js](https://nextjs.org/docs/app/guides/testing)
+Reference: [Testing Next.js](https://nextjs.org/docs/app/guides/testing) · [Playwright with Next.js](https://nextjs.org/docs/app/guides/testing/playwright)

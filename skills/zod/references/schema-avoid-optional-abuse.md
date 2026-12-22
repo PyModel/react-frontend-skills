@@ -1,20 +1,19 @@
 ---
 title: Avoid Overusing Optional Fields
-impact: CRITICAL
-impactDescription: Excessive optional fields create schemas that accept almost anything; forces null checks throughout codebase
+impact: HIGH
+impactDescription: a schema with only optional fields accepts almost anything and moves the checks into every consumer
 tags: schema, optional, nullable, required
 ---
 
 ## Avoid Overusing Optional Fields
 
-Making too many fields optional creates overly permissive schemas that validate almost any input. This pushes validation downstream into business logic, requiring defensive null checks everywhere instead of guaranteeing data shape at the boundary.
+Mark a field optional only when the value can really be missing. If every field is optional, `{}` is valid, and each function that uses the data must check again.
 
-**Incorrect (optional abuse):**
+**Incorrect (an empty object is a valid user):**
 
 ```typescript
 import { z } from 'zod'
 
-// Every field optional - almost anything passes
 const userSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
@@ -22,72 +21,41 @@ const userSchema = z.object({
   role: z.string().optional(),
 })
 
-type User = z.infer<typeof userSchema>
-// { id?: string; name?: string; email?: string; role?: string }
+userSchema.parse({}) // passes
 
-// Empty object passes validation!
-userSchema.parse({})  // ✓ Valid: {}
-
-function greetUser(user: User) {
-  // Forced to add null checks everywhere
-  if (user.name) {
-    console.log(`Hello, ${user.name}`)
-  } else {
-    console.log('Hello, stranger')  // Shouldn't happen if data is clean
-  }
+function greetUser(user: z.infer<typeof userSchema>) {
+  return user.name ? `Hello, ${user.name}` : 'Hello, stranger'
 }
 ```
 
-**Correct (explicit required vs optional):**
+**Correct (required by default, optional on purpose):**
 
 ```typescript
 import { z } from 'zod'
 
-// Required fields are required, optional fields are intentional
-const userSchema = z.object({
-  id: z.uuid(),  // Required
-  name: z.string().min(1),  // Required, non-empty
-  email: z.email(),  // Required
-  role: z.enum(['admin', 'user', 'guest']),  // Required
-  nickname: z.string().optional(),  // Intentionally optional
-  bio: z.string().nullable(),  // Can be explicitly null
-})
-
-type User = z.infer<typeof userSchema>
-
-// Empty object fails validation
-userSchema.parse({})  // ✗ Throws ZodError
-
-function greetUser(user: User) {
-  // user.name is guaranteed to exist
-  console.log(`Hello, ${user.name}`)
-
-  // Only optional fields need checks
-  if (user.nickname) {
-    console.log(`Also known as: ${user.nickname}`)
-  }
-}
-```
-
-**Use `.partial()` for update schemas:**
-
-```typescript
-// Base schema with required fields
 const userSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
   email: z.email(),
+  role: z.enum(['admin', 'user', 'guest']),
+  nickname: z.string().optional(), // the user may not have one
 })
 
-// All fields optional for PATCH updates
-const updateUserSchema = userSchema.partial()
+userSchema.safeParse({}).success // false
 
-// Only specific fields optional
-const createUserSchema = userSchema.partial({ id: true })
+function greetUser(user: z.infer<typeof userSchema>) {
+  return `Hello, ${user.nickname ?? user.name}`
+}
 ```
 
-**When NOT to use this pattern:**
-- When modeling partial updates (PATCH endpoints)
-- When fields genuinely may not exist (external APIs, partial payloads)
+**Derive the variants instead of loosening the base schema:**
 
-Reference: [Zod API - optional](https://zod.dev/api#optional)
+```typescript
+// pick() lists what a client may send, so nobody can set their own role
+const createUserSchema = userSchema.pick({ name: true, email: true, nickname: true })
+const updateUserSchema = createUserSchema.partial()
+```
+
+See `object-pick-omit` for client input, `object-partial-for-updates` for PATCH bodies and `object-optional-vs-nullable` for `null`.
+
+Reference: [Zod API - Optionals](https://zod.dev/api#optionals)

@@ -1,18 +1,19 @@
 ---
 title: Use One-Time Handlers for Sequential Scenarios
 impact: HIGH
-impactDescription: Models realistic multi-step flows; tests retry logic correctly
+impactDescription: lets one endpoint fail first and succeed next, which retry and polling code needs
 tags: response, once, one-time, sequential, retry
 ---
 
 ## Use One-Time Handlers for Sequential Scenarios
 
-Use the `{ once: true }` option for handlers that should only respond once, then fall back to the next matching handler. This is essential for testing retry logic, sequential API calls, or state changes between requests.
+Use `{ once: true }` for a handler that answers one request and then steps aside for the next matching handler. Use a generator function when one endpoint walks through several states.
 
-**Incorrect (permanent override prevents testing retries):**
+**Incorrect (the permanent override also fails the retry):**
 
 ```typescript
 it('retries after failure', async () => {
+  const user = userEvent.setup()
   server.use(
     http.get('/api/user', () => {
       return new HttpResponse(null, { status: 500 })
@@ -21,9 +22,8 @@ it('retries after failure', async () => {
 
   render(<UserProfile />)
 
-  // Component retries, but always gets 500 - can't test success after retry
-  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-  // Still failing...
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('John')).toBeInTheDocument() // never appears
 })
 ```
 
@@ -33,6 +33,7 @@ it('retries after failure', async () => {
 import { http, HttpResponse } from 'msw/http'
 
 it('retries after failure and succeeds', async () => {
+  const user = userEvent.setup()
   server.use(
     http.get(
       '/api/user',
@@ -49,55 +50,29 @@ it('retries after failure and succeeds', async () => {
   expect(await screen.findByText('Error loading user')).toBeInTheDocument()
 
   // Retry succeeds (uses baseline happy-path handler)
-  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
   expect(await screen.findByText('John')).toBeInTheDocument()
 })
 ```
 
-**Sequential state changes:**
+**Correct (polling: one response per request, the last one repeats):**
 
 ```typescript
-it('shows optimistic update then server response', async () => {
-  let callCount = 0
+import { http, HttpResponse } from 'msw/http'
 
-  server.use(
-    http.post('/api/like', () => {
-      callCount++
-      if (callCount === 1) {
-        // First call - slow response simulates network
-        return HttpResponse.json({ likes: 11 })
-      }
-      // Subsequent calls
-      return HttpResponse.json({ likes: 12 })
-    })
-  )
-
-  // Test optimistic update behavior
+http.get('/api/order/1', function* () {
+  yield HttpResponse.json({ status: 'pending' })
+  yield HttpResponse.json({ status: 'processing' })
+  return HttpResponse.json({ status: 'completed' })
 })
 ```
 
-**Multiple sequential states:**
-
-```typescript
-server.use(
-  // First request: pending
-  http.get('/api/order/:id', () => {
-    return HttpResponse.json({ status: 'pending' })
-  }, { once: true }),
-
-  // Second request: processing
-  http.get('/api/order/:id', () => {
-    return HttpResponse.json({ status: 'processing' })
-  }, { once: true }),
-
-  // Third+ requests: completed
-  http.get('/api/order/:id', () => {
-    return HttpResponse.json({ status: 'completed' })
-  })
-)
-```
+- Several `{ once: true }` handlers in one `server.use()` call answer in list order.
+- `server.restoreHandlers()` makes used one-time handlers answer again.
+- `server.resetHandlers()` restarts a generator from its first response.
+- A generator has one position per handler. With `/api/order/:id`, requests for different ids advance the same sequence.
 
 **When NOT to use this pattern:**
 - Single-state tests that don't involve retries or polling
 
-Reference: [Network Behavior Overrides](https://mswjs.io/docs/best-practices/network-behavior-overrides)
+Reference: [Network behavior overrides](https://mswjs.io/guides/best-practices/network-behavior-overrides), [Polling](https://mswjs.io/docs/http/mocking-responses/polling)

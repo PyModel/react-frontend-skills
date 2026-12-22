@@ -1,104 +1,81 @@
 ---
 title: Compose with Compound Component Patterns
 impact: MEDIUM
-impactDescription: reduces prop count by 60-80% vs monolithic components
+impactDescription: new layouts need new markup, not new props
 tags: comp, compound-components, composition, api-design, patterns
 ---
 
 ## Compose with Compound Component Patterns
 
-Build custom components using compound component patterns like shadcn/ui. This creates flexible, composable APIs that fit naturally with existing components.
+Build your own components like shadcn/ui: small parts that the caller arranges as children. Do not add a prop for each piece of content. When parts need shared state, put it in a context.
 
-**Incorrect (monolithic component with many props):**
+**Incorrect (each new layout needs another prop):**
 
 ```tsx
-interface SettingsCardProps {
+interface SettingCardProps {
   title: string
-  description: string
-  icon: LucideIcon
-  switchLabel: string
-  switchChecked: boolean
-  onSwitchChange: (checked: boolean) => void
+  description?: string
   badge?: string
-  footer?: React.ReactNode
+  showFooter?: boolean
+  renderFooter?: () => React.ReactNode
+  disabled?: boolean
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
 }
 
-function SettingsCard({
-  title,
-  description,
-  icon: Icon,
-  switchLabel,
-  switchChecked,
-  onSwitchChange,
-  badge,
-  footer,
-}: SettingsCardProps) {
-  // Rigid API - hard to customize layout or add new elements
+function SettingCard({ title, description, badge, showFooter, renderFooter, disabled, checked, onCheckedChange }: SettingCardProps) {
   return (
     <Card>
       <CardHeader>
-        <Icon className="h-5 w-5" />
         <CardTitle>{title}</CardTitle>
         {badge && <Badge>{badge}</Badge>}
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <p>{description}</p>
-        <Switch checked={switchChecked} onCheckedChange={onSwitchChange} />
+        <Switch disabled={disabled} checked={checked} onCheckedChange={onCheckedChange} />
       </CardContent>
-      {footer && <CardFooter>{footer}</CardFooter>}
+      {showFooter && <CardFooter>{renderFooter?.()}</CardFooter>}
     </Card>
   )
 }
 ```
 
-**Correct (compound component pattern):**
+**Correct (parts and children, shared state in a context):**
 
 ```tsx
-const SettingsCardContext = createContext<{ disabled?: boolean }>({})
+const SettingDisabledContext = createContext(false)
 
-function SettingsCard({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) {
+function Setting({ disabled = false, ...props }: React.ComponentProps<typeof Card> & { disabled?: boolean }) {
   return (
-    <SettingsCardContext.Provider value={{ disabled }}>
-      <Card className={cn(disabled && "opacity-50")}>{children}</Card>
-    </SettingsCardContext.Provider>
+    <SettingDisabledContext value={disabled}>
+      <Card data-disabled={disabled || undefined} {...props} />
+    </SettingDisabledContext>
   )
 }
 
-function SettingsCardHeader({ children }: { children: React.ReactNode }) {
-  return <CardHeader className="flex flex-row items-center gap-4">{children}</CardHeader>
+function SettingSwitch({ disabled, ...props }: React.ComponentProps<typeof Switch>) {
+  const settingDisabled = useContext(SettingDisabledContext)
+  return <Switch disabled={settingDisabled || disabled} {...props} />
 }
 
-function SettingsCardIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <Icon className="h-5 w-5 text-muted-foreground" />
+function NotificationSetting({ locked, ...switchProps }: { locked: boolean } & React.ComponentProps<typeof SettingSwitch>) {
+  return (
+    <Setting disabled={locked}>
+      <CardHeader>
+        <CardTitle>
+          Notifications <Badge>Beta</Badge>
+        </CardTitle>
+        <CardAction>
+          <SettingSwitch aria-label="Notifications" {...switchProps} />
+        </CardAction>
+      </CardHeader>
+    </Setting>
+  )
 }
-
-function SettingsCardTitle({ children }: { children: React.ReactNode }) {
-  return <CardTitle className="text-base">{children}</CardTitle>
-}
-
-function SettingsCardContent({ children }: { children: React.ReactNode }) {
-  return <CardContent>{children}</CardContent>
-}
-
-function SettingsCardAction({ children }: { children: React.ReactNode }) {
-  const { disabled } = useContext(SettingsCardContext)
-  return <div className={cn(disabled && "pointer-events-none")}>{children}</div>
-}
-
-// Usage - flexible composition
-<SettingsCard>
-  <SettingsCardHeader>
-    <SettingsCardIcon icon={Bell} />
-    <SettingsCardTitle>Notifications</SettingsCardTitle>
-    <Badge>Beta</Badge>
-  </SettingsCardHeader>
-  <SettingsCardContent>
-    <p className="text-muted-foreground">Receive alerts for important updates</p>
-  </SettingsCardContent>
-  <SettingsCardAction>
-    <Switch checked={enabled} onCheckedChange={setEnabled} />
-  </SettingsCardAction>
-</SettingsCard>
 ```
 
-Reference: [Compound Components Pattern](https://www.patterns.dev/react/compound-pattern/)
+Pass a single value, as here, or a stable object. `value={{ disabled }}` is a new object in each render, and every part that reads the context renders again. React Compiler prevents this, plain React does not.
+
+Disable the control itself. `pointer-events-none` on a wrapper stops the mouse, but the keyboard still toggles the switch.
+
+Reference: [React - passing JSX as children](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children) · [shadcn/ui component composition](https://ui.shadcn.com/docs/changelog/2026-04-component-composition)

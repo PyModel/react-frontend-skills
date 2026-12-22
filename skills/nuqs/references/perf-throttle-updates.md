@@ -1,50 +1,59 @@
 ---
 title: Throttle Rapid URL Updates
 impact: MEDIUM
-impactDescription: respects browser History API limits and bounds server updates
+impactDescription: fewer server requests while a control moves
 tags: perf, limitUrlUpdates, throttle, rate-limiting, slider
 ---
 
 ## Throttle Rapid URL Updates
 
-nuqs already applies a browser-adapted default throttle to URL writes. Increase it only when high-frequency state changes should update the URL or a `shallow: false` server route less often. Use `limitUrlUpdates: throttle(ms)`.
+nuqs already throttles URL writes: 50 ms by default, 120 ms in Safari. The Next.js App Router adapter waits up to three times the value, because each update makes three History API calls. The default protects the browser, not your server. When a `shallow: false` parameter changes continuously and the server result must follow, raise the interval with `limitUrlUpdates: throttle(ms)`.
 
-**Incorrect (every keystroke sends a server request):**
+**Incorrect (dragging sends a server request at each default interval):**
 
 ```tsx
-import { parseAsString, useQueryState } from 'nuqs'
+'use client'
 
-const [search, setSearch] = useQueryState(
-  'q',
-  parseAsString.withDefault('').withOptions({ shallow: false })
-)
-// onChange={(e) => setSearch(e.target.value)} re-runs the server route on each keystroke
+import { parseAsInteger, useQueryState } from 'nuqs'
+
+export default function ZoomSlider() {
+  const [zoom, setZoom] = useQueryState(
+    'zoom',
+    parseAsInteger.withDefault(50).withOptions({ shallow: false })
+  )
+
+  return (
+    <input
+      type="range"
+      value={zoom}
+      onChange={(event) => setZoom(event.target.valueAsNumber)}
+    />
+  )
+}
 ```
 
-Without `limitUrlUpdates`, a `shallow: false` search input hits the server for every character.
-
-**Correct (throttle only high-frequency state):**
+**Correct (a request about every 1.5 seconds in the App Router, and the slider still moves at once):**
 
 ```tsx
 'use client'
 
 import { parseAsInteger, throttle, useQueryState } from 'nuqs'
 
-export default function VolumeSlider() {
-  const [volume, setVolume] = useQueryState(
-    'volume',
+export default function ZoomSlider() {
+  const [zoom, setZoom] = useQueryState(
+    'zoom',
     parseAsInteger.withDefault(50).withOptions({
-      limitUrlUpdates: throttle(100),
+      shallow: false,
+      limitUrlUpdates: throttle(500),
     })
   )
 
   return (
     <input
+      aria-label="Zoom"
       type="range"
-      min={0}
-      max={100}
-      value={volume}
-      onChange={(event) => setVolume(Number(event.target.value))}
+      value={zoom}
+      onChange={(event) => setZoom(event.target.valueAsNumber)}
     />
   )
 }
@@ -57,9 +66,9 @@ Use a call-level override when one update must bypass the configured throttle:
 ```tsx
 import { defaultRateLimit } from 'nuqs'
 
-await setVolume(50, { limitUrlUpdates: defaultRateLimit })
+await setZoom(50, { limitUrlUpdates: defaultRateLimit })
 ```
 
-Use `debounce()` (also imported from `nuqs`) rather than `throttle()` when only the final high-frequency value matters, such as a `shallow: false` search input. Values below nuqs/browser minimums may be ignored, so do not use a zero-duration throttle as an "immediate" escape hatch.
+When only the final value matters, such as a search text or a price range, use `debounce()` ([perf-debounce-search](perf-debounce-search.md)). A throttle below the browser default has no effect.
 
 Reference: [nuqs rate-limiting options](https://nuqs.dev/docs/options#rate-limiting-url-updates)

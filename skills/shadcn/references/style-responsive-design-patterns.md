@@ -1,75 +1,66 @@
 ---
 title: Apply Mobile-First Responsive Design
-impact: HIGH
-impactDescription: prevents mobile usability failures on 50%+ of traffic
+impact: MEDIUM
+impactDescription: keeps the important columns and actions on a small screen
 tags: style, responsive, mobile-first, breakpoints, tailwind
 ---
 
 ## Apply Mobile-First Responsive Design
 
-Build components mobile-first, then add responsive modifiers for larger screens. This matches Tailwind's design philosophy and ensures mobile usability.
+Unprefixed utilities apply to every width, and `sm:`, `md:` and `lg:` apply from that width up. Write the small-screen layout first, then add to it.
 
-**Incorrect (desktop-first, mobile as afterthought):**
+**Incorrect (a phone user must scroll sideways to find the amount):**
 
 ```tsx
-function DataTable({ data }: { data: TableRow[] }) {
+function OrdersTable({ orders }: { orders: Order[] }) {
   return (
     <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-[200px]">Name</TableHead>
-          <TableHead className="w-[150px]">Status</TableHead>
-          <TableHead className="w-[200px]">Email</TableHead>
-          <TableHead className="text-right w-[100px]">Amount</TableHead>
-          {/* All columns visible - table overflows on mobile */}
-        </TableRow>
-      </TableHeader>
-      {/* ... */}
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell className="w-[200px]">{order.customer}</TableCell>
+            <TableCell className="w-[150px]">{order.status}</TableCell>
+            <TableCell className="w-[250px]">{order.email}</TableCell>
+            <TableCell className="w-[100px]">{order.amount}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
     </Table>
   )
 }
 ```
 
-**Correct (mobile-first with progressive enhancement):**
+**Correct (secondary columns appear when there is room):**
 
 ```tsx
-function DataTable({ data }: { data: TableRow[] }) {
+function OrdersTable({ orders }: { orders: Order[] }) {
   return (
-    <div className="w-full overflow-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="min-w-[120px]">Name</TableHead>
-            <TableHead className="hidden sm:table-cell">Status</TableHead>
-            <TableHead className="hidden md:table-cell">Email</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            {/* Secondary columns hidden on mobile, revealed at breakpoints */}
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Customer</TableHead>
+          <TableHead className="hidden sm:table-cell">Status</TableHead>
+          <TableHead className="hidden md:table-cell">Email</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell>{order.customer}</TableCell>
+            <TableCell className="hidden sm:table-cell">{order.status}</TableCell>
+            <TableCell className="hidden md:table-cell">{order.email}</TableCell>
+            <TableCell className="text-right">{order.amount}</TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell className="font-medium">{row.name}</TableCell>
-              <TableCell className="hidden sm:table-cell">
-                <Badge variant={row.status === "active" ? "default" : "secondary"}>
-                  {row.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="hidden md:table-cell">{row.email}</TableCell>
-              <TableCell className="text-right">${row.amount}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 ```
 
-**Responsive patterns:**
-- `hidden sm:block` - Hidden on mobile, visible at 640px+
-- `flex-col md:flex-row` - Stack on mobile, row on desktop
-- `grid-cols-1 lg:grid-cols-3` - Single column to multi-column
-- `text-sm md:text-base` - Smaller text on mobile
+- `Table` already wraps itself in an `overflow-x-auto` container. Do not add another one.
+- Show the hidden columns somewhere else, for example on the detail page. Do not remove information for phone users.
+- Hide the `TableHead` and every `TableCell` of a column at the same breakpoint.
 
-Reference: [Tailwind Responsive Design](https://tailwindcss.com/docs/responsive-design)
+Reference: [Tailwind responsive design](https://tailwindcss.com/docs/responsive-design)

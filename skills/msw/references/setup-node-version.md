@@ -1,7 +1,7 @@
 ---
 title: Require Node.js 22+ for MSW
-impact: CRITICAL
-impactDescription: Node 18 and 20 are unsupported; installs warn or fail
+impact: HIGH
+impactDescription: Node 18 and 20 are outside the supported range, and MSW issues on them are not looked into
 tags: setup, node, version, requirements, compatibility
 ---
 
@@ -9,7 +9,7 @@ tags: setup, node, version, requirements, compatibility
 
 MSW sets Node.js 22 as the minimum supported version (the package's `engines` field is `>=22.12.0`) and tests against Node 22, 24 and 26. Node 18 and 20 are not supported.
 
-**Incorrect (using unsupported Node version):**
+**Incorrect (allows Node versions MSW does not support):**
 
 ```json
 // package.json
@@ -29,7 +29,7 @@ $ npm install msw@3
 # npm warn EBADENGINE Unsupported engine { required: { node: '>=22.12.0' } }
 ```
 
-**Correct (enforce Node 22+ requirement):**
+**Correct (declare Node 22; with `engine-strict=true` in `.npmrc`, npm refuses other versions):**
 
 ```json
 // package.json
@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [22, 24]
+        node-version: [22, 24, 26]
 ```
 
 **Verify installation:**

@@ -1,20 +1,19 @@
 ---
 title: Use API Login for Faster Auth Setup
 impact: HIGH
-impactDescription: faster than UI login
+impactDescription: one request instead of loading and filling a login page
 tags: auth, api, request, login, performance
 ---
 
 ## Use API Login for Faster Auth Setup
 
-UI-based login requires rendering pages and interacting with forms. API-based login directly calls the auth endpoint, saving significant time.
+When the app has a login endpoint, call it from the setup project. It replaces page loads and form input with one request, and it does not break when the login page changes. Keep one UI test for the login flow itself.
 
-**Incorrect (slow UI login):**
+**Incorrect (UI login only to get a cookie):**
 
 ```typescript
 // auth.setup.ts
 setup('authenticate', async ({ page }) => {
-  // UI login: ~2-5 seconds
   await page.goto('/login');
   await page.getByLabel('Email').fill('user@example.com');
   await page.getByLabel('Password').fill('password');
@@ -25,75 +24,48 @@ setup('authenticate', async ({ page }) => {
 });
 ```
 
-**Correct (fast API login):**
+**Correct (API login, cookie session):**
 
 ```typescript
 // auth.setup.ts
-import { test as setup } from '@playwright/test';
+import { test as setup, expect } from '@playwright/test';
 
 setup('authenticate', async ({ request }) => {
-  // API login avoids rendering and interacting with the login UI.
   const response = await request.post('/api/auth/login', {
-    data: {
-      email: 'user@example.com',
-      password: 'password',
-    },
+    data: { email: 'user@example.com', password: process.env.TEST_USER_PASSWORD },
   });
+  expect(response.ok()).toBe(true);
 
-  // Verify login succeeded
-  expect(response.ok()).toBeTruthy();
-
-  // Save auth state from response cookies
+  // The request context keeps cookies from Set-Cookie
   await request.storageState({ path: 'playwright/.auth/user.json' });
 });
-
-// playwright.config.ts
-export default defineConfig({
-  projects: [
-    { name: 'setup', testMatch: /.*\.setup\.ts/ },
-    {
-      name: 'tests',
-      use: { storageState: 'playwright/.auth/user.json' },
-      dependencies: ['setup'],
-    },
-  ],
-});
 ```
 
-**Combined approach (API + set storage):**
+The config needs a `setup` project and `use.storageState` (see [auth-storage-state](auth-storage-state.md)).
+
+**When the API returns a token that the app keeps in localStorage:**
 
 ```typescript
-// For apps where API sets cookies directly
-setup('authenticate via API', async ({ request, browser }) => {
-  // Call login API
-  await request.post('/api/auth/login', {
-    data: { email: 'user@example.com', password: 'password' },
+// auth.setup.ts
+import { test as setup, expect } from '@playwright/test';
+
+setup('authenticate', async ({ page }) => {
+  const response = await page.request.post<{ token: string }>('/api/auth/login', {
+    data: { email: 'user@example.com', password: process.env.TEST_USER_PASSWORD },
   });
+  expect(response.ok()).toBe(true);
+  const { token } = await response.json();
 
-  // If API returns token to be stored client-side
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  // Navigate to set any client-side auth state
   await page.goto('/');
-  await page.evaluate((token) => {
-    localStorage.setItem('authToken', token);
-  }, 'token-from-api');
-
-  await context.storageState({ path: 'playwright/.auth/user.json' });
-  await context.close();
+  await page.evaluate((value) => localStorage.setItem('authToken', value), token);
+  await page.context().storageState({ path: 'playwright/.auth/user.json' });
 });
 ```
 
-**Benefits:**
-- Usually faster and less coupled to login-page presentation
-- No UI rendering overhead
-- More reliable (no form interaction)
-- Tests auth API endpoint as side effect
+`page.request` shares cookies with the page. The `request` fixture has its own cookies: logging in with `request` does not sign in `page`.
 
 **When to still use UI login:**
-- Testing the login flow itself
-- Auth flow has complex multi-step UI
-- Third-party OAuth that can't be bypassed
+- The test covers the login flow itself
+- A third-party identity provider offers no API or test bypass
 
-Reference: [Playwright API Request Context](https://playwright.dev/docs/api-testing)
+Reference: [Playwright authentication](https://playwright.dev/docs/auth#authenticate-with-api-request) · [API testing](https://playwright.dev/docs/api-testing)

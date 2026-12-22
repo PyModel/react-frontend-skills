@@ -2,21 +2,20 @@
 title: Clean Up Test State After Each Test
 impact: CRITICAL
 impactDescription: prevents cascading failures from leftover data
-tags: arch, cleanup, teardown, state, afterEach
+tags: arch, cleanup, teardown, state, fixtures
 ---
 
 ## Clean Up Test State After Each Test
 
-Leftover state from tests can cause subsequent tests to fail. Clean up any data created during tests, especially when using shared databases or external services.
+A fresh browser context does not reset the server. Data that one test leaves in the database is visible to every later test and to tests that run at the same time. Create the data in a fixture and delete it in the same fixture: the code after `use()` also runs when the test fails.
 
-**Incorrect (no cleanup, state accumulates):**
+**Incorrect (leftover post, and an assertion that depends on an empty database):**
 
 ```typescript
 // tests/posts.spec.ts
 test('create new post', async ({ page }) => {
   await page.goto('/posts/new');
   await page.getByLabel('Title').fill('Test Post');
-  await page.getByLabel('Content').fill('Test content');
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByText('Post published')).toBeVisible();
   // Post remains in database, affects other tests
@@ -24,60 +23,56 @@ test('create new post', async ({ page }) => {
 
 test('list shows no posts for new user', async ({ page }) => {
   await page.goto('/posts');
-  // Fails because previous test created a post
+  // Fails when the other test ran first, or runs in parallel
   await expect(page.getByText('No posts yet')).toBeVisible();
 });
 ```
 
-**Correct (cleanup after each test):**
+**Correct (each test owns its data):**
 
 ```typescript
-// tests/posts.spec.ts
-import { test, expect } from '@playwright/test';
+// tests/fixtures.ts
+import { test as base } from '@playwright/test';
 
-let createdPostIds: string[] = [];
+type Post = { id: string; title: string };
 
-test.afterEach(async ({ request }) => {
-  // Clean up any posts created during the test
-  for (const postId of createdPostIds) {
-    await request.delete(`/api/posts/${postId}`);
-  }
-  createdPostIds = [];
+export const test = base.extend<{ post: Post }>({
+  post: async ({ request }, use, testInfo) => {
+    const response = await request.post<Post>('/api/posts', {
+      data: { title: `Post ${testInfo.testId}` }, // unique, so parallel tests don't collide
+    });
+    const post = await response.json();
+
+    await use(post);
+
+    // Runs even when the test fails
+    await request.delete(`/api/posts/${post.id}`);
+  },
 });
 
-test('create new post', async ({ page, request }) => {
-  await page.goto('/posts/new');
-  await page.getByLabel('Title').fill('Test Post');
-  await page.getByLabel('Content').fill('Test content');
-  await page.getByRole('button', { name: 'Publish' }).click();
+export { expect } from '@playwright/test';
 
-  // Track created post for cleanup
-  const postId = await page.getByTestId('post-id').textContent();
-  createdPostIds.push(postId!);
+// tests/posts.spec.ts imports `test` and `expect` from './fixtures'
 
-  await expect(page.getByText('Post published')).toBeVisible();
-});
-
-test('list shows no posts for new user', async ({ page }) => {
-  await page.goto('/posts');
-  // Clean state - no posts from previous test
-  await expect(page.getByText('No posts yet')).toBeVisible();
+test('edits a post', async ({ page, post }) => {
+  await page.goto(`/posts/${post.id}/edit`);
+  await page.getByLabel('Title').fill(`${post.title} edited`);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { name: `${post.title} edited` })).toBeVisible();
 });
 ```
 
-**Alternative (use test database reset):**
+An empty list needs an account of its own (see [auth-parallel-workers](auth-parallel-workers.md)).
+
+A crashed run skips its cleanup. Reset the test database once before the suite, in a setup project of its own. Let the login setup project depend on it, or the reset can delete a session that was just created:
 
 ```typescript
-// global-setup.ts
-export default async function globalSetup() {
-  // Reset test database before test run
+// tests/db.setup.ts
+import { test as setup } from '@playwright/test';
+
+setup('reset the test database', async () => {
   await resetTestDatabase();
-}
-
-// playwright.config.ts
-export default defineConfig({
-  globalSetup: require.resolve('./global-setup'),
 });
 ```
 
-Reference: [Playwright Test Hooks](https://playwright.dev/docs/test-fixtures#automatic-fixtures)
+Reference: [Playwright fixtures](https://playwright.dev/docs/test-fixtures) · [Global setup and teardown](https://playwright.dev/docs/test-global-setup-teardown)

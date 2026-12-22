@@ -1,62 +1,41 @@
 ---
 title: Ensure Color Contrast Meets WCAG Standards
 impact: CRITICAL
-impactDescription: enables readability for low vision users
+impactDescription: keeps text readable for users with low vision
 tags: ally, contrast, wcag, colors, theming
 ---
 
 ## Ensure Color Contrast Meets WCAG Standards
 
-When customizing shadcn/ui theme colors, ensure text meets WCAG AA contrast ratios (4.5:1 for normal text, 3:1 for large text). The default theme is compliant; custom themes may not be.
+Every `*-foreground` token is text on its pair. Check each pair, in `:root` and in `.dark`, when you change a token: at least 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold). The generated theme is a start, not a guarantee.
 
-**Incorrect (insufficient contrast ratio):**
-
-```css
-:root {
-  --primary: 200 80% 70%;
-  --primary-foreground: 200 80% 90%;
-  /* Light blue on lighter blue = ~1.5:1 ratio - fails WCAG */
-}
-
-.dark {
-  --muted: 220 10% 20%;
-  --muted-foreground: 220 10% 40%;
-  /* Dark gray on slightly lighter gray = ~2:1 ratio - fails WCAG */
-}
-```
-
-**Correct (WCAG AA compliant contrast):**
+**Incorrect (both pairs are below 4.5:1):**
 
 ```css
 :root {
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  /* Dark blue on near-white = ~12:1 ratio - passes WCAG AAA */
-}
-
-.dark {
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  /* Dark slate on light gray = ~6:1 ratio - passes WCAG AA */
+  --primary: oklch(0.72 0.12 230);
+  --primary-foreground: oklch(1 0 0); /* 2.4:1 */
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0); /* 4.3:1, the generated neutral theme */
 }
 ```
 
-**Testing contrast:**
+**Correct (both pairs pass):**
 
-```tsx
-// Use browser DevTools or tools like WebAIM Contrast Checker
-// shadcn/ui default colors are pre-tested for WCAG AA
-
-// When adding custom colors, verify each combination:
-// - foreground on background
-// - primary-foreground on primary
-// - destructive-foreground on destructive
-// - muted-foreground on muted
+```css
+:root {
+  --primary: oklch(0.45 0.13 250);
+  --primary-foreground: oklch(1 0 0); /* 7.4:1 */
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.5 0 0); /* 5.5:1 */
+}
 ```
 
-**WCAG requirements:**
-- Normal text (< 18pt): 4.5:1 minimum
-- Large text (≥ 18pt or 14pt bold): 3:1 minimum
-- UI components and graphics: 3:1 minimum
+**Also check:**
 
-Reference: [WCAG Contrast Requirements](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)
+- `muted-foreground` on `background`, `card` and `muted`, because components use it on all three.
+- `ring` and `input` against the surface behind them. A focus ring or a border that is the only sign of a control needs 3:1. The generated light `ring` has 2.6:1 on white; `oklch(0.6 0 0)` has 3.9:1.
+- An opacity modifier such as `text-muted-foreground/70`, which lowers the ratio.
+- `destructive` on its own tint. The generated destructive `Button` and `Badge` put it on `bg-destructive/10`: 4.0:1 in the light theme. With `oklch(0.52 0.21 27.3)` it is 5.1:1.
+
+Reference: [WCAG 2.2 contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)

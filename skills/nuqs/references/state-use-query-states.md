@@ -1,75 +1,56 @@
 ---
 title: Use useQueryStates for Related Parameters
-impact: HIGH
-impactDescription: atomic updates prevent intermediate invalid states
-tags: state, useQueryStates, batching, atomic, related-params
+impact: MEDIUM
+impactDescription: one object and one setter for values that change together
+tags: state, useQueryStates, batching, related-params
 ---
 
 ## Use useQueryStates for Related Parameters
 
-When multiple URL parameters are logically related (like coordinates, date ranges, or filters), use `useQueryStates` for atomic updates. Multiple `useQueryState` calls update the URL independently, causing intermediate states.
+When parameters form one value (coordinates, a date range, a filter set), read and write them with one `useQueryStates`. Setters called in the same tick share one URL update in both forms. The difference is that one call cannot forget a key or put one of them behind an `await`.
 
-**Incorrect (separate hooks, non-atomic):**
+**Incorrect (three setters for one value; the button forgets to reset the page):**
 
 ```tsx
 'use client'
-import { useQueryState, parseAsFloat } from 'nuqs'
+import { useQueryState, parseAsInteger, parseAsString } from 'nuqs'
 
-export default function MapView() {
-  const [lat, setLat] = useQueryState('lat', parseAsFloat.withDefault(0))
-  const [lng, setLng] = useQueryState('lng', parseAsFloat.withDefault(0))
-  const [zoom, setZoom] = useQueryState('zoom', parseAsFloat.withDefault(10))
+export function Filters() {
+  const [category, setCategory] = useQueryState('category', parseAsString)
+  const [brand, setBrand] = useQueryState('brand', parseAsString)
+  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
 
-  const goToParis = () => {
-    setLat(48.8566)   // URL update 1
-    setLng(2.3522)    // URL update 2
-    setZoom(12)       // URL update 3
-    // Three separate URL updates, three history entries if using push
+  const clear = () => {
+    setCategory(null)
+    setBrand(null)
   }
 
-  return <button onClick={goToParis}>Go to Paris</button>
+  return <button onClick={clear}>Clear {category} {brand} (page {page})</button>
 }
 ```
 
-**Correct (single hook, atomic):**
+**Correct (one state object):**
 
 ```tsx
 'use client'
-import { useQueryStates, parseAsFloat, parseAsInteger } from 'nuqs'
+import { useQueryStates, parseAsInteger, parseAsString } from 'nuqs'
 
-export default function MapView() {
-  const [coords, setCoords] = useQueryStates({
-    lat: parseAsFloat.withDefault(0),
-    lng: parseAsFloat.withDefault(0),
-    zoom: parseAsInteger.withDefault(10)
+export function Filters() {
+  const [filters, setFilters] = useQueryStates({
+    category: parseAsString,
+    brand: parseAsString,
+    page: parseAsInteger.withDefault(1)
   })
 
-  const goToParis = () => {
-    setCoords({
-      lat: 48.8566,
-      lng: 2.3522,
-      zoom: 12
-    })
-    // Single atomic URL update
-  }
-
   return (
-    <div>
-      <p>Location: {coords.lat}, {coords.lng} (zoom: {coords.zoom})</p>
-      <button onClick={goToParis}>Go to Paris</button>
-    </div>
+    <>
+      {/* The other keys keep their values */}
+      <button onClick={() => setFilters({ category: 'books', page: 1 })}>Books</button>
+      {/* null clears these three keys and no others */}
+      <button onClick={() => setFilters(null)}>Clear {filters.category} {filters.brand}</button>
+    </>
   )
 }
-```
-
-**Partial updates also work:**
-
-```tsx
-// Only update zoom, keep lat/lng
-setCoords({ zoom: 15 })
-
-// Update lat/lng, keep zoom
-setCoords({ lat: 51.5074, lng: -0.1278 })
 ```
 
 Reference: [nuqs useQueryStates](https://nuqs.dev/docs/batching)

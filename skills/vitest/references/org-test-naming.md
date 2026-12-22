@@ -1,86 +1,42 @@
 ---
-title: Write Descriptive Test Names
+title: Name the Behavior, Not the Function
 impact: LOW
-impactDescription: Improves test documentation and failure debugging
+impactDescription: the name is the first thing that you read when the test fails in CI
 tags: org, naming, conventions, readability
 ---
 
-## Write Descriptive Test Names
+## Name the Behavior, Not the Function
 
-Test names are documentation. Vague names like "works" or "handles input" don't explain what the test verifies. Write names that describe the behavior being tested.
+State the result and the condition in a few words: "returns 0 for an empty cart". A reader must know what broke without opening the test. Follow the style of the project for a "should" prefix; it adds no information.
 
-**Incorrect (vague names):**
+**Incorrect (a failure of "handles edge case" says nothing):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-describe('Calculator', () => {
+describe('formatPrice', () => {
   it('works', () => {
-    expect(calc.add(1, 2)).toBe(3)
+    expect(formatPrice(10, 'USD')).toBe('$10.00')
   })
-
   it('handles edge case', () => {
-    expect(calc.divide(10, 0)).toBe(Infinity)
-  })
-
-  it('test', () => {
-    expect(calc.multiply(-1, 5)).toBe(-5)
+    expect(formatPrice(-5.5, 'USD')).toBe('-$5.50')
   })
 })
 ```
 
-**Correct (descriptive names):**
+**Correct (short, and specific):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-describe('Calculator', () => {
-  describe('add', () => {
-    it('should return sum of two positive numbers', () => {
-      expect(calc.add(1, 2)).toBe(3)
-    })
-
-    it('should handle negative numbers', () => {
-      expect(calc.add(-1, 2)).toBe(1)
-    })
+describe('formatPrice', () => {
+  it('formats USD with two decimals', () => {
+    expect(formatPrice(10, 'USD')).toBe('$10.00')
   })
-
-  describe('divide', () => {
-    it('should return Infinity when dividing by zero', () => {
-      expect(calc.divide(10, 0)).toBe(Infinity)
-    })
-  })
-
-  describe('multiply', () => {
-    it('should return negative when multiplying positive by negative', () => {
-      expect(calc.multiply(-1, 5)).toBe(-5)
-    })
+  it('puts the minus sign before the currency', () => {
+    expect(formatPrice(-5.5, 'USD')).toBe('-$5.50')
   })
 })
 ```
 
-**Naming patterns:**
-
-| Pattern | Example |
-|---------|---------|
-| `should [verb] [outcome]` | "should return sum of two numbers" |
-| `when [condition]` | "when input is empty" |
-| `given [context]` | "given user is logged in" |
-| `[action] [result]` | "creates user with hashed password" |
-
-**Test name from failure:**
-
-```
-FAIL  Calculator > divide > should return Infinity when dividing by zero
-      Expected: Infinity
-      Received: NaN
-```
-
-Clear failure message tells you exactly what broke.
-
-**Benefits:**
-- Tests serve as documentation
-- Failures are self-explanatory
-- Easy to understand test coverage
-
-Reference: [Vitest Test Naming](https://vitest.dev/api/)
+Reference: [Vitest: naming tests](https://vitest.dev/guide/learn/testing-in-practice#naming-tests)

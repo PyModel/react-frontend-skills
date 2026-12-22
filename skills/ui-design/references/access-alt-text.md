@@ -1,63 +1,45 @@
 ---
 title: Provide Meaningful Alt Text for Images
 impact: CRITICAL
-impactDescription: enables blind users to understand image content
+impactDescription: screen reader users get the information or the link target that the image carries
 tags: access, alt-text, images, screen-readers, wcag
 ---
 
 ## Provide Meaningful Alt Text for Images
 
-Alt text describes images for users who cannot see them. Screen readers announce this text, making images accessible to blind and low-vision users.
+Write the text that would replace the image in this place. An informative image needs its information, an image that is a link or a button needs the action, and a decorative image needs an empty `alt`.
 
 **Incorrect (missing or unhelpful alt text):**
 
 ```html
-<!-- Missing alt attribute -->
-<img src="hero-banner.jpg">
+<!-- No alt: the image has no name at all -->
+<img src="team-photo.jpg">
 
-<!-- Empty alt on informative image -->
+<!-- Empty alt on an informative image: the screen reader skips it -->
 <img src="chart-q4-revenue.png" alt="">
 
-<!-- Redundant or vague alt -->
-<img src="team-photo.jpg" alt="image">
-<img src="ceo-portrait.jpg" alt="photo of person">
-<!-- Screen reader: "image" or skips entirely -->
+<!-- The link is announced as "logo", not where it goes -->
+<a href="/"><img src="logo.svg" alt="logo"></a>
 ```
 
-**Correct (descriptive, contextual alt text):**
+**Correct (the information, the action, or empty):**
 
 ```html
-<!-- Informative image with description -->
-<img
-  src="chart-q4-revenue.png"
-  alt="Q4 2024 revenue chart showing 23% growth from $4.2M to $5.2M"
->
+<img src="ceo-portrait.jpg" alt="Sarah Chen, CEO of Acme Corp">
 
-<!-- Portrait with name and role -->
-<img
-  src="ceo-portrait.jpg"
-  alt="Sarah Chen, CEO of Acme Corp"
->
+<a href="/"><img src="logo.svg" alt="Acme home page"></a>
 
-<!-- Decorative image with empty alt -->
-<img src="decorative-divider.svg" alt="">
+<img src="divider.svg" alt="">
 
-<!-- Complex image with extended description -->
-<img
-  src="architecture-diagram.png"
-  alt="System architecture overview"
-  aria-describedby="arch-details"
->
-<p id="arch-details" class="sr-only">
-  The diagram shows three tiers: frontend React app,
-  Node.js API layer, and PostgreSQL database...
-</p>
+<!-- Complex image: short alt, and the details as visible text -->
+<figure>
+  <img src="chart-q4-revenue.png" alt="Q4 revenue by region, bar chart" aria-describedby="chart-details">
+  <figcaption id="chart-details">
+    Revenue grew from $4.2M to $5.2M. Europe grew most, and Asia did not change.
+  </figcaption>
+</figure>
 ```
 
-**Alt text guidelines:**
-- Describe the content and function, not appearance
-- Use empty `alt=""` for purely decorative images
-- Keep under 125 characters for most screen readers
-- Avoid "image of" or "picture of" prefixes
+Keep the text to a short phrase or a sentence, with the most important part first.
 
-Reference: [WebAIM Alt Text](https://webaim.org/techniques/alttext/)
+Reference: [WAI images tutorial](https://www.w3.org/WAI/tutorials/images/) · [WebAIM alternative text](https://webaim.org/techniques/alttext/)

@@ -7,7 +7,7 @@ tags: state, context, optimization, splitting
 
 ## Split Context to Prevent Unnecessary Re-renders
 
-When context contains multiple values, split it so components only subscribe to what they need. This prevents re-renders when unrelated values change.
+Every component that reads a context re-renders when the context value changes, even if it uses only one field. Split a context by how its values change, so that components subscribe only to what they need.
 
 **Incorrect (single context with multiple values):**
 
@@ -39,30 +39,39 @@ function ThemeButton() {
 }
 
 function AppProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState(null)
-  const [theme, setTheme] = useState('light')
-  const [notifications, setNotifications] = useState([])
+  const [user, setUser] = useState<User | null>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [notifications, setNotifications] = useState<Notification[]>([])
 
   return (
-    <UserContext.Provider value={user}>
-      <ThemeContext.Provider value={theme}>
-        <NotificationContext.Provider value={notifications}>
+    <UserContext value={user}>
+      <ThemeContext value={theme}>
+        <NotificationContext value={notifications}>
           {children}
-        </NotificationContext.Provider>
-      </ThemeContext.Provider>
-    </UserContext.Provider>
+        </NotificationContext>
+      </ThemeContext>
+    </UserContext>
   )
 }
 ```
 
-**Alternative (memoized selectors):**
+**Correct (stable value when a context must hold an object):**
 
 ```typescript
-const AppContext = createContext({ user: null, theme: 'light' })
+type Session = { user: User | null; signOut: () => void }
+const SessionContext = createContext<Session | null>(null)
 
-function useTheme() {
-  const { theme } = useContext(AppContext)
-  return useMemo(() => theme, [theme])
+function SessionProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+
+  // Without useMemo, each provider render creates a new object
+  // and re-renders every consumer. React Compiler does this for you.
+  const session = useMemo(() => ({ user, signOut: () => setUser(null) }), [user])
+
+  return <SessionContext value={session}>{children}</SessionContext>
 }
-// Still re-renders on context change, but minimizes work
 ```
+
+**Note:** `useMemo` around a value read from context does not stop the re-render. The component has already re-rendered at that point.
+
+Reference: [Optimizing re-renders](https://react.dev/reference/react/useContext#optimizing-re-renders-when-passing-objects-and-functions)

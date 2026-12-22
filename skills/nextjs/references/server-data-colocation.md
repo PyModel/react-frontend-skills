@@ -60,4 +60,6 @@ async function OrderList() {
 // Each component fetches what it needs, streams independently
 ```
 
-**Note:** Use `cache()` to deduplicate shared data like user across components.
+**Note:** Colocated components read shared data, such as the user, more than once. Wrap that read in `cache()` so it runs once per request (see [cache-react-cache](cache-react-cache.md)).
+
+Reference: [Fetching data](https://nextjs.org/docs/app/getting-started/fetching-data)

@@ -1,20 +1,20 @@
 ---
 title: Use error.tsx for Route-Level Error Boundaries
 impact: MEDIUM
-impactDescription: graceful error recovery, prevents full page crashes
+impactDescription: keeps the surrounding layout usable and lets the user retry
 tags: stream, error, error-boundary, recovery
 ---
 
 ## Use error.tsx for Route-Level Error Boundaries
 
-Create `error.tsx` files to catch errors in route segments. Users can retry without navigating away or losing state.
+Create `error.tsx` to show a fallback for one route segment while the layouts above it stay interactive. Offer `retry()`, which fetches and renders the segment again. `reset()` only renders it again, so it cannot recover from a failed Server Component.
 
-**Incorrect (unhandled errors crash the page):**
+**Incorrect (without `error.tsx`, the error replaces the parent layouts too):**
 
 ```typescript
 // app/dashboard/page.tsx
 export default async function DashboardPage() {
-  const data = await fetchData()  // If this throws, entire app crashes
+  const data = await fetchData()  // If this throws, the nearest parent error UI replaces the page
   return <Dashboard data={data} />
 }
 ```
@@ -29,10 +29,10 @@ import { useEffect } from 'react'
 
 export default function DashboardError({
   error,
-  reset
+  retry,
 }: {
-  error: Error & { digest?: string }
-  reset: () => void
+  error: unknown // a Client Component can throw any value
+  retry: () => void
 }) {
   useEffect(() => {
     // Log to error reporting service
@@ -40,10 +40,10 @@ export default function DashboardError({
   }, [error])
 
   return (
-    <div className="p-4 bg-red-50 rounded">
+    <div role="alert" className="p-4 bg-red-50 rounded">
       <h2>Something went wrong loading the dashboard</h2>
       <button
-        onClick={() => reset()}
+        onClick={() => retry()}
         className="mt-2 px-4 py-2 bg-red-600 text-white rounded"
       >
         Try again
@@ -57,11 +57,17 @@ export default function DashboardError({
 
 ```text
 app/
-├── error.tsx           # Catches errors in all routes
-├── global-error.tsx    # Catches errors in root layout
+├── error.tsx           # Catches errors in all routes below the root layout
+├── global-error.tsx    # Catches errors in the root layout; renders <html> and <body>
 └── dashboard/
     ├── error.tsx       # Catches errors in dashboard routes only
     └── page.tsx
 ```
 
-**Note:** `error.tsx` doesn't catch errors in the same segment's `layout.tsx`. Place `error.tsx` in the parent segment to catch layout errors.
+**Notes:**
+
+- `error.tsx` does not catch errors in the `layout.tsx` of the same segment. Place `error.tsx` in the parent segment to catch them.
+- In production, an error from a Server Component has a generic message. Use its `digest` to find the original in the server logs.
+- For one section of a page, use `catchError` (see [server-error-handling](server-error-handling.md)).
+
+Reference: [error.js](https://nextjs.org/docs/app/api-reference/file-conventions/error)

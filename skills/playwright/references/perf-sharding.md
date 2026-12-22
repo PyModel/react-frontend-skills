@@ -1,107 +1,88 @@
 ---
 title: Use Sharding for Large Test Suites
 impact: MEDIUM
-impactDescription: 50-80% faster CI with distributed execution
+impactDescription: divides the suite across CI machines
 tags: perf, sharding, ci, parallel, distribution
 ---
 
 ## Use Sharding for Large Test Suites
 
-For large test suites, split tests across multiple CI machines using sharding. Each shard runs a portion of tests in parallel.
+When one CI machine is too slow, split the suite with `--shard=x/y` over several machines and merge their reports. Set `fullyParallel: true`: shards then get an equal number of tests. Without it Playwright splits by file, and one large file makes one slow shard.
 
 **Incorrect (single machine runs all tests):**
 
 ```yaml
-# .github/workflows/test.yml
+# .github/workflows/e2e.yml
 jobs:
-  test:
+  e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
+      - run: npx playwright install --with-deps
       - run: npx playwright test
-      # All 500 tests run on one machine - takes 30 minutes
 ```
 
-**Correct (sharded across machines):**
+**Correct (shards and one merged report):**
+
+```typescript
+// playwright.config.ts
+export default defineConfig({
+  fullyParallel: true,
+  reporter: process.env.CI ? [['blob'], ['github']] : 'html',
+});
+```
 
 ```yaml
-# .github/workflows/test.yml
+# .github/workflows/e2e.yml
 jobs:
-  test:
+  e2e:
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: false # let the other shards finish
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps
       - run: npx playwright test --shard=${{ matrix.shard }}/4
-      # Each machine runs ~125 tests - total time ~8 minutes
-```
-
-**Merge test reports from shards:**
-
-```yaml
-# .github/workflows/test.yml
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: blob-report-${{ matrix.shard }}
           path: blob-report
           retention-days: 1
 
   merge-reports:
-    needs: test
+    needs: e2e
+    if: ${{ !cancelled() }} # also when a shard failed
     runs-on: ubuntu-latest
-    if: always()
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: blob-report-*
           merge-multiple: true
           path: all-blob-reports
       - run: npx playwright merge-reports --reporter html ./all-blob-reports
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: html-report
+          name: playwright-report
           path: playwright-report
 ```
 
-**Configure blob reporter for sharding:**
+Each shard repeats checkout, install, browser download and app build. Add shards while the tests take clearly longer than this setup. Build the app once in an earlier job if the build dominates.
 
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  reporter: process.env.CI
-    ? [['blob'], ['github']] // Blob for merging, GitHub for annotations
-    : [['html', { open: 'never' }]],
-});
-```
+A sharded run fails with "No tests found" when no shard has a matching test (Playwright 1.65+). A single empty shard passes. Use `--pass-with-no-tests` when an empty run is expected.
 
-**Optimal shard count:**
-
-| Test Count | Recommended Shards |
-|------------|-------------------|
-| < 50 | 1 (no sharding) |
-| 50-200 | 2-4 |
-| 200-500 | 4-8 |
-| 500+ | 8-16 |
-
-**Playwright 1.65+:** a sharded run fails with "No tests found" when no tests match across all shards. An individual empty shard still passes when other shards have tests. Pass `--pass-with-no-tests` when an empty run is expected.
-
-Reference: [Playwright Sharding](https://playwright.dev/docs/test-sharding)
+Reference: [Playwright sharding](https://playwright.dev/docs/test-sharding)

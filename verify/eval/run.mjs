@@ -1,0 +1,240 @@
+// Agent eval. It calls a paid model, so it runs only with --yes and stops at --max-usd.
+//   node eval/run.mjs cost
+//   node eval/run.mjs selection --skills <dir> --split tune|holdout|all --repeat 3 --max-usd 5 --yes
+//   node eval/run.mjs codegen --skills <dir>|none --repeat 3 --max-usd 5 --yes
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { codeBlocks, skillNames } from '../src/extract.mjs'
+import { isChecked, typecheck, WORKSPACE } from '../src/typecheck.mjs'
+import { TASKS } from './codegen.mjs'
+import { NONE, RELATED, WANTED } from './selection.mjs'
+
+const CLAUDE = process.env.CLAUDE_BIN ?? 'claude'
+const CONCURRENCY = 4
+const TIMEOUT_MS = 180_000
+
+// USD per million tokens, https://platform.claude.com/docs/en/about-claude/pricing (2026-12-21).
+const PRICES = {
+  'claude-haiku-5-5': { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
+  'claude-sonnet-5-6': { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
+  'claude-opus-5-6': { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
+}
+
+// Assumed tokens per run; the first run reports the real cost, and --max-usd holds either way.
+const TOKENS = {
+  selection: { input: 1500, cacheWrite: 0, cacheRead: 0, output: 250 },
+  codegenWithout: { input: 1000, cacheWrite: 0, cacheRead: 0, output: 1200 },
+  codegenWith: { input: 1000, cacheWrite: 9000, cacheRead: 20000, output: 2200 },
+}
+
+// Skills from other packs, so that picking nothing or something else is a real option.
+const OTHER_SKILLS = {
+  python: 'Python scripts, typing and packaging.',
+  postgres: 'PostgreSQL schema design, indexes and query tuning.',
+  docker: 'Dockerfiles, images and compose files.',
+  'github-actions': 'GitHub Actions workflows and CI speed.',
+  terraform: 'Terraform modules and state.',
+  go: 'Idiomatic Go services.',
+  rust: 'Idiomatic Rust.',
+  swiftui: 'SwiftUI views and performance.',
+  git: 'Branches, rebases, commits and conflicts.',
+  writing: 'Edit prose, emails and release notes.',
+  redis: 'Redis data types, eviction and caching.',
+  django: 'Django models, views and migrations.',
+}
+
+export const isHeldOut = (text) => createHash('sha256').update(text).digest()[0] < 256 * 0.3
+
+export function selectionCases(split) {
+  const cases = [
+    ...Object.entries(WANTED).flatMap(([skill, prompts]) => prompts.map((prompt) => ({ prompt, wanted: skill }))),
+    ...NONE.map((prompt) => ({ prompt, wanted: null })),
+  ]
+  return split === 'all' ? cases : cases.filter(({ prompt }) => isHeldOut(prompt) === (split === 'holdout'))
+}
+
+// Correct: the wanted skill is chosen and nothing unrelated is; for a near miss, nothing of ours.
+export function gradeSelection({ wanted }, chosen, ours) {
+  const picked = chosen.filter((name) => ours.includes(name))
+  if (!wanted) return { correct: picked.length === 0, missed: false, extra: picked }
+  const extra = picked.filter((name) => name !== wanted && !RELATED[wanted].includes(name))
+  return { correct: picked.includes(wanted) && extra.length === 0, missed: !picked.includes(wanted), extra }
+}
+
+export async function gradeCode(task, answer) {
+  const blocks = codeBlocks(answer)
+  const code = blocks.map((block) => block.code).join('\n\n')
+  const checked = await typecheck(
+    blocks.filter(isChecked).map((block) => ({ ...block, skill: task.skill, path: `eval/${task.id}.md` }))
+  )
+  const failures = [
+    ...(blocks.length ? [] : ['no code']),
+    ...(task.must ?? []).filter((pattern) => !pattern.test(code)).map((pattern) => `missing ${pattern}`),
+    ...(task.mustNot ?? []).filter((pattern) => pattern.test(code)).map((pattern) => `outdated or wrong ${pattern}`),
+  ]
+  return { failures, typeErrors: checked.flatMap(({ errors }) => errors.map(({ code: number, message }) => `TS${number} ${message}`)) }
+}
+
+function ask({ prompt, system, model, tools, cwd, budget }) {
+  const args = [
+    '-p', prompt, '--model', model, '--system-prompt', system, '--tools', tools, '--output-format', 'json',
+    '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence',
+    '--max-budget-usd', String(budget),
+  ]
+  if (tools) args.push('--allowedTools', tools)
+  return new Promise((settle, reject) => {
+    execFile(CLAUDE, args, { cwd, timeout: TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (error) return reject(new Error(`claude failed: ${stderr.slice(0, 300) || error.message}`))
+      const reply = JSON.parse(stdout)
+      if (reply.is_error) return reject(new Error(`claude returned an error: ${String(reply.result).slice(0, 300)}`))
+      settle({ text: reply.result, usd: reply.total_cost_usd })
+    })
+  })
+}
+
+function describe(skillsDir) {
+  return Object.fromEntries(
+    skillNames(skillsDir).map((name) => [name, /^description: (.+)$/m.exec(readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8'))[1]])
+  )
+}
+
+async function runAll(jobs, maxUsd, work) {
+  const results = []
+  let spent = 0
+  let stopped = false
+  const queue = [...jobs]
+  const worker = async () => {
+    while (queue.length && !stopped) {
+      if (spent >= maxUsd) {
+        stopped = true
+        break
+      }
+      const job = queue.shift()
+      try {
+        const { usd, ...result } = await work(job, maxUsd - spent)
+        spent += usd
+        results.push({ ...job, ...result })
+      } catch (error) {
+        results.push({ ...job, error: error.message })
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker))
+  return { results, spent, notRun: jobs.length - results.length }
+}
+
+const repeat = (items, times) => Array.from({ length: times }, (_, run) => items.map((item) => ({ ...item, run }))).flat()
+
+function rateByRun(results, passed) {
+  const rates = Object.values(Object.groupBy(results.filter(({ error }) => !error), ({ run }) => run)).map(
+    (group) => group.filter(passed).length / group.length
+  )
+  const mean = rates.reduce((sum, rate) => sum + rate, 0) / rates.length
+  const deviation = Math.sqrt(rates.reduce((sum, rate) => sum + (rate - mean) ** 2, 0) / Math.max(1, rates.length - 1))
+  return { runs: rates.length, mean: Number(mean.toFixed(4)), standardDeviation: Number(deviation.toFixed(4)) }
+}
+
+async function selection(options) {
+  const ours = describe(options.skills)
+  const list = Object.entries({ ...ours, ...OTHER_SKILLS }).map(([name, text]) => `- ${name}: ${text}`).join('\n')
+  const system = `You are a coding agent in a user's repository. Before you work on a request you decide which skills to load. A skill is a set of instructions; you see only its name and description:\n\n${list}\n\nReply with only a JSON array of the skill names you load for the request, [] for none. Do not do the task.`
+  const jobs = repeat(selectionCases(options.split), options.repeat)
+  const outcome = await runAll(jobs, options.maxUsd, async (job, budget) => {
+    const { text, usd } = await ask({ prompt: job.prompt, system, model: options.model, tools: '', cwd: tmpdir(), budget })
+    const chosen = JSON.parse(/\[[\s\S]*?\]/.exec(text)?.[0] ?? '[]')
+    return { usd, chosen, ...gradeSelection(job, chosen, Object.keys(ours)) }
+  })
+  return { ...outcome, score: rateByRun(outcome.results, ({ correct }) => correct) }
+}
+
+async function codegen(options) {
+  const withSkill = options.skills !== 'none'
+  const jobs = repeat(TASKS.map(({ id }) => ({ id })), options.repeat)
+  const outcome = await runAll(jobs, options.maxUsd, async (job, budget) => {
+    const task = TASKS.find(({ id }) => id === job.id)
+    const cwd = withSkill ? join(options.skills, task.skill) : mkdtempSync(join(tmpdir(), 'rfs-eval-'))
+    try {
+      const { text, usd } = await ask({
+        prompt: `${task.prompt}\n\nAnswer with complete, typed code in fenced blocks and nothing else. The project uses the current release of every library.`,
+        system: withSkill
+          ? 'You are a senior frontend engineer. Before you write code, read SKILL.md in the current directory and then the rule files that match the task.'
+          : 'You are a senior frontend engineer.',
+        model: options.model,
+        tools: withSkill ? 'Read' : '',
+        cwd,
+        budget,
+      })
+      return { usd, answer: text, ...(await gradeCode(task, text)) }
+    } finally {
+      if (!withSkill) rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+  return {
+    ...outcome,
+    score: rateByRun(outcome.results, ({ failures, typeErrors }) => !failures.length && !typeErrors.length),
+    wrongPatterns: outcome.results.reduce((sum, { failures = [] }) => sum + failures.length, 0),
+    typeErrors: outcome.results.reduce((sum, { typeErrors = [] }) => sum + typeErrors.length, 0),
+  }
+}
+
+export function estimate(repeats = 3) {
+  const cases = selectionCases('all').length
+  return Object.entries(PRICES).map(([model, price]) => {
+    const usd = (tokens) => Object.entries(tokens).reduce((sum, [kind, count]) => sum + (count * price[kind]) / 1e6, 0)
+    const select = usd(TOKENS.selection) * cases * repeats
+    const without = usd(TOKENS.codegenWithout) * TASKS.length * repeats
+    const withSkill = usd(TOKENS.codegenWith) * TASKS.length * repeats
+    return {
+      model,
+      'selection, old + new': Number((select * 2).toFixed(2)),
+      'code, no skill': Number(without.toFixed(2)),
+      'code, old + new skill': Number((withSkill * 2).toFixed(2)),
+      total: Number((select * 2 + without + withSkill * 2).toFixed(2)),
+    }
+  })
+}
+
+async function main(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      skills: { type: 'string', default: join(WORKSPACE, '..', 'skills') },
+      split: { type: 'string', default: 'all' },
+      model: { type: 'string', default: 'claude-sonnet-5-6' },
+      repeat: { type: 'string', default: '3' },
+      'max-usd': { type: 'string' },
+      yes: { type: 'boolean', default: false },
+    },
+  })
+  const [command] = positionals
+  if (command === 'cost') {
+    console.log(`${selectionCases('all').length} selection requests (${selectionCases('holdout').length} held out), ${TASKS.length} code tasks, 3 repeats, USD:`)
+    console.table(estimate())
+    return 0
+  }
+  const run = { selection, codegen }[command]
+  if (!run) {
+    console.error('usage: node eval/run.mjs cost | selection | codegen (see the top of this file)')
+    return 2
+  }
+  const maxUsd = Number(values['max-usd'])
+  if (!values.yes || !(maxUsd > 0)) {
+    console.error('This calls a paid model. Run "cost" first, then pass --max-usd <amount> --yes.')
+    return 2
+  }
+  const options = { ...values, skills: values.skills === 'none' ? 'none' : resolve(values.skills), repeat: Number(values.repeat), maxUsd }
+  const { results, ...summary } = await run(options)
+  const out = join(WORKSPACE, 'eval', 'results')
+  mkdirSync(out, { recursive: true })
+  const file = join(out, `${command}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
+  writeFileSync(file, JSON.stringify({ command, model: values.model, split: values.split, skills: options.skills, ...summary, results }, null, 2))
+  console.log(JSON.stringify({ ...summary, errors: results.filter(({ error }) => error).length, file }, null, 2))
+  return 0
+}
+
+if (process.argv[1] === import.meta.filename) process.exitCode = await main(process.argv.slice(2))

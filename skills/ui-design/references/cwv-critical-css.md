@@ -1,55 +1,37 @@
 ---
-title: Inline Critical CSS and Defer the Rest
-impact: CRITICAL
-impactDescription: eliminates render-blocking CSS, 200-500ms faster FCP
+title: Keep Render-Blocking CSS Small
+impact: MEDIUM
+impactDescription: the first paint does not wait for styles that the page does not use
 tags: cwv, css, critical-path, performance, loading
 ---
 
-## Inline Critical CSS and Defer the Rest
+## Keep Render-Blocking CSS Small
 
-External stylesheets block rendering until fully downloaded. Inlining critical CSS enables immediate rendering while deferring non-essential styles.
+The browser paints nothing until all stylesheets in the `<head>` with a matching `media` are loaded. First remove unused CSS and split it by route. Inline critical CSS only when a measurement still shows that the CSS request delays the first paint.
 
-**Incorrect (render-blocking stylesheets):**
-
-```html
-<head>
-  <!-- All styles block rendering -->
-  <link rel="stylesheet" href="framework.css">     <!-- 150KB -->
-  <link rel="stylesheet" href="components.css">    <!-- 80KB -->
-  <link rel="stylesheet" href="utilities.css">     <!-- 40KB -->
-</head>
-<!-- Nothing renders until 270KB of CSS downloads and parses -->
-```
-
-**Correct (critical CSS inlined, rest deferred):**
+**Incorrect (each page waits for the styles of the whole site):**
 
 ```html
 <head>
-  <!-- Critical above-fold styles inlined -->
-  <style>
-    /* Header, hero, navigation - ~15KB */
-    .header { display: flex; justify-content: space-between; }
-    .hero { min-height: 60vh; background: #1a1a2e; }
-    .nav-link { color: white; padding: 1rem; }
-  </style>
-
-  <!-- Non-critical CSS loaded asynchronously -->
-  <link
-    rel="preload"
-    href="styles.css"
-    as="style"
-    onload="this.onload=null;this.rel='stylesheet'"
-  >
-  <noscript><link rel="stylesheet" href="styles.css"></noscript>
+  <link rel="stylesheet" href="/framework.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/print.css">
 </head>
-<!-- Page renders immediately with critical styles -->
-<!-- Full stylesheet loads without blocking -->
 ```
 
-**Critical CSS extraction:**
-- Include only above-fold styles (header, hero, nav)
-- Target 14KB or less (fits in first TCP roundtrip)
-- Use tools: Critical, Critters, PurgeCSS
-- Generate critical CSS per page template
+**Correct (only what this page needs, print styles do not block):**
 
-Reference: [web.dev Extract Critical CSS](https://web.dev/articles/extract-critical-css)
+```html
+<head>
+  <link rel="stylesheet" href="/product-page.css">
+  <link rel="stylesheet" href="/print.css" media="print">
+</head>
+```
+
+**If you inline critical CSS:**
+- Let a tool extract it at build time, such as `beasties`, the maintained fork of `critters`. It keeps the `@layer` blocks and their order. Do not copy rules by hand: the copy becomes stale, and a rule outside its `@layer` overrides all layers.
+- Keep the HTML that shows the first screen below 14 KB compressed. That is about what a new connection sends in the first round trip.
+- Inlined CSS is sent with each page and is not cached. It helps first visits and costs something on each repeat visit.
+- With Tailwind, inline the whole stylesheet instead of a part. In Next.js, that is `experimental.inlineCss`.
+
+Reference: [web.dev - extract critical CSS](https://web.dev/articles/extract-critical-css) · [Defer non-critical CSS](https://web.dev/articles/defer-non-critical-css)

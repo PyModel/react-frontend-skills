@@ -1,113 +1,66 @@
 ---
 title: Apply String Validations at Schema Definition
-impact: CRITICAL
-impactDescription: Unvalidated strings allow SQL injection, XSS, and malformed data; validating at schema level catches issues at the boundary
-tags: schema, string, validation, security
+impact: HIGH
+impactDescription: rejects empty, oversized and malformed strings at the boundary
+tags: schema, string, validation, url, trim
 ---
 
 ## Apply String Validations at Schema Definition
 
-Plain `z.string()` accepts any string, including empty or unexpectedly long values. Apply length and shape constraints at the boundary. String formats such as email, URL, and UUID are top-level schemas (`z.email()`, `z.url()`, `z.uuid()`). Validation does not sanitize untrusted HTML or make a value safe for a SQL/HTML sink; use the appropriate output encoding and parameterization too.
+`z.string()` accepts an empty string and a 10 MB string. Set the length and the format where you define the schema. String formats are top-level schemas: `z.email()`, `z.httpUrl()`, `z.uuid()`.
 
-**Incorrect (no string validations):**
+Validation does not make a value safe for HTML or SQL. Encode the output and use parameterized queries as well.
 
-```typescript
-import { z } from 'zod'
-
-const commentSchema = z.object({
-  author: z.string(),  // Empty string passes
-  email: z.string(),  // "not-an-email" passes
-  content: z.string(),  // 10MB string passes, script tags pass
-  website: z.string().optional(),  // "javascript:alert(1)" passes
-})
-
-// All of these pass validation
-commentSchema.parse({
-  author: '',  // Empty - who wrote this?
-  email: 'invalid',  // Not a real email
-  content: '<script>alert("XSS")</script>'.repeat(100000),  // XSS + huge
-  website: 'javascript:void(0)',  // Dangerous URL
-})
-```
-
-**Correct (string validations applied):**
+**Incorrect (all of these values pass):**
 
 ```typescript
 import { z } from 'zod'
 
 const commentSchema = z.object({
-  author: z.string()
-    .min(1, 'Author is required')
-    .max(100, 'Author name too long'),
-
-  // Format validators are top-level schemas.
-  email: z.email('Invalid email address'),
-
-  content: z.string()
-    .min(1, 'Comment cannot be empty')
-    .max(5000, 'Comment too long'),
-
-  website: z.url('Invalid URL')
-    .refine(
-      url => url.startsWith('http://') || url.startsWith('https://'),
-      'Only http/https URLs allowed'
-    )
-    .optional(),
+  author: z.string(),
+  email: z.string(),
+  content: z.string(),
+  website: z.url().optional(), // any scheme, also javascript:
 })
 
-// Invalid data is rejected
 commentSchema.parse({
-  author: '',
+  author: '   ',
   email: 'invalid',
-  content: '',
+  content: 'x'.repeat(10_000_000),
+  website: 'javascript:alert(1)',
 })
-// ZodError with all violations listed
 ```
 
-**Common string validations:**
+**Correct (length, format and scheme are checked):**
 
 ```typescript
-// Length / shape constraints are z.string() methods
-z.string().min(1)  // Non-empty (most common need)
-z.string().max(255)  // Database varchar limit (Zod 4.5+ counts code points, like varchar)
-z.string().length(36)  // Exact length
-z.string().regex(/^[a-z0-9-]+$/)  // Custom pattern (slugs)
-z.string().startsWith('https://')  // Prefix check
-z.string().endsWith('.pdf')  // Suffix check
-z.string().includes('@')  // Contains check
-z.string().trim()  // Strips whitespace (transform)
-z.string().toLowerCase()  // Normalizes case (transform)
+import { z } from 'zod'
 
-// String formats are top-level validators
-z.email()  // Email format
-z.url()  // URL format
-z.uuid()  // UUID format
-z.cuid()  // CUID format
-z.iban()  // IBAN, electronic format only (Zod 4.6+)
+const commentSchema = z.object({
+  author: z.string().trim().min(1, 'Author is required').max(100, 'Author name is too long'),
+  email: z.email('Enter a valid email address'),
+  content: z.string().trim().min(1, 'Comment cannot be empty').max(5000, 'Comment is too long'),
+  website: z.httpUrl('Enter an http or https URL').optional(),
+})
 ```
 
-**Zod 4.5+ behaviour to rely on:**
+`z.httpUrl()` needs a domain name and rejects `http://localhost:3000`. To allow local hosts, use `z.url({ protocol: /^https?$/ })`.
+
+**Order matters.** Methods run from left to right: `.min(1).trim()` accepts `'   '`, `.trim().min(1)` does not. A format schema checks before a chained transform runs, so normalize first and then `pipe`:
 
 ```typescript
-// Length checks count Unicode code points, not UTF-16 units:
-z.string().max(5).parse('😀😀😀😀😀')  // ok in 4.5+ (failed in 4.4)
-// Visible characters (graphemes) still differ: '👨‍👩‍👧' is 5 code points.
-// For a visible-character limit, refine with Intl.Segmenter.
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email())
+emailSchema.parse('  Ada@Example.com ') // 'ada@example.com'
 
-// ISO datetimes require seconds:
-z.iso.datetime().safeParse('2020-01-01T06:15Z')  // fails in 4.5+
-// Accept minute precision explicitly:
-const Timestamp = z.union([z.iso.datetime(), z.iso.datetime({ precision: -1 })])
-
-// z.iban() rejects spaces and lowercase, so normalize user input first:
-const Iban = z.string()
-  .transform((s) => s.replace(/\s+/g, '').toUpperCase())
+const ibanSchema = z.string()
+  .transform((value) => value.replace(/\s+/g, '').toUpperCase())
   .pipe(z.iban())
-Iban.parse('de89 3704 0044 0532 0130 00')  // 'DE89370400440532013000'
+ibanSchema.parse('de89 3704 0044 0532 0130 00') // 'DE89370400440532013000'
 ```
 
-**When NOT to use this pattern:**
-- When accepting arbitrary user content for display only (sanitize on output instead)
-- When building a passthrough/proxy that shouldn't validate content
+**Details that surprise:**
+- `min`, `max` and `length` count Unicode code points, not UTF-16 units. One visible character can be several code points; use `Intl.Segmenter` in a `refine` to limit visible characters.
+- A blank form field sends `''`, which `.optional()` does not accept. Write `z.httpUrl('...').or(z.literal('')).optional()`.
+- `z.iso.datetime()` requires seconds and rejects an offset. Options: `{ precision: -1 }` for minutes, `{ offset: true }` for `+02:00`.
 
-Reference: [Zod API - Strings](https://zod.dev/api#strings) · [Zod 4.5.0 release](https://github.com/colinhacks/zod/releases/tag/v4.5.0) · [Zod 4.6.0 release](https://github.com/colinhacks/zod/releases/tag/v4.6.0)
+Reference: [Zod API - Strings](https://zod.dev/api#strings) · [Zod API - URLs](https://zod.dev/api#urls)

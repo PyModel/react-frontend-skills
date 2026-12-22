@@ -1,38 +1,36 @@
 ---
 title: Combine Local State with useController for UI-Only State
 impact: MEDIUM
-impactDescription: reduces form re-renders by 50%+ when UI state changes don't affect form data
+impactDescription: keeps display state out of the submitted data and isDirty
 tags: ctrl, useController, local-state, ui-state
 ---
 
 ## Combine Local State with useController for UI-Only State
 
-It's valid to combine useController with local useState for UI-only state (like dropdown open/closed, formatting preview). Keep form data in useController and UI state separate.
+Keep only the data that you submit in the form. State that belongs to the display, such as an open menu or a visible preview, goes into `useState` next to `useController`.
 
-**Incorrect (mixing UI state into form state):**
+**Incorrect (the preview toggle is submitted, and it makes the form dirty):**
 
-```typescript
-function PhoneInput({ control }: { control: Control<FormData> }) {
-  const { field } = useController({
-    name: 'phone',
-    control,
-    defaultValue: { number: '', showFormatted: false },  // UI state in form
-  })
+```tsx
+type ContactValues = { phone: { number: string; showPreview: boolean } }
+
+function PhoneInput({ control }: { control: Control<ContactValues> }) {
+  const { field } = useController({ name: 'phone', control })
 
   return (
     <div>
       <input
+        aria-label="Phone"
         value={field.value.number}
         onChange={(e) => field.onChange({ ...field.value, number: e.target.value })}
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={field.value.showFormatted}  // UI state pollutes form data
-          onChange={(e) => field.onChange({ ...field.value, showFormatted: e.target.checked })}
-        />
-        Show formatted
-      </label>
+      <input
+        aria-label="Show preview"
+        type="checkbox"
+        checked={field.value.showPreview}
+        onChange={(e) => field.onChange({ ...field.value, showPreview: e.target.checked })}
+      />
+      {field.value.showPreview && <p>{formatPhone(field.value.number)}</p>}
     </div>
   )
 }
@@ -40,30 +38,28 @@ function PhoneInput({ control }: { control: Control<FormData> }) {
 
 **Correct (separate UI state from form state):**
 
-```typescript
-function PhoneInput({ control }: { control: Control<FormData> }) {
-  const { field } = useController({ name: 'phone', control })
-  const [showFormatted, setShowFormatted] = useState(false)  // UI-only state
+```tsx
+type ContactValues = { phone: string }
 
-  const displayValue = showFormatted ? formatPhone(field.value) : field.value
+function PhoneInput({ control }: { control: Control<ContactValues> }) {
+  const { field } = useController({ name: 'phone', control })
+  const [showPreview, setShowPreview] = useState(false)
 
   return (
     <div>
+      <input aria-label="Phone" {...field} />
       <input
-        value={displayValue}
-        onChange={(e) => field.onChange(e.target.value)}  // Only phone number in form
+        aria-label="Show preview"
+        type="checkbox"
+        checked={showPreview}
+        onChange={(e) => setShowPreview(e.target.checked)}
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={showFormatted}
-          onChange={(e) => setShowFormatted(e.target.checked)}  // Local state only
-        />
-        Show formatted
-      </label>
+      {showPreview && <p>{formatPhone(field.value)}</p>}
     </div>
   )
 }
 ```
+
+Do not put the formatted text into the input itself: the next keystroke writes it back into the form (see `integ-value-transform`).
 
 Reference: [useController](https://react-hook-form.com/docs/usecontroller)

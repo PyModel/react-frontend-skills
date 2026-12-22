@@ -1,102 +1,44 @@
 ---
 title: Use happy-dom Over jsdom When Possible
-impact: HIGH
-impactDescription: 2-3× faster DOM operations compared to jsdom
+impact: MEDIUM
+impactDescription: the DOM environment is created again for every test file, and happy-dom is cheaper to create
 tags: perf, happy-dom, jsdom, environment, dom-testing
 ---
 
 ## Use happy-dom Over jsdom When Possible
 
-happy-dom is significantly faster than jsdom for most DOM testing scenarios. While jsdom has broader compatibility, happy-dom handles the majority of use cases with better performance.
+Compare the `environment` share in the `Duration` line of a run. If it is large, try happy-dom. It implements less of the platform than jsdom, so run the full suite before you switch.
 
-**Slower (jsdom):**
+**Incorrect (a DOM for every file, also for plain functions):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  test: {
-    environment: 'jsdom',
-  },
+  test: { environment: 'jsdom' },
 })
 ```
 
-**Faster (happy-dom):**
+**Correct (happy-dom for components, node for the rest):**
 
 ```typescript
 // vitest.config.ts
-export default defineConfig({
-  test: {
-    environment: 'happy-dom',
-  },
-})
-```
+import { defineConfig } from 'vitest/config'
 
-**Per-file environment override:**
-
-```typescript
-// tests/complex-dom.test.ts
-/**
- * @vitest-environment jsdom
- */
-
-// This file uses jsdom for better compatibility
-import { describe, it, expect } from 'vitest'
-
-describe('Complex DOM interactions', () => {
-  it('should handle edge case that happy-dom misses', () => {
-    // Test code that requires jsdom
-  })
-})
-```
-
-**When to prefer jsdom:**
-- Tests rely on specific DOM features not implemented in happy-dom
-- Third-party libraries require jsdom
-- You need `MutationObserver` edge cases
-- Legacy code with complex DOM manipulation
-
-**When happy-dom works well:**
-- React/Vue/Svelte component testing
-- Basic DOM queries and manipulation
-- Testing Library based tests
-- Most application testing scenarios
-
-**Mixed configuration:**
-
-```typescript
-// vitest.config.ts
 export default defineConfig({
   test: {
     projects: [
-      {
-        test: {
-          name: 'dom',
-          include: ['src/**/*.test.{ts,tsx}'],
-          environment: 'happy-dom',
-        },
-      },
-      {
-        test: {
-          name: 'jsdom',
-          include: ['**/jsdom-required/**/*.test.{ts,tsx}'],
-          environment: 'jsdom',
-        },
-      },
-      {
-        test: {
-          name: 'node',
-          include: ['**/node-only/**/*.test.{ts,tsx}'],
-          environment: 'node',
-        },
-      },
+      { test: { name: 'node', include: ['src/**/*.test.ts'], environment: 'node' } },
+      { test: { name: 'dom', include: ['src/**/*.test.tsx'], environment: 'happy-dom' } },
     ],
   },
 })
 ```
 
-**Benefits:**
-- Faster test execution
-- Lower memory usage
-- Same API as jsdom for most operations
+- `npx vitest doctor` measures a jsdom suite under happy-dom when both packages are installed.
+- For one file that needs the other environment, add `// @vitest-environment jsdom` as its first line.
+- happy-dom has `ResizeObserver`, `IntersectionObserver` and `scrollIntoView`; jsdom 31 does not.
+- Layout, navigation and real browser behavior need Browser Mode, not another DOM emulation.
 
-Reference: [happy-dom GitHub](https://github.com/capricorn86/happy-dom)
+Reference: [Vitest: test environments](https://vitest.dev/guide/improving-performance#test-environments)

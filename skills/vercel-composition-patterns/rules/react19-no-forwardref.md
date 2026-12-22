@@ -7,8 +7,7 @@ tags: react19, refs, context, hooks
 
 ## React 19 Ref as a Prop
 
-In React 19, `ref` is a regular prop: declare it in the props type and pass it through. `useContext` is still supported; `use()` can read context conditionally when that is actually needed.
-
+In React 19, `ref` is a regular prop: declare it in the props type and pass it through.
 **Correct:**
 
 ```tsx
@@ -19,4 +18,4 @@ function ComposerInput({ ref, ...props }: Props & { ref?: React.Ref<TextInput> }
 
 **Context reads:**
 
-`useContext(MyContext)` remains correct at the top level of a component. `use(MyContext)` can be called conditionally or inside a loop, which `useContext` cannot, so reach for `use()` only when that conditional read is the point.
+At the top level of a component, `use(MyContext)` and `useContext(MyContext)` do the same. Only `use()` can also be called inside a condition or a loop.

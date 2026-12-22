@@ -1,15 +1,15 @@
 ---
 title: Clear URL Parameters with null
-impact: HIGH
-impactDescription: reduces URL clutter by removing unnecessary parameters
+impact: MEDIUM
+impactDescription: the key leaves the URL and the state returns to its default
 tags: state, null, clear, url-cleanup, reset
 ---
 
 ## Clear URL Parameters with null
 
-To remove a parameter from the URL, set it to `null`. Setting to empty string (`''`) or `0` keeps the parameter in the URL with that value.
+To remove a parameter from the URL, set it to `null`. An empty string or `0` is a value and stays in the URL, unless it equals the parser's default.
 
-**Incorrect (empty string in URL):**
+**Incorrect (the URL keeps an empty `?q=`):**
 
 ```tsx
 'use client'
@@ -19,7 +19,6 @@ export default function SearchBox() {
   const [query, setQuery] = useQueryState('q')
 
   const clear = () => setQuery('')
-  // URL: ?q=  (empty but parameter remains)
 
   return (
     <div>
@@ -40,11 +39,11 @@ export default function SearchBox() {
   const [query, setQuery] = useQueryState('q')
 
   const clear = () => setQuery(null)
-  // URL: / (parameter removed entirely)
 
   return (
     <div>
       <input
+        aria-label="Search"
         value={query ?? ''}
         onChange={e => setQuery(e.target.value || null)}
       />
@@ -54,28 +53,12 @@ export default function SearchBox() {
 }
 ```
 
-**Pattern: Convert empty to null on change:**
+**With a default, `null` returns the state to it:**
 
 ```tsx
-<input
-  value={query ?? ''}
-  onChange={e => setQuery(e.target.value || null)}
-/>
-// Empty input → null → clean URL
-// "search term" → "search term" → ?q=search+term
-```
-
-**With typed parsers:**
-
-```tsx
-const [count, setCount] = useQueryState('count', parseAsInteger)
-
-// Clear the parameter
-setCount(null) // URL: /
-
-// With default, null resets to default behavior
 const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-setPage(null) // URL: / (page defaults to 1, not shown)
+
+setPage(null) // no ?page in the URL, page is 1
 ```
 
-Reference: [nuqs Documentation](https://nuqs.dev/docs)
+Reference: [nuqs Basic usage](https://nuqs.dev/docs/basic-usage#default-values)

@@ -31,6 +31,9 @@ function errorResult(message) {
   }
 }
 
+// Clients put this in the model's context, so it says when to call the tools, not what they are.
+const INSTRUCTIONS = `Before you write or review React, Next.js, TypeScript, Tailwind, shadcn/ui, TanStack Query, React Hook Form, Zod, nuqs, Vitest, Playwright or MSW code, call search_skills with the task in plain language, then get_reference for each rule that applies. These APIs changed after most models were trained: prefer the rules over memory. The rules cover the current major of each library, so check the version in package.json first.`
+
 function registerTools(server, catalog) {
   server.registerTool(
     'list_skills',
@@ -178,10 +181,10 @@ function registerResources(server, catalog) {
 
 export async function createSkillsServer(options = {}) {
   const catalog = options.catalog ?? (await loadCatalog({ skillsDir: options.skillsDir }))
-  const server = new McpServer({
-    name: packageMetadata.name,
-    version: packageMetadata.version,
-  })
+  const server = new McpServer(
+    { name: packageMetadata.name, version: packageMetadata.version },
+    { instructions: INSTRUCTIONS }
+  )
 
   registerTools(server, catalog)
   registerResources(server, catalog)

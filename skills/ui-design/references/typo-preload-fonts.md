@@ -1,62 +1,32 @@
 ---
-title: Preload Critical Web Fonts
-impact: MEDIUM-HIGH
-impactDescription: reduces font load time
+title: Preload Only the Most Important Web Font
+impact: MEDIUM
+impactDescription: the font request starts with the HTML, not after the CSS
 tags: typo, preload, fonts, performance, loading
 ---
 
-## Preload Critical Web Fonts
+## Preload Only the Most Important Web Font
 
-Fonts are discovered late in the loading waterfall (after CSS parses). Preloading tells the browser to fetch fonts immediately, reducing time to first render.
+The browser requests a font only after it has the CSS and finds text that uses it. A preload starts the request earlier. Each preload also takes bandwidth from the CSS and the LCP image, so use it for one or two files.
 
-**Incorrect (fonts discovered late in waterfall):**
+**Incorrect (downloaded twice: `crossorigin` is missing):**
+
+```html
+<link rel="preload" href="/fonts/brand-regular.woff2" as="font" type="font/woff2">
+```
+
+**Correct (one file, `crossorigin` also for your own domain):**
 
 ```html
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <!-- styles.css contains @font-face rules -->
-  <!-- Browser: download CSS → parse → discover font → download font -->
-  <!-- Font download cannot start until the stylesheet is parsed -->
+  <link rel="preload" href="/fonts/brand-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 ```
 
-**Correct (fonts preloaded immediately):**
+- The `href` must be the same URL as in `@font-face`. If not, the browser downloads both.
+- If all render-blocking CSS is inline, `@font-face` rules included, you need no preload. Inline `@font-face` rules alone are not enough: the browser normally still waits for the stylesheet before it requests the font.
+- Serve WOFF2, and only the characters that you need. `pyftsubset` from fonttools makes a subset.
+- `next/font` hosts, subsets and preloads the font for you. Do not add a preload by hand.
 
-```html
-<head>
-  <!-- Preload critical fonts in <head> -->
-  <link
-    rel="preload"
-    href="/fonts/brand-regular.woff2"
-    as="font"
-    type="font/woff2"
-    crossorigin
-  >
-  <link
-    rel="preload"
-    href="/fonts/brand-bold.woff2"
-    as="font"
-    type="font/woff2"
-    crossorigin
-  >
-  <!-- Font download starts immediately, parallel with CSS -->
-
-  <link rel="stylesheet" href="styles.css">
-</head>
-```
-
-**Preloading guidelines:**
-- Only preload fonts used above-the-fold (1-2 fonts max)
-- Always include `crossorigin` (even for same-origin fonts)
-- Use WOFF2 format (smallest, best compression)
-- Match preload href exactly with @font-face src
-
-**Subsetting for smaller files:**
-
-```bash
-# Use glyphanger to subset fonts
-glyphanger --whitelist="ABCDEFGHIJKLMNOPQRSTUVWXYZ..." --subset="*.woff2"
-# Reduces font file from 50KB to 15KB
-```
-
-Reference: [web.dev Preload Fonts](https://web.dev/articles/preload-critical-assets)
+Reference: [web.dev - font best practices](https://web.dev/articles/font-best-practices) · [Preload critical assets](https://web.dev/articles/preload-critical-assets)

@@ -1,20 +1,19 @@
 ---
 title: Use defineNetworkFixture from @msw/playwright
 impact: MEDIUM
-impactDescription: controls MSW network from Playwright tests without cross-process worker hacks
+impactDescription: overrides handlers from the test process instead of serializing them into the page
 tags: msw, playwright, e2e, network, fixture
 ---
 
 ## Use defineNetworkFixture from @msw/playwright
 
-The official [`@msw/playwright`](https://github.com/mswjs/msw/tree/master/packages/playwright) binding lets Playwright tests use the familiar `setupWorker()` API (`use`, `resetHandlers`) directly from the Node.js test process. Without it, overriding handlers requires clunky `page.evaluate(() => window.msw.worker.use(...))` bridges because the worker lives in the browser process.
+The official [`@msw/playwright`](https://github.com/mswjs/playwright) binding gives Playwright tests the `use()` and `resetHandlers()` API in the Node.js test process. It routes the traffic of the browser context through your handlers, so no worker script is needed.
 
-**Incorrect (cross-process worker references):**
+**Incorrect (overrides cross the process boundary, so they cannot close over imports or test variables):**
 
 ```typescript
 test('shows dashboard', async ({ page }) => {
-  // Requires exposing msw on window and serializing overrides
-  // across the test<->browser process boundary
+  // The app must put msw on window for this
   await page.evaluate(() => {
     const { worker, http } = window.msw
     worker.use(http.get('/user', () => new Response('{}')))
@@ -23,7 +22,7 @@ test('shows dashboard', async ({ page }) => {
 })
 ```
 
-**Correct (network fixture in the setup file):**
+**Correct (a network fixture, and an override from the test):**
 
 ```typescript
 // playwright.setup.ts
@@ -43,7 +42,7 @@ export const test = testBase.extend<Fixtures>({
 
   network: [
     async ({ context, handlers }, use) => {
-      const network = defineNetworkFixture({ context, handlers })
+      const network = defineNetworkFixture({ context, handlers, onUnhandledFrame: 'warn' })
       await network.enable()
       await use(network)
       await network.disable()
@@ -51,13 +50,9 @@ export const test = testBase.extend<Fixtures>({
     { auto: true },
   ],
 })
-```
 
-**Correct (override handlers from the test itself):**
-
-```typescript
+// dashboard.spec.ts - with `import { test } from './playwright.setup.js'`
 import { http, HttpResponse } from 'msw/http'
-import { test } from './playwright.setup.js'
 
 test('displays the user dashboard', async ({ network, page }) => {
   network.use(
@@ -72,7 +67,12 @@ test('displays the user dashboard', async ({ network, page }) => {
 
 **Notes:**
 
-- Install with `npm i msw @msw/playwright`; no worker script initialization is needed — the package provisions interception through Playwright's `page.route()` until cross-process interception ships.
-- `page.route()` limitations apply (e.g., no request bodies for some redirects); treat the transport as an implementation detail.
-- WebSocket links via `ws.link()` work, but relative WebSocket URLs resolve against the most recently created page in the context.
+- Install with `npm i -D msw @msw/playwright`.
+- The default for unhandled requests is `'bypass'`: they reach the real network without a message.
+- By default the fixture skips asset requests, and that includes URLs that end in `.json`, `.xml` or `.csv`. Pass `skipAssetRequests: false` to mock those.
+- It sees only requests from the browser. Requests that your server makes while rendering need `setupServer` in that server process.
+- A mocked response is sent in one piece, so streamed chunks arrive together.
+- Relative `ws.link()` URLs resolve against the most recently created page in the context.
 - For Vitest browser mode, do not use this package — use the plain browser integration with a test-context fixture instead (see [advanced-vitest-browser](advanced-vitest-browser.md)).
+
+Reference: [@msw/playwright](https://github.com/mswjs/playwright)

@@ -1,0 +1,74 @@
+{
+  "architecture-avoid-boolean-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Choosing the State Structure describes the same fault for state: separate isSending and isSent booleans allow impossible combinations, and one explicit status removes them. The local patch that keeps independent booleans such as disabled is still in place. The snippets type-check.",
+    "source": "https://react.dev/learn/choosing-the-state-structure#avoid-contradictions-in-state",
+    "refuted": "Did not say that the variants need a provider; without one the parts throw.",
+    "audited": "Rendered the variant parts without a provider: they throw, and the rule did not say that a provider is needed.",
+    "hash": "86312accde93",
+    "against": null
+  },
+  "architecture-compound-components": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parts under one provider share state without props, and a part outside a provider throws the named error from the hook. Enter submits the current state once through the form action, and a form without an action starts a native navigation; a Chrome run shows the page reload. With a typed context value the original block failed with TS2339, because use() returns ComposerContextValue | null, and with TS2314, because ProviderProps is a generic React type.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "The Correct block destructured use(ComposerContext) although the context can be null, so it fails under strict and crashes outside a provider. Added a useComposer hook with a guard and typed the provider props. The provider passed an inline object as context value. Probe: after two parent renders without a state change a consumer of the inline value rendered 3 times and a consumer of the memoized value once. react.dev useContext recommends useMemo for object values. The value is now memoized. Composer.Frame was a form without an action, so Enter reloaded the page and lost the message. Composer.Input did not accept the placeholder that other rules pass.",
+    "audited": "Pressed Enter in the input in Chrome: the form without an action reloaded the page; removing the action or the hook guard turns the probe red.",
+    "hash": "6852e34ae2ff",
+    "against": null
+  },
+  "patterns-children-over-render-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Passing Props to a Component describes children as a hole that the parent fills with any JSX; the cloneElement page keeps render props for passing data back, which is the exception this rule names.",
+    "source": "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
+    "refuted": "Composer.Frame was a form without an action, so Enter reloaded the page.",
+    "audited": "Pressed Enter in the same form in Chrome: it reloaded the page and lost the message, so the form now has an action.",
+    "hash": "47f3b6764269",
+    "against": null
+  },
+  "patterns-explicit-variants": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Same basis as architecture-avoid-boolean-props: explicit variants remove contradictory flag combinations. The snippets type-check.",
+    "source": "https://react.dev/learn/choosing-the-state-structure#avoid-contradictions-in-state",
+    "audited": "Typed in the variant with and without its own provider and read the text from the outer provider (composer).",
+    "hash": "dabb682c15b1",
+    "against": null,
+    "refuted": "Audit: The forward variant brought its own provider, so the submit button of the dialog in state-lift-state sent an empty text."
+  },
+  "react19-no-forwardref": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: a function component receives ref as a prop and attaches it, and use() reads context inside a condition and a loop. The forwardRef page says that it is no longer necessary in React 19.",
+    "source": "probes/vercel-composition-patterns/react19-no-forwardref.test.tsx",
+    "refuted": "Told readers to use use() only for a conditional read, but useComposer in this skill calls it at the top level. Both forms are correct there.",
+    "audited": "Dropped the ref prop in the probe: it went red. Compared the text with useComposer in the same skill, which calls use() unconditionally: the two contradicted each other.",
+    "hash": "818e46e9e3e1",
+    "against": null
+  },
+  "state-context-interface": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the same input and preview work under two providers with different state, and components outside the form read the state. The installed RefObject<T> type is { current: T }, so the interface needs RefObject<TextInput | null>. Probe: a memoized value re-renders its consumers only when the state changes, and then all of them, so action-only parts can need their own context.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Three blocks destructured the nullable context and fail under strict once the context is typed, and inputRef used the pre-19 RefObject type without null. Added useComposer and the null. The provider passed an inline object as context value. Probe: after two parent renders without a state change a consumer of the inline value rendered 3 times and a consumer of the memoized value once. react.dev useContext recommends useMemo for object values. Both providers now memoize it. submit in the first provider was the bare forwardMessage function and never received the state, so the message was not sent. It now passes the state. Composer.Input accepts placeholder.",
+    "audited": "Followed submit in the first provider: it never got the state, so nothing was forwarded; a stale or unmemoized value turns the probes red.",
+    "hash": "543c28df49c7",
+    "against": null
+  },
+  "state-decouple-implementation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the same parts run under two providers, and a provider without meta crashes an input that reads meta.inputRef.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Both providers in the last block left out meta, which the shared Composer.Input reads, so the taught code crashes. The Incorrect block called an undefined sync object instead of the hook results it had destructured. The providers passed inline actions and meta objects, which defeat the memoized context value of Composer.Provider (see architecture-compound-components). Both are now memoized. submit in the local provider never received the state, so the message was not sent.",
+    "audited": "Followed submit in the provider: it never got the state; adding meta to the broken provider turns the probe red.",
+    "hash": "af31fa9e3803",
+    "against": null
+  },
+  "state-lift-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a preview and a submit button outside the form read and submit the state of the provider around them.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Read use(Composer.Context), but the Composer object that this skill defines has no Context member. Now uses useComposer. It passed inline actions and meta objects, which defeat the memoized context value of Composer.Provider (see architecture-compound-components). Both are now memoized. submit in the provider never received the state, so the message was not sent.",
+    "audited": "Followed submit from the button outside the form: it never got the state; removing the outside parts turns the probe red.",
+    "hash": "3af05da34e18",
+    "against": null
+  }
+}

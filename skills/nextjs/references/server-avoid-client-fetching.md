@@ -1,15 +1,15 @@
 ---
 title: Avoid Client-Side Data Fetching for Initial Data
 impact: MEDIUM-HIGH
-impactDescription: eliminates client waterfalls, better SEO
+impactDescription: sends data with the HTML instead of fetching after hydration
 tags: server, data-fetching, seo, waterfalls
 ---
 
 ## Avoid Client-Side Data Fetching for Initial Data
 
-Fetch initial page data in Server Components, not with `useEffect` or client-side libraries. Client-side fetching creates waterfalls and hurts SEO.
+Fetch initial page data in Server Components, not with `useEffect` or client-side libraries. A client fetch starts only after the JavaScript has loaded and hydrated, and the HTML holds nothing but the skeleton.
 
-**Incorrect (client-side fetch with useEffect):**
+**Incorrect (waterfall: HTML, JavaScript, hydration, then the request):**
 
 ```typescript
 'use client'
@@ -17,7 +17,7 @@ Fetch initial page data in Server Components, not with `useEffect` or client-sid
 import { useState, useEffect } from 'react'
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState([])
+  const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -32,21 +32,28 @@ export default function ProductsPage() {
   if (loading) return <Skeleton />
   return <ProductList products={products} />
 }
-// Waterfall: HTML → JS → Hydrate → Fetch → Render
-// Empty for SEO crawlers
+// Crawlers that do not run JavaScript see only the skeleton
 ```
 
 **Correct (Server Component fetch):**
 
 ```typescript
 // app/products/page.tsx
-export default async function ProductsPage() {
-  const products = await fetch('https://api.store.com/products')
-    .then(res => res.json())
+import { Suspense } from 'react'
 
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Products />
+    </Suspense>
+  )
+}
+
+async function Products() {
+  const products = await getProducts()
   return <ProductList products={products} />
 }
-// Single request, data included in HTML, SEO-friendly
+// The request starts on the server, and the list streams into the same response
 ```
 
 **When to use client-side fetching:**
@@ -54,7 +61,7 @@ export default async function ProductsPage() {
 - Real-time updates (polling, WebSocket)
 - After-interaction data (comments on expand)
 
-**Recommended client-side library:**
+**For those cases use a client cache such as SWR or TanStack Query, not `useEffect`:**
 
 ```typescript
 'use client'
@@ -62,10 +69,14 @@ export default async function ProductsPage() {
 import useSWR from 'swr'
 
 export function SearchResults({ query }: { query: string }) {
-  const { data, isLoading } = useSWR(
-    query ? `/api/search?q=${query}` : null,
-    fetcher
+  const { data = [], error, isLoading } = useSWR(
+    query ? `/api/search?q=${encodeURIComponent(query)}` : null,
+    fetchResults
   )
-  // Client fetch appropriate for user-initiated search
+  if (error) return <p role="alert">Search failed. Try again.</p>
+  if (isLoading) return <Skeleton />
+  return <ProductList products={data} />
 }
 ```
+
+Reference: [Client-side data fetching](https://nextjs.org/docs/app/guides/client-side-data-fetching)

@@ -1,40 +1,34 @@
 ---
-title: Use OKLCH Color Space for Vivid Colors
-impact: HIGH
-impactDescription: 20-30% wider color gamut, perceptually uniform
+title: Define Custom Colors in OKLCH
+impact: LOW-MEDIUM
+impactDescription: even lightness steps, and colors outside sRGB when you want them
 tags: gen, colors, oklch, p3, modern-css
 ---
 
-## Use OKLCH Color Space for Vivid Colors
+## Define Custom Colors in OKLCH
 
-Tailwind's default palette is defined in OKLCH, providing wider P3 gamut colors and perceptually uniform lightness. Use OKLCH syntax for custom colors.
+Tailwind's default palette is defined in OKLCH. Use it for new color scales: equal lightness values look equally light across hues, and you can choose P3 colors that hex and `rgb()` cannot express. A hex color in `@theme` also works; converting an existing brand color changes nothing visible by itself.
 
-**Incorrect (sRGB hex values, limited gamut):**
-
-```css
-@theme {
-  --color-accent-500: #7c3aed;
-  --color-success-500: #22c55e;
-  --color-warning-500: #f59e0b;
-}
-```
-
-**Correct (OKLCH with wider gamut):**
+**Incorrect (hand-picked hex steps with uneven lightness):**
 
 ```css
 @theme {
-  --color-accent-500: oklch(0.585 0.233 303.9);
-  --color-success-500: oklch(0.723 0.191 142.5);
-  --color-warning-500: oklch(0.769 0.188 70.08);
+  --color-accent-400: #a78bfa; /* L 0.71 */
+  --color-accent-500: #7c3aed; /* L 0.54 */
+  --color-accent-600: #7132e0; /* L 0.51, hard to tell from 500 */
 }
 ```
 
-**Benefits:**
-- More vivid colors on P3 displays
-- Perceptually uniform lightness across hues
-- Better gradient interpolation
-- Future-proof for HDR displays
+**Correct (even OKLCH lightness steps at one hue):**
 
-**Note:** OKLCH colors gracefully fall back to sRGB on older displays.
+```css
+@theme {
+  --color-accent-400: oklch(0.7 0.17 293);
+  --color-accent-500: oklch(0.6 0.23 293);
+  --color-accent-600: oklch(0.5 0.25 293);
+}
+```
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+The browser replaces a color outside the display's gamut with one that the display can show. Check the contrast of text colors on an sRGB display too.
+
+Reference: [Tailwind CSS colors](https://tailwindcss.com/docs/colors)

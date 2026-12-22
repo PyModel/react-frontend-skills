@@ -1,15 +1,15 @@
 ---
 title: Handle Controlled Input Value Properly
-impact: HIGH
-impactDescription: prevents uncontrolled to controlled warnings
+impact: MEDIUM
+impactDescription: a cleared parameter also clears the input
 tags: state, controlled-inputs, forms, null-handling, react
 ---
 
 ## Handle Controlled Input Value Properly
 
-React requires controlled inputs to always have a defined `value`. Since nuqs returns `null` when a parameter is absent, you must provide a fallback for input elements.
+A controlled input needs a string `value`. nuqs returns `null` when the parameter is absent, and React treats `value={null}` as uncontrolled. Give the input a fallback.
 
-**Incorrect (uncontrolled warning):**
+**Incorrect (after `setQuery(null)` the input still shows the old text):**
 
 ```tsx
 'use client'
@@ -21,12 +21,11 @@ export default function SearchBox() {
 
   return (
     <input
-      value={query} // Warning: value is null initially
+      value={query} // type error, and a React warning at run time
       onChange={e => setQuery(e.target.value)}
     />
   )
 }
-// Warning: A component is changing an uncontrolled input to be controlled
 ```
 
 **Correct (fallback value):**
@@ -40,7 +39,8 @@ export default function SearchBox() {
 
   return (
     <input
-      value={query ?? ''} // Fallback to empty string
+      aria-label="Search"
+      value={query ?? ''}
       onChange={e => setQuery(e.target.value || null)}
     />
   )
@@ -59,7 +59,8 @@ export default function SearchBox() {
 
   return (
     <input
-      value={query} // No fallback needed
+      aria-label="Search"
+      value={query}
       onChange={e => setQuery(e.target.value)}
     />
   )
@@ -74,7 +75,7 @@ const [sort, setSort] = useQueryState(
   parseAsStringLiteral(['asc', 'desc'] as const).withDefault('asc')
 )
 
-<select value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+<select aria-label="Sort order" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
   <option value="asc">Ascending</option>
   <option value="desc">Descending</option>
 </select>

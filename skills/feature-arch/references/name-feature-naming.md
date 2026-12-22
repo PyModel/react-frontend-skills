@@ -1,60 +1,36 @@
 ---
 title: Use Domain-Driven Feature Names
-impact: LOW
-impactDescription: Improves discoverability; aligns code with business terminology
+impact: LOW-MEDIUM
+impactDescription: the folder has the name that the team uses for the feature
 tags: name, features, domain, naming
 ---
 
 ## Use Domain-Driven Feature Names
 
-Name features after business domains, not technical implementations. This makes the codebase navigable for non-developers and ensures feature boundaries align with business boundaries.
+Name a feature after the part of the business, not after the UI pattern or the technology. A technical name collects unrelated code: everything with a list goes to `list-view`.
 
-**Incorrect (technical naming):**
-
-```text
-src/features/
-├── data-grid/          # What data? What domain?
-├── form-handler/       # What form? What entity?
-├── api-client/         # Generic technical concern
-├── modal-manager/      # UI pattern, not domain
-└── list-view/          # Generic view pattern
-```
-
-**Correct (domain naming):**
+**Incorrect (technical names):**
 
 ```text
 src/features/
-├── user/               # User management domain
-├── product/            # Product catalog domain
-├── cart/               # Shopping cart domain
-├── checkout/           # Checkout/payment domain
-├── order/              # Order management domain
-├── notification/       # Notification domain
-└── search/             # Search domain
+├── data-grid/
+├── form-handler/
+├── list-view/
+└── modal-manager/
 ```
 
-**Naming guidelines:**
-
-| Domain | Good Name | Bad Name |
-|--------|-----------|----------|
-| User management | `user`, `account` | `profile-component` |
-| Product catalog | `product`, `catalog` | `item-list` |
-| Shopping | `cart`, `checkout` | `purchase-flow` |
-| Authentication | `auth` | `login-system` |
-
-**Sub-features:**
+**Correct (names from the domain):**
 
 ```text
 src/features/
-├── user/
-│   ├── ...            # Core user feature
-├── user-preferences/  # Distinct sub-domain
-└── user-notifications/ # Another sub-domain
+├── cart/
+├── catalog/
+├── checkout/
+└── notifications/
 ```
 
-**Ask these questions:**
-- Would a product manager understand this name?
-- Does this map to a business capability?
-- Would this name make sense in a requirements document?
+- Generic UI, such as the data grid, belongs to `shared/components/`.
+- Use the word from the product and the API. If the API says `invoice`, do not call the feature `billing`.
+- Choose singular or plural once for all folders.
 
-Reference: [Bounded Context - Martin Fowler](https://martinfowler.com/bliki/BoundedContext.html)
+Reference: [FSD - slices](https://feature-sliced.design/docs/reference/slices-segments) · [Martin Fowler - ubiquitous language](https://martinfowler.com/bliki/UbiquitousLanguage.html)

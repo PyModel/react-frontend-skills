@@ -1,15 +1,15 @@
 ---
 title: Test App Router Navigation Patterns
 impact: MEDIUM
-impactDescription: validates soft navigation preserves state
-tags: next, app-router, navigation, routing, layouts
+impactDescription: proves that layouts keep their state and loading UI appears at once
+tags: next, app-router, navigation, routing, layouts, instant
 ---
 
 ## Test App Router Navigation Patterns
 
-App Router uses soft navigation (client-side) between routes. Test that layouts persist, loading states work, and navigation doesn't cause unnecessary re-renders.
+A `<Link>` navigation keeps the shared layout mounted and shows the loading UI while the server works. A URL assertion alone also passes when the link causes a full page reload.
 
-**Incorrect (no layout state testing):**
+**Incorrect (checks the URL only):**
 
 ```typescript
 // tests/navigation.spec.ts
@@ -17,71 +17,45 @@ test('navigation works', async ({ page }) => {
   await page.goto('/dashboard');
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page).toHaveURL('/dashboard/settings');
-  // Only tests URL changed - doesn't verify:
-  // - Layout state persisted
-  // - Loading UI appeared
-  // - No full page reload
 });
 ```
 
-**Correct (verify soft navigation behavior):**
+**Correct (layout state survives the navigation):**
 
 ```typescript
 // tests/navigation.spec.ts
 test('soft navigation preserves layout state', async ({ page }) => {
   await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
 
-  // Set some state in the layout (e.g., sidebar collapsed)
-  await page.getByRole('button', { name: 'Collapse Sidebar' }).click();
-  await expect(page.getByTestId('sidebar')).toHaveClass(/collapsed/);
-
-  // Navigate to nested route
   await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await expect(page).toHaveURL('/dashboard/settings');
 
-  // Layout state should persist (sidebar still collapsed)
-  await expect(page.getByTestId('sidebar')).toHaveClass(/collapsed/);
+  // A full reload would expand it again
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
 });
 ```
 
-**Test loading UI during navigation:**
+**Loading UI:** `page.route` cannot delay it, because the server fetches the data. With Cache Components, use the experimental `instant()` helper from `@next/playwright`: server data is held back until the callback ends.
 
 ```typescript
-test('shows loading state during navigation', async ({ page }) => {
+import { test, expect } from '@playwright/test';
+import { instant } from '@next/playwright';
+
+test('product page shows its shell at once', async ({ page }) => {
   await page.goto('/products');
 
-  // Slow down the navigation target
-  await page.route('/api/product/*', async (route) => {
-    await new Promise((r) => setTimeout(r, 1000));
-    await route.fulfill({ body: JSON.stringify({ name: 'Widget' }) });
+  await instant(page, async () => {
+    await page.getByRole('link', { name: 'Widget' }).click();
+    await page.waitForURL('/products/widget');
+    await expect(page.getByText('Checking stock...')).toBeVisible();
   });
 
-  // Click to navigate
-  await page.getByRole('link', { name: 'View Widget' }).click();
-
-  // loading.tsx should render
-  await expect(page.getByTestId('product-loading')).toBeVisible();
-
-  // Then actual content
-  await expect(page.getByTestId('product-details')).toBeVisible();
+  await expect(page.getByText('12 in stock')).toBeVisible();
 });
 ```
 
-**Test parallel routes:**
+`instant()` works in `next dev`. For a production build, set `experimental.exposeTestingApiInProductionBuild` on the test server only.
 
-```typescript
-test('parallel routes render independently', async ({ page }) => {
-  await page.goto('/dashboard');
-
-  // Both parallel route slots should render
-  await expect(page.getByTestId('stats-slot')).toBeVisible();
-  await expect(page.getByTestId('activity-slot')).toBeVisible();
-
-  // Opening modal keeps background content
-  await page.getByRole('button', { name: 'View Details' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByTestId('stats-slot')).toBeVisible();
-});
-```
-
-Reference: [Next.js App Router](https://nextjs.org/docs/app)
+Reference: [Testing instant navigations](https://nextjs.org/docs/app/guides/testing/playwright#testing-instant-navigations) · [Linking and navigating](https://nextjs.org/docs/app/getting-started/linking-and-navigating)

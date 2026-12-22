@@ -22,7 +22,7 @@ function Form() {
   }, [firstName, lastName])
   // Extra render, potential sync bugs
 
-  return <input value={fullName} disabled />
+  return <p>{fullName}</p>
 }
 ```
 
@@ -36,27 +36,29 @@ function Form() {
   // Calculate during render - always in sync
   const fullName = `${firstName} ${lastName}`
 
-  return <input value={fullName} disabled />
+  return <p>{fullName}</p>
 }
 ```
 
 **Incorrect (effect for user event):**
 
 ```typescript
-function BuyButton({ product }) {
+function BuyButton({ product }: { product: Product }) {
+  const [added, setAdded] = useState(false)
+
   useEffect(() => {
-    // ❌ Analytics for user action in effect
-    if (product.wasAddedToCart) {
-      trackPurchase(product)
-    }
-  }, [product])
+    // ❌ Runs again whenever product changes while added is true
+    if (added) trackPurchase(product)
+  }, [added, product])
+
+  return <button onClick={() => { addToCart(product); setAdded(true) }}>Buy</button>
 }
 ```
 
 **Correct (handle in event handler):**
 
 ```typescript
-function BuyButton({ product }) {
+function BuyButton({ product }: { product: Product }) {
   function handleClick() {
     addToCart(product)
     trackPurchase(product)  // ✅ In event handler

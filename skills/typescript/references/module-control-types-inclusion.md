@@ -1,92 +1,55 @@
 ---
-title: Control @types Package Inclusion
+title: List Global Type Packages Explicitly
 impact: HIGH
-impactDescription: prevents type conflicts and reduces memory usage
-tags: module, types, tsconfig, declaration-files, performance
+impactDescription: only the listed packages add globals, and test globals stay out of app code
+tags: module, types, tsconfig, globals, type-conflicts
 ---
 
-## Control @types Package Inclusion
+## List Global Type Packages Explicitly
 
-By default, TypeScript loads all `@types/*` packages from `node_modules`. This causes conflicts between incompatible type versions and wastes memory loading unused declarations.
+In TypeScript 7 `types` defaults to `[]`: no `@types` package adds globals until you list it. Without `"node"`, `process` is an error, unless a file imports a package such as `vite` or `next` that loads `@types/node`. List only packages that declare globals. A package that you import, such as `react`, brings its own types and needs no entry.
 
-**Incorrect (loads all @types automatically):**
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext"
-  }
-}
-```
-
-```bash
-# All @types/* packages loaded:
-# @types/node, @types/react, @types/express, @types/lodash,
-# @types/jest, @types/mocha (conflict!), @types/jasmine (conflict!)
-```
-
-**Correct (explicit types inclusion):**
+**Incorrect (`"*"` loads every installed `@types` package into every file):**
 
 ```json
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "types": ["node", "react", "jest"]
+    "types": ["*"]
   }
 }
 ```
 
-```bash
-# Only specified @types loaded
-# No conflicts between test frameworks
-```
+Transitive packages now add globals too. Two test frameworks declare `test` twice, and `process` type-checks in browser code.
 
-**For different environments:**
+**Correct (each project lists the globals of its runtime):**
 
 ```json
-// tsconfig.json (base)
+// tsconfig.json: browser code
 {
   "compilerOptions": {
-    "types": []
-  }
-}
-
-// tsconfig.node.json (Node.js scripts)
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["node"]
-  }
-}
-
-// tsconfig.test.json (Jest tests)
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["node", "jest"]
+    "types": ["vite/client"]
   }
 }
 ```
 
-**Using typeRoots for custom declarations:**
-
 ```json
+// tsconfig.node.json: scripts and config files
 {
   "compilerOptions": {
-    "typeRoots": [
-      "./types",           // Custom declarations first
-      "./node_modules/@types"  // Then @types
-    ],
     "types": ["node"]
   }
 }
 ```
 
-**Benefits:**
-- Prevents type conflicts between similar packages
-- Reduces memory usage during compilation
-- Faster IDE responsiveness
+```json
+// tsconfig.test.json: only when Vitest runs with `globals: true`
+{
+  "compilerOptions": {
+    "types": ["node", "vitest/globals"]
+  }
+}
+```
 
-Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#controlling-types-inclusion)
+For your own ambient declarations, add the `.d.ts` file to `include` instead of a custom `typeRoots`: setting `typeRoots` replaces the default `node_modules/@types` lookup.
+
+Reference: [types](https://www.typescriptlang.org/tsconfig/#types) · [TypeScript 7.0: default changes](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)

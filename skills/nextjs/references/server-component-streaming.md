@@ -1,22 +1,22 @@
 ---
 title: Stream Server Components for Progressive Loading
 impact: HIGH
-impactDescription: faster Time to First Byte, progressive rendering
+impactDescription: the shell is sent before any data is ready, and each section appears on its own
 tags: server, streaming, suspense, progressive-loading
 ---
 
 ## Stream Server Components for Progressive Loading
 
-Split data-intensive Server Components and wrap them in Suspense to stream HTML progressively. Fast components render immediately while slow ones load.
+Split data-intensive Server Components and wrap them in Suspense to stream HTML progressively. The shell and the fast sections appear while slow ones still load.
 
 **Incorrect (all-or-nothing rendering):**
 
 ```typescript
 // app/page.tsx
 export default async function Page() {
-  const user = await fetchUser()           // 100ms
-  const posts = await fetchPosts()         // 500ms
-  const analytics = await fetchAnalytics() // 2000ms
+  const user = await fetchUser()
+  const posts = await fetchPosts()
+  const analytics = await fetchAnalytics() // slow
 
   return (
     <div>
@@ -26,7 +26,8 @@ export default async function Page() {
     </div>
   )
 }
-// Nothing renders until analytics completes (2100ms)
+// Nothing renders until analytics completes.
+// With Cache Components, next build rejects this page: uncached data outside <Suspense>.
 ```
 
 **Correct (progressive streaming):**
@@ -57,14 +58,18 @@ async function Header() {
   return <header>{user.name}</header>
 }
 
+async function PostList() {
+  const posts = await fetchPosts()
+  return <ul>{posts.map((post) => <li key={post.id}>{post.title}</li>)}</ul>
+}
+
 async function Analytics() {
   const data = await fetchAnalytics()
   return <AnalyticsChart data={data} />
 }
-// Header renders in 100ms, Posts in 500ms, Analytics in 2000ms
+// Each section appears when its own data is ready
 ```
 
-**Benefits:**
-- First paint happens immediately
-- Each section appears as soon as its data is ready
-- Slow components don't block fast ones
+React can group fallbacks that resolve close together, so sections do not always appear one by one.
+
+Reference: [Streaming](https://nextjs.org/docs/app/guides/streaming)

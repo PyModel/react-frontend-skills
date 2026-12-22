@@ -1,94 +1,58 @@
 ---
-title: Test One Concept Per Test
+title: Test One Behavior Per Test
 impact: LOW-MEDIUM
-impactDescription: Improves failure diagnosis and test maintainability
-tags: assert, organization, single-responsibility, test-design
+impactDescription: a test stops at its first failed assertion, so the behaviors after it are not checked
+tags: assert, organization, expect.soft, test-design
 ---
 
-## Test One Concept Per Test
+## Test One Behavior Per Test
 
-Tests that verify multiple unrelated behaviors are hard to debug when they fail. You can't tell which behavior broke. Split tests so each focuses on one concept.
+Give each behavior its own test. Several assertions about one result are fine. An "and" in the test name is a sign to split it.
 
-**Incorrect (multiple concepts):**
+**Incorrect (a wrong email hides whether formatting works):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('User', () => {
-  it('should work correctly', () => {
-    const user = new User('Alice', 'alice@test.com')
+it('creates, formats and updates a user', () => {
+  const account = new Account('Alice', 'alice@test.com')
+  expect(account.email).toBe('alice@test.com')
+  expect(account.toString()).toBe('Alice <alice@test.com>')
 
-    // Testing creation
-    expect(user.name).toBe('Alice')
-    expect(user.email).toBe('alice@test.com')
-
-    // Testing validation
-    expect(user.isValid()).toBe(true)
-
-    // Testing formatting
-    expect(user.toString()).toBe('Alice <alice@test.com>')
-
-    // Testing update
-    user.updateEmail('new@test.com')
-    expect(user.email).toBe('new@test.com')
-
-    // If this test fails, which behavior is broken?
-  })
+  account.updateEmail('new@test.com')
+  expect(account.email).toBe('new@test.com')
 })
 ```
 
-**Correct (one concept per test):**
+**Correct (one behavior each):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('User', () => {
-  describe('creation', () => {
-    it('should set name and email from constructor', () => {
-      const user = new User('Alice', 'alice@test.com')
-      expect(user.name).toBe('Alice')
-      expect(user.email).toBe('alice@test.com')
-    })
-  })
+it('formats as "name <email>"', () => {
+  const account = new Account('Alice', 'alice@test.com')
+  expect(account.toString()).toBe('Alice <alice@test.com>')
+})
 
-  describe('validation', () => {
-    it('should be valid with proper name and email', () => {
-      const user = new User('Alice', 'alice@test.com')
-      expect(user.isValid()).toBe(true)
-    })
-
-    it('should be invalid with empty name', () => {
-      const user = new User('', 'alice@test.com')
-      expect(user.isValid()).toBe(false)
-    })
-  })
-
-  describe('formatting', () => {
-    it('should format as "name <email>"', () => {
-      const user = new User('Alice', 'alice@test.com')
-      expect(user.toString()).toBe('Alice <alice@test.com>')
-    })
-  })
-
-  describe('updateEmail', () => {
-    it('should update the email address', () => {
-      const user = new User('Alice', 'alice@test.com')
-      user.updateEmail('new@test.com')
-      expect(user.email).toBe('new@test.com')
-    })
-  })
+it('updates the email', () => {
+  const account = new Account('Alice', 'alice@test.com')
+  account.updateEmail('new@test.com')
+  expect(account.email).toBe('new@test.com')
 })
 ```
 
-**Signs of testing too much:**
-- Test name uses "and" (e.g., "should create and validate")
-- More than 5-7 assertions
-- Test requires complex setup for unrelated behaviors
-- Test name is vague ("should work", "handles everything")
+**Correct (several facts about one result, all reported):**
 
-**Benefits:**
-- Failing tests clearly indicate what broke
-- Easy to add new test cases
-- Tests serve as documentation
+```typescript
+import { expect, it } from 'vitest'
 
-Reference: [Vitest Test Organization](https://vitest.dev/api/)
+it('creates an account from the form', () => {
+  const account = new Account('Alice', 'alice@test.com')
+  expect.soft(account.name).toBe('Alice')
+  expect.soft(account.email).toBe('alice@test.com')
+})
+```
+
+`expect.soft` marks the test as failed but continues.
+
+Reference: [Vitest: one behavior per test](https://vitest.dev/guide/learn/testing-in-practice#one-behavior-per-test), [expect.soft](https://vitest.dev/api/expect#soft)

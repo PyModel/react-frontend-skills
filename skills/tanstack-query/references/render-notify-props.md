@@ -9,58 +9,36 @@ tags: render, notifyOnChangeProps, tracked-properties, optimization
 
 TanStack Query tracks which result properties a component reads and re-renders it when one of those properties changes. This is the default. Do not set `notifyOnChangeProps` merely because the result object contains many fields.
 
-```typescript
-function DataDisplay() {
-  const { data } = useQuery({
-    queryKey: ['data'],
-    queryFn: fetchData,
+**Incorrect (the list omits `data`: the component keeps showing the old value):**
+
+```tsx
+function UserName() {
+  const { data, error } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
+    notifyOnChangeProps: ['error'],
   })
 
-  // The component is tracked for `data` because that is what it reads.
-  return <div>{data?.value}</div>
+  return <div>{error ? error.message : data?.name}</div>
 }
 ```
 
-Avoid object-rest destructuring because it reads every remaining property and defeats tracking:
+**Correct (the component is tracked for what it reads):**
 
-```typescript
-// Avoid
-const { data, ...queryMeta } = useQuery(options)
-```
-
-Use `notifyOnChangeProps` only after profiling demonstrates a need and list every property that affects rendering:
-
-```typescript
-const { data, error } = useQuery({
-  queryKey: ['data'],
-  queryFn: fetchData,
-  notifyOnChangeProps: ['data', 'error'],
-})
-```
-
-An incomplete list can produce stale UI. In particular, an empty list suppresses all result-driven notifications:
-
-```typescript
-// Avoid: the component will not re-render when this query result changes.
-useQuery({
-  queryKey: ['data'],
-  queryFn: fetchData,
-  notifyOnChangeProps: [],
-})
-```
-
-`notifyOnChangeProps: 'all'` opts out of tracked-property optimization; it does not enable it. To warm another query without subscribing this component, prefetch explicitly:
-
-```typescript
-import { noop } from '@tanstack/react-query'
-
-// queryClient.query fetches into the cache
-await queryClient
-  .query({
-    queryKey: ['data'],
-    queryFn: fetchData,
+```tsx
+function UserName() {
+  const { data, error } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
   })
-  .catch(noop)
+
+  return <div>{error ? error.message : data?.name}</div>
+}
 ```
+
+- Set a manual list only after profiling shows a need, and list every property that affects rendering.
+- `notifyOnChangeProps: 'all'` opts out of the tracking; it does not enable it.
+- An empty list is for one case only: a `useQuery` that prefetches and whose result the component does not read (see `prefetch-avoid-waterfalls`).
+- For the ways to defeat tracking by accident, see `render-tracked-props`.
 
 Reference: [TanStack Query render optimizations](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations#tracked-properties)

@@ -1,29 +1,15 @@
 ---
-title: Add 'use client' Directive for Hooks
+title: Call Hooks in a Client Component Below Suspense
 impact: CRITICAL
-impactDescription: prevents build-breaking hook errors in RSC
-tags: setup, use-client, server-components, client-components
+impactDescription: prevents two next build failures
+tags: setup, use-client, server-components, client-components, suspense
 ---
 
-## Add 'use client' Directive for Hooks
+## Call Hooks in a Client Component Below Suspense
 
-`useQueryState` and `useQueryStates` are React hooks that require client-side rendering. Using them in Server Components causes build errors.
+`useQueryState` and `useQueryStates` need `'use client'`. In the App Router they read `useSearchParams`, so a page that Next.js prerenders also needs a `<Suspense>` boundary above the component. `'use client'` on the page does not replace the boundary.
 
-**Incorrect (missing directive):**
-
-```tsx
-// app/search/page.tsx
-import { useQueryState } from 'nuqs'
-
-export default function SearchPage() {
-  const [query, setQuery] = useQueryState('q')
-  // Error: Hooks can only be called inside Client Components
-
-  return <input value={query ?? ''} onChange={e => setQuery(e.target.value)} />
-}
-```
-
-**Correct (client component):**
+**Incorrect (`next build` fails: `useSearchParams()` should be wrapped in a suspense boundary):**
 
 ```tsx
 // app/search/page.tsx
@@ -38,32 +24,36 @@ export default function SearchPage() {
 }
 ```
 
-**Alternative (extract to client component):**
+**Correct (the page stays a Server Component, the input is a client file):**
 
 ```tsx
-// app/search/page.tsx (Server Component)
-import SearchInput from './SearchInput'
+// app/search/page.tsx
+import { Suspense } from 'react'
+import { SearchInput } from './search-input'
 
 export default function SearchPage() {
   return (
-    <div>
+    <>
       <h1>Search</h1>
-      <SearchInput />
-    </div>
+      <Suspense fallback={<input aria-label="Search" disabled />}>
+        <SearchInput />
+      </Suspense>
+    </>
   )
 }
 
-// app/search/SearchInput.tsx (Client Component)
+// app/search/search-input.tsx
 'use client'
 
 import { useQueryState } from 'nuqs'
 
-export default function SearchInput() {
+export function SearchInput() {
   const [query, setQuery] = useQueryState('q')
-  return <input value={query ?? ''} onChange={e => setQuery(e.target.value)} />
+
+  return <input aria-label="Search" value={query ?? ''} onChange={e => setQuery(e.target.value)} />
 }
 ```
 
-**Note:** For reading search params in Server Components without hooks, use `createSearchParamsCache` from `nuqs/server`.
+To read search params in a Server Component, see [server-search-params-cache](server-search-params-cache.md).
 
-Reference: [nuqs Server-Side](https://nuqs.dev/docs/server-side)
+Reference: [nuqs Troubleshooting](https://nuqs.dev/docs/troubleshooting#client-components-need-to-be-wrapped-in-a-suspense-boundary)

@@ -1,15 +1,15 @@
 ---
 title: Avoid Suspense Fallback Thrashing
 impact: HIGH
-impactDescription: prevents flickering, smoother UX
+impactDescription: revealed content stays visible while the next content loads
 tags: conc, suspense, fallback, transitions
 ---
 
 ## Avoid Suspense Fallback Thrashing
 
-Wrap navigations in transitions to prevent Suspense fallbacks from appearing during fast updates. This keeps the previous content visible while loading.
+When an update suspends inside a boundary that already shows content, React replaces that content with the fallback. Mark the update as a Transition to keep the previous content visible while the next content loads.
 
-**Incorrect (fallback shows on every navigation):**
+**Incorrect (fallback replaces the page when the next one suspends):**
 
 ```typescript
 function App() {
@@ -27,7 +27,7 @@ function App() {
     </div>
   )
 }
-// Spinner flashes on every page change
+// Spinner replaces the current page while the next one loads
 ```
 
 **Correct (transition keeps previous content):**
@@ -61,6 +61,7 @@ function App() {
 ```
 
 **Benefits:**
-- No layout shift from fallback
-- Previous content remains visible
-- Navigation feels instant with visual feedback (opacity)
+- The previous content remains visible, so the fallback causes no layout shift
+- `isPending` gives immediate feedback (opacity)
+
+A new Suspense boundary inside the next page still shows its own fallback; a Transition only protects content that is already revealed.

@@ -1,0 +1,378 @@
+{
+  "assert-custom-matchers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the matcher passes, fails and works with .not without its own inversion. The Matchers<R, T> declaration type-checks and is the one in the Vitest guide.",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "refuted": "The Correct block had no type declaration, so expect(order).toBeValidOrder() did not compile (TS2339), and used await in a function that is not async. \"60-80% less code\" had no source.",
+    "hash": "f4799163d14e",
+    "against": null,
+    "audited": "Re-ran pass, fail and .not with their messages; the guide declares the same Matchers<R, T>."
+  },
+  "assert-error-messages": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: toThrow() passes when the function does not exist yet; class, substring, pattern and expect.objectContaining() match the thrown error.",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "hash": "466f49a2b65c",
+    "against": null,
+    "audited": "Re-ran toThrow() on a function that does not exist (green) and objectContaining with a wrong field (red)."
+  },
+  "assert-no-assertions-antipattern": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a test without expect passes by default and fails with expect.requireAssertions.",
+    "source": "probes/tdd/runs.test.ts",
+    "refuted": "Said that a test without assertions \"always passes\"; it fails when the code throws. Used jest.fn(), and did not name the Vitest option that enforces the rule.",
+    "hash": "97601a2849f3",
+    "against": null,
+    "audited": "Re-ran the test without expect with and without requireAssertions."
+  },
+  "assert-snapshot-testing": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a new snapshot is written and the test passes on its first local run. The guide describes writing and updating snapshots, and toMatchFileSnapshot with await.",
+    "source": "probes/vitest/snapshots.test.ts",
+    "refuted": "Recommended snapshots for new output. In TDD such a test is never red. Rewritten: expected values for new behavior, snapshots to protect existing output. Snapshotting the render() result was also wrong.",
+    "hash": "fff88ba4013f",
+    "against": null,
+    "audited": "Looked for a first run that is red: with CI set a missing snapshot fails, but the local run that TDD uses is green."
+  },
+  "assert-specific-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a boolean comparison fails with \"expected false to be true\", and a specific matcher prints the received value. toContain with an equal object fails and toContainEqual passes (probes/tdd/test-doubles-and-data.test.ts).",
+    "source": "probes/vitest/assertions.test.ts",
+    "refuted": "The failure messages in the comments were not those of Vitest, and \"2-5x faster debugging\" had no source. The reference was the Jest documentation. Second pass: Advised toContain for one entry. For an object it compares by identity and fails.",
+    "hash": "40e535bdcc6f",
+    "against": null,
+    "audited": "Ran toContain with an object literal: it fails, because it compares by identity, so the advice \"toContain for one entry\" broke for the array in the example."
+  },
+  "cycle-maintain-test-list": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Step 1 of Canon TDD is the list, step 2 turns exactly one item into a test. it.todo entries were executed and are reported as todo (probes/vitest/assertions.test.ts).",
+    "source": "https://newsletter.kentbeck.com/p/canon-tdd",
+    "refuted": "Kept the list in a comment, which no report shows. Vitest has test.todo for it.",
+    "hash": "b0a343673324",
+    "against": null,
+    "audited": "Opened Canon TDD: the list first, then exactly one item; todo entries are reported as todo."
+  },
+  "cycle-minimal-code-to-pass": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the untested cache returns old data after an update while the test is green. The third of the Three Laws of TDD says to write no more code than is sufficient to pass the failing test.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "refuted": "The Correct implementation used this.repository, which the class did not declare (TS2339).",
+    "hash": "da2f9448f158",
+    "against": null,
+    "audited": "Re-ran the cache version after an update: old data, green test. Opened the third law on the page."
+  },
+  "cycle-refactor-after-green": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Beck: refactor optionally, not further than necessary, do not abstract too soon, and do not mix it with making the test pass. Fowler: neglecting this step is the most common way to get TDD wrong. Both versions of the example were executed with the same result.",
+    "source": "https://newsletter.kentbeck.com/p/canon-tdd",
+    "refuted": "Said that the phase \"is not optional\" and asked for extraction of repeated code each time. Canon TDD says \"optionally refactor\" and \"duplication is a hint, not a command\". The look is mandatory, the change is not.",
+    "hash": "e704fd1e434e",
+    "against": null,
+    "audited": "Re-ran both versions: 165 each. Both pages support the separate step; Beck calls it optional and warns about early abstraction."
+  },
+  "cycle-small-increments": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Shore: with only a few lines since the mistake, it is easy to find and fix. The tests type-check.",
+    "source": "https://www.jamesshore.com/v2/blog/2005/red-green-refactor",
+    "refuted": "\"2-5x faster debugging\" and \"30 seconds to 2 minutes\" per step had no source for this claim. Two of its tests passed no password to a function that must reject weak ones.",
+    "hash": "3bc9b574f78f",
+    "against": null,
+    "audited": "Opened the page: it asks for a few lines per step; the three tests need no order."
+  },
+  "cycle-verify-test-fails-first": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the weak assertion passes against a stub that accepts everything; the exact one fails. James Shore's steps say to run the test and watch it fail. The Vitest guide says to reproduce a bug with a failing test first.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "refuted": "The Correct block declared the same function twice in one file, which does not compile, and its Incorrect example was a correct test. Replaced by a test that cannot fail.",
+    "hash": "b1e039e3d673",
+    "against": null,
+    "audited": "Re-ran both assertions against a stub that accepts everything: only the exact one is red."
+  },
+  "cycle-write-test-first": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a test with a value copied from the output passes on the bug, and the value from the requirement fails. Canon TDD names both mistakes: pasting computed values into the test, and converting the whole list into tests at once.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "refuted": "The Correct block wrote three tests before any code. Kent Beck names that a mistake in Canon TDD. \"Prevents 40-90% of defects\" had no source on the page. Now one test, then its code.",
+    "hash": "1770dad1dacc",
+    "against": null,
+    "audited": "Re-ran the copied value (green on the bug) and the required value (red); Beck lists the copied value as a mistake."
+  },
+  "data-avoid-mystery-guests": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page is the origin of the term: the reader cannot see cause and effect because part of the fixture is outside the test method. It also advises file names that make the content obvious. (The site has no https; the source is its archived copy.)",
+    "source": "https://web.archive.org/web/2024/http://xunitpatterns.com/Obscure%20Test.html",
+    "refuted": "\"2-3x faster test comprehension\" had no source.",
+    "hash": "02b294fcf8d7",
+    "against": null,
+    "audited": "Opened the page: Mystery Guest is listed as a cause of an obscure test; the Correct block shows the missing permission."
+  },
+  "data-builder-pattern": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a builder that mutates itself and returns this leaks a discount into a second order built from the same base; the immutable version does not. Pryce describes the pattern with safe defaults.",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "refuted": "Its Correct builder was mutable and shared state between orders. \"Reduces setup code by 40-60%\" and \"5+ optional fields\" had no source. A factory comes first; impact lowered to LOW.",
+    "hash": "4d9718c9099a",
+    "against": null,
+    "audited": "Re-ran a builder that returns this: the discount leaks into the second order; the immutable one stays clean."
+  },
+  "data-minimal-setup": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Chapter 12: a test body should contain all of the information needed to understand it, without irrelevant or distracting information.",
+    "source": "https://abseil.io/resources/swe-book/html/ch12.html",
+    "refuted": "\"2-5x faster test execution\" had no source; object literals cost no measurable time. The reference was a Rails article. Impact lowered to MEDIUM.",
+    "hash": "36674fb2931e",
+    "against": null,
+    "audited": "Opened chapter 12: a concise test has no distracting information; checked that the smaller test still covers the same rule."
+  },
+  "data-unique-identifiers": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Vitest runs test files in parallel by default, so files share a database at the same time. Fowler describes data left in a database as a cause of failures in other tests.",
+    "source": "https://vitest.dev/guide/parallelism",
+    "refuted": "Claimed \"no cleanup needed between tests\". The rows stay and break every query that counts or lists. The hand-made id is replaced by crypto.randomUUID(). Impact lowered to MEDIUM.",
+    "hash": "ad583cbbcb04",
+    "against": null,
+    "audited": "Searched for a fixed key that survives in the Correct block: none; Fowler describes rows left in a database as a cause of failures."
+  },
+  "data-use-factories": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article recommends minimal defaults, with each test stating what it relies on. The factory type-checks, and a missing required field is a type error in the factory.",
+    "source": "https://radan.dev/articles/test-factories-principal-of-minimal-defaults",
+    "refuted": "\"Reduces setup code by 60-80%\" had no source. The factory used Math.random() for ids and new Date() for dates, against isolate-deterministic-tests. The article has moved to radan.dev.",
+    "hash": "94123095bc84",
+    "against": null,
+    "audited": "Type-checked a factory without a required field: the declared return type reports it, also with the Partial spread."
+  },
+  "design-aaa-pattern": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page describes set up, act, check, and says that comments for each part are not needed.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#structuring-a-test",
+    "refuted": "\"2-3x more readable\" had no source. Called the section comments helpful; the documentation says you do not need them.",
+    "hash": "15aa36e0b573",
+    "against": null,
+    "audited": "Opened the page: set up, act, check, without comments; each Correct test has one action."
+  },
+  "design-avoid-logic-in-tests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: an expected value computed with the constant of the code passes for a wrong constant, and the literal fails. The Google Testing Blog shows the same error.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "hash": "507c2bf062e5",
+    "against": null,
+    "audited": "Re-ran the computed value with a wrong constant (green) and the literal (red)."
+  },
+  "design-descriptive-test-names": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page asks for names that describe the specific behavior; the AI guide prefers short names over \"should correctly return ...\".",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#naming-tests",
+    "refuted": "Recommended three naming patterns at once, first unit_scenario_expected from .NET. Its reference returned HTTP 403. \"2-3x faster\" had no source.",
+    "hash": "14062a16eb2b",
+    "against": null,
+    "audited": "Opened the page: it rejects \"works correctly\" for the same reason."
+  },
+  "design-one-assertion-per-test": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page asks for one behavior per test and names \"and\" in a test name as the sign to split. That a test stops at the first failed expect is executed in probes/vitest/assertions.test.ts.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#one-behavior-per-test",
+    "refuted": "\"Reduces diagnosis time to O(1)\" has no meaning here. The Correct block split the facts about one created user over three tests that repeat the same call.",
+    "hash": "f0624bb0e424",
+    "against": null,
+    "audited": "Opened the page: it names \"and\" in a title as the sign to split; the three tests need no order."
+  },
+  "design-test-behavior-not-implementation": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: after a rename of the private field, the behavior test passes and the internal lookup finds nothing. Dodds describes both effects: false negatives on refactoring and false positives on broken code.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "refuted": "Used jest.spyOn, and await in a function that is not async (TS1308). \"Reduces brittleness by 50-80%\" had no source.",
+    "hash": "9e22fd859285",
+    "against": null,
+    "audited": "Re-ran the renamed field: the behavior test stays green; Dodds describes both effects."
+  },
+  "design-test-edge-cases": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: Math.floor instead of Math.ceil passes the happy-path test and fails for 11 items.",
+    "source": "probes/tdd/weak-and-strong-tests.test.ts",
+    "refuted": "\"Catches 60-80% of production bugs\" and \"happy path tests alone miss most bugs\" had no source. toThrow() without a message accepted any error.",
+    "hash": "ebdb514b841d",
+    "against": null,
+    "audited": "Re-ran Math.floor: green for 100 items, red for 11."
+  },
+  "isolate-deterministic-tests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: vi.setSystemTime() fixes Date without useFakeTimers(), an injected random source gives a fixed order, and an unchanged order is a valid shuffle. TZ set in the config file reached the tests (scratch).",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "refuted": "Used jest.useFakeTimers() and restored the clock at the end of the test, which is skipped when an assertion fails. Moved to afterEach.",
+    "hash": "e1741d4f193d",
+    "against": null,
+    "audited": "Set TZ in the config file and read it in forks and in threads; checked that useRealTimers() also ends a setSystemTime() without fake timers."
+  },
+  "isolate-mock-external-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a typed vi.fn rejects a wrong result at type level, and toHaveBeenCalledWith accepts any arguments. Vitest (when to mock): replace what is slow, flaky or has side effects, database calls included. SWE book ch. 13: prefer realism over isolation.",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "refuted": "Told to mock every database and file system. That hides wrong SQL, and it contradicted the vitest skill. \"10-100x faster\" had no source. Used jest.fn(). Second pass: Said that a changed signature fails the type check; only a changed result does. Told the reader never to mock the database, against the cited page.",
+    "hash": "d2aa6d0eb1df",
+    "against": null,
+    "audited": "Asserted a wrong argument with toHaveBeenCalledWith on a typed vi.fn: no type error; a wrong result is one. Opened the page: it replaces slow database calls."
+  },
+  "isolate-no-shared-state": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a test that uses the state of the test before it passes in file order, fails with -t and fails in a shuffled run. The fixture now runs the example of the rule.",
+    "source": "probes/tdd/runs.test.ts",
+    "refuted": "\"Eliminates 74% of test order dependency bugs\" had no source. The Correct block tested an array of the test itself instead of createUser(). Second pass: The Incorrect block passed alone and in every order: removing a book from an empty cart also gives an empty cart. The second test now adds an item.",
+    "hash": "415ede7198fa",
+    "against": null,
+    "audited": "Ran the Incorrect block with a simple cart: \"removes an item\" passed alone, so the block did not show the problem."
+  },
+  "isolate-prefer-stubs-over-mocks": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: when the reads are batched, the call-count assertion fails and the assertion on the charged amount passes. SWE book ch. 13: verify interactions only for state-changing functions.",
+    "source": "probes/tdd/test-doubles-and-data.test.ts",
+    "refuted": "Used jest.fn(). The Correct test of the query asserted a class on document.body that has no relation to the stubbed data.",
+    "hash": "f3c98d8329a9",
+    "against": null,
+    "audited": "Re-ran a batched read: the call count fails, the charged amount passes."
+  },
+  "isolate-use-dependency-injection": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Chapter 13 introduces dependency injection as the way to make code testable with doubles. The parameter-object example type-checks. Vitest can replace the import with vi.mock, so the rule no longer says impossible. Executed: vi.spyOn(SmtpClient.prototype, \"send\") also replaces the hidden client.",
+    "source": "https://abseil.io/resources/swe-book/html/ch13.html",
+    "refuted": "Said that a hard-coded dependency is \"impossible to test\"; vi.mock replaces it. The Correct class did not compile (userEmail is not on the insert result, TS2339). Impact lowered to MEDIUM. Second pass: Said that only vi.mock can replace the client.",
+    "hash": "f19dd830efee",
+    "against": null,
+    "audited": "Replaced the hidden client with vi.spyOn on the class prototype, so \"only through vi.mock\" was false."
+  },
+  "org-file-structure": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide recommends the test next to the source, accepts a separate folder and puts consistency first. The default include pattern in the installed defaults does not match user_tests.ts or userStuff.ts.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#file-layout",
+    "refuted": "Presented only as untidy, but two of its files would never run in Vitest. Referred to the Jest testMatch option. Playwright .spec files were not kept away from Vitest. Impact lowered to LOW.",
+    "hash": "40987068db40",
+    "against": null,
+    "audited": "Compared each file name with the default include pattern; the last two do not match."
+  },
+  "org-group-by-behavior": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Chapter 12 has a section \"Test Behaviors, Not Methods\". The Vitest guide accepts one describe per function and advises one or two levels; the rule names both cases.",
+    "source": "https://abseil.io/resources/swe-book/html/ch12.html",
+    "refuted": "The Incorrect block was bad because of the names \"test 1\" and \"test 2\", not because of the grouping. \"2-3x faster\" had no source.",
+    "hash": "312518dc2f71",
+    "against": null,
+    "audited": "Opened both pages: chapter 12 has the section \"Test Behaviors, Not Methods\", the Vitest page limits the nesting."
+  },
+  "org-parameterized-tests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the title \"rejects $email: $reason\" prints as \"rejects user@: missing domain\", and each row is a separate result. test.for passes the test context (API page).",
+    "source": "probes/tdd/runs.test.ts",
+    "refuted": "Mixed valid and invalid input in one table with an expected boolean, so one test had two behaviors. \"50-70% less code\" had no source. Referred to Jest.",
+    "hash": "2fd714afa394",
+    "against": null,
+    "audited": "Re-ran the title with $email and $reason."
+  },
+  "org-setup-teardown": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The hooks page documents the semantics; the test context page says that fixtures are initialized based on usage. xUnit Patterns names hidden implicit setup as a cause of obscure tests.",
+    "source": "https://vitest.dev/api/hooks",
+    "refuted": "Referred to the Jest documentation and did not know test.extend fixtures. \"30-50% less duplication\" had no source.",
+    "hash": "375f423c7381",
+    "against": null,
+    "audited": "Ran an extended fixture next to a test that does not ask for it: created only for the test that does."
+  },
+  "org-test-utilities": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Chapter 12: tests should be DAMP, not DRY. Testing Library documents a custom render for providers. The helper type-checks against @tanstack/react-query and Testing Library.",
+    "source": "https://abseil.io/resources/swe-book/html/ch12.html",
+    "refuted": "Taught only extraction, without the limit that a helper must not hide the behavior. Its example used supertest, which this pack does not cover. \"40-60%\" had no source. Audit: The helper nested the provider in the element, so rerender lost it.",
+    "hash": "f9216c27ce72",
+    "against": null,
+    "audited": "Called rerender with a nested provider (throws) and with the wrapper option (render-helper)."
+  },
+  "perf-avoid-network-calls": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page recommends MSW and shows the same three hooks. The example type-checks against msw 3.0.13; the behavior of the hooks and of onUnhandledFrame is executed in probes/msw.",
+    "source": "https://vitest.dev/guide/mocking/requests",
+    "refuted": "Named jest.fn() as an alternative, had no hooks for the server and did not fail on a request without a handler. \"10-100x faster\" had no source. Second pass: Said that onUnhandledFrame: \"error\" fails the test. It rejects the request.",
+    "hash": "9f7b382f3fde",
+    "against": null,
+    "audited": "Compared \"fails a test\" with the msw runs: the request rejects, and a component that catches the error can keep the test green."
+  },
+  "perf-avoid-sleep": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Fowler: never use bare sleeps, use a callback or polling. Testing Library documents findBy as getBy plus waitFor. vi.waitFor is executed in probes/vitest/async.test.ts.",
+    "source": "https://martinfowler.com/articles/nonDeterminism.html",
+    "refuted": "\"Eliminates 54% of async flakiness\" had no source on the page. Used waitFor with getBy where findBy is the documented form, used the DOM waitFor for a queue, and read a field of an unknown value (TS18046).",
+    "hash": "35ed45eec8bd",
+    "against": null,
+    "audited": "Opened the page: \"never use bare sleeps\", use a callback or polling, as the three examples do."
+  },
+  "perf-fast-unit-tests": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The recipe documents --since-last-run, the performance guide the parts of the Duration line, and config/slowtestthreshold the 300 ms default.",
+    "source": "https://vitest.dev/guide/recipes/affected-tests",
+    "refuted": "Its example repeated perf-avoid-network-calls, and the rule gave no way to get a short loop. It now names the Vitest commands.",
+    "hash": "7a78bfe511e3",
+    "against": null,
+    "audited": "Ran a 350 ms test: the default reporter lists it below its file; the Duration line prints the shares."
+  },
+  "perf-fix-flaky-tests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: one failure in repeats fails the test, retry hides two failures, and controlled promises make the racy implementation fail every time while the ordered one passes. The shuffle seed is printed (scratch).",
+    "source": "probes/tdd/runs.test.ts",
+    "refuted": "The Correct block replaced the concurrent call by a sequential one, so the race was no longer tested, and used jest.fn(). It did not mention repeats or the shuffle seed.",
+    "hash": "3bc16b0324cb",
+    "against": null,
+    "audited": "Re-ran repeats, retry and both drafts; ran --sequence.shuffle: it prints the seed."
+  },
+  "perf-parallelize-tests": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page says that files run in parallel by default and tests in a file in sequence, and that concurrent does not help synchronous tests. Executed in scratch: fileParallelism: false in one project runs only its files in sequence. VITEST_POOL_ID is executed in probes/vitest.",
+    "source": "https://vitest.dev/guide/parallelism",
+    "refuted": "Showed a Jest config, and named the option \"threads\" for Vitest, which does not exist in Vitest 5. \"50-80% less time\" had no source; parallel files are the default.",
+    "hash": "47ae2a4432af",
+    "against": null,
+    "audited": "Ran two projects: files of the first overlap, files of the one with fileParallelism: false do not; pool ids are 1 and 2."
+  },
+  "strat-coverage-targets": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Fowler: coverage finds untested code and is of little use as a number for quality; he would be suspicious of 100%. The Vitest page documents include, glob thresholds and perFile; the configs type-check.",
+    "source": "https://martinfowler.com/bliki/TestCoverage.html",
+    "refuted": "The table of targets per module type and \"2-3x better ROI\" had no source. The Google article that it cited says that there is no ideal number. No Vitest configuration was shown.",
+    "hash": "4df80ae5dc5c",
+    "against": null,
+    "audited": "Ran coverage-v8: an unimported file appears only with include, a missing else gives 50% branches and 100% lines, perFile fails on one weak file."
+  },
+  "strat-e2e-critical-paths": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Google: focus on many unit tests, some integration tests and few end-to-end tests. The Playwright page recommends user-facing locators and web-first assertions. The example type-checks against @playwright/test 1.66.1.",
+    "source": "https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html",
+    "refuted": "The Correct test used page.fill and page.click with CSS and test ids and a page that did not exist in its scope, against the playwright skill. The run times and counts were invented.",
+    "hash": "c04ad382a7c6",
+    "against": null,
+    "audited": "Opened both pages: a small number of end-to-end tests, and user-facing locators."
+  },
+  "strat-integration-boundaries": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Vocke: narrow integration tests live at the boundary of your service, and contract tests keep the test doubles faithful. Pact describes the shared contract between consumer and provider.",
+    "source": "https://martinfowler.com/articles/practical-test-pyramid.html",
+    "refuted": "Used supertest with an undefined app. A route handler takes a Request, so the example now needs no server. Impact raised to MEDIUM, because a wrong contract breaks the frontend with every unit test green. Second pass: The Correct block used fixed emails, against data-unique-identifiers: with rows that stay in the database the first test gets 409 on its second run.",
+    "hash": "cfde77e0bc0c",
+    "against": null,
+    "audited": "Read the Correct block against data-unique-identifiers: a fixed email gives 409 on the second run when the rows stay in the database (not executed)."
+  },
+  "strat-mutation-testing": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in scratch with Stryker 10.2.0 and Vitest 5.1.2, also with the command in the rule: the weak test leaves \"price / 0.2\" alive (score 33%), the exact values kill all 3 mutants. No probe, because Stryker is not in this workspace.",
+    "source": "https://stryker-mutator.io/docs/stryker-js/vitest-runner/",
+    "refuted": "Said that a tool changes 0.2 to 0.3; Stryker created no such mutant. The score bands (90%, 70%) and \"30-50% more weak assertions\" had no source. No install or run command was given.",
+    "hash": "94e2906023ad",
+    "against": null,
+    "audited": "Ran Stryker 10.2.0 with the command of the rule: 33.33% with two survivors for the weak test, 100% for the exact values."
+  },
+  "strat-test-pyramid": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Vocke gives two rules: a bug found by a higher-level test needs a lower-level test, and push tests as far down as you can. He also says to avoid duplication between the levels.",
+    "source": "https://martinfowler.com/articles/practical-test-pyramid.html",
+    "refuted": "All numbers were invented: run times, $10,000 against $100 a month, 70-80% unit tests, 100 ms per test. The last one contradicted perf-fast-unit-tests, which says that no such limit exists.",
+    "hash": "4b5a561fcd67",
+    "against": null,
+    "audited": "Opened the page: lower-level test for a higher-level failure, and tests as far down as possible."
+  }
+}

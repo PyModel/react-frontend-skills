@@ -1,79 +1,47 @@
 ---
 title: Test Integration at Service Boundaries
-impact: LOW
-impactDescription: prevents integration failures in production
-tags: strat, integration, boundaries, contracts
+impact: MEDIUM
+impactDescription: two modules can pass their own tests and still disagree about a field name
+tags: strat, integration, boundaries, contracts, api
 ---
 
 ## Test Integration at Service Boundaries
 
-Integration tests should verify contracts between components - API shapes, database schemas, and service interfaces. Test the boundaries, not the internals.
+An integration test checks what one side promises to the other: status codes, the shape of the response, errors. Do not check how the other side stores the data.
 
-**Incorrect (testing implementation through integration):**
+**Incorrect (breaks when a column is renamed or the hash changes):**
 
 ```typescript
-test('user creation flow', async () => {
-  // Testing implementation details through integration test
-  const result = await request(app)
-    .post('/api/users')
-    .send({ email: 'test@example.com', name: 'Alice' })
+import { expect, it } from 'vitest'
 
-  // Checking database internals
-  const dbRecord = await db.query('SELECT * FROM users WHERE email = $1', ['test@example.com'])
-  expect(dbRecord.rows[0].password_hash).toMatch(/^\$2b\$/)  // bcrypt format
-  expect(dbRecord.rows[0].created_at).toBeDefined()
-
-  // Checking email service internals
-  const sentEmails = mockEmailService.getSentEmails()
-  expect(sentEmails[0].template).toBe('welcome-v2')
-  expect(sentEmails[0].templateVars.activationLink).toMatch(/\/activate\//)
+it('creates a user', async () => {
+  await POST(jsonRequest('/api/users', { email: 'a@example.com', password: 'S3cure-pass' }))
+  const row = await db.users.findByEmail('a@example.com')
+  expect(row).toMatchObject({ password_hash: expect.stringMatching(/^\$2b\$/) })
 })
 ```
 
-**Correct (testing boundary contracts):**
+**Correct (what the client receives, for success and errors):**
 
 ```typescript
-describe('POST /api/users', () => {
-  it('returns created user with id', async () => {
-    const response = await request(app)
-      .post('/api/users')
-      .send({ email: 'test@example.com', name: 'Alice' })
+import { expect, it } from 'vitest'
 
-    // Test API contract, not implementation
-    expect(response.status).toBe(201)
-    expect(response.body).toMatchObject({
-      id: expect.any(String),
-      email: 'test@example.com',
-      name: 'Alice'
-    })
-  })
+it('returns the new user without the password', async () => {
+  const email = `${crypto.randomUUID()}@example.com`
+  const response = await POST(jsonRequest('/api/users', { email, password: 'S3cure-pass' }))
+  expect(response.status).toBe(201)
+  expect(await response.json()).toEqual({ id: expect.any(String), email })
+})
 
-  it('returns 400 for invalid email', async () => {
-    const response = await request(app)
-      .post('/api/users')
-      .send({ email: 'invalid', name: 'Alice' })
-
-    expect(response.status).toBe(400)
-    expect(response.body.error).toBeDefined()
-  })
-
-  it('returns 409 for duplicate email', async () => {
-    await createUser({ email: 'existing@example.com' })
-
-    const response = await request(app)
-      .post('/api/users')
-      .send({ email: 'existing@example.com', name: 'Bob' })
-
-    expect(response.status).toBe(409)
-  })
+it('answers 409 for an email that exists', async () => {
+  const { email } = await createUser({ email: `${crypto.randomUUID()}@example.com` })
+  const response = await POST(jsonRequest('/api/users', { email, password: 'S3cure-pass' }))
+  expect(response.status).toBe(409)
 })
 ```
 
-**Integration test focus:**
-- HTTP status codes and response shapes
-- Database constraints and relationships
-- Queue message formats
-- External API contracts
-- Error handling at boundaries
+- A handler that takes a `Request` and returns a `Response`, such as a Next.js route handler, needs no running server.
+- Share one schema between the server and the client, and parse the mock responses with it. The mocks then cannot drift.
+- For services of different teams, use contract tests such as Pact.
 
-Reference: [Contract Testing - Pact](https://docs.pact.io/)
+Reference: [The Practical Test Pyramid: integration and contract tests](https://martinfowler.com/articles/practical-test-pyramid.html), [Pact](https://docs.pact.io/)

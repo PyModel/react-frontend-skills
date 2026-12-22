@@ -7,23 +7,21 @@ tags: bundle, preprocessors, sass, less, css, compatibility
 
 ## Avoid Sass/Less Preprocessors
 
-Tailwind CSS is incompatible with Sass, Less, and Stylus preprocessors. Modern CSS and Tailwind's built-in features replace the need for these tools.
+Tailwind CSS v4 is not designed to be used with Sass, Less or Stylus. Tailwind is the preprocessor: it bundles imports and flattens nesting, and native CSS covers variables and math.
 
-**Incorrect (preprocessor syntax):**
+**Incorrect (Sass and Tailwind syntax in one file):**
 
 ```scss
 // styles.scss
-@import "tailwindcss"; // May fail with preprocessor
+@import "tailwindcss"; // Sass processes this import first
 
 .card {
-  @apply bg-white rounded-lg;
+  $padding: 1rem;
+  padding: $padding;
 
   &:hover {
     @apply shadow-lg;
   }
-
-  $padding: 1rem;
-  padding: $padding;
 }
 ```
 
@@ -33,21 +31,24 @@ Tailwind CSS is incompatible with Sass, Less, and Stylus preprocessors. Modern C
 /* styles.css */
 @import "tailwindcss";
 
-@utility card {
-  @apply bg-white rounded-lg;
+@layer components {
+  .card {
+    background-color: var(--color-white);
+    border-radius: var(--radius-lg);
+    padding: --spacing(4);
 
-  &:hover {
-    @apply shadow-lg;
+    &:hover {
+      box-shadow: var(--shadow-lg);
+    }
   }
-
-  padding: var(--spacing-4);
 }
 ```
 
-**Native CSS alternatives:**
-- CSS nesting (built in)
-- CSS custom properties (replace Sass variables)
-- `@theme` directive (replace Sass maps)
-- `calc()` and modern CSS functions
+There is one `--spacing` base variable, not one per step: `var(--spacing-4)` is undefined. Use the `--spacing(4)` function.
 
-Reference: [Tailwind CSS Compatibility](https://tailwindcss.com/docs/compatibility)
+**Replacements:**
+- Sass variables: `@theme` for tokens that need utilities, `:root` custom properties for the rest
+- Sass nesting: CSS nesting
+- Sass math and color functions: `calc()`, `round()`, `color-mix()`, `--alpha()`
+
+Reference: [Tailwind CSS Compatibility](https://tailwindcss.com/docs/compatibility#sass-less-and-stylus)

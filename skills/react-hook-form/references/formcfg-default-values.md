@@ -1,57 +1,47 @@
 ---
 title: Always Provide defaultValues for Form Initialization
-impact: CRITICAL
-impactDescription: prevents undefined state bugs and enables reset() functionality
+impact: HIGH
+impactDescription: prevents uncontrolled inputs and a wrong isDirty
 tags: formcfg, default-values, initialization, useForm
 ---
 
 ## Always Provide defaultValues for Form Initialization
 
-Omitting `defaultValues` causes undefined state conflicts with controlled components and breaks `reset()` functionality. Always provide explicit defaults, using empty strings instead of undefined.
+`defaultValues` is what React Hook Form compares and resets to. Without it a field starts as `undefined`: a `Controller` input switches from uncontrolled to controlled, and a field that the user fills and empties again stays dirty. Give every field a default, and use an empty string instead of `undefined`.
 
-**Incorrect (no defaultValues, breaks reset and controlled components):**
+**Incorrect (React warns about an uncontrolled input, and isDirty stays true after clearing):**
 
-```typescript
-const { register, reset, handleSubmit } = useForm()
-
-function ProfileForm({ user }: { user: User }) {
-  useEffect(() => {
-    reset(user)  // reset() won't restore to "initial" state without defaultValues
-  }, [user, reset])
+```tsx
+function ProfileForm() {
+  const { control, register, handleSubmit } = useForm<ProfileValues>()
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('firstName')} />  {/* undefined initial value */}
-      <input {...register('lastName')} />
+      <label>First name <input {...register('firstName')} /></label>
+      <Controller control={control} name="lastName" render={({ field }) => <label>Last name <input {...field} /></label>} />
     </form>
   )
 }
 ```
 
-**Correct (explicit defaultValues enable proper reset):**
+**Correct (every field has a default):**
 
-```typescript
-const { register, reset, handleSubmit } = useForm({
-  defaultValues: {
-    firstName: '',
-    lastName: '',
-  },
-})
-
-function ProfileForm({ user }: { user: User }) {
-  useEffect(() => {
-    reset(user)  // reset() properly restores to defaultValues when called without args
-  }, [user, reset])
+```tsx
+function ProfileForm() {
+  const { control, register, handleSubmit } = useForm<ProfileValues>({
+    defaultValues: { firstName: '', lastName: '' },
+  })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('firstName')} />
-      <input {...register('lastName')} />
+      <label>First name <input {...register('firstName')} /></label>
+      <Controller control={control} name="lastName" render={({ field }) => <label>Last name <input {...field} /></label>} />
     </form>
   )
 }
 ```
 
-**Note:** Avoid using custom objects with prototype methods (Moment, Luxon) as defaultValues. Use plain objects or primitives.
+- `reset(user)` makes `user` the new defaults. A later `reset()` returns to `user`, not to the original `defaultValues`.
+- Prefer plain objects and primitives. A class instance, such as a Dayjs or Moment object, is not cloned: replace it, never mutate it (see `adv-opaque-types`).
 
 Reference: [useForm - defaultValues](https://react-hook-form.com/docs/useform)

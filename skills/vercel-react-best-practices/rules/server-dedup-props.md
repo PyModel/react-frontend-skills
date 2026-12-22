@@ -26,7 +26,7 @@ RSC→client serialization deduplicates by object reference, not value. Same ref
 
 // Client: transform there
 'use client'
-const sorted = useMemo(() => [...usernames].sort(), [usernames])
+const sorted = useMemo(() => usernames.toSorted(), [usernames])
 ```
 
 **Nested deduplication behavior:**

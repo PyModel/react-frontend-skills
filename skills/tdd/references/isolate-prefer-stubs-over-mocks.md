@@ -1,72 +1,46 @@
 ---
 title: Prefer Stubs Over Mocks for Queries
 impact: HIGH
-impactDescription: reduces test brittleness
+impactDescription: an assertion on a read call fails when you batch or cache reads, although the result is the same
 tags: isolate, stubs, mocks, test-doubles
 ---
 
 ## Prefer Stubs Over Mocks for Queries
 
-Use stubs (return canned responses) for methods that return data. Reserve mocks (verify interactions) for methods that perform actions. Over-mocking leads to brittle tests.
+A stub returns prepared data. A mock also checks that it was called. For a function that only reads, check the result that depends on the data. Check the call only for a function that changes something outside, such as `sendEmail` or `charge`.
 
-**Incorrect (mocking everything):**
+**Incorrect (breaks when the prices are read in one call):**
 
 ```typescript
-test('displays user profile', async () => {
-  const mockUserService = {
-    getById: jest.fn().mockResolvedValue({ id: '123', name: 'Alice' }),
-    getPreferences: jest.fn().mockResolvedValue({ theme: 'dark' }),
-    getAvatar: jest.fn().mockResolvedValue('/avatar.png')
-  }
+import { expect, it, vi } from 'vitest'
 
-  await renderProfile('123', mockUserService)
+it('charges the total', async () => {
+  const getPrice = vi.fn(async (_id: string) => 50)
+  const charge = vi.fn(async (_amount: number) => {})
 
-  // Verifying query calls creates coupling to implementation
-  expect(mockUserService.getById).toHaveBeenCalledWith('123')
-  expect(mockUserService.getPreferences).toHaveBeenCalledWith('123')
-  expect(mockUserService.getAvatar).toHaveBeenCalledWith('123')
-  // Test breaks if we batch these calls or change call order
+  await checkout(['a', 'b'], { getPrice, charge })
+
+  expect(getPrice).toHaveBeenCalledTimes(2)
+  expect(getPrice).toHaveBeenNthCalledWith(1, 'a')
+  expect(charge).toHaveBeenCalled()
 })
 ```
 
-**Correct (stubs for queries, mocks for commands):**
+**Correct (stub the query, verify the command):**
 
 ```typescript
-test('displays user profile with preferences', async () => {
-  // Stub: just provide data, don't verify calls
-  const userService = {
-    getById: async () => ({ id: '123', name: 'Alice' }),
-    getPreferences: async () => ({ theme: 'dark' }),
-    getAvatar: async () => '/avatar.png'
-  }
+import { expect, it, vi } from 'vitest'
 
-  const { getByText, getByRole } = await renderProfile('123', userService)
+it('charges the total once', async () => {
+  const prices: Record<string, number> = { a: 20, b: 30 }
+  const charge = vi.fn(async (_amount: number) => {})
 
-  // Assert on observable output, not internal calls
-  expect(getByText('Alice')).toBeInTheDocument()
-  expect(document.body).toHaveClass('theme-dark')
-})
+  await checkout(['a', 'b'], { getPrice: async (id) => prices[id] ?? 0, charge })
 
-test('saves updated preferences', async () => {
-  // Mock: verify the command was called correctly
-  const mockUserService = {
-    getById: async () => ({ id: '123', name: 'Alice' }),
-    getPreferences: async () => ({ theme: 'dark' }),
-    savePreferences: jest.fn().mockResolvedValue({ success: true })
-  }
-
-  await updateTheme('123', 'light', mockUserService)
-
-  // Commands should be verified
-  expect(mockUserService.savePreferences).toHaveBeenCalledWith('123', {
-    theme: 'light'
-  })
+  expect(charge).toHaveBeenCalledExactlyOnceWith(50)
 })
 ```
 
-**Guidelines:**
-- **Queries** (return data, no side effects): Use stubs
-- **Commands** (perform actions, have side effects): Use mocks
-- When in doubt, stub it
+The amount 50 proves that the prices were read. No second check is necessary.
 
-Reference: [Mocks Aren't Stubs - Martin Fowler](https://martinfowler.com/articles/mocksArentStubs.html)
+Reference: [Software Engineering at Google: interaction testing](https://abseil.io/resources/swe-book/html/ch13.html), [Mocks Aren't Stubs, Martin Fowler](https://martinfowler.com/articles/mocksArentStubs.html)

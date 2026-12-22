@@ -1,116 +1,57 @@
 ---
 title: Export Both Schemas and Inferred Types
-impact: HIGH
-impactDescription: Exporting only schemas forces consumers to derive types themselves; exporting both reduces boilerplate and improves DX
+impact: MEDIUM
+impactDescription: consumers import a named type, and client code that needs only the type does not load Zod
 tags: type, export, module, organization
 ---
 
 ## Export Both Schemas and Inferred Types
 
-When defining schemas in shared modules, export both the schema and its inferred type. This saves consumers from writing `z.infer<typeof schema>` repeatedly and makes imports cleaner.
+Export the inferred type beside a shared schema. Consumers then import one name instead of repeating `z.infer<typeof ...>`. A component that needs only the type uses `import type`, which is erased, so the schema and Zod stay out of its bundle.
 
-**Incorrect (exporting only schema):**
+**Incorrect (with `verbatimModuleSyntax`, this import puts the schema and Zod in the component's bundle):**
 
-```typescript
+```tsx
 // schemas/user.ts
 import { z } from 'zod'
 
 export const userSchema = z.object({
   id: z.uuid(),
-  email: z.email(),
   name: z.string(),
-  role: z.enum(['admin', 'user']),
 })
-
-// Every consumer must derive the type
-// api/users.ts
-import { userSchema } from '@/schemas/user'
-import type { z } from 'zod'
-
-type User = z.infer<typeof userSchema>  // Repeated everywhere
 
 // components/UserCard.tsx
 import { userSchema } from '@/schemas/user'
 import type { z } from 'zod'
 
-type User = z.infer<typeof userSchema>  // Same boilerplate again
+export function UserCard({ user }: { user: z.infer<typeof userSchema> }) {
+  return <p>{user.name}</p>
+}
 ```
 
-**Correct (exporting schema and type):**
+**Correct (the type has a name and its import is erased):**
 
-```typescript
+```tsx
 // schemas/user.ts
 import { z } from 'zod'
 
 export const userSchema = z.object({
   id: z.uuid(),
-  email: z.email(),
   name: z.string(),
-  role: z.enum(['admin', 'user']),
 })
 
 export type User = z.infer<typeof userSchema>
 
-// For schemas with transforms, export both
-export const apiUserSchema = z.object({
-  id: z.string(),
-  created_at: z.string().transform(s => new Date(s)),
-})
-
-export type ApiUserInput = z.input<typeof apiUserSchema>
-export type ApiUser = z.infer<typeof apiUserSchema>
-```
-
-```typescript
-// api/users.ts - clean import
-import { userSchema, type User } from '@/schemas/user'
-
-async function getUser(id: string): Promise<User> {
-  const data = await db.users.findUnique({ where: { id } })
-  return userSchema.parse(data)
-}
-
-// components/UserCard.tsx - just the type
+// components/UserCard.tsx
 import type { User } from '@/schemas/user'
 
-function UserCard({ user }: { user: User }) {
-  return <div>{user.name}</div>
+export function UserCard({ user }: { user: User }) {
+  return <p>{user.name}</p>
 }
 ```
 
-**Organizing schema exports:**
+If the schema has transforms or defaults, export the input type too: `export type UserInput = z.input<typeof userSchema>`.
 
-```typescript
-// schemas/index.ts - barrel file for schemas
-export { userSchema, type User, type UserInput } from './user'
-export { orderSchema, type Order } from './order'
-export { productSchema, type Product } from './product'
+**Naming:** choose one style for the project. `userSchema` with `type User` works, and so does `const User = z.object(...)` with `type User`, because values and types have separate names.
 
-// Usage
-import { userSchema, type User, type Order } from '@/schemas'
-```
-
-**With enums, export the enum values too:**
-
-```typescript
-// schemas/user.ts
-export const UserRole = z.enum(['admin', 'user', 'guest'])
-export type UserRole = z.infer<typeof UserRole>
-
-export const userSchema = z.object({
-  id: z.string(),
-  role: UserRole,
-})
-
-export type User = z.infer<typeof userSchema>
-
-// Access enum values
-UserRole.options  // ['admin', 'user', 'guest']
-UserRole.enum.admin  // 'admin'
-```
-
-**When NOT to use this pattern:**
-- Internal schemas that won't be used outside the module
-- Transient schemas used only for validation (not as types)
-
-Reference: [Zod API - Type Inference](https://zod.dev/api#type-inference)
+Reference: [Zod - Inferring types](https://zod.dev/basics#inferring-types)

@@ -1,115 +1,62 @@
 ---
 title: Use Enums for Fixed String Values
-impact: CRITICAL
-impactDescription: Plain strings accept any value including typos; enums restrict to valid values and enable autocomplete
+impact: HIGH
+impactDescription: rejects typos and unknown values, and gives a literal union type
 tags: schema, enum, literal, union
 ---
 
 ## Use Enums for Fixed String Values
 
-When a field should only accept specific values (status, role, type), use `z.enum()` or `z.literal()` instead of `z.string()`. Plain strings accept any value including typos, while enums provide validation, type safety, and IDE autocomplete.
+When a field has a fixed list of values (status, role, type), use `z.enum()`. `z.string()` accepts every typo, and its type gives no help in a `switch`.
 
-**Incorrect (plain string for fixed values):**
+**Incorrect (typos pass):**
 
 ```typescript
 import { z } from 'zod'
 
 const orderSchema = z.object({
   id: z.string(),
-  status: z.string(),  // Accepts any string
-  priority: z.string(),  // No constraints
+  status: z.string(),
 })
 
-type Order = z.infer<typeof orderSchema>
-// { id: string; status: string; priority: string }
-
-// Typos and invalid values pass validation
-orderSchema.parse({
-  id: '123',
-  status: 'pendng',  // Typo passes
-  priority: 'super-urgent',  // Invalid value passes
-})
-
-function processOrder(order: Order) {
-  if (order.status === 'pending') {  // Might never match due to typos
-    // ...
-  }
-}
+orderSchema.parse({ id: '123', status: 'pendng' }) // passes
 ```
 
-**Correct (using z.enum):**
+**Correct (only the listed values pass):**
 
 ```typescript
 import { z } from 'zod'
 
-const OrderStatus = z.enum(['pending', 'processing', 'shipped', 'delivered'])
-const Priority = z.enum(['low', 'medium', 'high'])
+const orderStatus = z.enum(['pending', 'processing', 'shipped', 'delivered'])
 
 const orderSchema = z.object({
   id: z.string(),
-  status: OrderStatus,
-  priority: Priority,
+  status: orderStatus,
 })
 
-type Order = z.infer<typeof orderSchema>
-// { id: string; status: 'pending' | 'processing' | 'shipped' | 'delivered'; priority: 'low' | 'medium' | 'high' }
+type OrderStatus = z.infer<typeof orderStatus> // 'pending' | 'processing' | ...
 
-// Typos are caught at validation
-orderSchema.parse({
-  id: '123',
-  status: 'pendng',  // ZodError: Invalid enum value
-  priority: 'super-urgent',  // ZodError: Invalid enum value
-})
+orderSchema.safeParse({ id: '123', status: 'pendng' })
+// Invalid option: expected one of "pending"|"processing"|"shipped"|"delivered"
 
-// Extract enum values for reuse
-OrderStatus.options  // ['pending', 'processing', 'shipped', 'delivered']
-type OrderStatusType = z.infer<typeof OrderStatus>  // 'pending' | 'processing' | ...
+orderStatus.options // the list of values, for example for a <select>
+const openStatus = orderStatus.exclude(['delivered'])
 ```
 
-**For native TypeScript enums:**
+**When the values already exist in code,** pass the `as const` array, the object or the TypeScript enum. `z.enum()` accepts all three:
 
 ```typescript
-enum Role {
-  Admin = 'admin',
-  User = 'user',
-  Guest = 'guest',
-}
+const ROLES = ['admin', 'user', 'guest'] as const
+const roleSchema = z.enum(ROLES)
 
-// z.enum() accepts native enums and enum-like objects.
-const userSchema = z.object({
-  role: z.enum(Role),
-})
+const PRIORITY = { Low: 'low', High: 'high' } as const
+const prioritySchema = z.enum(PRIORITY) // 'low' | 'high'
 ```
 
-For numeric enums, Zod 4.6+ `.options` lists only the values. Reverse-mapping keys are not included:
-
-```typescript
-enum Priority { Low, Medium, High }
-
-z.enum(Priority).options  // [0, 1, 2]
-```
-
-**For single literal values (discriminated unions):**
-
-```typescript
-const successResponse = z.object({
-  status: z.literal('success'),
-  data: z.unknown(),
-})
-
-const errorResponse = z.object({
-  status: z.literal('error'),
-  message: z.string(),
-})
-
-const response = z.discriminatedUnion('status', [
-  successResponse,
-  errorResponse,
-])
-```
+Use `z.literal()` for one value, for example the tag of a union member (see `object-discriminated-unions`).
 
 **When NOT to use this pattern:**
-- When the set of valid values is dynamic or user-defined
-- When values come from a database that may have more options
+- The values are user-defined or come from a table: validate a string, then look it up
+- Another system adds values without notice: add a fallback with `refine-catch`, so that one new value does not reject the whole response
 
 Reference: [Zod API - Enums](https://zod.dev/api#enums)

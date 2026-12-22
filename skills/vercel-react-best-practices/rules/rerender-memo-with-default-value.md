@@ -1,38 +1,46 @@
 ---
 
-title: Extract Default Non-primitive Parameter Value from Memoized Component to Constant
+title: Extract Default Non-primitive Parameter Value to Constant
 impact: MEDIUM
-impactDescription: restores memoization by using a constant for default value
+impactDescription: keeps memoized children and hook dependencies stable
 tags: rerender, memo, optimization
 
 ---
 
-## Extract Default Non-primitive Parameter Value from Memoized Component to Constant
+## Extract Default Non-primitive Parameter Value to Constant
 
-When memoized component has a default value for some non-primitive optional parameter, such as an array, function, or object, calling the component without that parameter results in broken memoization. This is because new value instances are created on every rerender, and they do not pass strict equality comparison in `memo()`.
+An inline default for an optional array, function, or object parameter creates a new instance on every render of the component. `memo()` on the component itself still works, because it compares the props that the parent passed. The new instance breaks what the component does with the value: memoized children and hook dependencies see a change on every render.
 
-To address this issue, extract the default value into a constant.
+Extract the default value into a constant.
 
-**Incorrect (`onClick` has different values on every rerender):**
+**Incorrect (`onClick` is a new function on every render, so `AvatarButton` renders on every hover):**
 
 ```tsx
-const UserAvatar = memo(function UserAvatar({ onClick = () => {} }: { onClick?: () => void }) {
-  // ...
+const AvatarButton = memo(function AvatarButton({ onClick }: { onClick: () => void }) {
+  return <button onClick={onClick}><img src="/avatar.png" alt="Open profile" /></button>
 })
 
-// Used without optional onClick
-<UserAvatar />
+function UserAvatar({ onClick = () => {} }: { onClick?: () => void }) {
+  const [hovered, setHovered] = useState(false)
+  return (
+    <div className={hovered ? 'ring' : ''} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <AvatarButton onClick={onClick} />
+    </div>
+  )
+}
 ```
 
 **Correct (stable default value):**
 
 ```tsx
-const NOOP = () => {};
+const NOOP = () => {}
 
-const UserAvatar = memo(function UserAvatar({ onClick = NOOP }: { onClick?: () => void }) {
-  // ...
-})
-
-// Used without optional onClick
-<UserAvatar />
+function UserAvatar({ onClick = NOOP }: { onClick?: () => void }) {
+  const [hovered, setHovered] = useState(false)
+  return (
+    <div className={hovered ? 'ring' : ''} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <AvatarButton onClick={onClick} />
+    </div>
+  )
+}
 ```

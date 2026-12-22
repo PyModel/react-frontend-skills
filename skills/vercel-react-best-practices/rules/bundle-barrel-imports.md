@@ -1,60 +1,45 @@
 ---
 title: Avoid Barrel File Imports
-impact: CRITICAL
-impactDescription: 200-800ms import cost, slow builds
+impact: MEDIUM
+impactDescription: the dev server, tests and unbundled server code load only the modules they use
 tags: bundle, imports, tree-shaking, barrel-files, performance
 ---
 
 ## Avoid Barrel File Imports
 
-Import directly from source files instead of barrel files to avoid loading thousands of unused modules. **Barrel files** are entry points that re-export multiple modules (e.g., `index.js` that does `export * from './module'`).
+A **barrel file** is an entry point that re-exports many modules, such as an `index.ts` with `export * from './module'`. Code that runs unbundled (tests, scripts, packages in `serverExternalPackages`) loads every module behind it, and a bundler must analyze them all. Some icon and component libraries have [up to 10,000 re-exports](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js) in their entry file.
 
-Popular icon and component libraries can have **up to 10,000 re-exports** in their entry file. For many React packages, **it takes 200-800ms just to import them**, affecting both development speed and production cold starts.
+A production bundle drops unused exports from both forms. It keeps a module that does work at the top level, also when nobody uses its exports.
 
-**Why tree-shaking doesn't help:** When a library is marked as external (not bundled), the bundler can't optimize it. If you bundle it to enable tree-shaking, builds become substantially slower analyzing the entire module graph.
-
-**Incorrect (imports entire library):**
+**Incorrect (loads every component to use two of them):**
 
 ```tsx
-import { Check, X, Menu } from 'lucide-react'
-// Loads 1,583 modules, takes ~2.8s extra in dev
-// Runtime cost: 200-800ms on every cold start
-
-import { Button, TextField } from '@mui/material'
-// Loads 2,225 modules, takes ~4.2s extra in dev
+import { Button, TextField } from '@/components' // index.ts with export * for each file
 ```
 
-**Correct - Next.js (recommended):**
+**Correct (loads only what you use):**
+
+```tsx
+import { Button } from '@/components/button'
+import { TextField } from '@/components/text-field'
+```
+
+**Packages:** import by name from the documented entry. In Next.js, Turbopack optimizes these imports without configuration. Add a package to `optimizePackageImports` only when you build with `--webpack`, or when `next dev` still loads all of it:
 
 ```js
-// next.config.js - automatically optimizes barrel imports at build time
+// next.config.js - lucide-react, @mui/material, date-fns and others are already in the default list
 module.exports = {
   experimental: {
-    optimizePackageImports: ['lucide-react', '@mui/material']
+    optimizePackageImports: ['@acme/ui']
   }
 }
 ```
 
-```tsx
-// Keep the standard imports - Next.js transforms them to direct imports
-import { Check, X, Menu } from 'lucide-react'
-// Full TypeScript support, no manual path wrangling
-```
-
-This is the recommended approach because it preserves TypeScript type safety and editor autocompletion while still eliminating the barrel import cost.
-
-**Correct - Direct imports (non-Next.js projects):**
+If another dev server or a test runner is slow, use a subpath that the package lists in `exports` with types:
 
 ```tsx
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
-// Loads only what you use
+import Check from 'lucide-react/icons/check'
 ```
 
-> **TypeScript warning:** Some libraries (notably `lucide-react`) don't ship `.d.ts` files for their deep import paths. Importing from `lucide-react/dist/esm/icons/check` resolves to an implicit `any` type, causing errors under `strict` or `noImplicitAny`. Prefer `optimizePackageImports` when available, or verify the library exports types for its subpaths before using direct imports.
-
-These optimizations provide 15-70% faster dev boot, 28% faster builds, 40% faster cold starts, and significantly faster HMR.
-
-Libraries commonly affected: `lucide-react`, `@mui/material`, `@mui/icons-material`, `@tabler/icons-react`, `react-icons`, `@headlessui/react`, `@radix-ui/react-*`, `lodash`, `ramda`, `date-fns`, `rxjs`, `react-use`.
-
-Reference: [How we optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+Reference: [Next.js local development](https://nextjs.org/docs/app/guides/local-development), [optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)

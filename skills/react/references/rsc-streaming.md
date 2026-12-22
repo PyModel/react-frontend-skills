@@ -1,15 +1,15 @@
 ---
 title: Enable Streaming with Nested Suspense
 impact: MEDIUM-HIGH
-impactDescription: progressive loading, faster TTFB
+impactDescription: ready content shows while slow content still loads
 tags: rsc, streaming, suspense, progressive
 ---
 
 ## Enable Streaming with Nested Suspense
 
-Use multiple Suspense boundaries to stream HTML progressively. Fast components appear immediately while slow ones load.
+Use multiple Suspense boundaries to stream HTML progressively. The server sends everything outside the pending boundaries first, with a fallback in place of each pending one.
 
-**Incorrect (single Suspense blocks all content):**
+**Incorrect (one boundary hides ready content behind the slowest part):**
 
 ```typescript
 export default function Page() {
@@ -21,7 +21,7 @@ export default function Page() {
     </Suspense>
   )
 }
-// Nothing appears until SlowAnalytics completes
+// Only the spinner appears until SlowAnalytics completes
 ```
 
 **Correct (granular Suspense for streaming):**
@@ -52,13 +52,13 @@ export default function Page() {
     </>
   )
 }
-// StaticNav and StaticFooter appear instantly
-// Header streams in at 50ms
-// MainContent streams when ready
-// Analytics streams at 2000ms
+// The first response has StaticNav, StaticFooter, and the three skeletons
+// Each section replaces its skeleton when its data is ready
 ```
 
-**Streaming order:**
-1. Static HTML (no async) - immediate
-2. Fast async components - as they resolve
-3. Slow async components - when ready
+**Notes:**
+- An `await` in `Page` itself holds back everything that `Page` renders. Move it into a component inside a boundary.
+- React reveals boundaries that become ready close together in one step, so do not depend on an exact order.
+- Do not wrap every component. Put parts that must appear together in one boundary.
+
+Reference: [Suspense](https://react.dev/reference/react/Suspense#revealing-nested-content-as-it-loads)

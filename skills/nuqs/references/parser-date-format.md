@@ -1,67 +1,60 @@
 ---
-title: Select Appropriate Date Parser
-impact: CRITICAL
-impactDescription: prevents timezone bugs and parsing failures
+title: Select the Date Parser That Matches the Value
+impact: HIGH
+impactDescription: prevents dates that move by one day between time zones
 tags: parser, parseAsTimestamp, parseAsIsoDateTime, parseAsIsoDate, dates
 ---
 
-## Select Appropriate Date Parser
+## Select the Date Parser That Matches the Value
 
-nuqs provides three date parsers with different URL formats and precision. Choose based on your requirements for time precision and URL readability.
+nuqs has three `Date` parsers. They differ in what they write to the URL. For a calendar day, use `parseAsIsoDate` and stay in UTC: it reads and writes the UTC day.
 
-**Incorrect (wrong parser for use case):**
+**Incorrect (local midnight: east of UTC the URL gets the previous day):**
 
 ```tsx
 'use client'
-import { useQueryState, parseAsIsoDateTime } from 'nuqs'
+import { useQueryState, parseAsIsoDate } from 'nuqs'
 
-export default function DateRangePicker() {
-  const [startDate, setStartDate] = useQueryState('start', parseAsIsoDateTime)
-  // URL: ?start=2024-01-01T00:00:00.000Z
-  // Problem: User selected "Jan 1" but URL shows timezone complexity
-  // Better: Use parseAsIsoDate for date-only pickers
+export default function StartDate() {
+  const [start, setStart] = useQueryState('start', parseAsIsoDate)
 
   return (
-    <input
-      type="date"
-      value={startDate?.toISOString().slice(0, 10) ?? ''}
-      onChange={e => setStartDate(new Date(e.target.value))}
-    />
+    <button onClick={() => setStart(new Date(2026, 0, 15))}>
+      {start?.toLocaleDateString() ?? 'January 15'}
+    </button>
   )
 }
 ```
 
-**Correct (match parser to use case):**
+**Correct (a date input and a UTC format keep the same day):**
 
 ```tsx
 'use client'
-import { useQueryState, parseAsIsoDate, parseAsTimestamp } from 'nuqs'
+import { useQueryState, parseAsIsoDate } from 'nuqs'
 
-export default function DateRangePicker() {
-  // For date-only picker: clean URL
-  const [startDate, setStartDate] = useQueryState('start', parseAsIsoDate)
-  // URL: ?start=2024-01-01
-
-  // For precise timestamps: use parseAsTimestamp
-  const [lastModified, setLastModified] = useQueryState('modified', parseAsTimestamp)
-  // URL: ?modified=1704067200000
+export default function StartDate() {
+  const [start, setStart] = useQueryState('start', parseAsIsoDate)
+  // URL: ?start=2026-01-15
 
   return (
-    <input
-      type="date"
-      value={startDate?.toISOString().slice(0, 10) ?? ''}
-      onChange={e => setStartDate(new Date(e.target.value))}
-    />
+    <label>
+      Start date {start?.toLocaleDateString(undefined, { timeZone: 'UTC' })}
+      <input
+        type="date"
+        value={start?.toISOString().slice(0, 10) ?? ''}
+        onChange={(e) => setStart(e.target.valueAsDate)}
+      />
+    </label>
   )
 }
 ```
 
-**When to use each:**
+`valueAsDate` is midnight UTC, or `null` for an empty input. `new Date('')` is an invalid date, and the parser throws a `RangeError` when it writes one.
 
 | Parser | URL Format | Use Case |
 |--------|------------|----------|
-| `parseAsTimestamp` | `1704067200000` | Precise timestamps, API integration |
-| `parseAsIsoDateTime` | `2024-01-01T12:00:00.000Z` | Debugging, shareable URLs with time |
-| `parseAsIsoDate` | `2024-01-01` | Date pickers, calendar views |
+| `parseAsIsoDate` | `2026-01-15` | Calendar days, date pickers |
+| `parseAsIsoDateTime` | `2026-01-15T12:00:00.000Z` | A readable moment in time |
+| `parseAsTimestamp` | `1768478400000` | A moment in time for an API that uses milliseconds |
 
-Reference: [nuqs Date Parsers](https://nuqs.dev/docs/parsers)
+Reference: [nuqs Date Parsers](https://nuqs.dev/docs/parsers/built-in#dates--timestamps)

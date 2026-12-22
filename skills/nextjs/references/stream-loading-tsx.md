@@ -1,20 +1,21 @@
 ---
 title: Use loading.tsx for Route-Level Loading States
 impact: MEDIUM
-impactDescription: automatic loading UI, instant navigation feedback
+impactDescription: shows that the navigation started before the data is ready
 tags: stream, loading, skeleton, navigation
 ---
 
 ## Use loading.tsx for Route-Level Loading States
 
-Create `loading.tsx` files to show instant loading UI during route transitions. Next.js automatically wraps the page in Suspense with this component as fallback.
+Create `loading.tsx` when a page has nothing useful to show before its data arrives. Next.js wraps the page and everything below it in `<Suspense>` with this component as the fallback, and prefetches that fallback. If parts of the page can render without the data, use `<Suspense>` inside the page instead (see [stream-suspense-boundaries](stream-suspense-boundaries.md)): `loading.tsx` replaces the whole page.
 
 **Incorrect (no loading state):**
 
 ```text
 app/dashboard/
 └── page.tsx
-# Navigation to /dashboard shows blank screen until data loads
+# The old page stays until the data is ready, with no sign that the click worked.
+# With Cache Components, next build rejects the page.
 ```
 
 **Correct (loading.tsx for instant feedback):**
@@ -47,11 +48,9 @@ export default async function DashboardPage() {
 }
 ```
 
-**Best practices:**
-- Match skeleton structure to actual content
-- Use CSS animations for polish
-- Keep skeletons lightweight (no data fetching)
-- Nest loading.tsx for granular control
+`loading.tsx` does not cover the `layout.tsx` of its own segment. Wrap request data in that layout in its own `<Suspense>`.
+
+A nested segment can have its own fallback:
 
 ```text
 app/dashboard/
@@ -61,3 +60,5 @@ app/dashboard/
     ├── loading.tsx      # Analytics-specific skeleton
     └── page.tsx
 ```
+
+Reference: [loading.js](https://nextjs.org/docs/app/api-reference/file-conventions/loading)

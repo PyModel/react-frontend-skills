@@ -1,91 +1,57 @@
 ---
-title: Configure Fake Timers to Preserve queueMicrotask
+title: Keep queueMicrotask Real and Advance the Clock
 impact: HIGH
-impactDescription: Prevents request body parsing from hanging indefinitely
-tags: test, timers, jest, vitest, queueMicrotask, fake-timers
+impactDescription: a faked queueMicrotask or a stopped clock leaves mocked requests pending until the test times out
+tags: test, timers, vitest, jest, queueMicrotask, fake-timers, delay
 ---
 
-## Configure Fake Timers to Preserve queueMicrotask
+## Keep queueMicrotask Real and Advance the Clock
 
-When using fake timers, configure them to not mock `queueMicrotask`. The global `fetch` uses `queueMicrotask` internally for body parsing, and mocking it causes `request.json()` and similar methods to hang forever.
+Node's `fetch` uses `queueMicrotask` to read bodies, so a request hangs when that function is faked. `vi.useFakeTimers()` leaves it (and `nextTick`) real by default. `setTimeout` is faked, so `delay()` in a handler and the polling of `findBy*` wait for the fake clock.
 
-**Incorrect (default fake timers):**
+**Incorrect (fakes queueMicrotask, so fetch never settles):**
 
 ```typescript
-// vitest.config.ts or jest.config.js
 beforeEach(() => {
-  vi.useFakeTimers()  // Mocks ALL timer functions including queueMicrotask
-})
-
-// Test hangs indefinitely
-it('parses request body', async () => {
-  server.use(
-    http.post('/api/user', async ({ request }) => {
-      const body = await request.json()  // Never resolves!
-      return HttpResponse.json(body)
-    })
-  )
-
-  await fetch('/api/user', {
-    method: 'POST',
-    body: JSON.stringify({ name: 'John' }),
-  })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'Date', 'queueMicrotask'] })
 })
 ```
 
-**Correct (exclude queueMicrotask from fake timers):**
+**Correct (Vitest defaults, with a clock that moves):**
 
 ```typescript
-// Vitest
 beforeEach(() => {
-  vi.useFakeTimers({
-    toFake: [
-      'setTimeout',
-      'setInterval',
-      'clearTimeout',
-      'clearInterval',
-      'setImmediate',
-      'clearImmediate',
-      'Date',
-    ],
-    // queueMicrotask is NOT in the list - remains real
-  })
-})
-
-// Or more explicitly with shouldAdvanceTime
-beforeEach(() => {
+  // Advances fake time with real time, so findBy* and delay() make progress
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
-```
 
-```typescript
-// Jest
-beforeEach(() => {
-  jest.useFakeTimers({
-    doNotFake: ['queueMicrotask'],  // Explicitly preserve queueMicrotask
-  })
-})
-```
-
-**Alternative - advance timers after async operations:**
-
-```typescript
-it('handles delayed response', async () => {
-  vi.useFakeTimers()
-
-  const fetchPromise = fetch('/api/user')
-
-  // Advance timers to allow microtasks to process
-  await vi.runAllTimersAsync()
-
-  const response = await fetchPromise
-  expect(response.ok).toBe(true)
-
+afterEach(() => {
   vi.useRealTimers()
 })
 ```
 
-**When NOT to use this pattern:**
-- If not using fake timers, this configuration is unnecessary
+**Correct (jump over a long mocked delay):**
 
-Reference: [MSW Debugging Runbook](https://mswjs.io/docs/runbook/)
+```typescript
+import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
+
+it('returns the slow report', async () => {
+  vi.useFakeTimers()
+  server.use(
+    http.get('/api/report', async () => {
+      await delay(5_000)
+      return HttpResponse.json({ ready: true })
+    })
+  )
+
+  const response = fetch('/api/report')
+  await vi.advanceTimersByTimeAsync(5_000)
+
+  expect((await response).ok).toBe(true)
+})
+```
+
+**Jest** fakes `queueMicrotask` by default. Exclude it: `jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })`.
+
+Reference: [MSW debugging runbook](https://mswjs.io/docs/runbook), [Vitest fakeTimers.toFake](https://vitest.dev/config/faketimers)

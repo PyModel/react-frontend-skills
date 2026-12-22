@@ -7,15 +7,13 @@ tags: anim, 3d, transforms, perspective, rotate
 
 ## Use Built-in 3D Transform Utilities
 
-Tailwind CSS v4 includes native 3D transform utilities. Use them instead of arbitrary values for perspective, 3D rotations, and transform styles.
+Tailwind has utilities for perspective, 3D rotation and transform style. Use them instead of arbitrary properties: `rotate-x` and `rotate-z` are functions of `transform`, not CSS properties, so `[rotate-x:45deg]` has no effect.
 
-**Incorrect (arbitrary 3D values):**
+**Incorrect (`rotate-x` is not a CSS property, so nothing rotates):**
 
 ```html
 <div class="[perspective:1000px]">
-  <div class="[transform-style:preserve-3d] [rotate-x:45deg] [rotate-z:30deg]">
-    <!-- Arbitrary syntax for 3D transforms -->
-  </div>
+  <div class="[transform-style:preserve-3d] [rotate-x:45deg] [rotate-z:30deg]">...</div>
 </div>
 ```
 
@@ -23,34 +21,19 @@ Tailwind CSS v4 includes native 3D transform utilities. Use them instead of arbi
 
 ```html
 <div class="perspective-distant">
-  <article class="transform-3d rotate-x-45 rotate-z-30">
-    <!-- Native 3D transform utilities -->
-  </article>
+  <article class="transform-3d rotate-x-45 rotate-z-30">...</article>
 </div>
 ```
 
 **Available 3D utilities:**
 
-```html
-<!-- Perspective on container -->
-<div class="perspective-dramatic">  <!-- 100px -->
-<div class="perspective-near">      <!-- 300px -->
-<div class="perspective-normal">    <!-- 500px -->
-<div class="perspective-midrange">  <!-- 800px -->
-<div class="perspective-distant">   <!-- 1200px -->
+| Class | Value |
+|-------|-------|
+| `perspective-dramatic`, `-near`, `-normal`, `-midrange`, `-distant` | 100px, 300px, 500px, 800px, 1200px |
+| `transform-3d`, `transform-flat` | `transform-style` |
+| `rotate-x-*`, `rotate-y-*`, `rotate-z-*` | Degrees |
+| `translate-z-*`, `scale-z-*` | Spacing scale, percent |
+| `backface-hidden`, `backface-visible` | `backface-visibility` |
 
-<!-- 3D transform style -->
-<div class="transform-3d">          <!-- preserve-3d -->
-<div class="transform-flat">        <!-- flat -->
-
-<!-- 3D rotations -->
-<div class="rotate-x-45">           <!-- rotateX(45deg) -->
-<div class="rotate-y-90">           <!-- rotateY(90deg) -->
-<div class="rotate-z-180">          <!-- rotateZ(180deg) -->
-
-<!-- Backface visibility -->
-<div class="backface-visible">
-<div class="backface-hidden">
-```
-
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+Put `perspective-*` on the parent and `transform-3d` on the element whose children keep their 3D position.
+Reference: [Tailwind CSS rotate](https://tailwindcss.com/docs/rotate#rotating-in-3d-space)

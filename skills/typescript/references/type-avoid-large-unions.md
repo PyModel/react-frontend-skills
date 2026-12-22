@@ -1,57 +1,58 @@
 ---
-title: Avoid Large Union Types
-impact: CRITICAL
-impactDescription: quadratic O(n²) comparison cost
-tags: type, unions, compilation, performance, discriminated-unions
+title: Avoid Large Unions of Object Types
+impact: MEDIUM
+impactDescription: members are compared pairwise when a union is reduced
+tags: type, unions, compilation, performance, base-types
 ---
 
-## Avoid Large Union Types
+## Avoid Large Unions of Object Types
 
-Union type checking is quadratic—TypeScript compares each union member pairwise. Unions with more than 12 elements cause measurable compilation slowdowns. Use discriminated unions or base types instead.
+An argument is compared with the members of a union parameter, and removing redundant members compares them pairwise. A union of dozens of object types can become a real compile-time cost. When a function needs only the common fields, accept a base interface.
 
-**Incorrect (large union, O(n²) checks):**
+**Incorrect (each call is checked against every member):**
 
 ```typescript
-type HttpStatus =
-  | 100 | 101 | 102 | 103
-  | 200 | 201 | 202 | 203 | 204 | 205 | 206
-  | 300 | 301 | 302 | 303 | 304 | 307 | 308
-  | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410
-  | 500 | 501 | 502 | 503 | 504 | 505
-// 35+ members = 1000+ pairwise comparisons
+interface ClickEvent { type: 'click'; at: Date; x: number }
+interface KeyEvent { type: 'key'; at: Date; key: string }
+interface ScrollEvent { type: 'scroll'; at: Date; delta: number }
 
-type EventType = 'click' | 'hover' | 'focus' | /* ...50 more events... */
+// ...and dozens more members
+type AppEvent = ClickEvent | KeyEvent | ScrollEvent
+
+function logEvent(event: AppEvent): void {
+  console.log(event.type, event.at)
+}
 ```
 
-**Correct (discriminated union with base interface):**
+**Correct (one comparison with the base type):**
 
 ```typescript
-interface HttpStatusBase {
-  code: number
-  category: 'info' | 'success' | 'redirect' | 'clientError' | 'serverError'
-}
+interface BaseEvent { type: string; at: Date }
 
-interface SuccessStatus extends HttpStatusBase {
-  category: 'success'
-  code: 200 | 201 | 202 | 203 | 204
-}
+interface ClickEvent extends BaseEvent { type: 'click'; x: number }
+interface KeyEvent extends BaseEvent { type: 'key'; key: string }
+interface ScrollEvent extends BaseEvent { type: 'scroll'; delta: number }
 
-interface ClientErrorStatus extends HttpStatusBase {
-  category: 'clientError'
-  code: 400 | 401 | 403 | 404
+function logEvent(event: BaseEvent): void {
+  console.log(event.type, event.at)
 }
-
-type HttpStatus = SuccessStatus | ClientErrorStatus // Small union of interfaces
 ```
 
-**Alternative (branded number type):**
+**Unions to keep:**
+- Unions of string or number literals (`'draft' | 'published'`): cheap, even with hundreds of members
+- Discriminated unions where the code switches on the tag and needs exhaustiveness
+
+**Template literal unions multiply.** Each placeholder multiplies the member count, and at 100,000 members the compiler stops with TS2590:
 
 ```typescript
-type HttpStatusCode = number & { readonly brand: unique symbol }
+type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 
-function isValidStatus(code: number): code is HttpStatusCode {
-  return code >= 100 && code < 600
-}
+// @ts-expect-error TS2590: the union type is too complex to represent
+type SixDigitCode = `${Digit}${Digit}${Digit}${Digit}${Digit}${Digit}`
+
+// Check long patterns at runtime and brand the result instead
+declare const brand: unique symbol
+type VerifiedCode = string & { readonly [brand]: 'VerifiedCode' }
 ```
 
 Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#preferring-base-types-over-unions)

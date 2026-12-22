@@ -1,0 +1,359 @@
+{
+  "advanced-custom-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the example parser is bijective and returns null for \":up\" and \"secret:asc\".",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Correct parser accepted any string, so ?sort=x gave a sort by an unknown column. It now returns null for a value that it does not accept. The toggle read sort from the closure, against state-functional-updates. Now a functional update. Second pass: when the list was sorted by another column, the toggle inverted the direction of that column. Now a new column starts ascending.",
+    "hash": "b0717fe86fe9",
+    "against": "nuqs@2.10.3",
+    "audited": "Followed the toggle in the code for a list sorted by price: it inverted the direction of the other column, so \"name\" could start descending."
+  },
+  "advanced-eq-function": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without eq, setting an object equal to the default writes ?sort=name; with eq the key leaves the URL. The source calls eq only against the default value.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that eq prevents URL updates when the same value is set twice; nuqs uses it only for the comparison with the default. Removed the array example (parseAsArrayOf has eq) and the unvalidated JSON.parse example.",
+    "hash": "ad4fa6b27b9c",
+    "against": "nuqs@2.10.3",
+    "audited": "Read parseAsJson, the array parsers and the date parsers in server.js for a missing eq; each has one. The probe runs with and without eq."
+  },
+  "advanced-framework-adapters": {
+    "verdict": "PROVEN",
+    "evidence": "The d.ts marks nuqs/adapters/react-router as deprecated and for v6 only, and documents serverSearch. adapters/react.js reloads the page for shallow: false only with fullPageNavigationOnShallowFalseUpdates. adapters.mdx advises the own search params API of TanStack Router.",
+    "source": "node_modules/nuqs/dist/adapters/react-router.d.ts",
+    "refuted": "The Incorrect block used the Next.js adapter outside Next.js, an unlikely mistake, and the table recommended the deprecated Remix and React Router v6 adapters. Fixed. Second pass: said without a condition that shallow: false has no effect. The adapter has a prop that makes it reload the page. Added.",
+    "hash": "e92de76579d8",
+    "against": "nuqs@2.10.3",
+    "audited": "Read adapters/react.js for a case where shallow: false reaches a server; the fullPageNavigationOnShallowFalseUpdates prop is one."
+  },
+  "advanced-url-keys": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: urlKeys renames the key in the URL only. The d.ts shows urlKeys as an option of the hook, createLoader, createSerializer and createSearchParamsCache; batching.mdx recommends the UrlKeys type for the shared map.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"50-70%\" shorter URLs and less bandwidth, and used the global Map class as a component. Rewritten around the real failure: a loader without the same map.",
+    "hash": "7f9530d7591f",
+    "against": "nuqs@2.10.3",
+    "audited": "Compared the shared map with the batching page and checked that both the hook and the loader receive it; the Incorrect block fails only in the loader."
+  },
+  "debug-common-errors": {
+    "verdict": "PROVEN",
+    "evidence": "The error table of the package source has the codes 303, 404, 409, 414, 429 and 500 with these texts. The adapter, Suspense, cache and value={null} rows are executed in the two nuqs probes.",
+    "source": "node_modules/nuqs/dist/server.js",
+    "refuted": "Named an error that nuqs does not produce (\"Cannot read property 'push' of undefined\"), listed a hydration mismatch from different defaults and had no Suspense row. Rewritten with the real messages. Audit: The message with Cache Components was missing.",
+    "hash": "2176777f24f8",
+    "against": "nuqs@2.10.3",
+    "audited": "Compared the table with the output of next build with and without Cache Components."
+  },
+  "debug-enable-logging": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with only the localStorage flag nothing is logged; after import \"nuqs/debug\" the hook messages appear. The source calls performance.mark with the message text.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Told readers to set the flag only, which logs nothing in 2.10.3, showed log lines and timing marker names (nuqs:parse, nuqs:serialize, nuqs:update) that do not exist, and claimed \"5-10x\". Rewritten.",
+    "hash": "522dba6fb685",
+    "against": "nuqs@2.10.3",
+    "audited": "Read debug.js for logging without the import and for the performance.mark call; the probe has both cases, with and without the import."
+  },
+  "debug-testing": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the example test passes as written with withNuqsTestingAdapter; without an adapter the hook throws; without hasMemory a second update does not include the first. The user-event introduction recommends the methods of the instance from userEvent.setup(), as vitest/async-act-wrapper does; the direct API is for migration and simple tests.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "17848f3a763c",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe runs the example as written, and a second one shows the missing first update without hasMemory."
+  },
+  "history-push-navigation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the React adapter: two pushes add two history entries and Back shows page 2. options.mdx names tabs and modals as uses and warns against a global push.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Listed filter panel expansion as a use for push, against the maintainers' warning. Removed. Second pass: Previous had no lower bound, so page 1 led to page 0. The button is now disabled on page 1.",
+    "hash": "cc8bb3190900",
+    "against": "nuqs@2.10.3",
+    "audited": "Followed Previous from page 1: the state becomes 0 and then negative, and nothing stopped it."
+  },
+  "history-replace-ephemeral": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two updates with replace add no history entry. A form action keeps focus in the input after submit and shows the earlier query after Back; an input with key={query} loses focus. Checked in Chrome and WebKit against a built Next.js app too.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The hybrid example copied the query into useState, so the input kept the old text after Back and contradicted state-avoid-derived. Fixed. Second pass: the submitted form used key={query}, which remounts the input and moves focus to body after each search. Replaced with a form action. Inputs now have a name.",
+    "hash": "b0986ea175b9",
+    "against": "nuqs@2.10.3",
+    "audited": "Submitted the search form with Enter in Chrome and WebKit: the keyed input remounted and focus went to body."
+  },
+  "history-scroll-behavior": {
+    "verdict": "PROVEN",
+    "evidence": "The hook sets scroll to false by default, and the App Router adapter calls window.scrollTo(0, 0) only when scroll is true. Probe: a filter change that also resets the page is one update without scroll and without a history entry.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "35f9228e3194",
+    "against": "nuqs@2.10.3",
+    "refuted": "Second pass: the Correct block kept the old page number after a filter change, against state-use-query-states. The filter now resets the page. The select had no name.",
+    "audited": "Compared the filter handler with state-use-query-states: the page number stayed, the mistake that rule calls Incorrect. Ran the new handler in Chrome and WebKit."
+  },
+  "parser-array-format": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsArrayOf parses 1,x,3 to [1,3] and parseAsNativeArrayOf has the default []. The PHP manual (faq.html) states that repeated keys without [] overwrite each other.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Recommended parseAsNativeArrayOf for \"PHP/Rails backends\"; PHP keeps only the last value unless the key ends in []. Added withDefault([]) to a parser that already has it. Fixed. The button appended with setTags([...tags, x]), against state-functional-updates. Now a functional update.",
+    "hash": "25378160bae6",
+    "against": "nuqs@2.10.3",
+    "audited": "Checked the built-in parsers page for the [] default and the PHP manual for the bracket rule; both match."
+  },
+  "parser-date-format": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsIsoDate reads midnight UTC, shows the previous day in New York, writes the previous day for a local midnight at +02:00, and throws RangeError for new Date(\"\").",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Incorrect block (parseAsIsoDateTime in a date picker) caused no wrong date, and both blocks threw a RangeError when the user cleared the input. Rewritten around the UTC day with valueAsDate. Second pass: the label text was replaced by the date, so the input lost its name. \"Start date\" now stays.",
+    "hash": "f9881ab964d1",
+    "against": "nuqs@2.10.3",
+    "audited": "Converted the example timestamp (2026-01-15T12:00Z, correct) and read the label after a date is set: the words \"Start date\" disappeared."
+  },
+  "parser-enum-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsStringLiteral([\"asc\",\"desc\"]).parse(\"malicious\") is null. The d.ts shows parseAsStringEnum and parseAsNumberLiteral with the same contract.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "fff35af556fa",
+    "against": "nuqs@2.10.3",
+    "refuted": "Second pass: the select had no accessible name. Added.",
+    "audited": "Looked for a value that passes the literal parser and is not in the list; the probe returns null. Only the label was missing."
+  },
+  "parser-hex-colors": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsHex writes 0xff0000 as ff0000 and 0x0000ff as ff.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"50% shorter URLs\" and a \"standard hex color format\"; leading zero bytes are dropped, so blue is ?color=ff. Fixed. Second pass: the color input had no accessible name. Added.",
+    "hash": "927214268c60",
+    "against": "nuqs@2.10.3",
+    "audited": "Followed blue through the example: ?color=ff, and padStart restores the CSS color. Only the label was missing."
+  },
+  "parser-index-offset": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsIndex reads \"1\" as 0, writes 4 as \"5\" and reads \"0\" as -1. The rule now states its scope: an index or an offset, not an API that takes the page number.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Promised \"no off-by-one bugs\"; ?page=0 gives -1. Added the clamp note, HIGH lowered to MEDIUM. Second pass: Next had no upper bound and went past the last item. The button is now disabled there.",
+    "hash": "b327c8e040c2",
+    "against": "nuqs@2.10.3",
+    "audited": "Followed Next past the last item in the code: items[5] is undefined and the page shows no item."
+  },
+  "parser-json-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: malformed JSON, a rejected shape and a missing validator all give null without a throw; a Zod schema passes valid data. The d.ts requires a Standard Schema or (value) => T | null.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that parseAsJson<T>() without a validator passes bad data and crashes on malformed JSON; it does not compile and always returns null. The type-guard validator returned a boolean and the Zod example did not compile. Rewritten with a schema.",
+    "hash": "f37f149922c8",
+    "against": "nuqs@2.10.3",
+    "audited": "Read parseAsJson in server.js for an async path; a Promise result throws inside the try and becomes null, as the rule says."
+  },
+  "parser-use-typed-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parseAsInteger gives a number or null, accepts \"12abc\" as 12 and \"-5\" as -5 (no range check). The snippet compiler confirms the Incorrect state is string | null and the Correct state is number | null.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The Incorrect block converted with Number() and worked, so it did not show the harm; the list named parseAsJson<T>() without its required validator. Fixed. CRITICAL lowered to HIGH.",
+    "hash": "d8a365c63afc",
+    "against": "nuqs@2.10.3",
+    "audited": "Checked each listed parser name against the exports of nuqs/server, and -5 in the probe; no difference."
+  },
+  "parser-with-default": {
+    "verdict": "PROVEN",
+    "evidence": "useQueryStates returns state ?? defaultValue ?? null, so a missing or rejected value gives the default and the URL is not written. The snippet compiler confirms number versus number | null.",
+    "source": "node_modules/nuqs/dist/index.js",
+    "refuted": "Rated CRITICAL although a fallback at each use works the same; lowered to MEDIUM.",
+    "hash": "29b4e73ed8d7",
+    "against": "nuqs@2.10.3",
+    "audited": "Read index.js for a write of the default to the URL on load; there is none."
+  },
+  "perf-avoid-rerender": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: a change re-renders the children of the hook owner, but not a memoized child or a sibling. In a built Next.js app an update of one key re-renders a hook on another key; with the React adapter it does not (hooks.test.tsx). react.dev states that React Compiler replaces manual memo.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Recommended React.memo first; react.dev calls it unnecessary with React Compiler. The rule now moves the hook down and names memo as the second option. Second pass: the input had no accessible name. Added.",
+    "hash": "3e1e9a8179a3",
+    "against": "nuqs@2.10.3",
+    "audited": "Tested the Next.js sentence, which only source imports supported: a hook on another key re-renders in a built Next.js app and not with the React adapter."
+  },
+  "perf-clear-on-default": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a value equal to the default leaves the URL. options.mdx gives a changing default as the reason for clearOnDefault: false and says the default is not written unless it is set. seo.mdx recommends the canonical URL.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed \"20-50%\" shorter URLs and that the URL \"always shows ?page=1\"; the default is never written on load. Listed analytics and debugging as reasons for false. Fixed.",
+    "hash": "7131bed9b987",
+    "against": "nuqs@2.10.3",
+    "audited": "Read the options and SEO pages for other reasons to keep the default in the URL; the changing default is the only one."
+  },
+  "perf-debounce-search": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with a call-level debounce the input value changes at once and the URL after the delay; a call without it writes at once. options.mdx recommends the call-level form, and client-side fetching with a debounced value.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "4ef1a53785a6",
+    "against": "nuqs@2.10.3",
+    "refuted": "Second pass: the \"Searching…\" text was inside the label, so it became part of the name of the input. It is now a separate status element.",
+    "audited": "Read the abort path in the debounce queue: an immediate call on Enter cancels the pending one. The pending text sat inside the label and changed the name of the input."
+  },
+  "perf-serialize-utility": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: serialize({page:2}) returns \"?page=2\", serialize({page:1}) returns \"\" for the default, and a base keeps its other parameters. A check in Chrome showed that an empty href resolves to the current URL with its query.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The examples wrote `?${serialize(...)}`, which gives \"??page=2\", and gave a result with a default value in it. Fixed.",
+    "hash": "2e5094e1a761",
+    "against": "nuqs@2.10.3",
+    "audited": "Compared the output with and without a path in the probe; the empty string for default values is real."
+  },
+  "perf-throttle-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe in Chrome against a built app: with throttle(500) the App Router adapter writes the URL about every 1.5 seconds. impl.app sets rateLimitFactor to 3 (three History calls per update) and the queue multiplies the wait by it; other adapters use 1. The source sets the default to 50 ms, 120 ms for Safari 17+ and 320 ms for older Safari, and ignores a lower value.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "The Incorrect block was a search input and the Correct block an unrelated slider without shallow: false, where a throttle saves no request. Rewritten with one component. Second pass: the label said \"at most two requests per second\" for throttle(500), and the text gave 50 ms as the real interval. In the App Router the wait is three times the value. Both stated now. The slider had no name.",
+    "hash": "3c91102edcc3",
+    "against": "nuqs@2.10.3",
+    "audited": "Dragged a control for four seconds in a built app in Chrome and WebKit: throttle(500) wrote every 1.5 seconds, not every 0.5."
+  },
+  "server-next15-async": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: destructuring a loader result that is not awaited gives undefined, and an await at the top of the page fails next build with Cache Components. The Incorrect block compiles.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Said that the wrong prop type is a type error at parse(); that code compiles and returns undefined. The Correct page awaited at the top. Fixed.",
+    "hash": "54c8ae5dadd7",
+    "against": "nuqs@2.10.3",
+    "audited": "The probes run both blocks: the missing await gives undefined values, and a top-level await fails the build."
+  },
+  "server-parse-before-get": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: get() without parse() throws \"Empty search params cache\"; with parse() in the parent the nested component renders the values.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Claimed get() may return undefined; it always throws. The page awaited parse() at the top, which fails next build with Cache Components. Fixed.",
+    "hash": "1230e1d4b08d",
+    "against": "nuqs@2.10.3",
+    "audited": "Looked for a case where get() returns undefined instead of throwing; the probe and server.js show only the throw."
+  },
+  "server-search-params-cache": {
+    "verdict": "PROVEN",
+    "evidence": "Probes in a built app: the loader gives a page its parsed values below Suspense, get() gives them to a nested component, and get() inside use cache throws. The nuqs docs present the loader first and the cache for deeply nested components. The source throws the layout message NUQS-500.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Taught createSearchParamsCache as the only way and never mentioned createLoader; the page awaited searchParams at the top, which fails next build with Cache Components. Rewritten. Audit: A component with JSX was in lib/search-params.ts, which does not parse.",
+    "hash": "dd7cbb0cd691",
+    "against": "nuqs@2.10.3",
+    "audited": "Found by the new check for JSX in a .ts file; the component now has its own .tsx file."
+  },
+  "server-shallow-false": {
+    "verdict": "PROVEN",
+    "evidence": "The App Router adapter calls router.replace only when shallow is false; otherwise it only writes the History API. options.mdx names the searchParams prop, getServerSideProps and loaders as the readers.",
+    "source": "node_modules/nuqs/dist/impl.app-DV95crWs.js",
+    "hash": "563c909eced3",
+    "against": "nuqs@2.10.3",
+    "refuted": "Second pass: the Correct pagination replaced the history entry, which history-push-navigation shows as Incorrect. Added history: \"push\".",
+    "audited": "Compared the Correct pagination with history-push-navigation: it was the block that rule calls Incorrect."
+  },
+  "server-use-transition": {
+    "verdict": "PROVEN",
+    "evidence": "The adapter runs router.replace inside the startTransition functions that the hooks pass. options.mdx (Transitions) states that shallow: false must be set explicitly.",
+    "source": "https://nuqs.dev/docs/options#transitions",
+    "refuted": "Claimed \"100% visibility\", showed a text search without a debounce against perf-debounce-search, and disabled the fieldset while pending, which takes focus from the control. Fixed. Second pass: the select had no accessible name. Added.",
+    "hash": "9726a7634477",
+    "against": "nuqs@2.10.3",
+    "audited": "Read updateUrl in the App Router adapter: router.replace runs inside startTransition only with shallow: false. Only the label was missing."
+  },
+  "setup-import-server": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component that uses parsers imported from nuqs fails next build, createSearchParamsCache is not exported by nuqs, and one nuqs/server file serves both a loader and a client hook.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "Told readers to import parsers from nuqs in client code and nuqs/server on the server, which leaves no correct import for a shared file. Now nuqs/server for shared files.",
+    "hash": "b40eddbfd104",
+    "against": "nuqs@2.10.3",
+    "audited": "Checked each name in the table against the exports of both entry points; createSearchParamsCache is only in nuqs/server."
+  },
+  "setup-nextjs-version": {
+    "verdict": "PROVEN",
+    "evidence": "The peerDependencies of nuqs 2.10.3 state next >=14.2.0, react >=18.2.0 || ^19, react-router up to ^8 and @tanstack/react-router ^1. The adapters page states that TanStack Start is not covered.",
+    "source": "node_modules/nuqs/package.json",
+    "hash": "de153f212aa0",
+    "against": "nuqs@2.10.3",
+    "audited": "Compared every range in the table with peerDependencies of 2.10.3; no difference."
+  },
+  "setup-nuqs-adapter": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a hook rendered without an adapter throws \"nuqs requires an adapter to work with your framework\" (NUQS-404); the default context value throws in the package source. The App Router setup builds and serves in next-app.test.ts.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed the hooks \"may fail silently\" and \"prevents 100% of hook failures\"; they always throw. Listed nuqs/adapters/react as \"with react-router\". Fixed, adapter list moved to advanced-framework-adapters.",
+    "hash": "41ae14967ef8",
+    "against": "nuqs@2.10.3",
+    "audited": "Opened the adapters page for the entry points of all three Next.js setups; the names match."
+  },
+  "setup-shared-parsers": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: two hooks on one key with different parsers both return the last value set (\"abc\" from an integer hook), and one parser file from nuqs/server serves the loader and the client hook in a real build.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The shared file imported parsers from nuqs, which breaks server use, and claimed that TypeScript catches mismatches between separate definitions. Fixed; server-share-parsers merged into this rule. Audit: The shared page parser had no shallow: false, so the server kept showing page 1; server-shallow-false labels that code Incorrect.",
+    "hash": "f77b77ffc4c7",
+    "against": "nuqs@2.10.3",
+    "audited": "Clicked through a built app: without shallow: false the URL had page=2 and the server content page 1; with it the content changed."
+  },
+  "setup-use-client": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: next build fails for useQueryState in a Server Component, and also for a \"use client\" page without Suspense, with and without Cache Components. The page with Suspense builds and returns 200.",
+    "source": "probes/nuqs/next-app.test.ts",
+    "refuted": "The Correct example put \"use client\" on the page without Suspense: next build fails with the missing-suspense error. No rule mentioned Suspense. Fixed. Second pass: the input and its fallback had no accessible name. Added.",
+    "hash": "6a1969ca3b79",
+    "against": "nuqs@2.10.3",
+    "audited": "The probes build the page with and without Suspense, in both cache models. Only the label was missing."
+  },
+  "state-avoid-derived": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the React adapter: after history.back() the hook shows page 2 and a useState copy keeps its first value. react.dev recommends computing derived values during render.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Recommended useMemo for a comparison and an addition, claimed the sync effect \"can cause loops\", and allowed a debounced local copy that contradicts perf-debounce-search. Fixed; history-back-sync merged into this rule. The Correct block calculated (page - 1) * PAGE_SIZE from parseAsInteger, which parser-index-offset shows as Incorrect. The derived value is now the last-page check.",
+    "hash": "cb6e546d0e0a",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe compares the hook with a useState copy after Back; only the copy is stale."
+  },
+  "state-clear-with-null": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: setting \"\" writes ?q= for a parser without a default and removes the key when \"\" is the default. null removes the key in every case.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that an empty string or 0 always stays in the URL; a value equal to the default is removed. Fixed, HIGH lowered to MEDIUM. Second pass: the input had no accessible name. Added.",
+    "hash": "671f107415f5",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe sets \"\" with and without a default, the case in which the text could be wrong. Only the label was missing."
+  },
+  "state-controlled-inputs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with value={null} the input keeps the text \"react\" after setQuery(null) and React logs an error; with a fallback the input is empty.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Named only a console warning as the harm and quoted the wrong moment for it; the real harm is an input that keeps the old text. HIGH lowered to MEDIUM. Second pass: the inputs and the select had no accessible name. Added.",
+    "hash": "6b3f5fc8839f",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe clears both inputs, with value={null} and with the fallback; only the first keeps its text. Only the labels were missing."
+  },
+  "state-functional-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two setCount(count + 1) calls add 1, two setCount(c => c + 1) calls add 2.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "hash": "0c7dfd76a80a",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe runs both forms on one counter; the closure form adds 1 and the functional form 2."
+  },
+  "state-options-inheritance": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: call options win over parser options, parser options over hook options, and hook options over the adapter defaultOptions.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "The shared parser file imported from nuqs (not usable on the server), and the example set history: push on a text search, which history-replace-ephemeral forbids. Rewritten. Second pass: the shared file held a page number that ClearCategory did not reset, against state-use-query-states. The second parameter is now a tab.",
+    "hash": "2fea67adb064",
+    "against": "nuqs@2.10.3",
+    "audited": "Compared the Correct block with state-use-query-states: it cleared a filter and left a shared page number."
+  },
+  "state-setter-return": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the setter resolves to a URLSearchParams whose string is q=a+b, and location.search changes only when the promise resolves.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed the promise resolves to a search string. It is a URLSearchParams. Fixed. Second pass: a rejected clipboard write was an unhandled rejection without feedback. The handler now catches it and shows the result.",
+    "hash": "c3a3d08f1ac7",
+    "against": "nuqs@2.10.3",
+    "audited": "Followed a rejected clipboard write: it was an unhandled rejection and the user saw nothing."
+  },
+  "state-use-query-states": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: setters called in one tick make one URL update and one history entry; useQueryStates updates a subset of keys, and null clears only its own keys.",
+    "source": "probes/nuqs/hooks.test.tsx",
+    "refuted": "Claimed that three useQueryState setters cause three URL updates and three history entries; they are batched into one. Rewritten around one object and one setter, HIGH lowered to MEDIUM.",
+    "hash": "cb12b80297d7",
+    "against": "nuqs@2.10.3",
+    "audited": "The probe checks that two setters in one tick make one update, so the rule rightly does not claim fewer updates."
+  }
+}

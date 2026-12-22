@@ -21,8 +21,8 @@ Reference these guidelines when:
 
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
-| 1 | Form Configuration | CRITICAL | `formcfg-` |
-| 2 | Field Subscription | CRITICAL | `sub-` |
+| 1 | Form Configuration | HIGH | `formcfg-` |
+| 2 | Field Subscription | HIGH | `sub-` |
 | 3 | Controlled Components | HIGH | `ctrl-` |
 | 4 | Validation Patterns | HIGH | `valid-` |
 | 5 | Field Arrays | MEDIUM-HIGH | `array-` |
@@ -32,28 +32,28 @@ Reference these guidelines when:
 
 ## Quick Reference
 
-### 1. Form Configuration (CRITICAL)
+### 1. Form Configuration (HIGH)
 
 - `formcfg-validation-mode` - Choose validation mode from UX and validation cost
 - `formcfg-revalidate-mode` - Choose post-submit revalidation deliberately
 - `formcfg-default-values` - Always provide defaultValues for form initialization
-- `formcfg-async-default-values` - Use async defaultValues for server data
+- `formcfg-async-default-values` - Load server data through defaultValues or values
 - `formcfg-should-unregister` - Choose shouldUnregister from submission semantics
-- `formcfg-useeffect-dependency` - Avoid useForm return object in useEffect dependencies
+- `formcfg-useeffect-dependency` - List formState values, not the form object, in effect dependencies
 
-### 2. Field Subscription (CRITICAL)
+### 2. Field Subscription (HIGH)
 
 - `sub-usewatch-over-watch` - Use useWatch instead of watch for isolated re-renders
 - `sub-watch-specific-fields` - Watch specific fields instead of entire form
-- `sub-usewatch-with-getvalues` - Combine useWatch with getValues for timing safety
+- `sub-subscribe-side-effects` - Use subscribe for side effects, not watch in useEffect
 - `sub-deep-subscription` - Subscribe deep in component tree where data is needed
-- `sub-avoid-watch-in-render` - Avoid calling watch() in render for one-time reads
-- `sub-usewatch-default-value` - Provide defaultValue to useWatch for initial render
+- `sub-avoid-watch-in-render` - Read one-time values with getValues, not watch
+- `sub-usewatch-default-value` - Give watched fields a default in useForm
 - `sub-useformcontext-sparingly` - Use useFormContext sparingly for deep nesting
 
 ### 3. Controlled Components (HIGH)
 
-- `ctrl-usecontroller-isolation` - Use useController for re-render isolation
+- `ctrl-usecontroller-isolation` - Call useController in a child component, not in the form
 - `ctrl-avoid-double-registration` - Avoid double registration with useController
 - `ctrl-controller-field-props` - Wire Controller field props correctly for UI libraries
 - `ctrl-single-usecontroller-per-component` - Split controlled fields when isolation helps
@@ -61,26 +61,26 @@ Reference these guidelines when:
 
 ### 4. Validation Patterns (HIGH)
 
-- `valid-resolver-caching` - Define schema outside component for resolver caching
+- `valid-resolver-caching` - Define the schema outside the component
 - `valid-dynamic-schema-factory` - Use schema factory for dynamic validation
 - `valid-error-message-strategy` - Render field errors with ErrorMessage (7.88+) or optional chaining
 - `valid-trigger-should-touch` - Mark fields touched when triggering validation (7.87+)
 - `valid-inline-vs-resolver` - Prefer resolver over inline validation for complex rules
 - `valid-delay-error` - Use delayError to debounce rapid error display
 - `valid-native-validation` - Consider native validation for simple forms
-- `valid-form-level-validate` - Validate cross-fields with the form-level validate option (7.72+)
+- `valid-form-level-validate` - Validate across fields with validate, not watch and setError
 
 ### 5. Field Arrays (MEDIUM-HIGH)
 
 - `array-use-field-id-as-key` - Use field.id as key in useFieldArray maps
 - `array-complete-default-objects` - Provide complete default objects for field array operations
-- `array-separate-crud-operations` - Separate sequential field array operations
+- `array-separate-crud-operations` - Use one field array operation per change
 - `array-unique-fieldarray-per-name` - Use single useFieldArray instance per field name
-- `array-virtualization-formprovider` - Use FormProvider for virtualized field arrays
+- `array-virtualization-resolver` - Validate virtualized field arrays with a resolver
 
 ### 6. State Management (MEDIUM)
 
-- `formstate-destructure-formstate` - Destructure formState properties before render
+- `formstate-destructure-formstate` - Read formState properties before any condition
 - `formstate-useformstate-isolation` - Use useFormState for isolated state subscriptions
 - `formstate-getfieldstate-for-single-field` - Use getFieldState and getErrors for single-field reads
 - `formstate-subscribe-to-specific-fields` - Subscribe to specific field names in useFormState
@@ -90,15 +90,15 @@ Reference these guidelines when:
 
 - `integ-shadcn-form-import` - Build shadcn fields with Controller and Field
 - `integ-shadcn-select-wiring` - Wire shadcn Select with onValueChange instead of spread
-- `integ-mui-controller-pattern` - Use Controller for Material-UI components
-- `integ-value-transform` - Transform values at Controller level for type coercion
-- `integ-typed-submit-server-action` - Submit with a typed handleSubmit result or Server Action (7.84+)
+- `integ-mui-controller-pattern` - Use Controller for Material UI components
+- `integ-value-transform` - Convert values where React Hook Form reads them
+- `integ-typed-submit-server-action` - Submit to a Server Action with handleSubmit and useActionState
 
 ### 8. Advanced Patterns (LOW)
 
-- `adv-formprovider-memo` - Memoize FormProvider children only after profiling
+- `adv-formprovider-memo` - Keep the FormProvider host lean before you add memo
 - `adv-devtools-performance` - Disable DevTools in production and during performance testing
-- `adv-testing-wrapper` - Create test wrapper with QueryClient and AuthProvider
+- `adv-testing-wrapper` - Test forms through the UI and wrap field components in FormProvider
 - `adv-opaque-types` - Register value classes in OpaqueTypes (7.87+)
 
 ## How to Use

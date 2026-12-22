@@ -1,78 +1,65 @@
 ---
 title: Use Dynamic Imports for Large Modules
 impact: HIGH
-impactDescription: reduces initial bundle by 30-70%
-tags: module, dynamic-import, code-splitting, lazy-loading, bundling
+impactDescription: large, rarely used dependencies move out of the initial bundle
+tags: module, dynamic-import, code-splitting, lazy-loading, bundle
 ---
 
 ## Use Dynamic Imports for Large Modules
 
-Dynamic `import()` creates separate chunks that load on demand. Use them for large dependencies, route-specific code, and features that aren't needed immediately.
+A dynamic `import()` puts a module in its own chunk and loads it on demand. Use it for large dependencies that only some users need: exports, editors, charts, maps.
 
-**Incorrect (static import, always loaded):**
+**Incorrect (every visitor downloads the chart library):**
 
 ```typescript
-import { PDFGenerator } from 'pdfkit'  // 500KB
-import { ExcelExporter } from 'exceljs'  // 800KB
-import { ChartLibrary } from 'chart.js'  // 300KB
+import Chart from 'chart.js/auto'
 
-export async function exportReport(format: 'pdf' | 'excel' | 'chart') {
-  if (format === 'pdf') {
-    return new PDFGenerator().generate()
-  }
-  // All 1.6MB loaded even if user never exports
+export function drawChart(canvas: HTMLCanvasElement, data: number[]) {
+  Chart.getChart(canvas)?.destroy() // a canvas holds one chart
+  return new Chart(canvas, { type: 'line', data: { labels: data, datasets: [{ data }] } })
 }
 ```
 
-**Correct (dynamic import, loaded on demand):**
+**Correct (the library loads with the action that needs it):**
 
 ```typescript
-export async function exportReport(format: 'pdf' | 'excel' | 'chart') {
-  if (format === 'pdf') {
-    const { PDFGenerator } = await import('pdfkit')
-    return new PDFGenerator().generate()
-  }
-
-  if (format === 'excel') {
-    const { ExcelExporter } = await import('exceljs')
-    return new ExcelExporter().export()
-  }
-
-  const { ChartLibrary } = await import('chart.js')
-  return new ChartLibrary().render()
-}
-// Only loads the module needed for the specific format
-```
-
-**With TypeScript typing:**
-
-```typescript
-async function loadPdfGenerator(): Promise<typeof import('pdfkit')> {
-  return import('pdfkit')
-}
-
-// Or with type-only import for the interface
-import type { PDFDocument } from 'pdfkit'
-
-async function generatePdf(): Promise<PDFDocument> {
-  const { default: PDFDocument } = await import('pdfkit')
-  return new PDFDocument()
+export async function drawChart(canvas: HTMLCanvasElement, data: number[]) {
+  const { default: Chart } = await import('chart.js/auto')
+  Chart.getChart(canvas)?.destroy() // a canvas holds one chart
+  return new Chart(canvas, { type: 'line', data: { labels: data, datasets: [{ data }] } })
 }
 ```
 
-**Framework-specific patterns:**
+A static import of the same module anywhere in the initial graph cancels the split. For types, use `import type`, which is erased:
 
 ```typescript
-// Next.js
+import type { ChartConfiguration } from 'chart.js'
+
+export const lineChart = (data: number[]): ChartConfiguration => ({
+  type: 'line',
+  data: { labels: data, datasets: [{ data }] },
+})
+```
+
+**Components:** declare the lazy component at module level, not inside a component.
+
+```tsx
+// React: render it inside <Suspense>
+import { lazy } from 'react'
+
+const OrderChart = lazy(() => import('@/components/OrderChart'))
+```
+
+```tsx
+// Next.js: `ssr: false` is allowed only in a Client Component
+'use client'
+
 import dynamic from 'next/dynamic'
 
-const HeavyChart = dynamic(() => import('@/components/HeavyChart'), {
-  loading: () => <ChartSkeleton />,
-  ssr: false  // Skip server-side rendering
+const OrderChart = dynamic(() => import('@/components/OrderChart'), {
+  ssr: false,
+  loading: () => <p>Loading chart…</p>,
 })
-
-// React
-const HeavyChart = React.lazy(() => import('@/components/HeavyChart'))
 ```
 
-Reference: [MDN Dynamic Import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import)
+Reference: [MDN import()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) · [React lazy](https://react.dev/reference/react/lazy) · [Next.js lazy loading](https://nextjs.org/docs/app/guides/lazy-loading)

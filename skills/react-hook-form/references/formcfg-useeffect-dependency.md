@@ -1,54 +1,55 @@
 ---
-title: Avoid useForm Return Object in useEffect Dependencies
-impact: CRITICAL
-impactDescription: prevents infinite render loops
-tags: formcfg, useEffect, dependencies, infinite-loop
+title: List formState Values, Not the Form Object, in Effect Dependencies
+impact: MEDIUM
+impactDescription: prevents effects that never run
+tags: formcfg, useEffect, dependencies, formState
 ---
 
-## Avoid useForm Return Object in useEffect Dependencies
+## List formState Values, Not the Form Object, in Effect Dependencies
 
-Adding the entire useForm return object to a useEffect dependency array causes infinite loops. Destructure only the specific methods you need.
+`useForm` returns the same object on every render. An effect with `[form]` as its dependency runs once, and never again when `form.formState` changes. Destructure the state and the methods that the effect uses, and list them.
 
-**Incorrect (entire form object causes infinite loop):**
+**Incorrect (the effect never runs after the submit):**
 
-```typescript
-function ContactForm({ defaultEmail }: { defaultEmail: string }) {
-  const form = useForm({
-    defaultValues: { email: '' },
-  })
+```tsx
+function ContactForm() {
+  const form = useForm({ defaultValues: { email: '' } })
 
   useEffect(() => {
-    form.reset({ email: defaultEmail })
-  }, [form, defaultEmail])  // form reference changes on every render = infinite loop
+    if (form.formState.isSubmitSuccessful) form.reset()
+  }, [form])
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <input {...form.register('email')} />
+      <label>Email <input {...form.register('email')} /></label>
     </form>
   )
 }
 ```
 
-**Correct (destructure specific stable methods):**
+**Correct (list the value):**
 
-```typescript
-function ContactForm({ defaultEmail }: { defaultEmail: string }) {
-  const { register, handleSubmit, reset } = useForm({
-    defaultValues: { email: '' },
-  })
+```tsx
+function ContactForm() {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { isSubmitSuccessful },
+  } = useForm({ defaultValues: { email: '' } })
 
   useEffect(() => {
-    reset({ email: defaultEmail })
-  }, [reset, defaultEmail])  // reset is stable, no infinite loop
+    if (isSubmitSuccessful) reset()
+  }, [isSubmitSuccessful, reset])
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email')} />
+      <label>Email <input {...register('email')} /></label>
     </form>
   )
 }
 ```
 
-**Note:** In a future major release, useForm return will be memoized. Until then, always destructure.
+The methods (`reset`, `setValue`, `register`) keep their reference, so they never cause an extra run.
 
 Reference: [useForm](https://react-hook-form.com/docs/useform)

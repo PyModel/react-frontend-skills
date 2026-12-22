@@ -1,57 +1,43 @@
 ---
 title: Use Single useFieldArray Instance Per Field Name
 impact: MEDIUM-HIGH
-impactDescription: prevents state conflicts from duplicate subscriptions
-tags: array, useFieldArray, instance, state-management
+impactDescription: prevents a second list that never updates
+tags: array, useFieldArray, instance, useWatch
 ---
 
 ## Use Single useFieldArray Instance Per Field Name
 
-Each field name should have only one useFieldArray instance. Multiple instances managing the same field name cause state conflicts and unpredictable behavior.
+Each `useFieldArray` call keeps its own `fields` state. When one instance appends or removes a row, another instance with the same `name` does not see it. Keep one instance, and read the rows elsewhere with `useWatch`.
 
-**Incorrect (multiple instances for same field):**
+**Incorrect (the summary stays at the old count):**
 
-```typescript
-function OrderForm() {
-  const { control } = useForm()
+```tsx
+type OrderValues = { items: { name: string }[] }
 
-  return (
-    <div>
-      <ItemsList control={control} />
-      <ItemsSummary control={control} />
-    </div>
-  )
+function ItemsList({ control }: { control: Control<OrderValues> }) {
+  const { append } = useFieldArray({ control, name: 'items' })
+  return <button type="button" onClick={() => append({ name: '' })}>Add item</button>
 }
 
-function ItemsList({ control }: { control: Control }) {
-  const { fields, append } = useFieldArray({ control, name: 'items' })  // Instance 1
-  return <div>{/* render items */}</div>
-}
-
-function ItemsSummary({ control }: { control: Control }) {
-  const { fields } = useFieldArray({ control, name: 'items' })  // Instance 2 - conflicts!
-  return <div>Total items: {fields.length}</div>
+function ItemsSummary({ control }: { control: Control<OrderValues> }) {
+  const { fields } = useFieldArray({ control, name: 'items' })
+  return <p>Total items: {fields.length}</p>
 }
 ```
 
-**Correct (single instance, pass fields down or use useWatch):**
+**Correct (one instance, and useWatch to read):**
 
-```typescript
-function OrderForm() {
-  const { control } = useForm()
-  const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+```tsx
+type OrderValues = { items: { name: string }[] }
 
-  return (
-    <div>
-      <ItemsList fields={fields} append={append} remove={remove} />
-      <ItemsSummary control={control} />  {/* Uses useWatch, not useFieldArray */}
-    </div>
-  )
+function ItemsList({ control }: { control: Control<OrderValues> }) {
+  const { append } = useFieldArray({ control, name: 'items' })
+  return <button type="button" onClick={() => append({ name: '' })}>Add item</button>
 }
 
-function ItemsSummary({ control }: { control: Control }) {
-  const items = useWatch({ control, name: 'items' })  // Read-only subscription
-  return <div>Total items: {items?.length ?? 0}</div>
+function ItemsSummary({ control }: { control: Control<OrderValues> }) {
+  const count = useWatch({ control, name: 'items', compute: (items) => items.length })
+  return <p>Total items: {count}</p>
 }
 ```
 

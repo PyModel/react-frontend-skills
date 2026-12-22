@@ -1,84 +1,30 @@
 ---
 title: Use Bail for Fast Failure in CI
-impact: MEDIUM
-impactDescription: Saves CI minutes by stopping early when tests fail
-tags: perf, bail, ci, fail-fast, early-exit
+impact: LOW
+impactDescription: a broken build stops at the first failure instead of finishing the suite
+tags: perf, bail, ci, fail-fast, retry
 ---
 
 ## Use Bail for Fast Failure in CI
 
-When running in CI, continuing after failures wastes time and resources. The `--bail` flag stops test execution after a configurable number of failures, providing faster feedback on broken builds.
+`--bail` stops the run after a number of failed tests. Use it where only "green or not" matters, such as a merge queue. Keep it off where a person needs the full list of failures.
 
-**Without bail (runs all tests):**
+**Incorrect (one typo, and the whole suite still runs):**
 
 ```bash
-# Continues running all 1000 tests even after first failure
 npx vitest run
-# Takes 10 minutes, reports 50 failures
 ```
 
-**With bail (stops early):**
+**Correct (stops at the first failed test):**
 
 ```bash
-# Stops after first failure
 npx vitest run --bail=1
-# Takes 30 seconds, reports 1 failure
 ```
 
-**Configuration:**
+Tests that already run in other workers are aborted. A test counts as failed only after its `retry` attempts.
 
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    bail: process.env.CI ? 1 : 0, // 0 means no bail
-  },
-})
-```
+**When NOT to use this pattern:**
+- The run also collects coverage or reports, which stay incomplete
+- Sharded runs: `bail` stops only its own shard. The matrix option `fail-fast` (on by default) cancels the others
 
-**Higher bail count for flaky detection:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    // Stop after 3 failures - catches multiple issues
-    bail: 3,
-  },
-})
-```
-
-**CI workflow with bail:**
-
-```yaml
-# .github/workflows/test.yml
-jobs:
-  test:
-    steps:
-      - run: npx vitest run --bail=1
-      # If tests fail, subsequent steps are skipped
-```
-
-**When NOT to use bail:**
-- Running full test suite for comprehensive failure report
-- Debugging multiple related failures
-- Generating complete coverage reports
-
-**Combining with retry:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    bail: 1,
-    retry: 2, // Retry flaky tests before bailing
-  },
-})
-```
-
-**Benefits:**
-- Faster CI feedback
-- Reduced CI costs (fewer compute minutes)
-- Developers see failures immediately
-
-Reference: [Vitest CLI Options](https://vitest.dev/guide/cli#options)
+Reference: [Vitest bail](https://vitest.dev/config/bail)

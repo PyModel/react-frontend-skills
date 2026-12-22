@@ -1,15 +1,15 @@
 ---
 title: Avoid Barrel File Imports in App Router
-impact: CRITICAL
-impactDescription: 2-10× faster dev startup
+impact: MEDIUM
+impactDescription: compiles one module instead of every re-export, and keeps side effects out of the bundle
 tags: build, imports, barrel-files, tree-shaking
 ---
 
 ## Avoid Barrel File Imports in App Router
 
-Barrel files (index.ts with re-exports) prevent tree-shaking and slow down development. Import directly from source files instead.
+A barrel file (an `index.ts` of re-exports) makes the compiler parse every module behind it to look for side effects, which slows `next dev` and builds. A production build drops unused modules that have no side effects, but a module with a top-level side effect stays in the bundle even when nothing uses it. Import from the source file instead.
 
-**Incorrect (imports through barrel file):**
+**Incorrect (compiles every module behind the barrel):**
 
 ```typescript
 // lib/utils/index.ts (barrel file)
@@ -20,7 +20,6 @@ export * from './validateEmail'
 
 // app/dashboard/page.tsx
 import { formatDate } from '@/lib/utils'
-// Loads all 50+ modules even though only formatDate is used
 ```
 
 **Correct (direct import):**
@@ -28,13 +27,12 @@ import { formatDate } from '@/lib/utils'
 ```typescript
 // app/dashboard/page.tsx
 import { formatDate } from '@/lib/utils/formatDate'
-// Loads only the formatDate module
+// Compiles only the formatDate module
 ```
 
-**Alternative (path aliases):**
+A path alias keeps direct imports short:
 
-```typescript
-// tsconfig.json
+```json
 {
   "compilerOptions": {
     "paths": {
@@ -42,9 +40,8 @@ import { formatDate } from '@/lib/utils/formatDate'
     }
   }
 }
-
-// app/dashboard/page.tsx
-import { formatDate } from '@/utils/formatDate'
 ```
 
-**Note:** If you must use barrel files, configure `optimizePackageImports` or use explicit named exports instead of `export *`.
+A small index that is the deliberate public API of a feature is fine: it lists named exports and does not re-export a whole folder. For a third-party package that only offers a barrel, see [build-optimize-package-imports](build-optimize-package-imports.md).
+
+Reference: [Local development: barrel files](https://nextjs.org/docs/app/guides/local-development#barrel-files)

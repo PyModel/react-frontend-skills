@@ -1,82 +1,53 @@
 ---
 title: Avoid Arbitrary Sleep Calls
-impact: MEDIUM
-impactDescription: eliminates 54% of async-related flakiness
+impact: HIGH
+impactDescription: a fixed delay is too long on a fast machine and too short on a busy one
 tags: perf, async, sleep, waiting
 ---
 
 ## Avoid Arbitrary Sleep Calls
 
-Never use fixed delays to wait for async operations. Use explicit waits for specific conditions instead - they're faster and more reliable.
+Wait for the result, not for time to pass. A wait for a condition ends as soon as the condition is true.
 
-**Incorrect (arbitrary sleep):**
-
-```typescript
-test('updates UI after data loads', async () => {
-  render(<UserProfile userId="123" />)
-
-  // Wait "long enough" for data to load
-  await sleep(2000)
-
-  expect(screen.getByText('Alice')).toBeInTheDocument()
-})
-// Slow (always waits 2s) and flaky (might not be enough)
-
-test('processes background job', async () => {
-  await jobQueue.enqueue({ type: 'send-email', to: 'user@test.com' })
-
-  // Hope the job completes in 5 seconds
-  await sleep(5000)
-
-  expect(await getEmailCount('user@test.com')).toBe(1)
-})
-// Wastes 5s even if job completes in 100ms
-```
-
-**Correct (explicit conditions):**
+**Incorrect (always two seconds, and still flaky):**
 
 ```typescript
-test('updates UI after data loads', async () => {
-  render(<UserProfile userId="123" />)
+import { render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-  // Wait for specific element to appear
-  await waitFor(() => {
-    expect(screen.getByText('Alice')).toBeInTheDocument()
-  })
-})
-// Fast: returns as soon as condition is met
-
-test('processes background job', async () => {
-  await jobQueue.enqueue({ type: 'send-email', to: 'user@test.com' })
-
-  // Poll for completion with timeout
-  await waitFor(
-    async () => {
-      const count = await getEmailCount('user@test.com')
-      expect(count).toBe(1)
-    },
-    { timeout: 5000, interval: 100 }
-  )
-})
-// Returns immediately when done, fails fast if broken
-
-// For event-based systems
-test('receives message after publish', async () => {
-  const messagePromise = new Promise(resolve => {
-    subscriber.once('message', resolve)
-  })
-
-  publisher.publish({ data: 'test' })
-
-  const message = await messagePromise
-  expect(message.data).toBe('test')
+it('shows the user', async () => {
+  render(<UserProfile id="1" />)
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  expect(screen.getByRole('heading', { name: 'Alice' })).toBeInTheDocument()
 })
 ```
 
-**Async waiting strategies:**
-- `waitFor()` with condition check
-- Promise-based event listeners
-- Polling with exponential backoff
-- Test framework's built-in async utilities
+**Correct (an element, a condition, a promise):**
 
-Reference: [Testing Library - Async Utilities](https://testing-library.com/docs/dom-testing-library/api-async/)
+```typescript
+import { render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+
+it('shows the user', async () => {
+  render(<UserProfile id="1" />)
+  expect(await screen.findByRole('heading', { name: 'Alice' })).toBeInTheDocument()
+})
+
+it('sends the queued mail', async () => {
+  queue.add({ to: 'a@example.com' })
+  await vi.waitFor(async () => {
+    expect(await countMails('a@example.com')).toBe(1)
+  })
+})
+
+it('publishes a message', async () => {
+  const { promise, resolve } = Promise.withResolvers<string>()
+  subscribe(resolve)
+  publish('hello')
+  expect(await promise).toBe('hello')
+})
+```
+
+When the delay is the behavior, as in a debounce, use fake timers and advance the time.
+
+Reference: [Testing Library: async methods](https://testing-library.com/docs/dom-testing-library/api-async/), [Vitest vi.waitFor](https://vitest.dev/api/vi#vi-waitfor)

@@ -1,13 +1,13 @@
 ---
 title: Enable isolatedModules for Single-File Transpilers
-impact: CRITICAL
-impactDescription: reports constructs that Babel, SWC, esbuild, and similar transpilers cannot safely emit per file
-tags: tscfg, isolatedModules, transpilation, bundlers, correctness
+impact: HIGH
+impactDescription: reports constructs that SWC, esbuild and Babel cannot emit per file
+tags: tscfg, isolatedModules, verbatimModuleSyntax, erasableSyntaxOnly, bundlers
 ---
 
 ## Enable isolatedModules for Single-File Transpilers
 
-Enable `isolatedModules` when JavaScript is emitted one file at a time by Babel, SWC, esbuild, or another non-TypeScript transpiler. The flag does not parallelize or speed up `tsc`; it asks TypeScript to report source constructs that a single-file transpiler cannot interpret safely.
+SWC, esbuild, Babel and Oxc compile one file at a time and never see the types of other files. `isolatedModules` makes TypeScript report code that such a tool cannot compile correctly. It does not make `tsc` faster. `verbatimModuleSyntax` includes the same checks and also requires `import type` for types. `tsc --init` turns both on.
 
 ```json
 {
@@ -19,50 +19,33 @@ Enable `isolatedModules` when JavaScript is emitted one file at a time by Babel,
 }
 ```
 
-Keep a separate `tsc --noEmit` or build-mode check for whole-program type checking.
+The transpiler does not check types, so run `tsc --noEmit` as a separate step.
 
-Common diagnostics include exporting a name that is only a type, namespaces in scripts, and references to ambient `const enum` members.
-
-**Incorrect (ambiguous type re-export):**
+**Incorrect (a single-file transpiler cannot know that `User` is only a type, TS1205):**
 
 ```typescript
 // index.ts
 export { User } from './types'
 ```
 
-**Correct (explicit type-only re-export):**
+**Correct (type-only re-export):**
 
 ```typescript
-// types.ts
-export interface User {
-  id: string
-}
-
 // index.ts
 export type { User } from './types'
 ```
 
-Avoid ambient `const enum` references that a single-file transpiler cannot safely inline:
-
-```typescript
-// ambient.d.ts
-export declare const enum Status {
-  Active = 'active',
-}
-```
-
-Prefer a runtime value whose emitted representation is available to every transpiler:
+**Ambient `const enum`:** the values exist only in the declaration file, so a transpiler has nothing to inline (TS2748). Export an object instead:
 
 ```typescript
 export const Status = {
   Active: 'active',
+  Archived: 'archived',
 } as const
 
 export type Status = (typeof Status)[keyof typeof Status]
 ```
 
-`verbatimModuleSyntax` makes type/value intent explicit but is a separate option. Do not claim that `isolatedModules` itself changes runtime output performance.
+**When Node.js runs the `.ts` files directly,** add `"erasableSyntaxOnly": true`. Node only strips types, and this option reports `enum`, `namespace` with values, and constructor parameter properties, which need generated code.
 
-References:
-- [TypeScript isolatedModules](https://www.typescriptlang.org/tsconfig/isolatedModules.html)
-- [TypeScript performance wiki: isolated file emit](https://github.com/microsoft/TypeScript/wiki/Performance#isolated-file-emit)
+Reference: [isolatedModules](https://www.typescriptlang.org/tsconfig/#isolatedModules) · [verbatimModuleSyntax](https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax) · [erasableSyntaxOnly](https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly)

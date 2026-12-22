@@ -1,83 +1,63 @@
 ---
-title: Use bypass() for Passthrough Requests
+title: Use bypass() and passthrough() for Real Requests
 impact: MEDIUM
-impactDescription: Enables mixing real and mocked APIs; supports hybrid testing
+impactDescription: reaches the real API from a handler without the handler intercepting its own request
 tags: advanced, bypass, passthrough, real-api, proxy
 ---
 
-## Use bypass() for Passthrough Requests
+## Use bypass() and passthrough() for Real Requests
 
-Use `bypass()` to mark requests that should skip MSW interception and hit the real server. This enables hybrid scenarios where some APIs are mocked and others are real.
+MSW also intercepts requests made inside a handler. Return `passthrough()` to send the original request on unchanged. Wrap a request in `bypass()` to make your own real request, for example to change the real response.
 
-**Incorrect (request creates infinite loop):**
+**Incorrect (the handler intercepts its own request and never answers):**
 
 ```typescript
-// Making a fetch inside a handler without bypass creates infinite recursion
 http.get('/api/user', async () => {
-  // This request is intercepted by this same handler!
-  const realResponse = await fetch('/api/user')  // Infinite loop
-  return realResponse
+  return fetch('/api/user')
 })
 ```
 
-**Correct (bypass MSW interception):**
+**Correct (bypass() to patch the real response):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 import { bypass } from 'msw/utils/bypass'
 
 export const handlers = [
-  // Proxy to real API and modify response
   http.get('/api/user', async ({ request }) => {
-    // bypass() marks the request to skip MSW
     const realResponse = await fetch(bypass(request))
+    // Keep a real 401 or 500: HttpResponse.json() would answer 200
+    if (!realResponse.ok) return realResponse
     const realData = await realResponse.json()
 
-    // Augment real data with mock data
     return HttpResponse.json({
       ...realData,
       mockField: 'added by MSW',
     })
   }),
-
-  // Conditional passthrough
-  http.get('/api/data', async ({ request }) => {
-    const url = new URL(request.url)
-
-    // Only mock in test environment
-    if (url.searchParams.get('mock') !== 'true') {
-      return fetch(bypass(request))
-    }
-
-    return HttpResponse.json({ mocked: true })
-  }),
 ]
 ```
 
-**Using passthrough() for unconditional passthrough:**
+**Correct (passthrough() to leave a request alone):**
 
 ```typescript
-import { http } from 'msw/http'
+import { http, HttpResponse } from 'msw/http'
 import { passthrough } from 'msw/utils/passthrough'
 
 export const handlers = [
-  // Always pass through to real API
-  http.get('/api/analytics/*', () => {
-    return passthrough()
-  }),
+  http.all('https://cdn.example.com/*', () => passthrough()),
 
-  // Pass through external APIs
-  http.all('https://external-service.com/*', () => {
-    return passthrough()
+  // Mock one record, keep the rest real
+  http.get('/api/product/:id', ({ params }) => {
+    if (params.id !== 'sold-out') return passthrough()
+    return HttpResponse.json({ id: params.id, stock: 0 })
   }),
 ]
 ```
 
-**Difference between bypass and passthrough:**
-- `bypass(request)`: Use inside a handler to make a real request
-- `passthrough()`: Return from handler to let the original request through
+`passthrough()` performs no second request and stops the handler lookup. `bypass(request)` creates a new request, so clone the original first if you read its body.
 
 **When NOT to use this pattern:**
-- Fully mocked environments should avoid real API calls
+- Unit and integration tests: a real API makes them slow and dependent on its state
 
-Reference: [MSW bypass API](https://mswjs.io/docs/api/bypass)
+Reference: [bypass API](https://mswjs.io/api/bypass), [passthrough API](https://mswjs.io/api/passthrough)

@@ -28,4 +28,4 @@ function AnimationPlayer({ enabled, setEnabled }: { enabled: boolean; setEnabled
 }
 ```
 
-The `typeof window !== 'undefined'` check prevents bundling this module for SSR, optimizing server bundle size and build speed.
+In Next.js, the `typeof window !== 'undefined'` check keeps this module out of the server bundle. Vite does not replace it, so there the module stays in the SSR build.

@@ -1,21 +1,21 @@
 ---
 title: Use Form Actions Instead of onSubmit
 impact: HIGH
-impactDescription: progressive enhancement, simpler code
+impactDescription: pending state and error handling without manual code, progressive enhancement with Server Functions
 tags: form, actions, progressive-enhancement, mutation
 ---
 
 ## Use Form Actions Instead of onSubmit
 
-React 19 supports the `action` prop on forms. This provides progressive enhancement - forms work even without JavaScript.
+Pass a function to the form's `action` prop. React runs it in a Transition, tracks the pending state, sends thrown errors to the nearest error boundary, and resets uncontrolled fields when the action returns. When the action is a Server Function, the form also submits before JavaScript loads. A form library that validates in the browser first, such as React Hook Form, keeps its own `onSubmit` and dispatches the action inside `startTransition` (see the `react-hook-form` skill).
 
-**Incorrect (onSubmit requires JavaScript):**
+**Incorrect (`onSubmit` requires JavaScript and manual pending state):**
 
 ```typescript
 'use client'
 
 function ContactForm() {
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     await sendMessage(formData)
@@ -29,7 +29,6 @@ function ContactForm() {
     </form>
   )
 }
-// Doesn't work if JS fails to load
 ```
 
 **Correct (form action):**
@@ -41,8 +40,8 @@ import { sendMessage } from './actions'
 function ContactForm() {
   return (
     <form action={sendMessage}>
-      <input name="email" type="email" required />
-      <textarea name="message" required />
+      <label>Email <input name="email" type="email" required /></label>
+      <label>Message <textarea name="message" required /></label>
       <button type="submit">Send</button>
     </form>
   )
@@ -52,30 +51,31 @@ function ContactForm() {
 // actions.ts
 'use server'
 
+import { redirect } from 'next/navigation'  // or your framework's redirect
+
 export async function sendMessage(formData: FormData) {
-  const email = formData.get('email') as string
-  const message = formData.get('message') as string
+  // Anyone can call this endpoint, so check the input: see form-validation
+  const { email, message } = contactSchema.parse(Object.fromEntries(formData))
 
   await db.messages.create({ data: { email, message } })
   redirect('/thank-you')
 }
 ```
 
-**With client-side action:**
+**With client-side action (needs JavaScript):**
 
 ```typescript
 'use client'
 
 function SearchForm() {
   async function search(formData: FormData) {
-    const query = formData.get('query') as string
-    // Client-side handling
-    router.push(`/search?q=${query}`)
+    const query = String(formData.get('query'))
+    router.push(`/search?q=${encodeURIComponent(query)}`)
   }
 
   return (
     <form action={search}>
-      <input name="query" />
+      <label>Search <input name="query" /></label>
       <button>Search</button>
     </form>
   )

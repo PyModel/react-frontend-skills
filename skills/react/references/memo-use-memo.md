@@ -41,13 +41,15 @@ function AnalyticsChart({ data, filter }: { data: DataPoint[]; filter: Filter })
 ```
 
 **When to use useMemo:**
-- Large array transformations (filter, map, reduce)
-- Complex object computations
-- Expensive algorithms (sorting, searching)
+- A calculation that you measured as slow (1 ms or more), such as a transform over thousands of items
+- A value passed to a `memo` component
+- A value that an effect or another Hook depends on
 
 **When NOT to use useMemo:**
 - Simple calculations (addition, string concatenation)
 - When the component rarely re-renders
 - When dependencies change on every render
 
-**Note:** With React Compiler (React 19+), manual memoization becomes less necessary as the compiler handles it automatically.
+**Note:** When React Compiler is enabled, it memoizes these values for you. Add `useMemo` by hand only where the compiler is off or as an escape hatch for an effect dependency.
+
+Reference: [useMemo](https://react.dev/reference/react/useMemo)

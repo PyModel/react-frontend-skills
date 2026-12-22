@@ -1,13 +1,13 @@
 ---
 title: Use useOptimistic for Instant UI Feedback
 impact: HIGH
-impactDescription: instant perceived response, auto-rollback on failure
+impactDescription: shows the result while the Action runs, reverts if it fails
 tags: form, useOptimistic, optimistic-ui, mutation
 ---
 
 ## Use useOptimistic for Instant UI Feedback
 
-`useOptimistic` shows a temporary state immediately while the actual action runs in the background. If it fails, React automatically reverts.
+`useOptimistic` shows a temporary state while an Action runs. When the Action ends, React renders the real value again: the saved item if the Action updated it, the old list if the Action failed.
 
 **Incorrect (waiting for server response):**
 
@@ -30,7 +30,6 @@ function TodoList({ todos }: { todos: Todo[] }) {
     </form>
   )
 }
-// New todo appears only after the server round trip.
 ```
 
 **Correct (optimistic update):**
@@ -38,31 +37,36 @@ function TodoList({ todos }: { todos: Todo[] }) {
 ```typescript
 'use client'
 
-import { useOptimistic } from 'react'
+import { useOptimistic, useState } from 'react'
 import { addTodo } from './actions'
 
 function TodoList({ todos }: { todos: Todo[] }) {
+  const [error, setError] = useState('')
   const [optimisticTodos, addOptimisticTodo] = useOptimistic(
     todos,
     (state, newTodo: Todo) => [...state, newTodo]
   )
 
   async function handleAdd(formData: FormData) {
-    const title = formData.get('title') as string
+    const title = String(formData.get('title'))
+    setError('')
+    addOptimisticTodo({ id: crypto.randomUUID(), title, pending: true })
 
-    addOptimisticTodo({
-      id: crypto.randomUUID(),  // Temporary ID
-      title,
-      pending: true
-    })
-
-    await addTodo(title)  // Server confirms in background
+    try {
+      // Must update `todos` (for example, by revalidating the route);
+      // otherwise the new item disappears when the Action ends
+      await addTodo(title)
+    } catch {
+      // An uncaught error replaces the list with the error boundary
+      setError(`Could not add "${title}"`)
+    }
   }
 
   return (
     <form action={handleAdd}>
-      <input name="title" />
+      <label>Title <input name="title" required /></label>
       <button>Add</button>
+      {error && <p role="alert">{error}</p>}
       <ul>
         {optimisticTodos.map(todo => (
           <li key={todo.id} style={{ opacity: todo.pending ? 0.5 : 1 }}>
@@ -73,5 +77,4 @@ function TodoList({ todos }: { todos: Todo[] }) {
     </form>
   )
 }
-// Todo appears instantly with pending style
 ```

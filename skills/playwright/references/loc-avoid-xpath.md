@@ -1,13 +1,13 @@
 ---
 title: Avoid XPath Selectors
 impact: HIGH
-impactDescription: DOM-structure selectors are brittle and do not express user-facing contracts
-tags: loc, xpath, performance, selectors, anti-pattern
+impactDescription: DOM-structure selectors are brittle and do not pierce shadow roots
+tags: loc, xpath, selectors, anti-pattern
 ---
 
 ## Avoid XPath Selectors
 
-XPath selectors often encode DOM structure rather than user-visible behavior, so they break easily when markup changes. Prefer Playwright's role, label, text, test-id, and filtering locators. Treat maintainability and actionability as the reason; selector timing depends on the page and browser.
+XPath encodes the DOM structure, so it breaks when the markup changes although the user sees no difference. It also does not enter a shadow root from the page; the other Playwright locators do. Use role, label, text and test-id locators, and filter them.
 
 **Incorrect (XPath selectors):**
 
@@ -16,49 +16,29 @@ XPath selectors often encode DOM structure rather than user-visible behavior, so
 test('edit user in table', async ({ page }) => {
   await page.goto('/admin/users');
 
-  // Slow: full DOM traversal
-  await page.locator('//table//tr[contains(.,"john@example.com")]//button[text()="Edit"]').click();
-
-  // Brittle: breaks if table structure changes
+  // Breaks if a column or wrapper is added
   await page.locator('//div[@class="container"]/div[2]/table/tbody/tr[3]/td[4]/button').click();
 
   // Hard to read and maintain
-  await page.locator('//button[ancestor::tr[descendant::td[text()="Active"]]]').click();
+  await page.locator('//button[ancestor::tr[descendant::td[text()="john@example.com"]]]').click();
 });
 ```
 
-**Correct (role-based and CSS alternatives):**
+**Correct (locate the row by its content, then the button in it):**
 
 ```typescript
 // tests/table.spec.ts
 test('edit user in table', async ({ page }) => {
   await page.goto('/admin/users');
 
-  // Find row by content, then action button
-  const userRow = page.getByRole('row', { name: /john@example.com/ });
-  await userRow.getByRole('button', { name: 'Edit' }).click();
-
-  // Or use data-testid for complex tables
-  await page.getByTestId('user-row-john').getByRole('button', { name: 'Edit' }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'john@example.com' })
+    .getByRole('button', { name: 'Edit' })
+    .click();
 });
 ```
 
-**Alternative approaches for complex queries:**
+A long CSS path (`main > div:nth-child(2) > button`) has the same problem.
 
-```typescript
-// Filter locators instead of XPath
-const activeUsers = page.getByRole('row').filter({
-  has: page.getByText('Active'),
-});
-await activeUsers.first().getByRole('button', { name: 'Edit' }).click();
-
-// Chain locators for specificity
-await page
-  .getByRole('table', { name: 'Users' })
-  .getByRole('row')
-  .filter({ hasText: 'john@example.com' })
-  .getByRole('button', { name: 'Edit' })
-  .click();
-```
-
-Reference: [Playwright Locator Best Practices](https://playwright.dev/docs/best-practices#use-locators)
+Reference: [Playwright locators](https://playwright.dev/docs/locators#locate-by-css-or-xpath)

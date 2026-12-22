@@ -1,64 +1,43 @@
 ---
 title: Use Semantic Color Names in Design Tokens
 impact: MEDIUM
-impactDescription: enables consistent theming and easier maintenance
+impactDescription: a theme or a brand change edits the tokens, not every component
 tags: color, design-tokens, semantic, css-variables, theming
 ---
 
 ## Use Semantic Color Names in Design Tokens
 
-Hardcoded color values scattered through CSS are impossible to maintain and theme. Semantic color tokens describe purpose, not appearance, enabling consistent updates and dark mode support.
+Components use tokens that name a role, not a color. The role stays when the color changes, for example in dark mode.
 
-**Incorrect (literal color names and raw values):**
+**Incorrect (raw values in each component):**
 
 ```css
-.header { background: #1a365d; }
 .error { color: #dc2626; }
-.success { color: #16a34a; }
-.button { background: blue; }
+.button { background: #2563eb; color: white; }
 .sidebar { background: #f3f4f6; }
-
-/* Renaming "blue" requires find-replace across codebase */
-/* No clear relationship between colors */
+/* A dark theme must override every one of these rules */
 ```
 
-**Correct (semantic design tokens):**
+**Correct (raw values once, roles everywhere else):**
 
 ```css
 :root {
-  /* Primitive tokens (raw values) */
-  --blue-600: #2563eb;
-  --blue-700: #1d4ed8;
-  --red-600: #dc2626;
-  --green-600: #16a34a;
-  --gray-100: #f3f4f6;
-  --gray-900: #111827;
+  color-scheme: light dark;
 
-  /* Semantic tokens (purpose-based) */
-  --color-bg-primary: var(--gray-100);
-  --color-bg-inverse: var(--gray-900);
-  --color-text-primary: var(--gray-900);
-  --color-text-inverse: white;
-
-  --color-interactive: var(--blue-600);
-  --color-interactive-hover: var(--blue-700);
-
-  --color-feedback-error: var(--red-600);
-  --color-feedback-success: var(--green-600);
+  --color-surface: light-dark(#ffffff, #111827);
+  --color-text: light-dark(#111827, #f3f4f6);
+  --color-error: light-dark(#b91c1c, #fca5a5);
+  --color-action: light-dark(#2563eb, #93c5fd);
+  --color-on-action: light-dark(#ffffff, #111827);
 }
 
-.header { background: var(--color-bg-inverse); }
-.error { color: var(--color-feedback-error); }
-.success { color: var(--color-feedback-success); }
-.button { background: var(--color-interactive); }
-.button:hover { background: var(--color-interactive-hover); }
-.sidebar { background: var(--color-bg-primary); }
-/* Change brand color in one place, updates everywhere */
+.error { color: var(--color-error); }
+.button { background: var(--color-action); color: var(--color-on-action); }
+.sidebar { background: var(--color-surface); color: var(--color-text); }
 ```
 
-**Token naming hierarchy:**
-1. Primitive: `--blue-600` (raw values)
-2. Semantic: `--color-interactive` (purpose)
-3. Component: `--button-bg` (optional, specific)
+- Define each background together with the text color that goes on it, and check the contrast of that pair.
+- Name the role (`error`, `action`), not the look (`red`, `blue-button`).
+- In a Tailwind project, map the roles to utilities with `@theme inline` (see `theme-semantic-tokens` in the `tailwind` skill). In a shadcn/ui project, use the tokens that it already has.
 
-Reference: [Design Tokens Community Group](https://www.w3.org/community/design-tokens/)
+Reference: [Tailwind CSS theme variables](https://tailwindcss.com/docs/theme) · [shadcn/ui theming](https://ui.shadcn.com/docs/theming)

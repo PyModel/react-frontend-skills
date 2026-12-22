@@ -1,41 +1,53 @@
 ---
 title: Use z.codec() for Bidirectional Transformations
 impact: LOW-MEDIUM
-impactDescription: one schema owns both the decode and encode direction
-tags: zod, codec, transform, encode, decode
+impactDescription: one schema owns the decode and the encode direction, and both are checked
+tags: codec, transform, encode, decode, serialization
 ---
 
 ## Use z.codec() for Bidirectional Transformations
 
-Since Zod 4.1, `z.codec()` defines a transformation in **both** directions: an input schema, an output schema, and `decode`/`encode` functions. Use it whenever the same data crosses a serialization boundary in both directions (JSON ↔ `Date`, string ↔ `bigint`, API rows ↔ domain objects) instead of pairing a one-way `.transform()` with a separate hand-written encoder that can silently drift.
+When the same data crosses a boundary in both directions (JSON string and `Date`, stored text and an object), define a codec: an input schema, an output schema, and a `decode` and `encode` function. A one-way `.transform()` needs a separate function for the way back, and nothing keeps the two in step.
 
-**Incorrect (one-way transform plus a drifting inverse):**
+**Incorrect (the way back is separate and unchecked):**
 
 ```typescript
-const storedDate = z.string().transform((s) => new Date(s))
-// parse side is validated, but the encode side is ad-hoc:
-const toStorage = (d: Date) => d.toISOString() // unchecked, duplicated
+import { z } from 'zod'
+
+const eventSchema = z.object({
+  title: z.string(),
+  startsAt: z.iso.datetime().transform((value) => new Date(value)),
+})
+
+const toJson = (event: z.infer<typeof eventSchema>) => ({
+  title: event.title,
+  startsAt: event.startsAt.toString(), // not an ISO string, the next read fails
+})
 ```
 
-**Correct (codec owns both directions):**
+**Correct (one schema for both directions):**
 
 ```typescript
-const stringToDate = z.codec(
-  z.iso.datetime(), // input schema: ISO string
-  z.date(),         // output schema: Date object
-  {
-    decode: (isoString) => new Date(isoString), // string → Date
-    encode: (date) => date.toISOString(),       // Date → string
-  },
-)
+import { z } from 'zod'
 
-stringToDate.decode('2024-01-15T10:30:00.000Z') // Date
-stringToDate.encode(new Date('2024-01-15'))     // '2024-01-15T00:00:00.000Z'
+const isoDate = z.codec(z.iso.datetime(), z.date(), {
+  decode: (text) => new Date(text),
+  encode: (date) => date.toISOString(),
+})
+
+const eventSchema = z.object({
+  title: z.string(),
+  startsAt: isoDate,
+})
+
+const event = eventSchema.parse({ title: 'Launch', startsAt: '2026-12-02T09:00:00Z' }) // startsAt: Date
+const json = eventSchema.encode(event) // startsAt: '2026-12-02T09:00:00.000Z'
 ```
 
 **Notes:**
+- `parse()` runs the decode direction. `decode()` does the same with a typed input. Both directions validate with both schemas.
+- Use `safeDecode()` and `safeEncode()` for a result object, and `decodeAsync()` and `encodeAsync()` when a function is async. The sync methods throw on a promise.
+- `encode()` throws when the schema contains a `.transform()`, because a transform has no way back. Replace it with a codec.
+- Zod does not ship ready codecs such as ISO date or base64. Copy the ones that you need from the documentation.
 
-- `decode` runs the output schema's validation on its result, so malformed inputs are rejected like any parse — no post-transform type holes.
-- Transformation functions may be `async`; awaiting the decode/encode call is required then.
-- Zod Mini keeps bundle size down by exposing top-level equivalents: `z.decode(schema, value)` and `z.encode(schema, value)`.
-- Keep one-way `.transform()` for pure derive-during-parse cases (e.g., trimming a string); reach for codecs only when the inverse matters.
+Reference: [Zod - Codecs](https://zod.dev/codecs)

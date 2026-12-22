@@ -33,9 +33,13 @@ function Form() {
 function Form() {
   const theme = useContext(ThemeContext)
 
-  function handleSubmit() {
-    post('/api/register')
-    showToast('Registered', theme)
+  async function handleSubmit() {
+    try {
+      await post('/api/register')
+      showToast('Registered', theme)
+    } catch {
+      showToast('Registration failed', theme)
+    }
   }
 
   return <button onClick={handleSubmit}>Submit</button>

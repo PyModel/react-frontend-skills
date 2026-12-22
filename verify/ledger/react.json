@@ -1,0 +1,395 @@
+{
+  "conc-automatic-batching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: two setState calls in one callback render once, also after an await; an await between two updates of one click handler gives two renders; two flushSync calls render twice. The flushSync page says it is a last resort and can force Suspense fallbacks.",
+    "source": "probes/react/conc-automatic-batching.test.tsx",
+    "refuted": "Rated HIGH and described batching as a createRoot feature. React 19 has only concurrent roots, and the rule only prevents a rare flushSync misuse. Lowered to MEDIUM and removed the legacy-root and unstable_batchedUpdates text. Said that all updates in the same task render once. An await between two updates splits them.",
+    "audited": "Put an await between two updates in one real click handler: two renders, so the old 'same task' claim was false; removing the await or the flushSync calls turns the probe red.",
+    "hash": "81608be1a62d",
+    "against": "react@19.3.1"
+  },
+  "conc-concurrent-safe": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: StrictMode calls a render-phase side effect twice for one mount; sort() inside useMemo mutates the array prop and toSorted() leaves it unchanged.",
+    "source": "probes/react/conc-concurrent-safe.test.tsx",
+    "refuted": "Listed useMemo(() => items.sort(compare)) as a concurrent-safe pattern. sort() mutates the items prop during render. Changed to toSorted(). A comment said that the effect runs only when user.id changes. It also runs on mount.",
+    "audited": "Swapped toSorted() for sort() and removed StrictMode in a copy of the probe: each change turned it red.",
+    "hash": "21883fcb3508",
+    "against": "react@19.3.1"
+  },
+  "conc-suspense-fallback": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an urgent update that suspends hides the revealed page and shows the fallback; the same update in startTransition keeps the page visible and never shows the fallback, then shows the new page.",
+    "source": "probes/react/conc-suspense-fallback.test.tsx",
+    "refuted": "Said Transitions stop fallbacks \"during fast updates\" and that the spinner flashes on every page change. It happens only when the update suspends, at any speed. Reworded.",
+    "audited": "Removed startTransition from the probe: the page was replaced by the fallback and the probe went red.",
+    "hash": "77859c47d706",
+    "against": "react@19.3.1"
+  },
+  "conc-use-deferred-value": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: for one keystroke a plain slow child renders twice, a memo child once. With 50 slow rows, input can interrupt the deferred render only when the rows are separate components under memo; one filter call in useMemo runs all rows without a break. Chrome run, 300 ms of work, median key-to-frame: one deferred filter 498 ms, memo rows 11 ms. The page has the same memo Pitfall.",
+    "source": "probes/react/conc-use-deferred-value.test.tsx",
+    "refuted": "The Correct block passed the deferred value to an unmemoized child, so the child still rendered in the urgent pass. Added memo. Also lowered from CRITICAL to HIGH: it matters only when a subtree is slow to render. Lowered from HIGH to MEDIUM for the same reason, which matches rerender-use-deferred-value in vercel-react-best-practices. The Correct block deferred one long useMemo call, which React cannot interrupt, and said that typing stays responsive. The slow work is now in row components, and the limit is stated.",
+    "audited": "Measured key-to-frame time in Chrome with 300 ms of work: one deferred filter 498 ms median, split memo rows 11 ms; the probe goes red without memo and with one filter call.",
+    "hash": "50035266e504",
+    "against": "react@19.3.1"
+  },
+  "conc-use-transition": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: a suspended Transition does not hold up a separate one, updates in one callback commit together, and a state update after an await needs a new startTransition. Input can interrupt the render of 50 slow rows only when the list is wrapped in memo; a slow filter in the callback runs without a break. Chrome run, 300 ms of work, median key-to-frame: no Transition 1513 ms, Transition without memo 1654 ms, with memo 12 ms.",
+    "source": "probes/react/conc-use-transition.test.tsx",
+    "refuted": "The Incorrect block blamed the filter call, but the Correct block runs the same filter synchronously, so it did not fix that harm. The harm is now the render of the long list. Lowered from CRITICAL to HIGH. Lowered from HIGH to MEDIUM: it helps only when a re-render is slow, the same condition as the MEDIUM memo rules of this skill and as rerender-transitions in vercel-react-best-practices. The Correct block had no memo on the slow list, so the urgent render of each keystroke rendered it too and typing did not get faster. Its advice for a slow filter, a deferred value, does not help either.",
+    "audited": "Measured the old Correct code in Chrome: 1654 ms median against 1513 ms with no transition, 12 ms with memo; removing memo turns the probe red.",
+    "hash": "9b204f420fcd",
+    "against": "react@19.3.1"
+  },
+  "conc-view-transitions": {
+    "verdict": "PROVEN",
+    "evidence": "react-dom source: startViewTransition races fonts and images against a 500 ms timeout, and its catch branch applies the update without an animation. @types/react requires a \"default\" key in a per-type class object. Chrome run on 19.3.1: startTransition animates and a plain setState does not, addTransitionType reaches startViewTransition as a type, prefers-reduced-motion does not stop the animation, and without the API the update renders.",
+    "source": "node_modules/react-dom/cjs/react-dom-client.development.js:24283",
+    "refuted": "Said per-type values are CSS animation names; they are view transition classes. The per-type object did not type-check without a default key, the example started a Transition with no state update, and images and fonts were said to always resolve first.",
+    "audited": "Ran it in Chrome: only the Transition animates, the type class map works, reduced motion still animates, and without the API the update renders plainly.",
+    "hash": "9df701c2479e",
+    "against": "react@19.3.1"
+  },
+  "data-cache-deduplication": {
+    "verdict": "PROVEN",
+    "evidence": "Probe under the react-server condition: two components that call the cached function in one Flight render run it once, and the next render runs it again. The bundled Next.js fetch page says identical GET fetches are already memoized.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Showed two fetch calls as the duplicate, but Next.js memoizes identical GET fetches, and the relative URL has no origin on the server. Changed to a database query.",
+    "audited": "Removed cache() from the fixture: the query ran twice in one request and the probe went red.",
+    "hash": "cfc46093fd89",
+    "against": "react@19.3.1"
+  },
+  "data-error-boundaries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an uncaught render error empties the root; the same error inside ErrorBoundary leaves the sibling on screen; a retry succeeds only when onReset clears the rejected promise from the cache. react-error-boundary 6.1.7 types FallbackProps.error as unknown and exports getErrorMessage. The Next.js note rests on the browser probe of nextjs/server-error-handling: react-error-boundary replaces a streamed notFound() with its fallback, a catchError boundary lets it through.",
+    "source": "probes/react/data-error-boundaries.test.tsx",
+    "refuted": "The fallback read error.message from untyped props; the installed types make error unknown. Now uses FallbackProps and getErrorMessage.",
+    "audited": "Added a retry probe: without the cache reset in onReset the same rejected promise fails again; removing the reset or the boundary turns it red.",
+    "hash": "6d81ae31325e",
+    "against": "react@19.3.1"
+  },
+  "data-parallel-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: sequential awaits have at most one request active, Promise.all has all three active. The millisecond values in the comments are example inputs and the totals are their sum and maximum.",
+    "source": "probes/react/data-parallel-fetching.test.ts",
+    "refuted": "Claimed \"2-5x faster\" without a source. Replaced with the mechanism. The allSettled block showed an empty order list for a failed request and nothing for failed analytics. Each part now renders its own error.",
+    "audited": "Replaced Promise.all with three awaits: the probe went red. Read the allSettled block as a user with a failed request: it showed an empty order list.",
+    "hash": "468a62b1d5a7",
+    "against": "react@19.3.1"
+  },
+  "data-suspense-data-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Streaming probe: content outside a slow boundary arrives in the first bytes and the slow part follows. The Suspense page says Suspense does not detect a fetch inside an Effect or event handler and lists what activates it.",
+    "source": "probes/react/rsc-streaming.test.tsx",
+    "refuted": "The Correct block used async components without saying they must be Server Components. Labelled it and listed what activates Suspense.",
+    "audited": "Removed the boundary in the streaming probe: the shell was no longer first and it went red; compared the activation list with the Suspense page.",
+    "hash": "5996aa78a805",
+    "against": "react@19.3.1"
+  },
+  "data-use-hook": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: use() reads context inside a condition, a promise created in render logs the uncached-promise error, and skipping use() after the promise settles logs the 19.3 warning. The use page says it is not a Hook and cannot be called in try/catch.",
+    "source": "probes/react/data-use-hook.test.tsx",
+    "refuted": "Called use() a Hook in the title and text. The React reference says that it is not one.",
+    "audited": "Tried use() inside try/catch: the catch swallowed the suspension, as the rule says; a stable promise and an unconditional use() each turn the probe red.",
+    "hash": "f26dd3afe6c8",
+    "against": "react@19.3.1"
+  },
+  "effect-avoid-unnecessary": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: deriving state in an effect commits the stale value once before the right one, a render calculation does not; an effect that tracks a purchase fires again when product changes, the handler tracks once.",
+    "source": "probes/react/effect-avoid-unnecessary.test.tsx",
+    "refuted": "Both blocks showed the full name in a disabled input, which looks like a field and is skipped by the keyboard. It is now text.",
+    "audited": "Moved the derivation into render and dropped the product dependency: each change turned the probe red. Looked at the example output: a disabled input was used to show text.",
+    "hash": "141fa4895456",
+    "against": "react@19.3.1"
+  },
+  "effect-cleanup": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an interval without cleanup ticks after unmount and the cleaned one does not; abort() rejects the pending fetch with AbortError; fetch resolves for a 500, so only the res.ok check rejects.",
+    "source": "probes/react/effect-cleanup.test.tsx",
+    "refuted": "The abort example had no catch, so each unmount during a request left an unhandled AbortError rejection. Added a catch that ignores aborts. The fetch example passed the body of an error response to setData. It now checks res.ok.",
+    "audited": "Disabled the cleanup and the res.ok check in the probe: each change turned it red; a 500 response resolves in fetch.",
+    "hash": "b487322ac5f8",
+    "against": "react@19.3.1"
+  },
+  "effect-object-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an effect with an object dependency connects once per render (3 renders, 3 connections) and does not loop; a primitive dependency connects once.",
+    "source": "probes/react/effect-object-dependencies.test.tsx",
+    "refuted": "Claimed that the object dependency causes an infinite loop. It re-runs the effect once per render; a loop needs a state update in the same effect.",
+    "audited": "Emptied the dependency array in the probe: it went red; three renders gave three connections and no loop.",
+    "hash": "953e03923297",
+    "against": "react@19.3.1"
+  },
+  "effect-use-browser-only": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the server sends the fallback, calls onBrowserBailout with the reason as error.cause and not onError; hydration renders the component once with no recoverable error; without a Suspense boundary the server render rejects. A mounted flag sends the same placeholder and renders once more after hydration.",
+    "source": "probes/react/effect-use-browser-only.test.tsx",
+    "refuted": "The Incorrect label blamed the flag for flashing the placeholder, but the Correct block shows the same fallback until hydration. The harm is the extra render.",
+    "audited": "Compared the server HTML of both versions: both show the same placeholder, so 'flashes the placeholder' named no difference; removing the flag effect turns the probe red.",
+    "hash": "b0d7286fac31",
+    "against": "react@19.3.1"
+  },
+  "effect-use-effect-event": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a theme change the Effect Event reads the new theme and the effect does not reconnect. The useEffectEvent page states the call sites, the changing identity and the lint enforcement.",
+    "source": "probes/react/effect-use-effect-event.test.tsx",
+    "audited": "Ran eslint-plugin-react-hooks 7.1.1 on allowed and forbidden call sites, and replaced the Effect Event with a plain closure: the probe went red.",
+    "hash": "4764987cc5cf",
+    "against": "react@19.3.1"
+  },
+  "effect-use-sync-external-store": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an inline subscribe resubscribes on every render and a module function does not, the snapshot updates on the event, and a getSnapshot that returns a fresh object throws \"Maximum update depth exceeded\".",
+    "source": "probes/react/effect-use-sync-external-store.test.tsx",
+    "refuted": "Blamed the manual effect for race conditions. The visible fault in the example is that it never reads the initial online state. Also added that storage events fire only in other tabs.",
+    "audited": "Made the snapshot stable and the subscribe function inline in the probe: each change turned it red.",
+    "hash": "806d4b6f0b5c",
+    "against": "react@19.3.1"
+  },
+  "form-actions": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a client function action server-renders as action=\"javascript:throw\", a successful action resets uncontrolled fields, and a throwing action reaches the error boundary. The form page says a Server Function form submits before JavaScript loads. react-hook-form/integ-typed-submit-server-action has a probe for the exception: handleSubmit on onSubmit validates first and dispatches the action in startTransition.",
+    "source": "probes/react/form-actions.test.tsx",
+    "refuted": "Claimed that every form action works without JavaScript. Only a Server Function does. Also encoded the search query in the URL and replaced the deprecated React.FormEvent type. Said that fields reset after success; they also reset when the action returns an error. The endpoint used the form values unchecked, and the inputs had no labels.",
+    "audited": "Returned a validation error from an action: the fields reset too, so 'after success' was incomplete; an onSubmit form turns the reset probe red.",
+    "hash": "b2e154048d7a",
+    "against": "react@19.3.1"
+  },
+  "form-use-action-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: useActionState with a client function server-renders a javascript:throw action, and with a function that carries the Server Function form metadata it renders a POST form.",
+    "source": "probes/react/form-use-action-state.test.tsx",
+    "refuted": "Commented \"Works without JS\" on an inline client action, which cannot submit before hydration. The example now passes a Server Function and returns the email, because React resets the field. The input had no label and the error was not announced.",
+    "audited": "Passed a client function in place of the Server Function: no POST form is rendered and the probe went red. Checked the markup: no label and no announced error.",
+    "hash": "177f0d1bb7c1",
+    "against": "react@19.3.1"
+  },
+  "form-use-form-status": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: while the action is pending, useFormStatus in a child of the form returns true and in the component that renders the form returns false. For a function action, data holds the submitted fields and method is \"get\".",
+    "source": "probes/react/form-actions.test.tsx",
+    "refuted": "Rendered data.get(\"email\"), typed FormDataEntryValue | null, which is not a ReactNode. Wrapped in String(). Showed the text \"via {method}\", which says \"get\" for every function action. Removed; the status is now announced and the inputs have labels.",
+    "audited": "Printed every field of the status for a function action: method is 'get', so the 'via {method}' text misled; a wrong parent value turns the probe red.",
+    "hash": "d8d50db92d19",
+    "against": "react@19.3.1"
+  },
+  "form-use-optimistic": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the optimistic item shows while the Action runs and disappears when the Action ends without a state update. When the Action throws, the error boundary replaces the list; with a catch, the old list stays and the error shows.",
+    "source": "probes/react/form-use-optimistic.test.tsx",
+    "refuted": "Said that React reverts only on failure. It always returns to the passed value, so a successful Action that does not update todos also drops the item. Stated in the text and example. The example did not catch a failed Action, so the error boundary replaced the whole list. It now shows the error beside the list.",
+    "audited": "Let the Action fail without a catch: the error boundary replaced the list, not the old list as the text implied; removing that path turns the probe red.",
+    "hash": "d972ea397064",
+    "against": "react@19.3.1"
+  },
+  "form-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an action that returns an error resets the uncontrolled input to empty, and defaultValue from the returned state keeps the submitted value. The snippet type-checks against zod 4.6.7 flattenError.",
+    "source": "probes/react/form-validation.test.tsx",
+    "refuted": "On a validation error the example cleared the email field, because React resets the form when the action returns. The action now returns the email for defaultValue. The form never rendered success, and the errors were not announced or tied to labelled inputs.",
+    "audited": "Dropped the returned email in the probe: the field was cleared and it went red. Followed the success path of the example: nothing was rendered.",
+    "hash": "fba00caa69b8",
+    "against": "react@19.3.1"
+  },
+  "memo-avoid-premature": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The useMemo page gives the 1 ms guide, says that memoizing everything does no significant harm but makes code less readable, and says to measure. The memo page says memo is unnecessary without a perceptible lag.",
+    "source": "https://react.dev/reference/react/useMemo#should-you-add-usememo-everywhere",
+    "refuted": "Said memoization overhead exceeds the cost it saves, and gave unsourced thresholds (1000+ items, under 16 ms). React says there is no significant harm, only less readable code. The Correct block also dropped the click handler. The Correct block put onClick on a list item, which the keyboard cannot reach. It is now a button.",
+    "audited": "Compared the thresholds and the 'no significant harm' wording with the useMemo and memo pages; checked the markup: a clickable li cannot get keyboard focus.",
+    "hash": "bc93d692e1e6",
+    "against": "react@19.3.1"
+  },
+  "memo-compiler": {
+    "verdict": "PROVEN",
+    "evidence": "Compiled the ProductPage snippet with babel-plugin-react-compiler 1.0.0 in a scratch directory: price, handler, filtered list and each JSX element get a cache check. The README of the installed @vitejs/plugin-react 6.3.1 passes reactCompilerPreset() to @rolldown/plugin-babel, and reactCompiler: true is in the bundled Next.js 16.5 docs.",
+    "source": "https://react.dev/learn/react-compiler/introduction",
+    "refuted": "Offered babel.config.js as the setup and told readers to memoize by hand where the compiler cannot. The setup differs per build tool, and the docs name effect dependencies as the escape hatch. Said to use reactCompilerPreset without the plugin that runs it. Audit: Did not say that a list is cached as one value.",
+    "audited": "Compiled a list of 100 rows with babel-plugin-react-compiler: an inline arrow renders all rows after a selection, stable props render 2.",
+    "hash": "454bd4d559f2",
+    "against": "react@19.3.1"
+  },
+  "memo-react-memo": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: memo skips the render when every prop is equal. A comparator that ignores onClick keeps the first handler, so two clicks add 1; comparing onClick adds 2.",
+    "source": "probes/react/memo-react-memo.test.tsx",
+    "refuted": "The custom comparator took an onClick prop and did not compare it, which leaves a stale handler in the memoized child. It now compares the function too.",
+    "audited": "Dropped onClick from the correct comparator: the stale handler came back and the probe went red.",
+    "hash": "d29a32baf50e",
+    "against": "react@19.3.1"
+  },
+  "memo-use-callback": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a parent re-render, the memo child with an inline callback renders twice and the one with a useCallback callback renders once.",
+    "source": "probes/react/memo-use-callback.test.tsx",
+    "audited": "Replaced useCallback with an inline function: the child rendered again and the probe went red.",
+    "hash": "28f87fbdbc46",
+    "against": "react@19.3.1"
+  },
+  "memo-use-memo": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the calculation runs once across a re-render with the same data and again when data changes. The use cases and the 1 ms guide come from the useMemo page.",
+    "source": "probes/react/memo-use-memo.test.tsx",
+    "refuted": "Tied React Compiler to \"React 19+\". The install page says that it also supports React 17 and 18; what matters is whether the build enables it.",
+    "audited": "Added a new object to the dependencies: the calculation ran on each render and the probe went red.",
+    "hash": "30e4d8003b4e",
+    "against": "react@19.3.1"
+  },
+  "rcomp-composition": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened \"Passing Data Deeply with Context\": it says to extract components and pass JSX as children before using context, so that fewer layers forward props they do not use. The snippets type-check.",
+    "source": "https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context",
+    "refuted": "Listed \"TypeScript infers children correctly\" as a benefit. Function components must declare children themselves, as the snippet does. Offered children and render props as equal choices, against rcomp-render-props and vercel patterns-children-over-render-props. A render prop is now only for data that goes back to the caller.",
+    "audited": "Checked the advice against 'Before you use context' and against rcomp-render-props and patterns-children-over-render-props: no contradiction.",
+    "hash": "01caa0158581",
+    "against": "react@19.3.1"
+  },
+  "rcomp-controlled-components": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The input reference says that a controlled input makes sense if you need the state anyway, that each keystroke sets state, and that value must not be undefined. Probe (rcomp-controlled-components.test.tsx): after an action, a field with a fixed defaultValue shows the old value again; a defaultValue that holds the saved value keeps the new one.",
+    "source": "https://react.dev/reference/react-dom/components/input#controlling-an-input-with-a-state-variable",
+    "refuted": "The Incorrect block was labelled \"controlled\" but showed an uncontrolled form, which is the recommended code for that case. It now shows real per-keystroke state, and the uncontrolled form is a Correct block. The uncontrolled example had defaultValue=\"John\", so after a save React put the old name back. The controlled form had no action, so Enter reloaded the page, and it showed an error before the user typed.",
+    "audited": "Saved 'Jane' in the old example: React put 'John' back in the field; a probe now covers it and goes red with a refreshed defaultValue.",
+    "hash": "2c579206a2a6",
+    "against": "react@19.3.1"
+  },
+  "rcomp-fragment-refs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the instance has getClientRects and no getBoundingClientRect, observeUsing reaches the DOM root of a nested component, and focus() reaches a nested button. Children added later are observed until unobserveUsing, which releases every child.",
+    "source": "probes/react/rcomp-fragment-refs.test.tsx",
+    "refuted": "Listed getBoundingClientRect(), which does not exist, and said that nodes inside child components are not reached. React looks through components; only nodes nested in another DOM element are skipped, and focus() finds those too.",
+    "audited": "Added and removed children while observed, then stopped observing: a later child is not observed; an empty cleanup turns the probe red.",
+    "hash": "42e123295142",
+    "against": "react@19.3.1"
+  },
+  "rcomp-key-reset": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without a key the draft survives the user change; a reset in an effect commits the old draft first and then the new one; a key commits only the new one.",
+    "source": "probes/react/rcomp-key-reset.test.tsx",
+    "refuted": "Offered the reset in an effect as a working alternative. React documents it as a pattern to avoid because the stale value renders first. It is now an Incorrect block.",
+    "audited": "Kept the same key in the probe: the draft survived and it went red.",
+    "hash": "5ee7d1ad4f46",
+    "against": "react@19.3.1"
+  },
+  "rcomp-render-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The cloneElement page recommends a renderItem render prop to pass data such as isHighlighted to the caller, and a custom Hook to share only logic. The generic snippet type-checks and infers the item type.",
+    "source": "https://react.dev/reference/react/cloneElement#passing-data-with-a-render-prop",
+    "refuted": "Taught the pattern with a component that fetches in an effect: no cleanup, so a slow old response can overwrite a new one, and it contradicted data-use-hook and rsc-data-fetching-server. The children-as-function variant also did not match the declared props. The selected row was marked only visually. The button now has aria-pressed. Audit: The buttons had no type, so a selection inside a form submitted it.",
+    "audited": "Clicked two rows inside a form: two submits without type=\"button\".",
+    "hash": "775c2d5543b6",
+    "against": "react@19.3.1"
+  },
+  "rsc-avoid-client-only-libs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: importing framer-motion 15.0.3 under the react-server condition fails because react exports no createContext there. Next.js 16.5.3 build: motion.div in a Server Component fails with \"Attempted to call createMotionComponent() from the server\", and the framer-motion/client entry builds. sonner ships \"use client\", and react-hook-form and swr ship a react-server entry.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Said the import fails with \"window is not defined\" and listed react-hook-form, zustand and toast libraries as client-only. The failure is the missing createContext, and libraries with their own directive or react-server entry can be imported. Quoted a createContext build error that Next.js 16.5.3 does not print for this import, and did not name the framer-motion/client entry.",
+    "audited": "Built both imports with Next.js 16.5.3: framer-motion fails in a Server Component with another message than the rule gave, framer-motion/client builds; a library with its own directive turns the probe red.",
+    "hash": "37bfd8f279ec",
+    "against": "react@19.3.1"
+  },
+  "rsc-composition-pattern": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component passed as children to a client reference is rendered on the server, and the Flight payload holds its output. The use client page says that modules imported below the directive run on the client. The toggle now uses a functional update, as rstate-functional-updates asks.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "The toggle button did not tell a screen reader if the section is open. It now has aria-expanded.",
+    "audited": "Passed a client component as children in the fixture: the server output was gone and the probe went red.",
+    "hash": "5a8a9b534bfa",
+    "against": "react@19.3.1"
+  },
+  "rsc-context-provider": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Server Component renders a client-module context with a value and no Flight error; the react-server build exports neither useContext nor createContext.",
+    "source": "probes/react/rsc.test.ts",
+    "audited": "Replaced the client reference with a plain object in the fixture: the render failed and the probe went red.",
+    "hash": "cd326b616173",
+    "against": "react@19.3.1"
+  },
+  "rsc-data-fetching-server": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The Server Components page compares the effect version, which needs a second request after the page loads, with the server version, whose output is in the first page load and whose code is not in the bundle.",
+    "source": "https://react.dev/reference/rsc/server-components",
+    "refuted": "Claimed \"38% less client JS\" without a source, in the rule and in the section description. Replaced with the mechanism. The Correct block rendered the JSON of an error response as a user and put a raw id in the URL. It now checks res.ok and encodes the id.",
+    "audited": "Followed the Correct block with a failed response and with a user id that contains a slash: error JSON becomes the user, and the request goes to another path.",
+    "hash": "2cfd1c057f5b",
+    "against": "react@19.3.1"
+  },
+  "rsc-serializable-props": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Date, Map, Set, typed arrays, promises, bigint, undefined and JSX serialize without an error; a function, an Intl.NumberFormat instance and a local symbol are rejected with the quoted messages.",
+    "source": "probes/react/rsc.test.ts",
+    "refuted": "Said that props must be JSON-serializable and marked Date as an error to convert to an ISO string. Date, Map, Set and promises cross the boundary.",
+    "audited": "Put a function in the list of accepted props: the probe went red.",
+    "hash": "426fd8ce6879",
+    "against": "react@19.3.1"
+  },
+  "rsc-server-client-boundary": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The use client page says that all code in the client module subtree is sent to and run by the client, and that props passed to Client Components must be serialized. Probe (rsc-server-client-boundary.test.tsx): a quantity kept as a number shows NaN for \"1a\" and logs an error; kept as text it can be empty and edited.",
+    "source": "https://react.dev/reference/rsc/use-client#caveats",
+    "refuted": "The Correct selector stored +e.target.value, so it showed NaN or 0 while the user typed. It now keeps the text and has a label.",
+    "audited": "Typed '1a' and an empty value in the old selector: it showed NaN and React logged an error; the number state turns the new probe red.",
+    "hash": "d5d8400a14b4",
+    "against": "react@19.3.1"
+  },
+  "rsc-streaming": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with one boundary the first bytes hold only the spinner; with granular boundaries they hold the header, footer and skeleton, and the slow part follows. The Suspense page says reveals are batched and warns against a boundary around every component.",
+    "source": "probes/react/rsc-streaming.test.tsx",
+    "refuted": "Claimed a faster TTFB and that nothing appears with one boundary. The first response starts at the same time in both cases; with one boundary it holds the spinner. Also removed the per-section millisecond schedule.",
+    "audited": "Removed the granular boundary: the header no longer came first and the probe went red.",
+    "hash": "16786fae0eec",
+    "against": "react@19.3.1"
+  },
+  "rstate-context-optimization": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a component that wraps the selected field in useMemo still re-renders when another field changes, a split context does not; an equal object literal as value re-renders consumers and a memoized one does not.",
+    "source": "probes/react/rstate-context-optimization.test.tsx",
+    "refuted": "Offered useMemo(() => theme, [theme]) as a way to minimize work. It saves nothing, because the component has already re-rendered. Replaced with a memoized object value. Also moved from Context.Provider to the React 19 <Context> form.",
+    "audited": "Read the combined context in the split component and used an unstable value: each change turned the probe red.",
+    "hash": "dab6f9b576e2",
+    "against": "react@19.3.1"
+  },
+  "rstate-derived-values": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: deriving in an effect commits the stale value once more than a render calculation. You Might Not Need an Effect gives the same filter example.",
+    "source": "probes/react/effect-avoid-unnecessary.test.tsx",
+    "refuted": "The filter input had no accessible name.",
+    "audited": "Uses the effect-avoid-unnecessary probe, which went red when the derivation moved into render; the filter input had no accessible name.",
+    "hash": "8f85964dabeb",
+    "against": "react@19.3.1"
+  },
+  "rstate-functional-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: three direct updates in one event add 1 and three functional updates add 3.",
+    "source": "probes/react/rstate-functional-updates.test.tsx",
+    "refuted": "The Incorrect block was labelled a stale closure, but its dependency array was right; the harm is a callback that changes with count. The last block ran both variants in one function, so its stated results were wrong as written.",
+    "audited": "Replaced the updater with a direct value: three calls added 1 and the probe went red.",
+    "hash": "f33c466ed3d8",
+    "against": "react@19.3.1"
+  },
+  "rstate-lazy-initialization": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a direct call runs on each of three renders, the initializer function runs once and receives no arguments.",
+    "source": "probes/react/rstate-lazy-initialization.test.tsx",
+    "refuted": "The second example parsed localStorage with no guard, so broken JSON crashed the component. It now reads a plain string.",
+    "audited": "Called the initializer directly in the probe: it ran on each render and went red. The old example parsed localStorage with no guard, against client-localstorage-schema.",
+    "hash": "d8da265aa4f7",
+    "against": "react@19.3.1"
+  },
+  "rstate-use-reducer": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Extracting State Logic into a Reducer supports one pure function, one action per interaction and a throw on an unknown action. The snippet type-checks, including the never check, and a probe runs the same reducer without React.",
+    "source": "https://react.dev/learn/extracting-state-logic-into-a-reducer",
+    "refuted": "The Correct reducer stored a derived total, against rstate-derived-values, and declared REMOVE_ITEM and SET_LOADING without a case, so dispatching them silently did nothing.",
+    "audited": "Returned the state in place of the throw: the probe went red.",
+    "hash": "3c118f5d9742",
+    "against": "react@19.3.1"
+  }
+}

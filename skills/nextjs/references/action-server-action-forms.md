@@ -1,75 +1,81 @@
 ---
 title: Use Server Actions for Form Submissions
 impact: MEDIUM-HIGH
-impactDescription: eliminates API routes, type-safe mutations
+impactDescription: the form works before hydration, and no API route or client fetch code is needed
 tags: action, server-action, form, mutation
 ---
 
 ## Use Server Actions for Form Submissions
 
-Server Actions handle form submissions directly without creating API routes. They're type-safe, progressively enhanced, and integrate with caching.
+Pass a Server Action to `<form action>` instead of writing a route handler and a client `fetch`. Treat every action as a public POST endpoint: check the user and validate the input inside it. TypeScript does not protect it, because `FormData` values arrive from the network.
 
-**Incorrect (API route for form handling):**
+**Incorrect (client-only form, and the route accepts anything from anyone):**
 
-```typescript
+```tsx
 // app/api/posts/route.ts
 export async function POST(request: Request) {
   const data = await request.json()
-  const post = await db.posts.create({ data })
-  return Response.json(post)
+  return Response.json(await db.posts.create({ data }))
 }
 
-// app/posts/new/page.tsx
+// app/posts/new/post-form.tsx
 'use client'
 
-export default function NewPostPage() {
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    const formData = new FormData(e.target)
+export function PostForm() {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
     await fetch('/api/posts', {
       method: 'POST',
-      body: JSON.stringify(Object.fromEntries(formData))
+      body: JSON.stringify(Object.fromEntries(formData)),
     })
   }
-  // Requires client component, manual fetch, no type safety
+
+  return <form onSubmit={handleSubmit}>{/* fields */}</form>
 }
 ```
 
-**Correct (Server Action):**
+**Correct (Server Action with its own checks):**
 
-```typescript
-// app/posts/new/page.tsx
+```tsx
+// app/posts/actions.ts
+'use server'
+
+import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 
+const PostInput = z.object({
+  title: z.string().min(3),
+  content: z.string(),
+})
+
+export async function createPost(formData: FormData) {
+  const user = await requireUser()
+  const input = PostInput.parse(Object.fromEntries(formData))
+
+  const post = await db.posts.create({ data: { ...input, authorId: user.id } })
+
+  updateTag('posts')
+  redirect(`/posts/${post.id}`)
+}
+
+// app/posts/new/page.tsx
 export default function NewPostPage() {
-  async function createPost(formData: FormData) {
-    'use server'
-
-    const title = formData.get('title') as string
-    const content = formData.get('content') as string
-
-    const post = await db.posts.create({
-      data: { title, content }
-    })
-
-    revalidatePath('/posts')
-    redirect(`/posts/${post.id}`)
-  }
-
   return (
     <form action={createPost}>
-      <input name="title" required />
-      <textarea name="content" />
-      <button type="submit">Create Post</button>
+      <label>
+        Title <input name="title" required minLength={3} />
+      </label>
+      <label>
+        Content <textarea name="content" />
+      </label>
+      <button type="submit">Create post</button>
     </form>
   )
 }
-// Works without JS, type-safe, integrated caching
 ```
 
-**Benefits:**
-- Progressive enhancement (works without JavaScript)
-- Type-safe with TypeScript
-- Direct cache invalidation
-- No API route boilerplate
+A check in the page or in `proxy.ts` does not cover the action. `parse` may throw here, because `required` and `minLength` already stop a person who uses the form. When a person can submit invalid input, use `safeParse` and return the errors (see [action-error-handling](action-error-handling.md)). Keep Route Handlers for callers outside your app, such as webhooks.
+
+Reference: [Mutating data](https://nextjs.org/docs/app/getting-started/mutating-data) · [Data security](https://nextjs.org/docs/app/guides/data-security)

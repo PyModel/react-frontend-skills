@@ -1,52 +1,51 @@
 ---
 title: Use delayError to Debounce Rapid Error Display
-impact: MEDIUM
-impactDescription: reduces UI flicker during fast typing validation
+impact: LOW-MEDIUM
+impactDescription: shows no error while the user is still typing
 tags: valid, delayError, debounce, user-experience
 ---
 
 ## Use delayError to Debounce Rapid Error Display
 
-When using `onChange` mode, errors appear and disappear rapidly as users type. Use `delayError` to add a small delay, preventing UI flicker while still providing timely feedback.
+In `onChange` mode an error appears at the first character, before the user can satisfy the rule. `delayError` waits until the user stops typing for the given time. An input that becomes valid in time shows no error. An error that is already visible disappears at once when the input becomes valid.
 
-**Incorrect (errors flash rapidly during typing):**
+**Incorrect ("Min 3 characters" appears after the first letter):**
 
-```typescript
+```tsx
 function SearchForm() {
-  const { register, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { query: '' },
     mode: 'onChange',
   })
 
   return (
-    <form>
-      <input {...register('query', { minLength: 3 })} />
-      {errors.query && <span>Min 3 characters</span>}  {/* Flashes on/off rapidly */}
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Search" aria-invalid={!!errors.query} {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
+      {errors.query && <span role="alert">{errors.query.message}</span>}
     </form>
   )
 }
 ```
 
-**Correct (error display debounced):**
+**Correct (the error waits for a pause):**
 
-```typescript
+```tsx
 function SearchForm() {
-  const { register, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { query: '' },
     mode: 'onChange',
-    delayError: 300,  // 300ms delay before showing errors
+    delayError: 500, // Milliseconds after the last change; a submit shows errors at once
   })
 
   return (
-    <form>
-      <input {...register('query', { minLength: 3 })} />
-      {errors.query && <span>Min 3 characters</span>}  {/* Appears after 300ms delay */}
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Search" aria-invalid={!!errors.query} {...register('query', { minLength: { value: 3, message: 'Min 3 characters' } })} />
+      {errors.query && <span role="alert">{errors.query.message}</span>}
     </form>
   )
 }
 ```
 
-**When to use:**
-- Real-time validation with `onChange` mode
-- Fields with character count requirements
-- Search inputs with minimum length
+If the first error can wait until the user leaves the field, use `mode: 'onTouched'` instead (see `formcfg-validation-mode`).
 
 Reference: [useForm - delayError](https://react-hook-form.com/docs/useform)

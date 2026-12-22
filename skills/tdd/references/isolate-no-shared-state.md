@@ -1,73 +1,50 @@
 ---
 title: Avoid Shared Mutable State Between Tests
 impact: HIGH
-impactDescription: eliminates 74% of test order dependency bugs
+impactDescription: a test that needs another test to run first fails when you run it alone
 tags: isolate, shared-state, independence, determinism
 ---
 
 ## Avoid Shared Mutable State Between Tests
 
-Each test must run in isolation without depending on or affecting other tests. Shared state causes tests to pass or fail based on execution order.
+Each test creates the state that it changes. Then you can run one test, change the order, or delete a test without an effect on the others.
 
-**Incorrect (shared mutable state):**
+**Incorrect (the second test fails with `it.only` or in another order):**
 
 ```typescript
-// Shared across all tests in file
-let userCount = 0
-let database: User[] = []
+import { expect, it } from 'vitest'
 
-test('creates first user', () => {
-  const user = createUser({ name: 'Alice' })
-  database.push(user)
-  userCount++
+const cart = createCart()
 
-  expect(database).toHaveLength(1)
-  expect(userCount).toBe(1)
+it('adds an item', () => {
+  cart.add('book')
+  expect(cart.items).toEqual(['book'])
 })
 
-test('creates second user', () => {
-  const user = createUser({ name: 'Bob' })
-  database.push(user)
-  userCount++
-
-  // Fails if tests run in different order or parallel
-  expect(database).toHaveLength(2)
-  expect(userCount).toBe(2)
+it('adds a second item', () => {
+  cart.add('pen')
+  expect(cart.items).toEqual(['book', 'pen'])
 })
 ```
 
-**Correct (isolated state per test):**
+**Correct (each test has its own cart, with the state that it needs):**
 
 ```typescript
-describe('createUser', () => {
-  let database: User[]
+import { expect, it } from 'vitest'
 
-  beforeEach(() => {
-    // Fresh state for each test
-    database = []
-  })
+it('adds an item', () => {
+  const cart = createCart()
+  cart.add('book')
+  expect(cart.items).toEqual(['book'])
+})
 
-  test('creates first user', () => {
-    const user = createUser({ name: 'Alice' })
-    database.push(user)
-
-    expect(database).toHaveLength(1)
-  })
-
-  test('creates second user', () => {
-    const user = createUser({ name: 'Bob' })
-    database.push(user)
-
-    // Always passes regardless of test order
-    expect(database).toHaveLength(1)
-  })
+it('adds a second item', () => {
+  const cart = createCart(['book'])
+  cart.add('pen')
+  expect(cart.items).toEqual(['book', 'pen'])
 })
 ```
 
-**Isolation techniques:**
-- Reset state in `beforeEach`
-- Use unique identifiers per test (e.g., UUID)
-- Wrap tests in database transactions that rollback
-- Create fresh instances instead of reusing singletons
+To find hidden dependencies, run `npx vitest run --sequence.shuffle.tests`.
 
-Reference: [Software Testing Anti-patterns - Codepipes](https://blog.codepipes.com/testing/software-testing-antipatterns.html)
+Reference: [Eradicating Non-Determinism in Tests, Martin Fowler](https://martinfowler.com/articles/nonDeterminism.html)

@@ -1,117 +1,58 @@
 ---
 title: Distinguish optional() from nullable()
 impact: MEDIUM-HIGH
-impactDescription: Confusing undefined and null semantics causes "property does not exist" vs "property is null" bugs; choose deliberately
-tags: object, optional, nullable, undefined
+impactDescription: JSON sends null, not undefined, so the wrong choice rejects valid data
+tags: object, optional, nullable, nullish, undefined
 ---
 
 ## Distinguish optional() from nullable()
 
-`.optional()` allows `undefined` (field can be missing), while `.nullable()` allows `null` (field must be present but can be null). Choosing the wrong one causes subtle bugs in database operations, JSON serialization, and API contracts.
+`.optional()` accepts a missing key or `undefined`. `.nullable()` accepts `null`, and the key must be there. They are not interchangeable: databases and most JSON APIs send `null` for "no value", and `JSON.stringify` drops keys that are `undefined`.
 
-**Incorrect (confusing optional and nullable):**
-
-```typescript
-import { z } from 'zod'
-
-const userSchema = z.object({
-  name: z.string(),
-  // Intended: field might not exist
-  nickname: z.string().nullable(),  // Wrong! Requires field to be present
-  // Intended: field exists but might be null
-  deletedAt: z.date().optional(),  // Wrong! Allows field to be missing
-})
-
-// This fails - nickname is required
-userSchema.parse({ name: 'John' })
-// ZodError: Required at "nickname"
-
-// This passes but loses semantic meaning
-userSchema.parse({ name: 'John', nickname: null, deletedAt: undefined })
-// Is deletedAt undefined because not deleted, or because data is incomplete?
-```
-
-**Correct (using optional and nullable deliberately):**
+**Incorrect (the API sends `null`, the schema expects a missing key):**
 
 ```typescript
 import { z } from 'zod'
 
 const userSchema = z.object({
   name: z.string(),
-
-  // optional() - field might not exist in the object
-  nickname: z.string().optional(),
-  // Type: string | undefined
-
-  // nullable() - field must exist, but value can be null
-  deletedAt: z.date().nullable(),
-  // Type: Date | null
+  avatarUrl: z.string().optional(),
 })
 
-// Field can be omitted
-userSchema.parse({ name: 'John', deletedAt: null })  // Valid
-
-// Field must be present (even if null)
-userSchema.parse({ name: 'John', nickname: 'Johnny' })
-// ZodError: Required at "deletedAt"
-
-// Correct usage
-userSchema.parse({
-  name: 'John',
-  nickname: 'Johnny',  // Or omit entirely
-  deletedAt: null,  // Must be present, null means "not deleted"
-})
+userSchema.safeParse({ name: 'Ada', avatarUrl: null })
+// Invalid input: expected string, received null
 ```
 
-**When to use each:**
+**Correct (each field follows the data):**
 
 ```typescript
-// optional() - field may not exist
-// Use for: Optional form fields, sparse updates, optional config
-z.object({
-  bio: z.string().optional(),  // User might not have filled this
-  middleName: z.string().optional(),  // Not everyone has one
+import { z } from 'zod'
+
+const userSchema = z.object({
+  name: z.string(),
+  avatarUrl: z.string().nullable(), // always sent, null means "no avatar"
+  nickname: z.string().optional(), // sent only when the user has one
 })
 
-// nullable() - field exists but value can be null
-// Use for: Database nullable columns, "cleared" values, explicit absence
-z.object({
-  deletedAt: z.date().nullable(),  // null = not deleted, Date = when deleted
-  parentId: z.string().nullable(),  // null = root node, string = has parent
-  approvedBy: z.string().nullable(),  // null = pending, string = approver
-})
-
-// nullish() - either undefined or null
-// Use for: Lenient APIs, external data, optional nullable DB columns
-z.object({
-  optionalField: z.string().nullish(),  // string | null | undefined
-})
+userSchema.parse({ name: 'Ada', avatarUrl: null })
 ```
 
-**API response patterns:**
+| Schema | missing key | `undefined` | `null` | Type |
+|--------|-------------|-------------|--------|------|
+| `.optional()` | yes | yes | no | `string \| undefined` |
+| `.exactOptional()` | yes | no | no | `string`, optional key |
+| `.nullable()` | no | no | yes | `string \| null` |
+| `.nullish()` | yes | yes | yes | `string \| null \| undefined` |
+
+**In a PATCH body the difference has a meaning:** a missing key means "do not change", and `null` means "clear it".
 
 ```typescript
-// API includes null for "no value" (good for explicit absence)
-const apiResponseSchema = z.object({
-  data: z.object({
-    user: z.object({
-      name: z.string(),
-      avatar: z.string().nullable(),  // null = no avatar set
-    }).nullable(),  // null = user not found
-  }),
-})
-
-// Type: { data: { user: { name: string; avatar: string | null } | null } }
-
-// Partial updates send only changed fields
-const updateSchema = z.object({
-  name: z.string().optional(),  // Omitted = don't change
-  avatar: z.string().nullable().optional(),  // null = clear avatar
+const updateUserSchema = z.object({
+  name: z.string().min(1).optional(),
+  avatarUrl: z.string().nullish(), // missing: keep, null: remove
 })
 ```
 
-**When NOT to use this pattern:**
-- When interacting with systems that treat null and undefined as equivalent
-- When using nullish() for maximum flexibility is acceptable
+Use `.nullish()` for sources that mix both, and convert at the boundary so that the rest of the code sees one form: `z.string().nullish().transform((value) => value ?? null)`.
 
-Reference: [Zod API - optional/nullable](https://zod.dev/api#optional)
+Reference: [Zod API - Optionals](https://zod.dev/api#optionals) · [Zod API - Nullables](https://zod.dev/api#nullables)

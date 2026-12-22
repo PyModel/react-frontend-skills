@@ -1,68 +1,58 @@
 ---
 title: Show Pending States with useFormStatus
 impact: MEDIUM-HIGH
-impactDescription: better UX during form submission
+impactDescription: shows that the click registered and blocks a second submission
 tags: action, useFormStatus, pending, loading
 ---
 
 ## Show Pending States with useFormStatus
 
-Use `useFormStatus` to show loading indicators and disable buttons during form submission. This provides immediate feedback to users.
+`useFormStatus` tells a component inside a `<form>` whether that form is being submitted. Use it for a reusable submit button. If the form already uses `useActionState`, use its `isPending` value instead.
 
-**Incorrect (no feedback during submission):**
+**Incorrect (no feedback, and a second click submits again):**
 
-```typescript
-// app/posts/new/page.tsx
+```tsx
 export default function NewPostPage() {
-  async function createPost(formData: FormData) {
-    'use server'
-    await db.posts.create({ data: { title: formData.get('title') } })
-  }
-
   return (
     <form action={createPost}>
       <input name="title" />
-      <button type="submit">Create Post</button>
-      {/* User clicks multiple times, no feedback */}
+      <button type="submit">Create post</button>
     </form>
   )
 }
 ```
 
-**Correct (pending state with useFormStatus):**
+**Correct (the button reads the status of its form):**
 
-```typescript
-// app/posts/new/page.tsx
-import { SubmitButton } from './submit-button'
-
-export default function NewPostPage() {
-  async function createPost(formData: FormData) {
-    'use server'
-    await db.posts.create({ data: { title: formData.get('title') } })
-  }
-
-  return (
-    <form action={createPost}>
-      <input name="title" />
-      <SubmitButton />
-    </form>
-  )
-}
-
-// submit-button.tsx
+```tsx
+// components/submit-button.tsx
 'use client'
 
 import { useFormStatus } from 'react-dom'
 
-export function SubmitButton() {
+export function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus()
 
   return (
     <button type="submit" disabled={pending}>
-      {pending ? 'Creating...' : 'Create Post'}
+      {pending ? 'Saving…' : children}
     </button>
+  )
+}
+
+// app/posts/new/page.tsx
+export default function NewPostPage() {
+  return (
+    <form action={createPost}>
+      <label>
+        Title <input name="title" />
+      </label>
+      <SubmitButton>Create post</SubmitButton>
+    </form>
   )
 }
 ```
 
-**Note:** `useFormStatus` must be used in a child component of the form, not in the same component as the form element.
+**Note:** Call `useFormStatus` in a child component of the form. In the component that renders the `<form>`, `pending` is always `false`.
+
+Reference: [useFormStatus](https://react.dev/reference/react-dom/hooks/useFormStatus)

@@ -1,15 +1,15 @@
 ---
 title: Compile Hot-Path Schemas with z.compile
 impact: LOW-MEDIUM
-impactDescription: z.compile (Zod 4.5+) generates a specialized parser for a finished schema; it only helps on hot parse paths and silently falls back when it cannot compile
+impactDescription: valid input runs through generated flat code instead of the runtime parser, but only the finished schema stays compiled
 tags: perf, compile, withParser, csp
 ---
 
 ## Compile Hot-Path Schemas with z.compile
 
-`z.compile(schema)` (Zod 4.5+) returns a compiled copy of a schema that parses faster. The original schema is unchanged. On invalid input the compiled copy falls back to the normal parser, so the issues are identical.
+`z.compile(schema)` (Zod 4.5+) returns a compiled copy of a schema that parses faster: the Zod documentation measures 1.8x for an object with 5 keys and 10.2x with 50. The original schema is unchanged. On invalid input the compiled copy falls back to the normal parser, so the issues are identical.
 
-It fails soft. A schema it cannot model comes back uncompiled, with no error. That covers async checks, recursive schemas, `z.coerce.*`, `z.xor`, `.catch(fn)` and checks with a custom `when`. Pass `{ strict: true }` to make that case throw.
+It fails soft. A schema that contains an async check, a recursive schema or `.catch(fn)` at any depth comes back uncompiled, with no error. A field with `z.coerce.*`, `z.xor()` or a custom `when` runs on the normal parser, and the object around it stays compiled. Pass `{ strict: true }` to make a schema that stays uncompiled throw.
 
 **Incorrect (compiling before the schema is finished, or on every call):**
 
@@ -56,8 +56,12 @@ test('Ranked compiles', () => {
 `z.compile` generates code with `new Function`. Where that is blocked, `z.withParser(schema, parser)` (Zod 4.6+) installs a parser you generated at build time. Return `z.INVALID` to hand the input back to Zod's runtime parser, which then builds the `ZodError`.
 
 ```typescript
+// generated/player-parser.ts: emitted by a build-time compiler
+export declare function isPlayer(input: unknown): input is { username: string; xp: number }
+
+// player.ts
 import { z } from 'zod'
-import { isPlayer } from './generated/player-parser' // emitted by a build-time compiler
+import { isPlayer } from './generated/player-parser'
 
 const Player = z.object({ username: z.string(), xp: z.number() })
 
@@ -71,6 +75,7 @@ Zod does not re-check a result that `withParser` reports as a success. A parser 
 **When NOT to use this pattern:**
 - Cold paths such as config loading or one-off form submits: the compile cost outweighs the gain
 - Schemas that must stay extendable at runtime: derived schemas come back uncompiled
-- Measure first: see `perf-cache-schemas` and `perf-avoid-dynamic-creation` for the cheaper wins
+- Client bundles: the compiler adds about 7 kB (gzip)
+- Before you measured: reusing the schema (`perf-cache-schemas`) is the cheaper win
 
 Reference: [Zod - Compile](https://zod.dev/compile) · [Zod 4.5.0 release](https://github.com/colinhacks/zod/releases/tag/v4.5.0) · [Zod 4.6.0 release](https://github.com/colinhacks/zod/releases/tag/v4.6.0)

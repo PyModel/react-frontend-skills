@@ -1,99 +1,68 @@
 ---
 title: Extract Shared Response Logic into Resolvers
-impact: CRITICAL
-impactDescription: Eliminates duplication; ensures consistent mock responses across tests
+impact: MEDIUM
+impactDescription: one place for a response shape or an auth check instead of a copy per handler
 tags: handler, resolver, reuse, abstraction, dry
 ---
 
 ## Extract Shared Response Logic into Resolvers
 
-Extract repetitive response logic into reusable resolver functions. This ensures consistency across handlers and reduces maintenance when response shapes change.
+Move logic that several handlers repeat into a function: a factory for response bodies, or a higher-order resolver for a check such as authentication.
 
-**Incorrect (duplicated response logic):**
+**Incorrect (the auth check is copied, so handlers drift apart):**
 
 ```typescript
-// mocks/handlers.ts
 export const handlers = [
-  http.get('/api/user/:id', ({ params }) => {
-    return HttpResponse.json({
-      id: params.id,
-      name: 'John',
-      email: 'john@example.com',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    })
-  }),
-  http.get('/api/users', () => {
-    return HttpResponse.json([
-      {
-        id: '1',
-        name: 'John',
-        email: 'john@example.com',
-        createdAt: new Date().toISOString(),  // Duplicated shape
-        updatedAt: new Date().toISOString(),
-      },
-      // ... more users with same structure
-    ])
-  }),
-]
-```
-
-**Correct (shared resolver factories):**
-
-```typescript
-// mocks/factories/user.ts
-import { faker } from '@faker-js/faker'
-
-export function createMockUser(overrides: Partial<User> = {}): User {
-  return {
-    id: faker.string.uuid(),
-    name: faker.person.fullName(),
-    email: faker.internet.email(),
-    createdAt: faker.date.past().toISOString(),
-    updatedAt: faker.date.recent().toISOString(),
-    ...overrides,
-  }
-}
-```
-
-```typescript
-// mocks/handlers/user.ts
-import { http, HttpResponse } from 'msw/http'
-import { createMockUser } from '../factories/user'
-
-export const userHandlers = [
-  http.get('/api/user/:id', ({ params }) => {
-    return HttpResponse.json(createMockUser({ id: params.id as string }))
-  }),
-  http.get('/api/users', () => {
-    return HttpResponse.json([
-      createMockUser(),
-      createMockUser(),
-      createMockUser(),
-    ])
-  }),
-]
-```
-
-**Higher-order handler for cross-cutting concerns:**
-
-```typescript
-// mocks/utils/withAuth.ts
-import { HttpResponse } from 'msw/http'
-import type { HttpResponseResolver } from 'msw/http'
-
-export function withAuth(resolver: HttpResponseResolver): HttpResponseResolver {
-  return ({ request, ...rest }) => {
-    const authHeader = request.headers.get('Authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
+  http.get('/api/cart', ({ request }) => {
+    if (!request.headers.get('Authorization')?.startsWith('Bearer ')) {
       return new HttpResponse(null, { status: 401 })
     }
-    return resolver({ request, ...rest })
-  }
-}
+    return HttpResponse.json({ items: [] })
+  }),
+  http.get('/api/orders', ({ request }) => {
+    if (!request.headers.get('Authorization')) {
+      return new HttpResponse(null, { status: 403 })
+    }
+    return HttpResponse.json([])
+  }),
+]
 ```
 
-**When NOT to use this pattern:**
-- One-off handlers for specific test scenarios don't need abstraction
+**Correct (a higher-order resolver that keeps the handler's types):**
 
-Reference: [Structuring Handlers](https://mswjs.io/docs/best-practices/structuring-handlers)
+```typescript
+// mocks/withAuth.ts
+import type { DefaultBodyType, PathParams } from 'msw'
+import { HttpResponse, type HttpResponseResolver } from 'msw/http'
+
+export function withAuth<
+  Params extends PathParams<keyof Params>,
+  RequestBody extends DefaultBodyType,
+  ResponseBody extends DefaultBodyType,
+>(
+  resolver: HttpResponseResolver<Params, RequestBody, ResponseBody>,
+): HttpResponseResolver<Params, RequestBody, ResponseBody> {
+  return (info) => {
+    if (!info.request.headers.get('Authorization')?.startsWith('Bearer ')) {
+      // Throwing a Response answers the request with it
+      throw new HttpResponse(null, { status: 401 })
+    }
+    return resolver(info)
+  }
+}
+
+// mocks/handlers.ts
+import { http } from 'msw/http'
+
+export const handlers = [
+  http.get('/api/cart', withAuth(() => HttpResponse.json({ items: [] }))),
+  http.get('/api/orders', withAuth(() => HttpResponse.json([]))),
+]
+```
+
+Pass `info` through unchanged. For response bodies, share the data factories of your unit tests between tests and handlers.
+
+**When NOT to use this pattern:**
+- A handler used by one test
+
+Reference: [Higher-order resolver](https://mswjs.io/guides/recipes/higher-order-resolver)

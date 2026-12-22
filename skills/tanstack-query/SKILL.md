@@ -9,7 +9,7 @@ metadata:
 
 # TanStack Query Best Practices
 
-Comprehensive performance optimization guide for TanStack Query v5 applications. Contains 41 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Comprehensive performance optimization guide for TanStack Query v5 applications. Contains 43 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## When to Apply
 
@@ -52,6 +52,8 @@ Reference these guidelines when:
 - `cache-invalidation-precision` - Invalidate with precision
 - `cache-refetch-triggers` - Control automatic refetch triggers
 - `cache-enabled-option` - Use enabled or skipToken for conditional queries
+- `cache-client-lifetime` - Create one QueryClient per app and per server request
+- `cache-abort-signal` - Pass the abort signal to the request
 
 ### 3. Mutation Patterns (HIGH)
 
@@ -59,7 +61,7 @@ Reference these guidelines when:
 - `mutation-invalidate-onsettled` - Choose invalidation callbacks by mutation contract
 - `mutation-cancel-queries` - Cancel queries before optimistic updates
 - `mutation-setquerydata` - Use setQueryData for immediate cache updates
-- `mutation-avoid-parallel` - Avoid parallel mutations on same data
+- `mutation-avoid-parallel` - Avoid parallel mutations on the same data
 
 ### 4. Prefetching & Waterfalls (HIGH)
 
@@ -94,7 +96,7 @@ Reference these guidelines when:
 
 ### 8. Render Optimization (LOW-MEDIUM)
 
-- `render-select-memoize` - Memoize select functions
+- `render-select-memoize` - Memoize expensive select functions
 - `render-select-derived` - Use select to derive data and reduce re-renders
 - `render-notify-props` - Rely on tracked properties before notifyOnChangeProps
 - `render-structural-sharing` - Understand structural sharing
@@ -108,7 +110,7 @@ Run in the project root first:
 npx -y @pymodel/react-frontend-skills detect                       # installed vs. targeted versions
 ```
 
-Read `references/<rule-id>.md` for each rule above that matches the task: why it matters, then incorrect vs. correct code.
+Read `references/<rule-id>.md` for each rule above that matches the task: why it matters, then incorrect vs. correct code. An example about another topic can leave out the error UI: add it as `error-display-patterns` shows.
 
 ## Related Skills
 

@@ -1,13 +1,13 @@
 ---
 title: Use useDeferredValue for Expensive Derived Renders
 impact: MEDIUM
-impactDescription: keeps input responsive during heavy computation
+impactDescription: input interrupts a slow render between components
 tags: rerender, useDeferredValue, optimization, concurrent
 ---
 
 ## Use useDeferredValue for Expensive Derived Renders
 
-When user input triggers expensive computations or renders, use `useDeferredValue` to keep the input responsive. The deferred value lags behind, allowing React to prioritize the input update and render the expensive result when idle.
+When input causes an expensive render, pass a deferred value to the slow part. React updates the input first, then renders the slow part in the background. Input can interrupt that render between two components, but not inside one.
 
 **Incorrect (input feels laggy while filtering):**
 
@@ -18,42 +18,41 @@ function Search({ items }: { items: Item[] }) {
 
   return (
     <>
-      <input value={query} onChange={e => setQuery(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={e => setQuery(e.target.value)} />
       <ResultsList results={filtered} />
     </>
   )
 }
 ```
 
-**Correct (input stays snappy, results render when ready):**
+**Correct (each row does its own match, so input waits for one row at most):**
 
 ```tsx
 function Search({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
-  const filtered = useMemo(
-    () => items.filter(item => fuzzyMatch(item, deferredQuery)),
-    [items, deferredQuery]
-  )
   const isStale = query !== deferredQuery
 
   return (
     <>
-      <input value={query} onChange={e => setQuery(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={e => setQuery(e.target.value)} />
       <div style={{ opacity: isStale ? 0.7 : 1 }}>
-        <ResultsList results={filtered} />
+        <ResultsList items={items} query={deferredQuery} />
       </div>
     </>
   )
 }
+
+// Without memo, the urgent update of each keystroke renders the list too
+const ResultsList = memo(function ResultsList({ items, query }: { items: Item[]; query: string }) {
+  return <ul>{items.map(item => <ResultRow key={item.id} item={item} query={query} />)}</ul>
+})
+
+function ResultRow({ item, query }: { item: Item; query: string }) {
+  return fuzzyMatch(item, query) ? <li>{item.name}</li> : null
+}
 ```
 
-**When to use:**
-
-- Filtering/searching large lists
-- Expensive visualizations (charts, graphs) reacting to input
-- Any derived state that causes noticeable render delays
-
-**Note:** Wrap the expensive computation in `useMemo` with the deferred value as a dependency, otherwise it still runs on every render.
+**Limit:** a filter in `useMemo` with `deferredQuery` still blocks input until it returns. If you cannot split slow work over components, move it to a Web Worker.
 
 Reference: [React useDeferredValue](https://react.dev/reference/react/useDeferredValue)

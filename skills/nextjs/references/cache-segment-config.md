@@ -7,11 +7,11 @@ tags: cache, segment-config, dynamic, revalidate, cache-components
 
 ## Match Route Configuration to the Active Cache Model
 
-Next.js 16 is built around Cache Components (`cacheComponents: true`, the default in `create-next-app`). Route segment config belongs only to projects that have not enabled it.
+Next.js 16 is built around Cache Components (`cacheComponents: true`, the default in `create-next-app`). With it, `'use cache'` replaces the route segment exports that control caching and rendering. `maxDuration` and `ensureStatic` (see [route-ensure-static](route-ensure-static.md)) stay valid.
 
 ### Cache Components enabled
 
-Use `'use cache'`, `cacheLife()`, `cacheTag()`, `<Suspense>`, and request-time APIs. Exporting `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`, `runtime`, or `experimental_ppr` from a page, layout, or route is a build error when `cacheComponents` is enabled.
+Use `'use cache'`, `cacheLife()`, `cacheTag()`, `<Suspense>`, and request-time APIs. Exporting `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`, `runtime` or `experimental_ppr` from a page, layout, route or metadata image file is a build error when `cacheComponents` is enabled.
 
 **Incorrect (segment exports under Cache Components):**
 
@@ -27,7 +27,11 @@ export const revalidate = 86400
 // next.config.ts
 import type { NextConfig } from 'next'
 
-const nextConfig: NextConfig = { cacheComponents: true }
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true, // leaving it unset logs a warning
+}
+
 export default nextConfig
 ```
 
@@ -41,6 +45,17 @@ export default async function AboutPage() {
 
   const team = await getTeam()
   return <TeamSection team={team} />
+}
+```
+
+**Current time and random values:** `new Date()`, `Date.now()` or `Math.random()` in a prerendered Server Component fails the build, and in a Client Component when no `<Suspense>` is above it. Decide what the value means: put it in a `'use cache'` function to share it, or call `await io()` first, below `<Suspense>`, to get a fresh value per request.
+
+```tsx
+import { io } from 'next/cache'
+
+async function GeneratedAt() {
+  await io() // excluded from the prerender
+  return <time>{new Date().toISOString()}</time>
 }
 ```
 

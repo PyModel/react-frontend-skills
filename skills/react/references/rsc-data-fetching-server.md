@@ -1,13 +1,13 @@
 ---
 title: Fetch Data in Server Components
 impact: CRITICAL
-impactDescription: 38% less client JS, no client waterfalls
+impactDescription: no client fetch waterfall, no fetching code in the bundle
 tags: rsc, data-fetching, server, async
 ---
 
 ## Fetch Data in Server Components
 
-Fetch data directly in Server Components using async/await. This eliminates client-side waterfalls and reduces JavaScript bundle size.
+Fetch data directly in Server Components using async/await. The data arrives with the HTML, and the component's code does not ship to the browser.
 
 **Incorrect (client-side data fetching):**
 
@@ -17,7 +17,7 @@ Fetch data directly in Server Components using async/await. This eliminates clie
 import { useState, useEffect } from 'react'
 
 export function UserProfile({ userId }: { userId: string }) {
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -40,10 +40,10 @@ export function UserProfile({ userId }: { userId: string }) {
 ```typescript
 // Server Component - no 'use client' directive
 export async function UserProfile({ userId }: { userId: string }) {
-  const user = await fetch(`https://api.example.com/users/${userId}`)
-    .then(res => res.json())
+  const res = await fetch(`https://api.example.com/users/${encodeURIComponent(userId)}`)
+  if (!res.ok) throw new Error(`User request failed: ${res.status}`)  // Reaches the error boundary
 
-  return <Profile user={user} />
+  return <Profile user={await res.json()} />
 }
 // Single request, data in HTML, no client JS for fetching
 ```

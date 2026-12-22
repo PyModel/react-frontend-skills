@@ -17,5 +17,9 @@ skills-lock.json
 # Agent tool state (sidecars, ledgers, evidence, autoharness)
 .claude/
 
+# Snippet programs and eval output
+verify/.cache/
+verify/eval/results/
+
 # Pack leftovers
 *.tgz

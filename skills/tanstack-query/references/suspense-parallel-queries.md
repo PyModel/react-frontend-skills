@@ -9,14 +9,14 @@ tags: suspense, useSuspenseQueries, parallel, waterfalls
 
 Multiple `useSuspenseQuery` calls in one component create waterfalls—each suspends sequentially. Use `useSuspenseQueries` to fetch in parallel.
 
-**Incorrect (sequential suspension):**
+**Incorrect (each query waits for the one before it):**
 
-```typescript
+```tsx
 function Dashboard() {
   // First query suspends
   const { data: user } = useSuspenseQuery({
     queryKey: ['user'],
-    queryFn: fetchUser,
+    queryFn: fetchCurrentUser,
   })
 
   // Only starts AFTER user query resolves!
@@ -31,14 +31,14 @@ function Dashboard() {
     queryFn: fetchNotifications,
   })
 
-  return <div>...</div>
+  return <Overview user={user} stats={stats} notifications={notifications} />
 }
-// Total time: 100ms + 100ms + 100ms = 300ms
+// Total time: the sum of the three requests
 ```
 
 **Correct (parallel suspension):**
 
-```typescript
+```tsx
 function Dashboard() {
   const [
     { data: user },
@@ -46,24 +46,24 @@ function Dashboard() {
     { data: notifications },
   ] = useSuspenseQueries({
     queries: [
-      { queryKey: ['user'], queryFn: fetchUser },
+      { queryKey: ['user'], queryFn: fetchCurrentUser },
       { queryKey: ['stats'], queryFn: fetchStats },
       { queryKey: ['notifications'], queryFn: fetchNotifications },
     ],
   })
 
-  return <div>...</div>
+  return <Overview user={user} stats={stats} notifications={notifications} />
 }
-// Total time: max(100ms, 100ms, 100ms) = 100ms
+// Total time: the slowest request
 ```
 
-**With queryOptions for type safety:**
+**With shared queryOptions:**
 
-```typescript
+```tsx
 const dashboardQueries = {
   user: queryOptions({
     queryKey: ['user'],
-    queryFn: fetchUser,
+    queryFn: fetchCurrentUser,
   }),
   stats: queryOptions({
     queryKey: ['stats'],
@@ -88,6 +88,8 @@ function Dashboard() {
     ],
   })
 
-  return <div>...</div>
+  return <Overview user={user} stats={stats} notifications={notifications} />
 }
 ```
+
+Reference: [Suspense](https://tanstack.com/query/latest/docs/framework/react/guides/suspense)

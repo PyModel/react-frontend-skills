@@ -1,15 +1,15 @@
 ---
 title: Reuse a Matching Local Server When Safe
 impact: MEDIUM
-impactDescription: shortens local iteration without changing the tested server mode
+impactDescription: skips the build and server start on repeated local runs
 tags: perf, webserver, configuration, development, startup
 ---
 
 ## Reuse a Matching Local Server When Safe
 
-`reuseExistingServer` can shorten local iteration, but Playwright only checks whether the URL responds; it cannot prove the existing process uses the expected build, environment, or revision. Reuse locally only when the developer controls that process. Keep CI isolated.
+`reuseExistingServer` uses a server that already answers at `url`. It checks only that something responds, not which build or revision it is. Reuse locally, where you control that process. On CI, let an occupied port fail the run.
 
-**Incorrect (always starts new server):**
+**Incorrect (never reuse):**
 
 ```typescript
 // playwright.config.ts
@@ -17,7 +17,8 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm run start',
     url: 'http://localhost:3000',
-    // Always starts new server, even if one is running
+    // The default. Builds on every run, and throws
+    // "http://localhost:3000 is already used" when your server is up
     reuseExistingServer: false,
   },
 });
@@ -31,57 +32,34 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm run start',
     url: 'http://localhost:3000',
-    // Reuse existing server locally, start fresh in CI
     reuseExistingServer: !process.env.CI,
-    timeout: 120000, // Build can take time
+    timeout: 180_000, // The default of 60 s includes the build
   },
 });
 ```
 
-**Local development workflow:**
+**Local workflow:**
 
 ```bash
-# Terminal 1: Start the same server mode configured for the suite.
-npm run start
+# Terminal 1: same mode as the suite. Build again after a code change
+npm run build && npm run start
 
-# Terminal 2: Run tests repeatedly (reuses that matching server)
+# Terminal 2: runs start at once
 npx playwright test
-npx playwright test --ui   # interactive watch and re-run
+npx playwright test --ui
 ```
 
-**Multiple servers for different apps:**
+If `next dev` is still running on that port, the suite tests the development server without a warning. Use a different port for the test server when you work on the app at the same time.
+
+**Several servers:** pass an array. They start in order, each when the previous one is ready.
 
 ```typescript
-// playwright.config.ts
 export default defineConfig({
   webServer: [
-    {
-      command: 'npm run start:frontend',
-      url: 'http://localhost:3000',
-      reuseExistingServer: !process.env.CI,
-    },
-    {
-      command: 'npm run start:api',
-      url: 'http://localhost:4000',
-      reuseExistingServer: !process.env.CI,
-    },
+    { command: 'npm run start:api', url: 'http://localhost:4000/health', reuseExistingServer: !process.env.CI },
+    { command: 'npm run start:web', url: 'http://localhost:3000', reuseExistingServer: !process.env.CI },
   ],
 });
 ```
 
-**Environment-specific server commands:**
-
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  webServer: {
-    command: 'npm run build && npm run start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
-});
-```
-
-Do not reuse a development server for a suite whose contract is a production build. If fast dev-server smoke tests are useful, define them as a separate project with an explicit, narrower purpose.
-
-Reference: [Playwright Web Server](https://playwright.dev/docs/test-webserver)
+Reference: [Playwright web server](https://playwright.dev/docs/test-webserver)

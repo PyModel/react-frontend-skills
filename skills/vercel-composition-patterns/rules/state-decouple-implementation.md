@@ -23,9 +23,9 @@ function ChannelComposer({ channelId }: { channelId: string }) {
     <Composer.Frame>
       <Composer.Input
         value={state.input}
-        onChange={(text) => sync.updateInput(text)}
+        onChange={(text) => updateInput(text)}
       />
-      <Composer.Submit onPress={() => sync.submit()} />
+      <Composer.Submit onPress={() => submit()} />
     </Composer.Frame>
   )
 }
@@ -44,13 +44,11 @@ function ChannelProvider({
 }) {
   const { state, update, submit } = useGlobalChannel(channelId)
   const inputRef = useRef(null)
+  const actions = useMemo(() => ({ update, submit }), [update, submit])
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider
-      state={state}
-      actions={{ update, submit }}
-      meta={{ inputRef }}
-    >
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
@@ -83,26 +81,38 @@ function Channel({ channelId }: { channelId: string }) {
 
 ```tsx
 // Local state for ephemeral forms
-function ForwardMessageProvider({ children }) {
+function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
   const forwardMessage = useForwardMessage()
+  const inputRef = useRef(null)
+  const actions = useMemo(
+    () => ({ update: setState, submit: () => forwardMessage(state) }),
+    [state, forwardMessage]
+  )
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider
-      state={state}
-      actions={{ update: setState, submit: forwardMessage }}
-    >
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
 }
 
 // Global synced state for channels
-function ChannelProvider({ channelId, children }) {
+function ChannelProvider({
+  channelId,
+  children,
+}: {
+  channelId: string
+  children: React.ReactNode
+}) {
   const { state, update, submit } = useGlobalChannel(channelId)
+  const inputRef = useRef(null)
+  const actions = useMemo(() => ({ update, submit }), [update, submit])
+  const meta = useMemo(() => ({ inputRef }), [])
 
   return (
-    <Composer.Provider state={state} actions={{ update, submit }}>
+    <Composer.Provider state={state} actions={actions} meta={meta}>
       {children}
     </Composer.Provider>
   )
@@ -110,4 +120,5 @@ function ChannelProvider({ channelId, children }) {
 ```
 
 The same `Composer.Input` component works with both providers because it only
-depends on the context interface, not the implementation.
+depends on the context interface, not the implementation. With `useMemo`, the
+context value changes only when the state does; React Compiler does this for you.

@@ -1,7 +1,7 @@
 ---
 title: Use useTransition Over Manual Loading States
 impact: LOW
-impactDescription: reduces re-renders and improves code clarity
+impactDescription: pending state that cannot get stuck
 tags: rendering, transitions, useTransition, loading, state
 ---
 
@@ -9,7 +9,7 @@ tags: rendering, transitions, useTransition, loading, state
 
 Use `useTransition` when an Action performs a non-urgent update and the UI should remain responsive. Its `isPending` state can replace some manual pending bookkeeping. It does not cancel requests or guarantee that async results commit in request order.
 
-**Incorrect (manual loading state):**
+**Incorrect (the spinner stays if the request fails, and an old response can replace a newer one):**
 
 ```tsx
 function SearchResults() {
@@ -53,13 +53,15 @@ function SearchResults() {
     startTransition(async () => {
       const data = await fetchResults(value)
       // Transitions do not cancel or order network requests.
-      if (requestId === latestRequest.current) setResults(data)
+      if (requestId !== latestRequest.current) return
+      // After an await, an update needs its own startTransition.
+      startTransition(() => setResults(data))
     })
   }
 
   return (
     <>
-      <input onChange={(e) => handleSearch(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={(e) => handleSearch(e.target.value)} />
       {isPending && <Spinner />}
       <ResultsList results={results} />
     </>
@@ -69,8 +71,7 @@ function SearchResults() {
 
 **Benefits:**
 
-- **Automatic pending state**: No need to manually manage `setIsLoading(true/false)`
-- **Pending state**: React tracks the Action while it is in progress
+- **Automatic pending state**: `isPending` is true for the whole Action. If it throws, the error boundary shows instead of a stuck spinner
 - **Responsiveness**: Non-urgent rendering work can be interrupted
 - **Ordering remains explicit**: Use `useActionState` for ordered Actions, or abort/version request-style work yourself
 

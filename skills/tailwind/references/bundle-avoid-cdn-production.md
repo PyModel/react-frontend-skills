@@ -1,27 +1,24 @@
 ---
 title: Avoid Play CDN in Production
 impact: HIGH
-impactDescription: 10-100× larger payload, runtime compilation overhead
+impactDescription: ships CSS instead of a compiler that runs in every visitor's browser
 tags: bundle, cdn, production, performance, build
 ---
 
 ## Avoid Play CDN in Production
 
-The Play CDN is designed for prototyping and learning. It compiles Tailwind in the browser, resulting in significant performance overhead.
+The Play CDN script is the whole Tailwind compiler. Each page load downloads it, scans the DOM and generates the CSS on the main thread, and the page has no Tailwind styles until that finishes. Use it for prototypes and demos only.
 
-**Incorrect (CDN in production):**
+**Incorrect (compiles in the visitor's browser):**
 
 ```html
 <!DOCTYPE html>
 <html>
 <head>
-  <!-- Runtime compilation in browser -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body>
-  <div class="bg-blue-500 p-4">
-    <!-- Every page load recompiles styles -->
-  </div>
+  <div class="bg-blue-500 p-4">Styled after the script has run</div>
 </body>
 </html>
 ```
@@ -32,25 +29,13 @@ The Play CDN is designed for prototyping and learning. It compiles Tailwind in t
 <!DOCTYPE html>
 <html>
 <head>
-  <!-- Pre-compiled, minified CSS -->
+  <!-- Built with the Vite plugin, Turbopack loader, PostCSS plugin or CLI -->
   <link href="/dist/styles.css" rel="stylesheet">
 </head>
 <body>
-  <div class="bg-blue-500 p-4">
-    <!-- Zero runtime overhead -->
-  </div>
+  <div class="bg-blue-500 p-4">Styled on first paint</div>
 </body>
 </html>
 ```
-
-**Play CDN is appropriate for:**
-- Quick prototypes and demos
-- CodePen/JSFiddle examples
-- Learning and experimentation
-
-**Never use CDN for:**
-- Production websites
-- Performance-critical applications
-- SEO-sensitive pages
 
 Reference: [Tailwind CSS Play CDN](https://tailwindcss.com/docs/installation/play-cdn)

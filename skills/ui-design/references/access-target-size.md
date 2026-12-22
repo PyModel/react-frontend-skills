@@ -1,15 +1,15 @@
 ---
-title: Ensure Minimum Touch Target Size
-impact: CRITICAL
-impactDescription: enables users with motor impairments to tap controls accurately
-tags: access, touch, target-size, mobile, wcag
+title: Ensure Minimum Target Size
+impact: HIGH
+impactDescription: people with a tremor or low dexterity can hit the control
+tags: access, target-size, pointer, wcag
 ---
 
-## Ensure Minimum Touch Target Size
+## Ensure Minimum Target Size
 
-Small tap targets cause frustration and errors for users with motor impairments, tremors, or large fingers. WCAG 2.2 requires minimum 24×24px targets.
+WCAG 2.2 level AA requires a target of at least 24×24 CSS pixels for every pointer, mouse included. The area that reacts counts, not the icon in it.
 
-**Incorrect (tiny touch targets):**
+**Incorrect (16px targets that touch each other):**
 
 ```css
 .icon-button {
@@ -18,39 +18,35 @@ Small tap targets cause frustration and errors for users with motor impairments,
   padding: 0;
 }
 
-.nav-link {
-  padding: 4px 8px;
-  font-size: 12px;
+.toolbar {
+  display: flex;
+  gap: 0;
 }
-/* Touch targets too small for reliable tapping */
-/* Users with motor impairments will miss frequently */
 ```
 
-**Correct (adequately sized touch targets):**
+**Correct (a 16px icon in a 32px target):**
 
 ```css
 .icon-button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
 }
 
-.nav-link {
-  padding: 12px 16px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+.icon-button svg {
+  width: 16px;
+  height: 16px;
 }
-/* 44×44px meets WCAG AAA and iOS/Android guidelines */
+
+.toolbar {
+  display: flex;
+  gap: 4px;
+}
 ```
 
-**Target size requirements:**
-- WCAG 2.2 AA: Minimum 24×24 CSS pixels
-- WCAG 2.2 AAA: Minimum 44×44 CSS pixels (recommended)
-- Spacing: At least 8px between adjacent targets
-- Exception: Inline text links can be smaller if paragraph text
+- **Spacing exception:** a smaller target passes when a 24px circle on its center touches no other target and no circle of another small target.
+- **Inline exception:** links in a sentence do not have to grow.
+- **Level AAA** requires 44×44px. For touch screens, see `resp-touch-targets`.
 
-Reference: [WCAG 2.2 Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+Reference: [WCAG 2.2 Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)

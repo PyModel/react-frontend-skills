@@ -41,7 +41,7 @@ interface ComposerActions {
 }
 
 interface ComposerMeta {
-  inputRef: React.RefObject<TextInput>
+  inputRef: React.RefObject<TextInput | null>
 }
 
 interface ComposerContextValue {
@@ -51,22 +51,29 @@ interface ComposerContextValue {
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
+
+function useComposer() {
+  const context = use(ComposerContext)
+  if (!context) throw new Error('Composer parts must be inside a composer provider')
+  return context
+}
 ```
 
 **UI components consume the interface, not the implementation:**
 
 ```tsx
-function ComposerInput() {
+function ComposerInput({ placeholder }: { placeholder?: string }) {
   const {
     state,
     actions: { update },
     meta,
-  } = use(ComposerContext)
+  } = useComposer()
 
   // This component works with ANY provider that implements the interface
   return (
     <TextInput
       ref={meta.inputRef}
+      placeholder={placeholder}
       value={state.input}
       onChangeText={(text) => update((s) => ({ ...s, input: text }))}
     />
@@ -81,19 +88,19 @@ function ComposerInput() {
 function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
   const inputRef = useRef(null)
-  const submit = useForwardMessage()
+  const forwardMessage = useForwardMessage()
 
-  return (
-    <ComposerContext
-      value={{
-        state,
-        actions: { update: setState, submit },
-        meta: { inputRef },
-      }}
-    >
-      {children}
-    </ComposerContext>
+  // Without useMemo, each render of the provider re-renders every consumer.
+  // React Compiler does this for you
+  const value = useMemo(
+    () => ({
+      state,
+      actions: { update: setState, submit: () => forwardMessage(state) },
+      meta: { inputRef },
+    }),
+    [state, forwardMessage]
   )
+  return <ComposerContext value={value}>{children}</ComposerContext>
 }
 
 // Provider B: Global synced state for channels
@@ -101,17 +108,11 @@ function ChannelProvider({ channelId, children }: Props) {
   const { state, update, submit } = useGlobalChannel(channelId)
   const inputRef = useRef(null)
 
-  return (
-    <ComposerContext
-      value={{
-        state,
-        actions: { update, submit },
-        meta: { inputRef },
-      }}
-    >
-      {children}
-    </ComposerContext>
+  const value = useMemo(
+    () => ({ state, actions: { update, submit }, meta: { inputRef } }),
+    [state, update, submit]
   )
+  return <ComposerContext value={value}>{children}</ComposerContext>
 }
 ```
 
@@ -172,20 +173,22 @@ function ForwardMessageDialog() {
 function ForwardButton() {
   const {
     actions: { submit },
-  } = use(ComposerContext)
+  } = useComposer()
   return <Button onPress={submit}>Forward</Button>
 }
 
 // This preview lives OUTSIDE Composer.Frame but can read composer's state!
 function MessagePreview() {
-  const { state } = use(ComposerContext)
+  const { state } = useComposer()
   return <Preview message={state.input} attachments={state.attachments} />
 }
 ```
 
 The `ForwardButton` and `MessagePreview` are not visually inside the composer
-box, but they can still access its state and actions. This is the power of
-lifting state into providers.
+box, but they can still access its state and actions.
+
+Every consumer re-renders when `state` changes, also one that reads only
+`actions`. If that is slow, give `actions` and `meta` their own context.
 
 The UI is reusable bits you compose together. The state is dependency-injected
 by the provider. Swap the provider, keep the UI.

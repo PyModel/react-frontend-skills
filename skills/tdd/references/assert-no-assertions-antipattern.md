@@ -1,70 +1,48 @@
 ---
 title: Every Test Must Have Assertions
-impact: MEDIUM
-impactDescription: prevents false passing tests
-tags: assert, assertions, verification, completeness
+impact: HIGH
+impactDescription: a test without an assertion passes unless the code throws
+tags: assert, assertions, verification, requireAssertions
 ---
 
 ## Every Test Must Have Assertions
 
-A test without assertions always passes, providing false confidence. Every test must verify expected outcomes through explicit assertions.
+A test that only calls the code raises the coverage and proves nothing about the result.
 
-**Incorrect (no assertions):**
+**Incorrect (passes when `pay` does nothing):**
 
 ```typescript
-test('processes payment', async () => {
-  const order = createOrder({ total: 100 })
-  const payment = createPayment({ orderId: order.id, amount: 100 })
+import { it } from 'vitest'
 
-  // Calls the function but doesn't verify anything
-  await paymentService.process(payment)
-  // Test passes even if process() does nothing
-})
-
-test('user registration flow', async () => {
-  const userData = { email: 'test@example.com', password: 'secret123' }
-
-  const user = await userService.register(userData)
-  await emailService.sendWelcome(user.id)
-  await analyticsService.trackSignup(user.id)
-
-  // Multiple operations, zero verification
-  // Could silently fail and test still passes
+it('pays an order', () => {
+  const order = new Order({ total: 100 })
+  order.pay()
 })
 ```
 
-**Correct (explicit assertions):**
+**Correct (check the effect):**
 
 ```typescript
-test('processes payment and updates order status', async () => {
-  const order = createOrder({ total: 100, status: 'pending' })
-  const payment = createPayment({ orderId: order.id, amount: 100 })
+import { expect, it } from 'vitest'
 
-  await paymentService.process(payment)
-
-  const updatedOrder = await orderService.getById(order.id)
-  expect(updatedOrder.status).toBe('paid')
-  expect(updatedOrder.paidAt).toBeDefined()
-})
-
-test('registration creates user and sends welcome email', async () => {
-  const mockEmailService = { sendWelcome: jest.fn() }
-  const userService = new UserService({ emailService: mockEmailService })
-
-  const user = await userService.register({
-    email: 'test@example.com',
-    password: 'secret123'
-  })
-
-  expect(user.id).toBeDefined()
-  expect(user.email).toBe('test@example.com')
-  expect(mockEmailService.sendWelcome).toHaveBeenCalledWith(user.id)
+it('pays an order', () => {
+  const order = new Order({ total: 100 })
+  order.pay()
+  expect(order.status).toBe('paid')
 })
 ```
 
-**Common assertion-free antipatterns:**
-- "Smoke tests" that just call methods
-- Tests that only set up data
-- Tests that verify internal state through logging
+**Correct (let Vitest fail every test without an assertion):**
 
-Reference: [Software Testing Anti-patterns - Codepipes](https://blog.codepipes.com/testing/software-testing-antipatterns.html)
+```typescript
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: { expect: { requireAssertions: true } },
+})
+```
+
+"Does not throw" is a real result for some functions. Write it down: `expect(() => migrate()).not.toThrow()`.
+
+Reference: [Vitest expect.requireAssertions](https://vitest.dev/config/expect), [Assertion Free Testing, Martin Fowler](https://martinfowler.com/bliki/AssertionFreeTesting.html)

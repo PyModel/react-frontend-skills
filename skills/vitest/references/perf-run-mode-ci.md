@@ -1,93 +1,50 @@
 ---
-title: Use Run Mode in CI Environments
+title: Use vitest run in Scripts
 impact: MEDIUM
-impactDescription: Avoids watch mode overhead and file system polling in CI
-tags: perf, ci, run-mode, watch, configuration
+impactDescription: plain vitest starts watch mode in a terminal, so the next command of a chained script never runs
+tags: perf, ci, run-mode, watch, reporters, scripts
 ---
 
-## Use Run Mode in CI Environments
+## Use vitest run in Scripts
 
-Vitest's default watch mode is designed for development, continuously watching files and providing an interactive UI. In CI, this overhead is wasted. Use `--run` to execute tests once and exit.
+Plain `vitest` decides for itself. It watches in an interactive terminal, and runs once in CI, under a coding agent or without a TTY, as in a git hook. Write `vitest run` wherever the command must end.
 
-**Incorrect (watch mode in CI):**
-
-```yaml
-# .github/workflows/test.yml
-jobs:
-  test:
-    steps:
-      # Watch mode starts, hangs waiting for file changes
-      - run: npx vitest
-```
-
-**Correct (run mode in CI):**
-
-```yaml
-# .github/workflows/test.yml
-jobs:
-  test:
-    steps:
-      # Runs tests once and exits
-      - run: npx vitest run
-```
-
-**Automatic detection:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    // Vitest automatically uses run mode when CI=true
-    // But explicit configuration is clearer
-    watch: !process.env.CI,
-  },
-})
-```
-
-**Additional CI optimizations:**
-
-```yaml
-jobs:
-  test:
-    env:
-      CI: true
-    steps:
-      - run: npx vitest run --reporter=github-actions
-```
-
-**CI-specific reporters:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    reporters: process.env.CI
-      ? ['default', 'github-actions']
-      : ['default'],
-  },
-})
-```
-
-Vitest writes reports to `.vitest/`: `json` to `.vitest/json/output.json`, `junit` to `.vitest/junit/output.xml`, blobs to `.vitest/blob/` and HTML to `.vitest/index.html`. `vitest run --reporter=json | jq` does not pipe. Read the file, or pass `{ stdout: true }` to that reporter. An explicit `outputFile` still wins. Add `.vitest` to `.gitignore`, and upload it as a CI artifact when you need the reports.
-
-```typescript
-reporters: ['default', ['junit', { stdout: true }]],
-```
-
-**Package.json scripts:**
+**Incorrect (`npm run release` in a terminal waits for file changes and never builds):**
 
 ```json
 {
   "scripts": {
     "test": "vitest",
-    "test:ci": "vitest run --coverage"
+    "release": "npm run test && npm run build"
   }
 }
 ```
 
-**Benefits:**
-- No hanging processes in CI
-- Faster startup without watch setup
-- Clear exit codes for CI systems
+**Correct (the command says what it does):**
 
-Reference: [Vitest CLI](https://vitest.dev/guide/cli)
+```json
+{
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "release": "npm run test && npm run build"
+  }
+}
+```
+
+**Reporters in CI:** on GitHub Actions, Vitest adds the `github-actions` reporter by itself. A `reporters` option or `--reporter` replaces the default list, so add to it:
+
+```typescript
+// vitest.config.ts
+import { configDefaults, defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    reporters: [...configDefaults.reporters, 'junit'],
+  },
+})
+```
+
+`json`, `junit` and `html` reports go to `.vitest/`, not to stdout. `vitest run --reporter=json | jq` gets no JSON. Read `.vitest/json/output.json`, or set `['json', { stdout: true }]`. Add `.vitest` to `.gitignore`.
+
+Reference: [Vitest watch](https://vitest.dev/config/watch), [Reporters](https://vitest.dev/guide/reporters)

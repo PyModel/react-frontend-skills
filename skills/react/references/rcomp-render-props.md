@@ -7,63 +7,70 @@ tags: comp, render-props, inversion-of-control, pattern
 
 ## Use Render Props for Inversion of Control
 
-Render props let parent components control how data is rendered while child components manage state and logic.
+A render prop lets a component own state or iteration while the caller decides what to render. Use one when the component must pass data back into the caller's JSX. To share only logic, write a custom Hook. To fill a slot that needs no data, pass `children`.
 
-**Incorrect (fixed rendering in reusable component):**
+**Incorrect (fixed rendering in a reusable component):**
 
 ```typescript
-function DataFetcher({ url }: { url: string }) {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+function SelectableList({ products }: { products: Product[] }) {
+  const [selectedId, setSelectedId] = useState<string>()
 
-  useEffect(() => {
-    fetch(url).then(res => res.json()).then(setData).finally(() => setLoading(false))
-  }, [url])
-
-  if (loading) return <Spinner />
-  return <pre>{JSON.stringify(data)}</pre>  // Fixed rendering
+  return (
+    <ul>
+      {products.map(product => (
+        <li key={product.id}>
+          <button type="button" onClick={() => setSelectedId(product.id)}>
+            {product.name} {selectedId === product.id && '✓'}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }
-// Can't customize how data is displayed
+// Every caller gets the same row, and only for products
 ```
 
-**Correct (render prop for flexible rendering):**
+**Correct (the list owns the selection, the caller renders the row):**
 
 ```typescript
-function DataFetcher<T>({
-  url,
-  render,
-  fallback
+function SelectableList<T extends { id: string }>({
+  items,
+  renderItem
 }: {
-  url: string
-  render: (data: T) => ReactNode
-  fallback?: ReactNode
+  items: T[]
+  renderItem: (item: T, isSelected: boolean) => ReactNode
 }) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [selectedId, setSelectedId] = useState<string>()
 
-  useEffect(() => {
-    fetch(url).then(res => res.json()).then(setData).finally(() => setLoading(false))
-  }, [url])
-
-  if (loading) return fallback ?? <Spinner />
-  if (!data) return null
-  return <>{render(data)}</>
+  return (
+    <ul>
+      {items.map(item => (
+        <li key={item.id}>
+          <button type="button" aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id)}>
+            {renderItem(item, item.id === selectedId)}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
-// Usage - caller controls rendering
-<DataFetcher
-  url="/api/users"
-  render={(users) => (
-    <UserList users={users} />
+// Usage - item is typed from the array
+<SelectableList
+  items={products}
+  renderItem={(product, isSelected) => (
+    <ProductRow product={product} highlighted={isSelected} />
   )}
-  fallback={<UserListSkeleton />}
 />
 ```
 
-**Alternative (children as function):**
+**Alternative (custom Hook when the caller also owns the markup):**
 
 ```typescript
-<DataFetcher url="/api/users">
-  {(users) => <UserList users={users} />}
-</DataFetcher>
+function useSelection() {
+  const [selectedId, setSelectedId] = useState<string>()
+  return { select: setSelectedId, isSelected: (id: string) => id === selectedId }
+}
 ```
+
+Reference: [Passing data with a render prop](https://react.dev/reference/react/cloneElement#passing-data-with-a-render-prop)

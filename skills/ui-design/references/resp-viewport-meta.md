@@ -1,57 +1,36 @@
 ---
 title: Configure Viewport Meta Tag Correctly
 impact: HIGH
-impactDescription: enables proper mobile rendering, prevents zoom issues
+impactDescription: phones use the responsive layout, and users can zoom
 tags: resp, viewport, mobile, meta, html
 ---
 
 ## Configure Viewport Meta Tag Correctly
 
-Without a viewport meta tag, mobile browsers render pages at desktop width (typically 980px) then scale down. This breaks responsive layouts and makes text unreadable.
+Without the tag, a mobile browser lays out the page on a virtual viewport of about 980px and shrinks the result. The small-screen media queries then never match. Do not limit zoom in the tag.
 
-**Incorrect (missing or misconfigured viewport):**
+**Incorrect (people with low vision cannot zoom):**
 
 ```html
-<!-- Missing viewport tag -->
-<head>
-  <title>My Website</title>
-</head>
-<!-- Mobile browser renders at 980px width, then shrinks -->
-<!-- Text is tiny, user must pinch-zoom to read -->
-
-<!-- Disabled zoom (accessibility violation) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<!-- Users with low vision cannot zoom to read -->
 ```
 
-**Correct (proper viewport configuration):**
+**Correct:**
 
 ```html
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Website</title>
-</head>
-<!-- Viewport matches device width -->
-<!-- Initial zoom is 100%, user can still zoom if needed -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 ```
 
-**Viewport settings explained:**
-- `width=device-width`: Match viewport to device screen width
-- `initial-scale=1`: Start at 100% zoom
-- Never use `maximum-scale=1` or `user-scalable=no` (blocks accessibility zoom)
+**In Next.js, write no tag.** The App Router adds this one. To change it, export `viewport` from a layout or page:
 
-**Additional responsive meta tags:**
+```typescript
+import type { Viewport } from 'next'
 
-```html
-<!-- Proper color scheme support -->
-<meta name="color-scheme" content="light dark">
-
-<!-- iOS web app settings -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-
-<!-- Theme color for browser chrome -->
-<meta name="theme-color" content="#1a1a2e">
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+}
 ```
 
-Reference: [MDN Viewport Meta](https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag)
+Safari on iOS ignores `maximum-scale` and `user-scalable` since version 10. Android browsers and web views in iOS apps can obey them.
+
+Reference: [MDN viewport](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport) · [Next.js generateViewport](https://nextjs.org/docs/app/api-reference/functions/generate-viewport)

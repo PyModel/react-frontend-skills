@@ -1,7 +1,7 @@
 ---
 title: Use via-none to Reset Gradient Stops
 impact: MEDIUM-HIGH
-impactDescription: prevents unexpected gradient behavior with variants
+impactDescription: removes a middle color that would otherwise leak into the variant
 tags: util, gradients, via, variants, colors
 ---
 
@@ -32,4 +32,4 @@ Gradient stops are preserved across variants: overriding `from-*` or `to-*` in a
 - Use `via-none` to turn a 3-stop gradient into a 2-stop gradient
 - Consistent with how other utilities compose across variants
 
-Reference: [Tailwind CSS Background Image](https://tailwindcss.com/docs/background-image)
+Reference: [Setting gradient color stops](https://tailwindcss.com/docs/background-image#setting-gradient-color-stops)

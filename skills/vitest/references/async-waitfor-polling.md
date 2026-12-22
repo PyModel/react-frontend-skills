@@ -1,84 +1,62 @@
 ---
-title: Use vi.waitFor for Async Conditions
-impact: CRITICAL
-impactDescription: Replaces arbitrary timeouts with condition-based waiting, eliminating flaky tests
-tags: async, waitFor, polling, flaky-tests, conditions
+title: Wait for Conditions, Not for Time
+impact: HIGH
+impactDescription: a fixed delay is too short on a slow machine and wasted on a fast one
+tags: async, waitFor, waitUntil, polling, expect.poll, flaky-tests
 ---
 
-## Use vi.waitFor for Async Conditions
+## Wait for Conditions, Not for Time
 
-Arbitrary timeouts (setTimeout with fixed delays) are the #1 cause of flaky tests. They either wait too long (slow tests) or not long enough (flaky tests). Use `vi.waitFor` to poll for conditions instead.
+Retry until the expected state appears. `vi.waitFor` repeats a callback until it stops throwing (every 50 ms, for at most 1 second by default).
 
-**Incorrect (arbitrary timeout):**
+**Incorrect (guesses how long loading takes):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('DataLoader', () => {
-  it('should load data', async () => {
-    const loader = new DataLoader()
-    loader.start()
+it('loads data', async () => {
+  const loader = new DataLoader()
+  loader.start()
 
-    // Arbitrary 500ms - might be too short on slow CI, too long for fast machines
-    await new Promise(r => setTimeout(r, 500))
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  expect(loader.items).toEqual([1, 2, 3])
+})
+```
 
-    expect(loader.data).toEqual({ items: [1, 2, 3] })
+**Correct (retries the assertion):**
+
+```typescript
+import { expect, it, vi } from 'vitest'
+
+it('loads data', async () => {
+  const loader = new DataLoader()
+  loader.start()
+
+  await vi.waitFor(() => expect(loader.items).toEqual([1, 2, 3]), {
+    timeout: 5000,
+    message: 'items loaded', // starts the error message
   })
 })
 ```
 
-**Correct (condition-based waiting):**
-
-```typescript
-import { describe, it, expect, vi } from 'vitest'
-
-describe('DataLoader', () => {
-  it('should load data', async () => {
-    const loader = new DataLoader()
-    loader.start()
-
-    // Polls condition until true or timeout
-    await vi.waitFor(() => {
-      expect(loader.data).toEqual({ items: [1, 2, 3] })
-    })
-  })
-})
-```
-
-**With custom options:**
-
-```typescript
-await vi.waitFor(
-  () => {
-    expect(element.textContent).toBe('Loaded')
-  },
-  {
-    timeout: 5000,  // Max wait time
-    interval: 100,  // Poll interval
-  }
-)
-```
-
-**Polling a value with expect.poll:**
-
-`expect.poll` retries an assertion against a callback's result. It fails as soon as `timeout` expires; a result that arrives later no longer rescues it. Set `timeout` to cover the slowest legitimate response. The callback receives an `AbortSignal`, so pass it on to cancel work from timed-out attempts:
+**Correct (polls a value):**
 
 ```typescript
 await expect
-  .poll(({ signal }) => fetch('/api/jobs/42', { signal }).then((r) => r.json()), {
-    timeout: 5000,
-    interval: 200,
-  })
+  .poll(
+    async ({ signal }) => {
+      const response = await fetch('https://api.example.com/jobs/42', { signal })
+      return response.json()
+    },
+    { timeout: 5000, interval: 200 },
+  )
   .toMatchObject({ status: 'done' })
 ```
 
+`expect.poll` fails when `timeout` expires, also if the callback would resolve later. Pass `signal` on to cancel that work.
+
 **When NOT to use this pattern:**
-- When you have full control over timing (use fake timers instead)
-- For synchronous operations
+- React components: use `findBy*` or `waitFor` from Testing Library, which wrap updates in `act()`
+- Timers in your own code: use fake timers (see [async-fake-timers](async-fake-timers.md))
 
-**Benefits:**
-- Tests complete as fast as possible
-- No arbitrary delays that cause flakiness
-- Clear timeout errors when conditions aren't met
-
-Reference: [Vitest vi.waitFor](https://vitest.dev/api/vi.html#vi-waitfor) · [Vitest expect.poll](https://vitest.dev/api/expect#poll)
+Reference: [vi.waitFor](https://vitest.dev/api/vi#vi-waitfor), [expect.poll](https://vitest.dev/api/expect#poll)

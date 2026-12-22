@@ -1,30 +1,30 @@
 ---
 title: Provide Complete Default Objects for Field Array Operations
 impact: HIGH
-impactDescription: prevents partial data and validation failures
+impactDescription: prevents submitted rows with missing properties
 tags: array, useFieldArray, append, default-values
 ---
 
 ## Provide Complete Default Objects for Field Array Operations
 
-When using `append()`, `prepend()`, `insert()`, or `update()`, always provide complete field objects with all required properties. Empty or partial objects cause validation and data inconsistencies.
+Pass a complete row to `append()`, `prepend()`, `insert()` and `update()`. A property that you omit, and that has no registered input, is missing from the submitted data. With typed form values, TypeScript reports the omission.
 
-**Incorrect (empty object causes undefined fields):**
+**Incorrect (the submitted row has no dueDate):**
 
-```typescript
+```tsx
 function TasksForm() {
-  const { control, register } = useForm<{ tasks: Task[] }>()
+  const { control, register } = useForm<{ tasks: Task[] }>({ defaultValues: { tasks: [] } })
   const { fields, append } = useFieldArray({ control, name: 'tasks' })
 
   return (
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <input {...register(`tasks.${index}.title`)} />  {/* undefined initially */}
-          <input {...register(`tasks.${index}.priority`)} />  {/* undefined initially */}
+          <input aria-label={`Title ${index + 1}`} {...register(`tasks.${index}.title`)} />
+          <input aria-label={`Priority ${index + 1}`} {...register(`tasks.${index}.priority`)} />
         </div>
       ))}
-      <button type="button" onClick={() => append({})}>Add Task</button>  {/* Empty object */}
+      <button type="button" onClick={() => append({})}>Add Task</button>
     </div>
   )
 }
@@ -32,9 +32,9 @@ function TasksForm() {
 
 **Correct (complete object with all fields):**
 
-```typescript
+```tsx
 function TasksForm() {
-  const { control, register } = useForm<{ tasks: Task[] }>()
+  const { control, register } = useForm<{ tasks: Task[] }>({ defaultValues: { tasks: [] } })
   const { fields, append } = useFieldArray({ control, name: 'tasks' })
 
   const addTask = () => {
@@ -49,8 +49,8 @@ function TasksForm() {
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <input {...register(`tasks.${index}.title`)} />
-          <select {...register(`tasks.${index}.priority`)}>
+          <input aria-label={`Title ${index + 1}`} {...register(`tasks.${index}.title`)} />
+          <select aria-label={`Priority ${index + 1}`} {...register(`tasks.${index}.priority`)}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>

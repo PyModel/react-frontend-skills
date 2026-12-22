@@ -1,52 +1,52 @@
 ---
 title: Use @utility for Custom Utilities
 impact: HIGH
-impactDescription: enables variant support, proper sorting
+impactDescription: makes variants work and lets other utilities override yours
 tags: gen, utility, custom, directive, variants
 ---
 
 ## Use @utility for Custom Utilities
 
-Define custom utilities with `@utility`, not `@layer utilities`. This enables automatic variant support and proper cascade layer sorting.
+Define custom utilities with `@utility`. A class in `@layer utilities` is plain CSS: Tailwind does not know it as a utility, so `hover:` and `md:` forms of it generate nothing. Check for a built-in utility first; scrollbars, masks, text shadows and 3D transforms are in core.
 
-**Incorrect (@layer utilities):**
+**Incorrect (`hover:` and `lg:` forms do not exist):**
 
 ```css
 @layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  .content-auto {
+    content-visibility: auto;
   }
 }
-/* No automatic variant support */
 ```
 
 **Correct (@utility directive):**
 
 ```css
-@utility scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
+@utility content-auto {
+  content-visibility: auto;
 }
-/* Automatically works with hover:, focus:, md:, etc. */
 ```
 
 ```html
-<div class="scrollbar-hide hover:scrollbar-default">
-  <!-- Variants work automatically -->
-</div>
+<section class="max-lg:content-auto">...</section>
 ```
 
-**Benefits:**
-- Automatic variant support (hover, focus, responsive)
-- Proper cascade layer ordering
-- Smart specificity sorting
-- Consistent with built-in utilities
+**A utility that takes a value** uses a `-*` name and `--value()`:
 
-Reference: [Tailwind CSS Functions and Directives](https://tailwindcss.com/docs/functions-and-directives)
+```css
+@theme {
+  --stripe-thin: 2px;
+  --stripe-thick: 8px;
+}
+
+@utility stripe-* {
+  border-inline-start-width: --value(--stripe-*, [length]);
+}
+```
+
+```html
+<div class="stripe-thin md:stripe-thick">Theme key</div>
+<div class="stripe-[6px]">Arbitrary value</div>
+```
+
+Reference: [Adding custom utilities](https://tailwindcss.com/docs/adding-custom-styles#adding-custom-utilities)

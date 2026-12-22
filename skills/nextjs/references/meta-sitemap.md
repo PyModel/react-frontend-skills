@@ -1,13 +1,13 @@
 ---
 title: Generate Sitemaps Dynamically
 impact: MEDIUM
-impactDescription: improved crawlability, faster indexing
+impactDescription: search engines find every public page, including new ones
 tags: meta, sitemap, seo, crawling
 ---
 
 ## Generate Sitemaps Dynamically
 
-Create dynamic sitemaps that include all your pages with proper last-modified dates. This helps search engines discover and index content efficiently.
+Generate the sitemap from the same data as your pages, so new pages are listed without a manual edit. Set `lastModified` to the date the content really changed; search engines stop trusting a date that changes on every request.
 
 **Incorrect (static sitemap missing dynamic routes):**
 
@@ -37,41 +37,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const productUrls = products.map((product) => ({
     url: `https://example.com/products/${product.slug}`,
     lastModified: product.updatedAt,
-    changeFrequency: 'weekly' as const,
-    priority: 0.8
   }))
 
   const postUrls = posts.map((post) => ({
     url: `https://example.com/blog/${post.slug}`,
     lastModified: post.updatedAt,
-    changeFrequency: 'monthly' as const,
-    priority: 0.6
   }))
 
   return [
-    {
-      url: 'https://example.com',
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1
-    },
+    { url: 'https://example.com' },
     ...productUrls,
-    ...postUrls
+    ...postUrls,
   ]
 }
 ```
 
-**For large sites (50,000+ URLs), split into multiple sitemaps:**
+Google ignores `priority` and `changeFrequency`. Give the queries a cache lifetime (`'use cache'` with `cacheLife`, or `fetch` with `next.revalidate`). Without one, they run on every request with Cache Components, and only at build time without it.
+
+**One sitemap holds at most 50,000 URLs. Split a larger one with `generateSitemaps`:**
 
 ```typescript
-// app/sitemap/[id]/route.ts
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params
-  const page = parseInt(id)
-  const products = await getProductsPage(page, 10000)
-  // Generate sitemap XML for this page
+// app/products/sitemap.ts → /products/sitemap/0.xml, /products/sitemap/1.xml, …
+import type { MetadataRoute } from 'next'
+
+const PAGE_SIZE = 50_000
+
+export async function generateSitemaps() {
+  const total = await countProducts()
+  return Array.from({ length: Math.ceil(total / PAGE_SIZE) }, (_, id) => ({ id }))
+}
+
+export default async function sitemap(props: {
+  id: Promise<string>
+}): Promise<MetadataRoute.Sitemap> {
+  const page = Number(await props.id)
+  const products = await getProductsPage(page, PAGE_SIZE)
+  return products.map((product) => ({
+    url: `https://example.com/products/${product.slug}`,
+    lastModified: product.updatedAt,
+  }))
 }
 ```
+
+Next.js creates no index file for the parts. List each one in `robots.ts`.
+
+Reference: [sitemap.xml](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap) · [generateSitemaps](https://nextjs.org/docs/app/api-reference/functions/generate-sitemaps) · [Google: build a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)

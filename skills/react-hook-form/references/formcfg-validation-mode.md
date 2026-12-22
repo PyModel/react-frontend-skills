@@ -1,55 +1,58 @@
 ---
 title: Choose Validation Mode from UX and Validation Cost
-impact: CRITICAL
-impactDescription: prevents re-renders on every keystroke
+impact: MEDIUM
+impactDescription: shows errors when the user can act on them
 tags: formcfg, validation-mode, re-renders, useForm
 ---
 
 ## Choose Validation Mode from UX and Validation Cost
 
-The `mode` option controls when React Hook Form validates before the first submit. `onSubmit` is the default and minimizes validation work, but `onBlur`, `onTouched`, or `onChange` may better match the product's feedback requirements. Do not label a supported mode incorrect without measuring an expensive form.
+`mode` controls when React Hook Form validates before the first submit. After it, `reValidateMode` takes over. `onSubmit` is the default and does the least validation work.
 
-**Incorrect:** Ban `onChange` validation solely because it can re-render more often.
+| `mode` | Validates before the first submit | Use for |
+|---|---|---|
+| `onSubmit` (default) | On submit | Most forms |
+| `onTouched` | On the first blur, then on every change | Long forms with early feedback |
+| `onBlur` | On every blur | Expensive validation with early feedback |
+| `onChange` | On every change | Live feedback, such as password rules |
+| `all` | On blur and on change, also after the submit | Rarely needed |
 
-**Correct:** Select the validation mode from the required feedback timing and actual resolver cost.
+**Incorrect (an error after the first letter of an email address):**
 
-**Live validation (use when the UX requires it):**
-
-```typescript
-const { register, handleSubmit, formState: { errors } } = useForm({
-  mode: 'onChange',  // Triggers validation + re-render on EVERY input change
-})
-
+```tsx
 function RegistrationForm() {
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { email: '' },
+    mode: 'onChange',
+  })
+
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: true, pattern: /^\S+@\S+$/i })} />
-      {errors.email && <span>{errors.email.message}</span>}
+      <label htmlFor="email">Email</label>
+      <input id="email" {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
+      {errors.email && <span role="alert">{errors.email.message}</span>}
     </form>
   )
 }
 ```
 
-**Submit-time validation (default):**
+**Correct (the error appears when the user leaves the field, and goes while they correct it):**
 
-```typescript
-const { register, handleSubmit, formState: { errors } } = useForm({
-  mode: 'onSubmit',  // Default: validates only when form is submitted
-})
-
+```tsx
 function RegistrationForm() {
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { email: '' },
+    mode: 'onTouched',
+  })
+
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: true, pattern: /^\S+@\S+$/i })} />
-      {errors.email && <span>{errors.email.message}</span>}
+      <label htmlFor="email">Email</label>
+      <input id="email" aria-invalid={!!errors.email} {...register('email', { pattern: { value: /^\S+@\S+$/, message: 'Enter a valid email' } })} />
+      {errors.email && <span role="alert">{errors.email.message}</span>}
     </form>
   )
 }
 ```
-
-**When to use other modes:**
-- `onBlur`: Validate when user leaves a field (good balance of UX and performance)
-- `onTouched`: Like `onBlur` but only after first interaction
-- `onChange`: Use for immediate feedback when resolver cost and error UX are acceptable
 
 Reference: [useForm - mode](https://react-hook-form.com/docs/useform)

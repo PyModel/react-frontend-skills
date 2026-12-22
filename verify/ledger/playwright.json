@@ -1,0 +1,402 @@
+{
+  "arch-cleanup-state": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the code after use() in a fixture runs when the test fails. Docs: project dependencies are the recommended form of global setup; testInfo.testId is the documented source of unique data.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Collected created ids in a module-level array and used globalSetup-style cleanup; a test that failed before the push left its data behind, and the second test depended on an empty shared database. Second pass: put the database reset in \"a setup project\" next to the login setup. Files of one project run in parallel, so the reset can delete the session that the login just stored; the rule now orders the two projects.",
+    "audited": "Ran the fixture of the rule in the runner and looked for a race between the reset and the login setup.",
+    "hash": "72214363ec69",
+    "against": "@playwright/test@1.66.1"
+  },
+  "arch-fixtures": {
+    "verdict": "PROVEN",
+    "evidence": "Fixtures docs: setup and teardown in one place, on demand, composable, worker scope and auto option. Executed: teardown runs after a failure.",
+    "source": "https://playwright.dev/docs/test-fixtures",
+    "refuted": "The Correct fixture logged in through the UI for every test and visited /logout as teardown, which contradicts auth-storage-state.",
+    "audited": "Ran the fixture of the rule: adminPage is signed in, page is not, and a relative goto works in the new context.",
+    "hash": "481e181f4272",
+    "against": "@playwright/test@1.66.1"
+  },
+  "arch-page-object-model": {
+    "verdict": "PROVEN",
+    "evidence": "Executed on 1.66.1: a field initializer that reads a constructor parameter property throws \"Cannot read properties of undefined\" with target ES2022 or no tsconfig, and works with target ES2017; assigning in the constructor works. The 1.65 release notes describe the change.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Quantified claim \"70%\" had no source; the logout test had no navigation. Second pass: said that the field throws unless useDefineForClassFields is false. It is off by default for older targets, such as the ES2017 that Next.js writes.",
+    "audited": "Ran the class with target ES2017 and ES2022.",
+    "hash": "2b924de16aaf",
+    "against": "@playwright/test@1.66.1"
+  },
+  "arch-parallel-execution": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: two tests with one lock never overlap while others run beside them. Docs: files run in parallel by default, workers default to half of the logical cores, one worker is recommended on CI, lock on describe.configure, -exclusive- lock.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Called workers: 1 on CI wrong and set 4; the CI guide recommends one worker and sharding. \"2-10x\" had no source.",
+    "audited": "Re-read the parallelism, CI and 1.63 to 1.65 release pages for each lock, shuffle and workers claim; the lock probe shows no overlap.",
+    "hash": "697b4cea244a",
+    "against": "@playwright/test@1.66.1"
+  },
+  "arch-test-isolation": {
+    "verdict": "PROVEN",
+    "evidence": "Docs: each test gets its own BrowserContext, equal to a new browser profile.",
+    "source": "https://playwright.dev/docs/browser-contexts",
+    "audited": "Ran a signed-in context next to the page fixture in one test; the page stayed signed out.",
+    "hash": "2ee09a47dcf7",
+    "against": "@playwright/test@1.66.1"
+  },
+  "arch-test-production": {
+    "verdict": "PROVEN",
+    "evidence": "Next.js 16.5.3 docs: run the tests against the production code; next dev renders pages on demand and does not prefetch; server.js of the standalone output does not include public or .next/static. Playwright types: webServer.timeout defaults to 60000.",
+    "source": "node_modules/next/dist/docs/app/api-reference/config/next-config-js/output.md",
+    "refuted": "The test:e2e:ci script and the webServer command built the app twice; package.json was inside a TypeScript block. Second pass: told readers to start the standalone server without copying public and .next/static, which gives a page without CSS and JavaScript, and said that next dev skips most caching, but cached functions do cache there.",
+    "audited": "Read the standalone, prefetching and development-cache pages of the bundled docs.",
+    "hash": "21b4717a6bae",
+    "against": "@playwright/test@1.66.1"
+  },
+  "assert-aria-snapshots": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the template of the Correct block matches a page, fails for a wrong word, and fails to parse without its quotes. One node matches at any depth, several top-level nodes must share a parent and keep their order, a wrong name fails.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The Correct example never ran: `listitem: /Revenue: …/` has a second \": \", which is a YAML error (\"Nested mappings are not allowed\"). The values are now in quotes. The old probe tested other templates only.",
+    "audited": "Ran the template of the rule itself against a matching page; it failed until the values were quoted.",
+    "hash": "8686b243385c",
+    "against": "@playwright/test@1.66.1"
+  },
+  "auth-api-login": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: request.storageState saves the login cookie for a new context; the request fixture does not share cookies with page, page.request does.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The token example stored the literal \"token-from-api\" instead of the returned token; \"2-5 seconds\" had no source; expect was not imported. Second pass: the token example did not check the response, so a failed login saved the token \"undefined\" and the setup passed.",
+    "audited": "Read both examples for a login that fails; ran the cookie flow and the page.request flow.",
+    "hash": "8b41d59d510c",
+    "against": "@playwright/test@1.66.1"
+  },
+  "auth-multiple-roles": {
+    "verdict": "PROVEN",
+    "evidence": "Docs: one state file per role, test.use({ storageState }), { cookies: [], origins: [] } resets it.",
+    "source": "https://playwright.dev/docs/auth#multiple-signed-in-roles",
+    "audited": "Ran two contexts with different storage states in one test and re-read the roles section of the auth guide.",
+    "hash": "347350b53a7f",
+    "against": "@playwright/test@1.66.1"
+  },
+  "auth-parallel-workers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: with a storageState fixture that depends on a worker fixture, a page without an explicit baseURL cannot send a request to a relative URL (\"Invalid URL\"); with baseURL from workerInfo.project.use it logs in. A new page inherits the configured storage state unless storageState is undefined. Docs: parallelIndex per account.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Authenticated in a page that inherits the configured state, so it could start signed in as the shared account; the reference anchor did not exist. Second pass: the Correct fixture failed with \"Invalid URL\": it runs before the `use` options apply to new pages. The old probe used a worker fixture that nothing in the context setup depends on, so it passed. Audit: Did not say that use.baseURL must be set.",
+    "audited": "Ran the fixture with webServer.port only: tests get a base URL, the fixture fails with Invalid URL.",
+    "hash": "0acacb278de8",
+    "against": "@playwright/test@1.66.1"
+  },
+  "auth-session-storage": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: storageState has localStorage, not sessionStorage; IndexedDB only with indexedDB: true. The fixture of the rule restores the token on the app origin and not in a frame from another origin; after clear() and a reload the token is back.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The init script wrote the token into every origin and frame, and the variable shadowed sessionStorage (TS7022). Second pass: did not say that the init script also restores the token after a sign-out, which breaks a sign-out test.",
+    "audited": "Ran the fixture of the rule with a cross-origin frame and with a cleared sessionStorage.",
+    "hash": "b4f1420e8587",
+    "against": "@playwright/test@1.66.1"
+  },
+  "auth-storage-state": {
+    "verdict": "PROVEN",
+    "evidence": "Docs: setup project, dependencies, storageState path, playwright/.auth in .gitignore because the file can impersonate the account.",
+    "source": "https://playwright.dev/docs/auth#basic-shared-account-in-all-tests",
+    "refuted": "Quantified claim \"60-80%\" had no source.",
+    "audited": "Re-read the core concepts and basic sections of the auth guide; waitForURL, dependencies and the ignored state folder are there.",
+    "hash": "c09be28ee9d2",
+    "against": "@playwright/test@1.66.1"
+  },
+  "debug-ci-reporters": {
+    "verdict": "PROVEN",
+    "evidence": "Reporters guide: list is the default locally and dot on CI; github, junit, html with open and onlyFailures, blob.",
+    "source": "https://playwright.dev/docs/test-reporters",
+    "refuted": "Quantified claim \"2x\" had no source. Second pass: said that github annotates the changed files; it annotates the failing test lines. The guide also advises against it in a matrix, which the rule left out.",
+    "audited": "Re-read the annotations section, checked onlyFailures in the types and the latest major of upload-artifact.",
+    "hash": "535a59f036f0",
+    "against": "@playwright/test@1.66.1"
+  },
+  "debug-inspector": {
+    "verdict": "PROVEN",
+    "evidence": "Debug and UI mode guides; test --help of 1.66.1: --debug means timeout 0, max-failures 1, headed, one worker. Executed: --debug=cli pauses the test and prints the attach command; --last-failed selects only the failed test. The runner source does not pass lastFailed to UI mode.",
+    "source": "node_modules/playwright/lib/cli/testActions.js",
+    "refuted": "Quantified claim \"5x\" had no source; launch.json with npx replaced the official extension. Second pass: recommended `--last-failed --ui`. UI mode drops the flag without a warning and lists every test.",
+    "audited": "Read how the CLI hands its options to UI mode and ran --last-failed --list.",
+    "hash": "da7764f11a55",
+    "against": "@playwright/test@1.66.1"
+  },
+  "debug-screenshots-videos": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Best practices guide: use the trace viewer instead of videos and screenshots for CI failures. A screenshot is still cheap and embedded in the report. Types: size scaled to fit 800x800; webp snapshots.",
+    "source": "https://playwright.dev/docs/best-practices#debugging-on-ci",
+    "refuted": "The Correct config recorded a trace on the first retry but set no retries, so it recorded nothing.",
+    "audited": "Looked for the setting that on-first-retry needs; re-read the 800x800 default in the videos guide.",
+    "hash": "151fdab3fd71",
+    "against": "@playwright/test@1.66.1"
+  },
+  "debug-trace-viewer": {
+    "verdict": "PROVEN",
+    "evidence": "Executed with a flaky test in five trace modes: on-first-retry keeps only the passing retry, retain-on-first-failure and retain-on-failure keep the failed attempt, retain-on-failure-and-retries keeps both. Docs: \"on\" is performance heavy, the hosted viewer sends no data. show-trace --help: --port opens a browser tab.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "npx playwright show-trace --browser does not run: --browser needs a browser type; \"10x\" had no source.",
+    "audited": "Compared the table with the trace files of a flaky test in five modes.",
+    "hash": "f18942fcae80",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-avoid-xpath": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: getByRole and a CSS locator find a button in an open shadow root, XPath finds none.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Called XPath slow because of a full DOM traversal; no source, and not the documented reason. Audit: Said that XPath cannot find elements in a shadow root; a locator chained from inside one can.",
+    "audited": "Ran XPath from the page and from inside an open shadow root.",
+    "hash": "f4d5cd88ea76",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-chained-locators": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: an ambiguous click throws a strict mode violation; visible(), filter({ visible }), locateOnlyVisible and within() with nth(); Cache Components keeps the previous route in the DOM, hidden.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Said an ambiguous locator \"might match the wrong element\"; Playwright throws instead.",
+    "audited": "Also ran locateOnlyVisible with a hidden duplicate label.",
+    "hash": "42a6ed9041e8",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-data-testid": {
+    "verdict": "PROVEN",
+    "evidence": "Docs: test ids when role or text cannot identify the element; testIdAttribute sets the attribute.",
+    "source": "https://playwright.dev/docs/locators#locate-by-test-id",
+    "refuted": "The component built stat-${label.toLowerCase()}, which gives \"stat-active users\", while the test looked for stat-active-users.",
+    "audited": "Re-read the test id section; it allows test ids as a method of its own, and the rule keeps the role-first advice of the same page.",
+    "hash": "fc61e49ffd2a",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-frame-locator": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: page.getByRole does not enter an iframe, frameLocator() without a selector does, and it throws when the target is in two frames.",
+    "source": "probes/playwright/rules.test.ts",
+    "audited": "Checked that only page and frame accept frameLocator() without a selector in the types; re-ran the two-frame ambiguity.",
+    "hash": "627946b0888b",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-label-selectors": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: getByLabel(\"Password\") matches Password and Confirm Password, fill throws a strict mode violation, exact: true selects one. getByRole(\"textbox\") finds a password input too.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The Correct test filled getByLabel(\"Password\") on a form with \"Confirm Password\" and failed with a strict mode violation. Second pass: said that getByRole(\"textbox\") does not find password inputs. In 1.66.1 it does; the sentence is gone.",
+    "audited": "Counted textbox roles on a page with password inputs.",
+    "hash": "36ce7b5d8f5a",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-placeholder-selector": {
+    "verdict": "PROVEN",
+    "evidence": "Docs: getByPlaceholder is for form elements without labels but with placeholder text.",
+    "source": "https://playwright.dev/docs/locators#locate-by-placeholder",
+    "refuted": "The Correct component labelled the input twice (label and aria-label).",
+    "audited": "Re-read the placeholder section (\"do not have labels but do have placeholder texts\"); the component has one label only.",
+    "hash": "93cacd4ac2e6",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-role-selectors": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: every locator of the table finds its element, name matches a substring in any case, a hidden button and a clickable div are not found. Docs: role locators are the closest way to how users and assistive technology perceive the page.",
+    "source": "https://playwright.dev/docs/locators#locate-by-role",
+    "refuted": "Quantified claim \"80%\" had no source.",
+    "audited": "Ran all rows of the table against real elements.",
+    "hash": "7b4b59e71abf",
+    "against": "@playwright/test@1.66.1"
+  },
+  "loc-text-selectors": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: getByText matches a substring in any case, exact matches the whole text; toContainText on several paragraphs throws a strict mode violation. Docs: text locators for non-interactive elements.",
+    "source": "probes/playwright/rules.test.ts",
+    "audited": "Ran the exact and substring forms on text with line breaks and double spaces.",
+    "hash": "8fffe65f2991",
+    "against": "@playwright/test@1.66.1"
+  },
+  "mock-abort-requests": {
+    "verdict": "PROVEN",
+    "evidence": "page.route in the 1.66.1 types: \"Enabling routing disables http cache.\"",
+    "source": "node_modules/playwright-core/types/types.d.ts",
+    "refuted": "Quantified claim \"30-50%\" had no source; includes(\"segment\") also aborted first-party URLs, and **/* sent every request through the handler.",
+    "audited": "Tested the host pattern with a look-alike host and with a blocked host in a query string; neither matches.",
+    "hash": "351401c47399",
+    "against": "@playwright/test@1.66.1"
+  },
+  "mock-api-responses": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a route pattern resolves against baseURL, misses a URL with a query string and matches it with `*`; fulfill({ json }) sets application/json, also for a cross-origin request. Docs: test what you control, mock third parties; block service workers when routes are missed.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Recommended mocking your own API for every test, which removes the integration under test. Second pass: left out that a path pattern must match the query string, so `/api/products` silently does not mock `/api/products?page=1`.",
+    "audited": "Requested the mocked path with a query string and a third-party host from the page.",
+    "hash": "b19e909d5980",
+    "against": "@playwright/test@1.66.1"
+  },
+  "mock-har-files": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: update: true records on context close, replay serves the file, a later route wins, a missing entry fails by default and passes with notFound: \"fallback\".",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Said --update-snapshots refreshes HAR files; only update: true (or --save-har) records them.",
+    "audited": "Re-read the replay section for strict URL, method and POST matching; re-ran record, replay, override and fallback.",
+    "hash": "31c52db94dba",
+    "against": "@playwright/test@1.66.1"
+  },
+  "mock-intercept-modify": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: route.fetch plus fulfill({ response, json }) changes one field and keeps the others; a promise in the handler holds the response until the test releases it.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Used a fixed 2000 ms delay for the loading state.",
+    "audited": "Re-ran the patch and the held response; the test controls the release, so there is no timing to miss.",
+    "hash": "1e0c72f79aff",
+    "against": "@playwright/test@1.66.1"
+  },
+  "mock-network-conditions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: setOffline fails requests, route.abort with times: 1 fails one. Types: CDP sessions are supported only on Chromium-based browsers.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Presented CDP throttling as a general solution; it throws in Firefox and WebKit.",
+    "audited": "Searched the 1.66.1 types for a built-in throttling API; there is none.",
+    "hash": "8bca360c4c66",
+    "against": "@playwright/test@1.66.1"
+  },
+  "next-app-router-navigation": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a Next.js 16.5.3 production build: a link keeps layout state and performance.timeOrigin; instant() holds server data back until the callback ends.",
+    "source": "probes/playwright/next.test.ts",
+    "refuted": "Delayed /api/product/* with page.route to see loading.tsx; the data is fetched on the server, so the route never matched.",
+    "audited": "Re-ran the soft navigation and instant() probes on a production build and re-read the helper limits in the bundled guide.",
+    "hash": "a1dddfffe214",
+    "against": "@playwright/test@1.66.1"
+  },
+  "next-baseurl-config": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: goto, toHaveURL, waitForResponse and route accept paths; a project with its own webServer starts it only when selected. Docs: URL() constructor rules for the trailing slash.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "environments[process.env.TEST_ENV] does not compile (TS7053); a TEST_ENV=production target was suggested for the same writing tests.",
+    "audited": "Read the 1.66 release notes for project web servers and re-ran path resolution and the project server probe.",
+    "hash": "5fd3b823ca23",
+    "against": "@playwright/test@1.66.1"
+  },
+  "next-server-actions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed on Next.js 16.5.3: the action is a POST to the page URL that a route can hold; uncontrolled fields reset after success and after a returned validation error, and a field whose defaultValue comes from the action keeps its value.",
+    "source": "probes/playwright/next.test.ts",
+    "refuted": "Used a fixed 2000 ms delay and an old documentation URL; did not mention that the form also resets on validation errors.",
+    "audited": "Added the positive case: a value that the action returns for defaultValue survives the reset.",
+    "hash": "4de7c76aebe0",
+    "against": "@playwright/test@1.66.1"
+  },
+  "next-server-components": {
+    "verdict": "PROVEN",
+    "evidence": "Executed on Next.js 16.5.3: page.route gets no request from a server fetch; instant() with baseURL shows the static shell; the second webServer starts when the first is ready. Next.js docs: E2E for async components because some tools do not fully support them.",
+    "source": "probes/playwright/next.test.ts",
+    "refuted": "The Suspense example delayed a browser route, which does not affect a Server Component; said Server Components in general cannot be unit-tested.",
+    "audited": "Re-ran the server fetch, static shell and ordered web server probes; the guide says servers can start together, the runner waits for each one.",
+    "hash": "2e1f0a6f156d",
+    "against": "@playwright/test@1.66.1"
+  },
+  "next-wait-hydration": {
+    "verdict": "PROVEN",
+    "evidence": "Executed on Next.js 16.5.3 with held scripts: an early click is lost, click waits for a button disabled until hydration, a Server Action submit before hydration still arrives. Docs: disabling the controls is the right fix.",
+    "source": "probes/playwright/next.test.ts",
+    "refuted": "Said it prevents hydration mismatch errors; the problem is lost clicks. \"Wait for visible, then click\" does not wait for hydration.",
+    "audited": "Re-read the hydration section and re-ran the probes with held scripts: lost click, gated button, early form submit.",
+    "hash": "09031502b96f",
+    "against": "@playwright/test@1.66.1"
+  },
+  "perf-browser-selection": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a project with default: false is left out of a plain run, runs with --project=name and with --project=*.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The workflow did not install browsers and read an environment variable to rebuild what default: false does.",
+    "audited": "Checked default: false in the 1.64 notes and that an empty browser list installs the default browsers.",
+    "hash": "20768fa25e9f",
+    "against": "@playwright/test@1.66.1"
+  },
+  "perf-headless-ci": {
+    "verdict": "PROVEN",
+    "evidence": "CI guide and test --help of 1.66.1: headless is the default everywhere. Browsers guide: --only-shell for headless-only CI; channel chromium is the new headless mode.",
+    "source": "https://playwright.dev/docs/ci#running-headed",
+    "refuted": "Said Playwright runs headless because CI=true, set headed as the local default, and gave invented speed and memory numbers.",
+    "audited": "Read install --help and the headless shell section for --only-shell and channel chromium.",
+    "hash": "d0199244e82f",
+    "against": "@playwright/test@1.66.1"
+  },
+  "perf-retries": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a flaky test exits 0, with failOnFlakyTests 1; a conditional entry retries the matching error twice and leaves an assertion failure at one attempt. For a flaky test, on-first-retry keeps a trace of the passing retry only, retain-on-first-failure keeps the failed attempt.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Showed a list reporter line \"[retry #1]\" on a passing test as the way to find flaky tests and offered no way to fail on them. Second pass: promised a trace of the failure with trace: \"on-first-retry\". A flaky test passes on the retry, so that trace shows a passing run.",
+    "audited": "Counted the trace files per attempt of a flaky test in both modes.",
+    "hash": "10cbc0dd4d9e",
+    "against": "@playwright/test@1.66.1"
+  },
+  "perf-reuse-server": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: without reuse an occupied url fails with \"is already used\"; with reuse the running server is used. Several servers start in order.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Said reuseExistingServer: false always starts a new server, even if one is running; it throws.",
+    "audited": "Re-ran both cases with a server on the port; without reuse the error text is the one in the rule.",
+    "hash": "db6570af1a87",
+    "against": "@playwright/test@1.66.1"
+  },
+  "perf-sharding": {
+    "verdict": "PROVEN",
+    "evidence": "Sharding guide: test-level split with fullyParallel, file-level without; blob report, merge-reports, fail-fast: false. Action majors checked against the latest releases on GitHub.",
+    "source": "https://playwright.dev/docs/test-sharding",
+    "refuted": "\"50-80% faster\", minutes per shard and a shard-count table had no source; the merge workflow ran tests without installing browsers.",
+    "audited": "Re-read the balancing section and the 1.65 note on empty shards. The guide warns about github annotations in a matrix; shards run different tests, so nothing repeats.",
+    "hash": "dec6519549e0",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-action-retries": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: click waits for a moving button to stop while fill on a moving input does not; a click on an inert element times out and works when inert is removed. The table is the one in the 1.66.1 actionability guide.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Listed \"attached\" as a check and said fill makes all click checks plus editable; fill does not check stable or receives events. Presented a one-time isDisabled() branch as a needed manual wait. Audit: Said that all other locator actions wait, against the note about press.",
+    "audited": "Ran press on hidden and disabled inputs: it does not wait.",
+    "hash": "e018a3c7524f",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-avoid-hard-waits": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: waitForResponse after a completed click times out, before the click it resolves; with clock.install, pauseAt and runFor a 300 ms debounce is hidden at 299 and visible at 300.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "The Correct test called waitForResponse after the click, which misses a fast response, and recommended waitForTimeout(100) for a debounce.",
+    "audited": "Re-ran the late waitForResponse and the paused clock at 299 and 300 ms.",
+    "hash": "bfd641be5c1d",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-custom-timeout": {
+    "verdict": "PROVEN",
+    "evidence": "Timeouts guide and the 1.66.1 types: test 30 s including fixture setup and beforeEach, expect 5 s, actionTimeout, navigationTimeout and globalTimeout have no limit by default; test.slow() triples.",
+    "source": "https://playwright.dev/docs/test-timeouts",
+    "refuted": "The Correct config raised the test and assertion timeouts for the whole suite, which makes every real failure slower; no globalTimeout for a hanging run.",
+    "audited": "Re-read the timeouts guide: test function, fixture setup and beforeEach share one limit; teardown has its own.",
+    "hash": "54b2bac51e54",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-network-idle": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: networkidle times out on a page that polls every 200 ms and on a long poll; a page that polls every second, or holds a WebSocket or event stream open, becomes idle after about 500 ms. playwright-core 1.66.1 types mark networkidle as DISCOURAGED for testing.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Said that WebSockets, analytics and service workers keep networkidle waiting. An open WebSocket does not count, and polling matters only when it is faster than 500 ms.",
+    "audited": "Loaded pages with polling, a long poll, an event stream and a WebSocket and timed goto with networkidle.",
+    "hash": "a5c82a36234e",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-soft-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: two failing expect.soft calls give one failed test with two errors. Docs: test.info().errors check.",
+    "source": "probes/playwright/rules.test.ts",
+    "audited": "Timed three failing soft assertions with a 600 ms limit: 1.8 s in total, three errors.",
+    "hash": "ee872d8532c8",
+    "against": "@playwright/test@1.66.1"
+  },
+  "wait-web-first-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: isVisible() returns false before the element appears, toBeVisible() retries until it does. Without await, a check passes on the state after the next click, and a check that is open at the end fails with \"Test ended\". Docs: best practices show the same pair and recommend no-floating-promises.",
+    "source": "probes/playwright/rules.test.ts",
+    "refuted": "Said that a missing await lets the test pass without the check. In 1.66.1 a locator assertion that is still open at the end fails the test; the real risk is a check against a later state.",
+    "audited": "Ran locator assertions without await before a click and at the end of a test.",
+    "hash": "4d3e88401116",
+    "against": "@playwright/test@1.66.1"
+  }
+}

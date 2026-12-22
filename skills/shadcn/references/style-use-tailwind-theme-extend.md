@@ -1,13 +1,13 @@
 ---
 title: Define Tailwind Theme Tokens in CSS
 impact: HIGH
-impactDescription: keeps shadcn and Tailwind tokens reusable and consistent with the CSS-first configuration model
+impactDescription: a token that Tailwind does not know generates no utility
 tags: style, tailwind, theme, design-tokens, configuration
 ---
 
 ## Define Tailwind Theme Tokens in CSS
 
-Define reusable design tokens with `@theme`, or map existing shadcn CSS variables with `@theme inline`. Keep tokens in CSS. A JavaScript `theme.extend` config is read only when the stylesheet loads it with `@config "./tailwind.config.ts";`; prefer `@theme` for new tokens and reserve `@config` for a config file you intend to keep.
+To add a color to a shadcn/ui theme, define a role and its foreground in `:root` and `.dark`, then map both with `@theme inline`. Tailwind v4 reads a `tailwind.config.js` only when the stylesheet loads it with `@config`.
 
 **Incorrect (tokens in a JavaScript config that is never loaded):**
 
@@ -15,46 +15,36 @@ Define reusable design tokens with `@theme`, or map existing shadcn CSS variable
 // tailwind.config.js
 export default {
   theme: {
-    extend: { colors: { brand: '#2563eb' } },
+    extend: { colors: { warning: "#f5c542" } },
   },
 }
 ```
 
-**Correct (CSS-first theme tokens):**
+**Correct (role in CSS, mapped once):**
 
 ```css
-/* app.css */
-@import "tailwindcss";
-
+/* app/globals.css, after the generated theme */
 :root {
-  --brand-surface: oklch(0.35 0.08 255);
-  --brand-foreground: oklch(0.95 0.02 255);
+  --warning: oklch(0.84 0.16 84);
+  --warning-foreground: oklch(0.28 0.07 46);
 }
 
 .dark {
-  --brand-surface: oklch(0.24 0.06 255);
-  --brand-foreground: oklch(0.97 0.01 255);
+  --warning: oklch(0.41 0.11 46);
+  --warning-foreground: oklch(0.99 0.02 95);
 }
 
 @theme inline {
-  --color-brand: var(--brand-surface);
-  --color-brand-foreground: var(--brand-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
 }
 ```
 
 ```tsx
-function BrandedCard() {
-  return (
-    <Card className="bg-brand text-brand-foreground">
-      <CardHeader>
-        <CardTitle>Dashboard</CardTitle>
-      </CardHeader>
-    </Card>
-  )
-}
+<div className="rounded-lg bg-warning p-4 text-warning-foreground">Your trial ends tomorrow.</div>
 ```
 
-Use semantic names when a token represents a role (`background`, `destructive`, `brand`) and scale names when consumers genuinely choose tonal steps. Arbitrary values remain appropriate for one-off values that are not design-system tokens.
+- Name a token by its role (`warning`, `success`), not by its look (`yellow`).
+- Use `@theme inline` for a token that points to another variable, so that the utility reads the value of the current mode.
 
-References:
-- [Tailwind CSS theme variables](https://tailwindcss.com/docs/theme)
+Reference: [shadcn/ui - adding new tokens](https://ui.shadcn.com/docs/theming#adding-new-tokens) · [Tailwind theme variables](https://tailwindcss.com/docs/theme)

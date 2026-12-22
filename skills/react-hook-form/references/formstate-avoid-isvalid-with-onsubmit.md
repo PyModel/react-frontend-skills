@@ -1,57 +1,52 @@
 ---
 title: Align Submit Gating with Validation Mode
 impact: MEDIUM
-impactDescription: avoids contradictory submit UX and unnecessary live validity subscriptions
+impactDescription: avoids a dead submit button and validation on every keystroke
 tags: formstate, isValid, onSubmit, validation-mode, accessibility
 ---
 
 ## Align Submit Gating with Validation Mode
 
-`formState.isValid` is derived from the form's validation result. In an `onSubmit` form, using it to disable the submit button before users can submit often conflicts with submit-time validation and can hide how to resolve errors. Subscribing to `formState.isValid` also makes React Hook Form run a full-form validation on mount and on every value change, even with `mode: 'onSubmit'` (v7.39.0+). With an expensive resolver that is real work you did not ask for.
+In an `onSubmit` form the errors appear on submit. A button that is disabled until `isValid` prevents exactly that, and the user does not learn what is wrong. Reading `formState.isValid` also makes React Hook Form validate the whole form on mount and on every change, even with `mode: 'onSubmit'`. With an expensive resolver that is work you did not ask for.
 
-**Incorrect (gate an `onSubmit` form on live validity):**
+**Incorrect (the button is dead and no error explains why):**
 
 ```tsx
-const {
-  handleSubmit,
-  formState: { isValid },
-} = useForm({ mode: 'onSubmit' })
+function SignupForm() {
+  const { register, handleSubmit, formState: { errors, isValid } } = useForm({
+    defaultValues: { email: '' },
+  })
 
-return <button disabled={!isValid}>Submit</button>
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Email" aria-invalid={!!errors.email} {...register('email', { required: 'Email is required' })} />
+      {errors.email && <p role="alert">{errors.email.message}</p>}
+      <button disabled={!isValid}>Sign up</button>
+    </form>
+  )
+}
 ```
 
 **Correct (keep submit available and prevent duplicate submissions):**
 
-For submit-time validation, keep the button available and prevent duplicate submissions with `isSubmitting`:
-
 ```tsx
-const {
-  register,
-  handleSubmit,
-  formState: { errors, isSubmitting },
-} = useForm({ mode: 'onSubmit' })
+function SignupForm() {
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+    defaultValues: { email: '' },
+  })
 
-return (
-  <form onSubmit={handleSubmit(onSubmit)}>
-    <input {...register('email', { required: 'Email is required' })} />
-    {errors.email ? <p>{errors.email.message}</p> : null}
-    <button disabled={isSubmitting}>
-      {isSubmitting ? 'Submitting…' : 'Submit'}
-    </button>
-  </form>
-)
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Email" aria-invalid={!!errors.email} {...register('email', { required: 'Email is required' })} />
+      {errors.email && <p role="alert">{errors.email.message}</p>}
+      <button disabled={isSubmitting}>{isSubmitting ? 'Signing up…' : 'Sign up'}</button>
+    </form>
+  )
+}
 ```
 
-If the product deliberately prevents submission until valid, choose a live validation mode and subscribe to `isValid` explicitly:
+`isSubmitting` stays `true` only until the promise that `onSubmit` returns settles, so return the promise of the request.
 
-```tsx
-const {
-  formState: { isValid, isSubmitting },
-} = useForm({ mode: 'onChange' })
-
-<button disabled={!isValid || isSubmitting}>Submit</button>
-```
-
-Ensure disabled-state styling, error messaging, and assistive text explain what remains invalid. Do not use a disabled submit button as the only error-discovery mechanism.
+If the product requires a disabled button until the form is valid, use `mode: 'onChange'` or `'onTouched'`, and show next to the button what is still missing.
 
 Reference: [React Hook Form formState](https://react-hook-form.com/docs/useform/formstate)

@@ -1,80 +1,45 @@
 ---
 title: Avoid N+1 Query Patterns
 impact: HIGH
-impactDescription: Prevents request count from scaling with data size; eliminates O(N) network calls
+impactDescription: the number of requests does not grow with the length of the list
 tags: query, n-plus-one, performance, batching
 ---
 
 ## Avoid N+1 Query Patterns
 
-N+1 queries occur when you fetch a list and then individually fetch related data for each item. This creates N+1 requests instead of 2, causing performance to degrade with data growth.
+A list that loads related data for each row makes one request for the list and one more for every row. Feature folders make this easy to miss, because the row component loads its own data. Load the related data for the whole list.
 
-**Incorrect (N+1 pattern):**
+**Incorrect (one author request for each post):**
 
 ```typescript
-// 1 request for posts + N requests for authors = N+1 total
 export async function PostList() {
-  const posts = await getPosts();  // 1 request
+  const posts = await getPosts()
 
-  // N additional requests!
-  const postsWithAuthors = await Promise.all(
-    posts.map(async (post) => ({
-      ...post,
-      author: await getUser(post.authorId),  // 1 request per post
-    }))
-  );
-
-  return postsWithAuthors.map(post => <PostCard post={post} />);
+  return posts.map(async (post) => {
+    const author = await getUser(post.authorId)
+    return <PostCard key={post.id} post={post} authorName={author.name} />
+  })
 }
 ```
 
-**Correct (batched query):**
+**Correct (two requests for any number of posts):**
 
 ```typescript
-// src/features/user/api/get-users-by-ids.ts
-export async function getUsersByIds(ids: string[]) {
-  return prisma.user.findMany({
-    where: { id: { in: ids } },
-  });
-}
-
-// 2 requests total regardless of post count
 export async function PostList() {
-  const posts = await getPosts();  // 1 request
+  const posts = await getPosts()
+  const authorIds = [...new Set(posts.map((post) => post.authorId))]
+  const authors = await getUsersByIds(authorIds)
+  const authorsById = new Map(authors.map((author) => [author.id, author]))
 
-  const authorIds = [...new Set(posts.map(p => p.authorId))];
-  const authors = await getUsersByIds(authorIds);  // 1 request
-  const authorsById = new Map(authors.map(a => [a.id, a]));
-
-  const postsWithAuthors = posts.map(post => ({
-    ...post,
-    author: authorsById.get(post.authorId),
-  }));
-
-  return postsWithAuthors.map(post => <PostCard post={post} />);
+  return posts.map((post) => (
+    <PostCard key={post.id} post={post} authorName={authorsById.get(post.authorId)?.name ?? 'Unknown'} />
+  ))
 }
 ```
 
-**Alternative: Lazy load where appropriate:**
+**Other solutions:**
+- A database join in one function for this list, when both tables are in the same database.
+- A field in the list response, when you control the API.
+- Load on demand, when users open only a few rows.
 
-```typescript
-// If authors are rarely viewed, lazy load on demand
-export function PostCard({ post }: { post: Post }) {
-  const [showAuthor, setShowAuthor] = useState(false);
-
-  return (
-    <article>
-      <h2>{post.title}</h2>
-      <button onClick={() => setShowAuthor(true)}>Show Author</button>
-      {showAuthor && <AuthorInfo userId={post.authorId} />}
-    </article>
-  );
-}
-```
-
-**When to accept N+1:**
-- N is always small (< 5 items)
-- Data is heavily cached and cache hits are near 100%
-- Lazy loading is appropriate (user rarely views related data)
-
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Reference: [Robin Wieruch - React feature architecture](https://www.robinwieruch.de/react-feature-architecture/)

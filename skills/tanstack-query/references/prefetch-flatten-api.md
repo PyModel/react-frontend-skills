@@ -1,70 +1,62 @@
 ---
 title: Flatten API to Reduce Waterfalls
-impact: CRITICAL
-impactDescription: eliminates dependent query chains entirely
+impact: HIGH
+impactDescription: one round trip instead of one per dependent query
 tags: prefetch, api-design, waterfalls, architecture
 ---
 
 ## Flatten API to Reduce Waterfalls
 
-When queries depend on each other (`fetchUser` → `fetchUserProjects`), consider restructuring your API to combine them. This is often the best solution for unavoidable waterfalls.
+When queries depend on each other (`getUserByName` → `getProjectsByUser`), consider an endpoint that combines them. No client-side technique can start the second request before the first one returns.
 
-**Incorrect (chained queries):**
+**Incorrect (two round trips from the browser):**
 
-```typescript
-function UserProjects({ email }: { email: string }) {
-  // First: get user by email to get their ID
+```tsx
+function UserProjects({ username }: { username: string }) {
   const { data: user } = useQuery({
-    queryKey: ['user', email],
-    queryFn: () => getUserByEmail(email),
+    queryKey: ['user', { username }],
+    queryFn: () => getUserByName(username),
   })
 
-  // Second: get projects using user ID (depends on first)
+  // Must wait for the user ID
   const { data: projects } = useQuery({
     queryKey: ['projects', user?.id],
-    queryFn: () => getProjectsByUser(user!.id),
-    enabled: !!user?.id, // Must wait for user
+    queryFn: user ? () => getProjectsByUser(user.id) : skipToken,
   })
 
-  // Total time: getUserByEmail (100ms) + getProjectsByUser (100ms) = 200ms
+  return projects ? <ProjectList projects={projects} /> : <Skeleton />
 }
 ```
 
-**Correct (flattened API):**
+**Correct (the backend joins user and projects):**
 
-```typescript
-// API: GET /api/projects?userEmail=xxx
-// Backend joins user + projects in one query
-
-function UserProjects({ email }: { email: string }) {
+```tsx
+function UserProjects({ username }: { username: string }) {
   const { data: projects } = useQuery({
-    queryKey: ['projects', { userEmail: email }],
-    queryFn: () => getProjectsByUserEmail(email), // Single request!
+    queryKey: ['projects', { username }],
+    queryFn: () => getProjectsByUsername(username), // GET /api/projects?username=...
   })
 
-  // Total time: getProjectsByUserEmail (100ms) = 100ms
+  return projects ? <ProjectList projects={projects} /> : <Skeleton />
 }
 ```
 
-**When flattening isn't possible, move waterfall to server:**
+**When the backend cannot join, move the chain to your own server:**
 
 ```typescript
-// Server Action or API route handles the chain
-async function getProjectsForEmail(email: string) {
-  const user = await getUserByEmail(email)
-  const projects = await getProjectsByUser(user.id)
-  return { user, projects }
-}
+// app/api/projects/route.ts - the two calls run close to the data
+export async function GET(request: Request) {
+  const username = new URL(request.url).searchParams.get('username')
+  if (!username) return Response.json({ error: 'username is required' }, { status: 400 })
 
-// Client makes single request
-function UserProjects({ email }: { email: string }) {
-  const { data } = useQuery({
-    queryKey: ['userProjects', email],
-    queryFn: () => getProjectsForEmail(email),
-  })
+  const user = await getUserByName(username)
+  // Anyone can call this endpoint: canReadProjects is your own authorization check
+  if (!(await canReadProjects(request, user.id))) return Response.json({ error: 'Forbidden' }, { status: 403 })
+
+  return Response.json(await getProjectsByUser(user.id))
 }
 ```
 
-A backend aggregation endpoint can remove client round trips, but it also adds coupling and server work. Measure end-to-end latency and preserve independent caching where it matters.
+A combined endpoint adds coupling and server work. Measure the end-to-end latency, and keep resources separate when they need separate caching.
 
-Reference: [Request Waterfalls](https://tanstack.com/query/v5/docs/react/guides/request-waterfalls)
+Reference: [Request Waterfalls](https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls)

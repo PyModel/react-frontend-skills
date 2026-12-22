@@ -1,48 +1,44 @@
 ---
-title: Avoid Calling watch() in Render for One-Time Reads
-impact: HIGH
-impactDescription: prevents unnecessary subscriptions and re-renders
-tags: sub, watch, getValues, render, one-time-read
+title: Read One-Time Values with getValues, Not watch
+impact: MEDIUM
+impactDescription: prevents a permanent form-wide subscription
+tags: sub, watch, getValues, event-handler, one-time-read
 ---
 
-## Avoid Calling watch() in Render for One-Time Reads
+## Read One-Time Values with getValues, Not watch
 
-If you only need to read a value once (not subscribe to changes), use `getValues()` instead of `watch()`. Calling watch() creates a subscription that triggers re-renders on every change.
+A call to `watch('email')` subscribes the form component, also when you call it in an event handler. From then on, every change of the field re-renders the form. `getValues('email')` reads the current value and does not subscribe.
 
-**Incorrect (watch creates subscription for one-time read):**
+**Incorrect (after the first click, every keystroke in email re-renders the form):**
 
-```typescript
-function SubmitButton() {
-  const { watch, handleSubmit, formState: { isValid } } = useForm()
+```tsx
+function SignupForm() {
+  const { register, handleSubmit, watch } = useForm({ defaultValues: { email: '' } })
 
-  const handleClick = () => {
-    const email = watch('email')  // Creates subscription, but we only need current value
-    analytics.track('form_submit_attempt', { email })
-    handleSubmit(onSubmit)()
-  }
-
-  return <button onClick={handleClick} disabled={!isValid}>Submit</button>
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <label>Email <input {...register('email')} /></label>
+      <button type="button" onClick={() => sendCode(watch('email'))}>Send code</button>
+    </form>
+  )
 }
 ```
 
-**Correct (getValues for one-time read):**
+**Correct (getValues for a one-time read):**
 
-```typescript
-function SubmitButton() {
-  const { getValues, handleSubmit, formState: { isValid } } = useForm()
+```tsx
+function SignupForm() {
+  const { register, handleSubmit, getValues } = useForm({ defaultValues: { email: '' } })
 
-  const handleClick = () => {
-    const email = getValues('email')  // No subscription, just current value
-    analytics.track('form_submit_attempt', { email })
-    handleSubmit(onSubmit)()
-  }
-
-  return <button onClick={handleClick} disabled={!isValid}>Submit</button>
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <label>Email <input {...register('email')} /></label>
+      <button type="button" onClick={() => sendCode(getValues('email'))}>Send code</button>
+    </form>
+  )
 }
 ```
 
-**When to use each:**
-- `watch()`: Need to react to value changes (display, conditional rendering)
-- `getValues()`: Need current value at a point in time (event handlers, submit)
+Do not call `getValues()` during render to display a value: nothing re-renders when it changes, and React Compiler caches the result. Use `useWatch` to display values.
 
 Reference: [useForm - getValues](https://react-hook-form.com/docs/useform/getvalues)

@@ -1,57 +1,41 @@
 ---
-title: Use ARIA Labels for Icon-Only Controls
+title: Name Icon-Only Controls
 impact: CRITICAL
-impactDescription: enables screen readers to announce button purpose
+impactDescription: screen reader and voice control users can find and use the control
 tags: access, aria, labels, icons, screen-readers
 ---
 
-## Use ARIA Labels for Icon-Only Controls
+## Name Icon-Only Controls
 
-Buttons and links with only icons have no accessible name. Screen readers announce "button" with no context, leaving users unable to understand the control's purpose.
+A button or link that contains only an icon has no accessible name. A screen reader announces "button" and nothing else. Prefer visible text. If the design has no room for it, add an `aria-label`.
 
-**Incorrect (icon buttons without accessible names):**
+**Incorrect (no accessible name):**
 
 ```html
-<button class="icon-btn">
-  <svg><!-- hamburger menu icon --></svg>
+<button type="button">
+  <svg><!-- trash icon --></svg>
 </button>
-<!-- Screen reader: "button" -->
-
-<button>
-  <i class="fa fa-trash"></i>
-</button>
-<!-- Screen reader: "button" -->
 
 <a href="/cart">
   <svg><!-- cart icon --></svg>
+  <span class="badge">3</span>
 </a>
-<!-- Screen reader: "link" -->
+<!-- Announced as "button" and "link, 3" -->
 ```
 
-**Correct (icon buttons with accessible names):**
+**Correct (a name for the action or the target):**
 
 ```html
-<button class="icon-btn" aria-label="Open navigation menu">
-  <svg aria-hidden="true"><!-- hamburger menu icon --></svg>
+<button type="button" aria-label="Delete invoice 42">
+  <svg aria-hidden="true"><!-- trash icon --></svg>
 </button>
-<!-- Screen reader: "Open navigation menu, button" -->
-
-<button aria-label="Delete item">
-  <i class="fa fa-trash" aria-hidden="true"></i>
-</button>
-<!-- Screen reader: "Delete item, button" -->
 
 <a href="/cart" aria-label="Shopping cart, 3 items">
   <svg aria-hidden="true"><!-- cart icon --></svg>
   <span class="badge">3</span>
 </a>
-<!-- Screen reader: "Shopping cart, 3 items, link" -->
 ```
 
-**ARIA labeling rules:**
-- Use `aria-label` for concise names
-- Use `aria-labelledby` to reference visible text elsewhere
-- Add `aria-hidden="true"` to decorative icons
-- Update dynamic labels (cart count, notification badges)
+**`aria-label` replaces the content of the element.** Put a changing value, such as the number of items, into the label and update it. If the control has visible text, keep that text in the label, or voice control users cannot say what they see. Use `aria-labelledby` when the name is already on the page.
 
-Reference: [ARIA Labels and Relationships](https://www.w3.org/WAI/tutorials/forms/labels/)
+Reference: [ARIA APG - names and descriptions](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/) · [WCAG 2.2 Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)

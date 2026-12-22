@@ -5,7 +5,9 @@ description: Next.js 16 App Router caching and routing.
 
 # Next.js Community Next.js 16.5 App Router Best Practices
 
-Comprehensive performance optimization guide for Next.js 16.5 App Router applications, maintained by the Next.js Community. Contains 44 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Next.js 16.5 (16.5.0), where Cache Components with Partial Prefetching is the recommended model and `create-next-app` enables it by default. Three rules cover it (Instant Navigations, Partial Prefetching, `ensureStatic`), gated behind `cacheComponents` and `partialPrefetching`.
+Comprehensive performance optimization guide for Next.js 16.5 App Router applications, maintained by the Next.js Community. Contains 45 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Next.js 16.5 (16.5.3), where Cache Components with Partial Prefetching is the recommended model and `create-next-app` enables it by default.
+
+**Check `cacheComponents` in `next.config.ts` first.** The examples assume it is `true`. Then a page may not await `params`, `searchParams`, `cookies()` or uncached data outside `<Suspense>`: `next build` fails. Where an example shows only the component that awaits data, render that component inside `<Suspense>`. Without `cacheComponents`, use `fetch` cache options and route segment config (`cache-fetch-options`, `cache-segment-config`).
 
 ## When to Apply
 
@@ -20,18 +22,18 @@ Reference these guidelines when:
 
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
-| 1 | Build & Bundle Optimization | CRITICAL | `build-` |
+| 1 | Build & Bundle Optimization | MEDIUM-HIGH | `build-` |
 | 2 | Caching Strategy | CRITICAL | `cache-` |
 | 3 | Server Components & Data Fetching | HIGH | `server-` |
 | 4 | Routing & Navigation | HIGH | `route-` |
 | 5 | Server Actions & Mutations | MEDIUM-HIGH | `action-` |
 | 6 | Streaming & Loading States | MEDIUM | `stream-` |
 | 7 | Metadata & SEO | MEDIUM | `meta-` |
-| 8 | Client Components | LOW-MEDIUM | `client-` |
+| 8 | Client Components | MEDIUM | `client-` |
 
 ## Quick Reference
 
-### 1. Build & Bundle Optimization (CRITICAL)
+### 1. Build & Bundle Optimization (MEDIUM-HIGH)
 
 - `build-optimize-package-imports` - Configure optimizePackageImports for large libraries
 - `build-dynamic-imports` - Use Dynamic Imports for Heavy Components
@@ -56,26 +58,26 @@ Reference these guidelines when:
 - `server-data-colocation` - Colocate Data Fetching with Components
 - `server-preload-pattern` - Use Preload Pattern for Critical Data
 - `server-avoid-client-fetching` - Avoid Client-Side Data Fetching for Initial Data
-- `server-error-handling` - Handle Server Component Errors Gracefully
+- `server-error-handling` - Contain Server Component Errors with catchError and retry()
 
 ### 4. Routing & Navigation (HIGH)
 
 - `route-parallel-routes` - Use Parallel Routes for Independent Content
 - `route-intercepting-routes` - Use Intercepting Routes for Modal Patterns
 - `route-prefetching` - Configure Link Prefetching Appropriately
-- `route-instant-navigations` - Make Navigations Instant with Stream, Cache, or Block (16.3+)
-- `route-partial-prefetching` - Use Partial Prefetching for Reusable Route Shells, plus `navigation()` / `prefetch()` (16.4) and `prefetch="navigation"` (16.5)
-- `route-ensure-static` - Guard Static Routes with ensureStatic (16.4)
+- `route-instant-navigations` - Make Navigations Instant with Stream, Cache, or Block
+- `route-partial-prefetching` - Use Partial Prefetching for Reusable Route Shells, plus `navigation()`, `prefetch()` and `prefetch="navigation"`
+- `route-ensure-static` - Guard Static Routes with ensureStatic
 - `route-proxy-ts` - Use proxy.ts for network boundary logic
 - `route-not-found` - Use notFound() for Missing Resources
 
 ### 5. Server Actions & Mutations (MEDIUM-HIGH)
 
-- `action-server-action-forms` - Use Server Actions for Form Submissions
+- `action-server-action-forms` - Use Server Actions for Form Submissions, with validation and authorization inside
 - `action-pending-states` - Show Pending States with useFormStatus
 - `action-error-handling` - Handle Server Action Errors Gracefully
 - `action-optimistic-updates` - Use Optimistic Updates for Instant Feedback
-- `action-revalidation` - Revalidate Cache After Mutations
+- `action-revalidation` - Choose updateTag, revalidateTag, revalidatePath or refresh() after a mutation
 
 ### 6. Streaming & Loading States (MEDIUM)
 
@@ -92,11 +94,12 @@ Reference these guidelines when:
 - `meta-robots` - Configure Robots for Crawl Control
 - `meta-opengraph-images` - Generate Dynamic OpenGraph Images
 
-### 8. Client Components (LOW-MEDIUM)
+### 8. Client Components (MEDIUM)
 
 - `client-use-client-boundary` - Minimize 'use client' Boundary Scope
 - `client-children-pattern` - Pass Server Components as Children to Client Components
 - `client-hydration-mismatch` - Avoid Hydration Mismatches
+- `client-reset-hidden-state` - Reset Transient State When Navigation Hides the Page (Activity)
 - `client-third-party-scripts` - Load Third-Party Scripts Efficiently
 
 ## How to Use

@@ -1,34 +1,38 @@
 ---
 title: Explicitly Parse Request Bodies
-impact: CRITICAL
-impactDescription: Bodies are not auto-parsed; reading request.body yields a stream, not data
+impact: HIGH
+impactDescription: request.body is a stream; reading it as data yields an empty mock response
 tags: handler, request, body, parsing, json
 ---
 
 ## Explicitly Parse Request Bodies
 
-MSW does not automatically parse request bodies based on Content-Type. You must explicitly call `.json()`, `.text()`, `.formData()`, or `.arrayBuffer()` on the request object.
+`request` is a standard Fetch API `Request`. MSW does not parse its body, so call `.json()`, `.text()`, `.formData()` or `.arrayBuffer()`. A body can be read once: clone the request first if a predicate, a middleware handler or an event listener reads it too.
 
-**Incorrect (assuming auto-parsed body):**
+**Incorrect (spreads a ReadableStream, so the response has no user fields):**
 
 ```typescript
-// request.body is a ReadableStream, not parsed data
 http.post('/api/user', ({ request }) => {
   const body = request.body
   return HttpResponse.json({ id: '1', ...body })
 })
 ```
 
-**Correct (explicit body parsing):**
+**Correct (explicit, typed body parsing):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 
+interface CreateUserBody {
+  name: string
+  email: string
+}
+
 export const handlers = [
-  // JSON body
-  http.post('/api/user', async ({ request }) => {
-    const body = await request.json()
-    return HttpResponse.json({ id: '1', ...body }, { status: 201 })
+  // JSON body, typed through the second type argument
+  http.post<never, CreateUserBody>('/api/user', async ({ request }) => {
+    const { name, email } = await request.json()
+    return HttpResponse.json({ id: '1', name, email }, { status: 201 })
   }),
 
   // Text body
@@ -37,15 +41,7 @@ export const handlers = [
     return HttpResponse.text(`Received: ${text}`)
   }),
 
-  // Form data
-  http.post('/api/upload', async ({ request }) => {
-    const formData = await request.formData()
-    const file = formData.get('file')
-    const name = file instanceof File ? file.name : null
-    return HttpResponse.json({ filename: name })
-  }),
-
-  // ArrayBuffer for binary
+  // Binary body
   http.post('/api/binary', async ({ request }) => {
     const buffer = await request.arrayBuffer()
     return HttpResponse.json({ bytes: buffer.byteLength })
@@ -53,25 +49,6 @@ export const handlers = [
 ]
 ```
 
-**Typed body parsing:**
+The type argument is a promise to the compiler, not a check. Validate the fields when the test depends on the server rejecting bad input. For `FormData`, see [advanced-file-uploads](advanced-file-uploads.md).
 
-```typescript
-interface CreateUserRequest {
-  name: string
-  email: string
-}
-
-http.post('/api/user', async ({ request }) => {
-  const body = await request.json() as CreateUserRequest
-  return HttpResponse.json({
-    id: crypto.randomUUID(),
-    name: body.name,
-    email: body.email,
-  })
-})
-```
-
-**When NOT to use this pattern:**
-- GET requests typically don't have bodies and don't need parsing
-
-Reference: [MSW Request Handler - resolver](https://mswjs.io/docs/api/http)
+Reference: [Reading the request body](https://mswjs.io/docs/http/intercepting-requests/body)

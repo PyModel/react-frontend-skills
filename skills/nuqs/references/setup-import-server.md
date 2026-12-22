@@ -1,72 +1,46 @@
 ---
-title: Import Server Utilities from nuqs/server
+title: Import from nuqs/server in Server and Shared Files
 impact: CRITICAL
-impactDescription: prevents RSC-to-client boundary contamination errors
-tags: setup, nuqs/server, imports, createSearchParamsCache, server-components
+impactDescription: prevents build failures from parsers behind the client boundary
+tags: setup, nuqs/server, imports, createLoader, server-components
 ---
 
-## Import Server Utilities from nuqs/server
+## Import from nuqs/server in Server and Shared Files
 
-Server-side utilities like `createSearchParamsCache` must be imported from `nuqs/server`, not `nuqs`. The main `nuqs` export includes the `'use client'` directive which contaminates Server Components.
+The `nuqs` entry point starts with `'use client'`. A Server Component that imports a parser from it gets a client reference, not a parser. `nuqs/server` exports the same parsers without the directive, and they also work in client files.
 
-**Incorrect (wrong import):**
-
-```tsx
-// lib/searchParams.ts
-import { createSearchParamsCache, parseAsString } from 'nuqs'
-// Error: This import adds 'use client' to your server code
-
-export const searchParamsCache = createSearchParamsCache({
-  q: parseAsString.withDefault('')
-})
-```
-
-**Correct (server import):**
+**Incorrect (`next build` fails when a Server Component uses these parsers):**
 
 ```tsx
-// lib/searchParams.ts
-import {
-  createSearchParamsCache,
-  parseAsString,
-  parseAsInteger
-} from 'nuqs/server'
-// No 'use client' directive - safe for Server Components
+// lib/search-params.ts
+import { createLoader, parseAsInteger, parseAsString } from 'nuqs'
 
-export const searchParamsCache = createSearchParamsCache({
+export const searchParams = {
   q: parseAsString.withDefault(''),
   page: parseAsInteger.withDefault(1)
-})
+}
+
+export const loadSearchParams = createLoader(searchParams)
 ```
 
-**Usage in Server Component:**
+**Correct (server and client files can import this module):**
 
 ```tsx
-// app/search/page.tsx
-import { searchParamsCache } from '@/lib/searchParams'
-import type { SearchParams } from 'nuqs/server'
+// lib/search-params.ts
+import { createLoader, parseAsInteger, parseAsString } from 'nuqs/server'
 
-type PageProps = {
-  searchParams: Promise<SearchParams>
+export const searchParams = {
+  q: parseAsString.withDefault(''),
+  page: parseAsInteger.withDefault(1)
 }
 
-export default async function SearchPage({ searchParams }: PageProps) {
-  const { q, page } = await searchParamsCache.parse(searchParams)
-
-  return (
-    <div>
-      <h1>Results for: {q}</h1>
-      <p>Page: {page}</p>
-    </div>
-  )
-}
+export const loadSearchParams = createLoader(searchParams)
 ```
 
-**What to import from where:**
+| Import | Source |
+|--------|--------|
+| `useQueryState`, `useQueryStates` | `nuqs`, in client files only |
+| Parsers, `createParser`, `createLoader`, `createSerializer`, `throttle`, `debounce` | `nuqs/server` in shared and server files |
+| `createSearchParamsCache` | `nuqs/server` only |
 
-| Import | Source | Use In |
-|--------|--------|--------|
-| `useQueryState`, `useQueryStates` | `nuqs` | Client Components |
-| `createSearchParamsCache` | `nuqs/server` | Server Components |
-| Parsers (`parseAsString`, etc.) | `nuqs/server` for server, `nuqs` for client | Either |
-
-Reference: [nuqs Server-Side](https://nuqs.dev/docs/server-side)
+Reference: [Using parsers server-side](https://nuqs.dev/docs/parsers/built-in#using-parsers-server-side)

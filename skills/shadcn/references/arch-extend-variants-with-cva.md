@@ -1,15 +1,15 @@
 ---
 title: Extend Variants with Class Variance Authority
-impact: CRITICAL
-impactDescription: maintains type safety and design consistency
+impact: MEDIUM-HIGH
+impactDescription: a wrong variant name fails to compile, and every status color comes from the theme
 tags: arch, cva, variants, class-variance-authority, typescript
 ---
 
 ## Extend Variants with Class Variance Authority
 
-When adding new variants to shadcn/ui components, extend the existing CVA configuration rather than using conditional className logic. This maintains type safety and design system consistency.
+The files in `components/ui` are your code. When a component needs a new look, add a variant to its existing `cva` call instead of choosing classes at each call site.
 
-**Incorrect (inline conditional classes):**
+**Incorrect (any string is accepted, and raw colors bypass the theme):**
 
 ```tsx
 function StatusBadge({ status }: { status: string }) {
@@ -20,48 +20,38 @@ function StatusBadge({ status }: { status: string }) {
           ? "bg-green-500"
           : status === "warning"
             ? "bg-yellow-500"
-            : status === "error"
-              ? "bg-red-500"
-              : ""
+            : ""
       }
     >
       {status}
     </Badge>
   )
 }
-// No type safety, classes can conflict with base Badge styles
 ```
 
-**Correct (extended CVA configuration):**
+**Correct (new variants in the component you own):**
 
 ```tsx
+// components/ui/badge.tsx: add the two lines, and keep the rest of the generated file
 import { cva, type VariantProps } from "class-variance-authority"
 
-const statusBadgeVariants = cva(
-  "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-  {
-    variants: {
-      status: {
-        success: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-        warning: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
-        error: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300",
-        info: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
-      },
+const badgeVariants = cva("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", {
+  variants: {
+    variant: {
+      default: "bg-primary text-primary-foreground",
+      success: "bg-success text-success-foreground",
+      warning: "bg-warning text-warning-foreground",
     },
-    defaultVariants: {
-      status: "info",
-    },
-  }
-)
+  },
+  defaultVariants: { variant: "default" },
+})
 
-interface StatusBadgeProps extends VariantProps<typeof statusBadgeVariants> {
-  children: React.ReactNode
-}
-
-function StatusBadge({ status, children }: StatusBadgeProps) {
-  return <span className={statusBadgeVariants({ status })}>{children}</span>
-}
-// Type-safe: status prop is typed as "success" | "warning" | "error" | "info"
+// The generated Badge takes its variant prop from here: <Badge variant="success">Paid</Badge>
+type BadgeVariant = VariantProps<typeof badgeVariants>["variant"]
+// @ts-expect-error "sucess" is not a variant
+const typo: BadgeVariant = "sucess"
 ```
 
-Reference: [Class Variance Authority](https://cva.style/docs)
+Define `success` and `warning` as theme tokens first (see `style-use-tailwind-theme-extend`).
+
+Reference: [CVA variants](https://cva.style/docs/getting-started/variants)

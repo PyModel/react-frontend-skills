@@ -1,85 +1,84 @@
 ---
-title: Clear Request Library Caches Between Tests
+title: Give Each Test a Fresh Client Cache
 impact: HIGH
-impactDescription: Prevents stale cached responses; ensures fresh mock data per test
-tags: test, cache, swr, react-query, tanstack-query, isolation
+impactDescription: a cached response from an earlier test hides the handler of the current one
+tags: test, cache, swr, react-query, tanstack-query, apollo, isolation
 ---
 
-## Clear Request Library Caches Between Tests
+## Give Each Test a Fresh Client Cache
 
-Clear data fetching library caches between tests. Libraries like SWR, TanStack Query, and Apollo cache responses, causing tests to receive stale data from previous tests instead of fresh mocked responses.
+TanStack Query, SWR and Apollo Client cache responses outside your components. Create the cache per test. MSW cannot help here: a request that the cache answers never reaches a handler.
 
-**Incorrect (cached data leaks between tests):**
+**Incorrect (the second test starts with the first test's response):**
 
 ```typescript
-// test-a.spec.ts
-it('displays original user', async () => {
-  // Response cached by SWR/React Query
-  render(<UserProfile />)
+const queryClient = new QueryClient()
+const renderApp = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <UserProfile />
+    </QueryClientProvider>
+  )
+
+it('displays the user', async () => {
+  renderApp()
   expect(await screen.findByText('John')).toBeInTheDocument()
 })
 
-// test-b.spec.ts
-it('displays updated user', async () => {
-  server.use(
-    http.get('/api/user', () => {
-      return HttpResponse.json({ name: 'Jane' })  // Different user
-    })
-  )
-  render(<UserProfile />)
-  // FAILS! Cache returns 'John' from previous test
-  expect(await screen.findByText('Jane')).toBeInTheDocument()
+it('displays a loading state', () => {
+  renderApp()
+  // Fails after the first test: 'John' is in the cache, so nothing is loading
+  expect(screen.getByText('Loading…')).toBeInTheDocument()
 })
 ```
 
-**Correct (clear caches in test setup):**
+**Correct (TanStack Query: a client per render):**
 
 ```typescript
-// SWR cache clearing
-import { cache } from 'swr'
-
-afterEach(() => {
-  // Clear SWR cache
-  cache.clear()
-})
-```
-
-```typescript
-// TanStack Query cache clearing
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 
-const createTestQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: 0 },
-    },
+export function renderWithClient(ui: ReactElement) {
+  // Without retry: false, an error test waits for three retries with backoff
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // As `wrapper`, so that `rerender` keeps the provider
+  return render(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
-
-const renderWithClient = (ui: React.ReactElement) => {
-  const testQueryClient = createTestQueryClient()
-  return render(
-    <QueryClientProvider client={testQueryClient}>{ui}</QueryClientProvider>
-  )
 }
-
-// Each test gets fresh QueryClient with no cached data
-it('displays user', async () => {
-  renderWithClient(<UserProfile />)
-  expect(await screen.findByText('John')).toBeInTheDocument()
-})
 ```
+
+**Correct (SWR: a cache provider per render):**
 
 ```typescript
-// Apollo Client cache clearing
-import { ApolloClient, InMemoryCache } from '@apollo/client'
+import type { ReactElement } from 'react'
+import { SWRConfig } from 'swr'
 
-afterEach(async () => {
-  await client.clearStore()
-  // or client.resetStore() to refetch active queries
-})
+export function renderWithSWR(ui: ReactElement) {
+  return render(ui, {
+    wrapper: ({ children }) => <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>,
+  })
+}
 ```
 
-**When NOT to use this pattern:**
-- Tests intentionally verifying cache behavior should not clear caches
+**Correct (Apollo Client: a client per render):**
 
-Reference: [MSW Debugging Runbook](https://mswjs.io/docs/runbook/)
+```typescript
+import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloProvider } from '@apollo/client/react'
+import type { ReactElement } from 'react'
+
+export function renderWithApollo(ui: ReactElement) {
+  const client = new ApolloClient({
+    link: new HttpLink({ uri: 'https://api.example.com/graphql' }),
+    cache: new InMemoryCache(),
+  })
+  return render(ui, {
+    wrapper: ({ children }) => <ApolloProvider client={client}>{children}</ApolloProvider>,
+  })
+}
+```
+
+SWR 2 has no `cache` export, so `cache.clear()` from older examples fails.
+
+Reference: [MSW debugging runbook](https://mswjs.io/docs/runbook), [SWR cache](https://swr.vercel.app/docs/advanced/cache)

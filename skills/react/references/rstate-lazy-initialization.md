@@ -38,10 +38,7 @@ function Editor() {
 // Reading from localStorage: client-only. With SSR, the initializer also runs
 // on the server, where localStorage is undefined. Guard the component with
 // use(browser()) (see effect-use-browser-only) or use useSyncExternalStore.
-const [user, setUser] = useState(() => {
-  const saved = localStorage.getItem('user')
-  return saved ? JSON.parse(saved) : null
-})
+const [draft, setDraft] = useState(() => localStorage.getItem('draft') ?? '')
 
 // Complex object creation
 const [formState, setFormState] = useState(() => ({

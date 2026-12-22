@@ -7,7 +7,7 @@ tags: comp, composition, children, flexibility
 
 ## Prefer Composition Over Props Explosion
 
-Instead of passing many configuration props, accept children or render props. This makes components more flexible and reusable.
+Instead of passing many configuration props, accept children. This makes components more flexible and reusable. Use a render prop only when the caller's JSX needs data from the component (see `rcomp-render-props`).
 
 **Incorrect (props explosion):**
 
@@ -71,5 +71,4 @@ function CardBody({ children }: { children: ReactNode }) {
 **Benefits:**
 - Each component has single responsibility
 - Easy to add new variants
-- TypeScript infers children correctly
-- No prop drilling through layers
+- The caller passes data straight to the piece that renders it

@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { detect, rangeMajor } from '../bin/detect.mjs'
-import { headingAnchors, lint } from '../bin/lint.mjs'
+import { behindAudited, detect, rangeMajor } from '../bin/detect.mjs'
+import { frontmatterProblems, headingAnchors, lint, quantifiedClaims } from '../bin/lint.mjs'
+import { PACKAGES } from '../bin/packages.mjs'
 
+const zod = PACKAGES.find(({ skill }) => skill === 'zod')
 const cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'react-frontend-skills.mjs')
 
 function fixture(context, files) {
@@ -41,6 +43,34 @@ test('lint rejects unindexed rules, stale counts, broken links, and unsafe descr
   assert.ok(errors.some((error) => error.includes('broken anchor references/a-one.md#missing')))
 })
 
+test('lint rejects rule frontmatter that a YAML parser cannot read', (context) => {
+  const problems = (line) => frontmatterProblems(`title: Fine\n${line}`).length
+  assert.equal(problems('impactDescription: "false" does not say what the value was'), 1)
+  assert.equal(problems('title: Use cache: remote'), 1)
+  assert.equal(problems("title: 'use client' placement"), 1)
+  assert.equal(problems('title: `use` in render'), 1)
+  assert.equal(problems('title: "Quoted: with a colon"'), 0)
+  assert.equal(problems("title: 'It''s quoted'"), 0)
+  assert.equal(problems('title: Plain text with "inner" quotes, O(n) and a:b'), 0)
+
+  const root = fixture(context, {
+    'skills/demo/SKILL.md': '---\nname: demo\ndescription: Demo.\n---\n# Demo\n\n- `a-one`\n',
+    'skills/demo/references/a-one.md': '---\ntitle: "One" two\nimpact: HIGH\n---\n# One\n',
+  })
+  const { errors } = lint(join(root, 'skills'))
+  assert.ok(errors.some((error) => error.includes('quote this value: title: "One" two')))
+  assert.ok(errors.some((error) => error.includes('has no tags')))
+})
+
+test('lint rejects invented numbers in impact lines only', () => {
+  const claims = (line) => quantifiedClaims(`---\n${line}\n---\n\nA 50% wide column.\n`).length
+  assert.equal(claims('impactDescription: reduces re-renders by 40-60%'), 1)
+  assert.equal(claims('impactDescription: 2-10× improvement'), 1)
+  assert.equal(claims('impactDescription: 3x faster'), 1)
+  assert.equal(claims('**Description:** improves responsiveness by up to 40%'), 1)
+  assert.equal(claims('impactDescription: O(n) to O(1) lookups, one request instead of N (Zod 4.6+)'), 0)
+})
+
 test('lint caps the resident description budget across the whole pack', (context) => {
   const long = 'word, '.repeat(300).trim()
   const root = fixture(context, { 'skills/demo/SKILL.md': `---\nname: demo\ndescription: ${long}\n---\n# Demo\n` })
@@ -59,11 +89,28 @@ test('detect prefers the installed version and flags major mismatches', (context
   const rows = detect(root)
   assert.deepEqual(
     rows.find((row) => row.skill === 'zod'),
-    { skill: 'zod', package: 'zod', range: '^3.23.0', installed: '3.23.8', target: 4, status: 'older-major' }
+    { skill: 'zod', package: 'zod', range: '^3.23.0', installed: '3.23.8', target: 4, status: 'older-major', audited: zod.audited, behindAudited: false }
   )
   assert.equal(rows.find((row) => row.skill === 'nextjs').status, 'ok')
   assert.equal(rows.find((row) => row.skill === 'shadcn').installed, 'unknown')
   assert.equal(rows.some((row) => row.skill === 'react'), false)
+})
+
+test('detect flags an earlier minor than the audited release', (context) => {
+  assert.equal(behindAudited('4.1.9', '4.6.7'), true)
+  assert.equal(behindAudited('4.6.0', '4.6.7'), false, 'a patch adds no API')
+  assert.equal(behindAudited('4.10.0', '4.6.7'), false)
+  assert.equal(behindAudited('3.99.0', '4.6.7'), false, 'an older major has its own status')
+  assert.equal(behindAudited(null, '4.6.7'), false)
+
+  const root = fixture(context, {
+    'package.json': { dependencies: { zod: '^4.1.0' } },
+    'node_modules/zod/package.json': { version: '4.1.12' },
+  })
+  const [row] = detect(root)
+  assert.deepEqual([row.status, row.behindAudited], ['ok', true])
+  const { stdout } = spawnSync(process.execPath, [cli, 'detect', root], { encoding: 'utf8' })
+  assert.match(stdout, /behind the audited release: zod 4\.1\.12 < /)
 })
 
 test('lint accepts CRLF frontmatter', (context) => {

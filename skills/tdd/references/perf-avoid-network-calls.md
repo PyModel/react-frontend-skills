@@ -1,74 +1,49 @@
 ---
 title: Eliminate Network Calls in Unit Tests
-impact: MEDIUM
-impactDescription: makes tests 10-100× faster
-tags: perf, network, mocking, speed
+impact: HIGH
+impactDescription: a test that reaches a server fails when the server or its data changes
+tags: perf, network, mocking, msw
 ---
 
 ## Eliminate Network Calls in Unit Tests
 
-Unit tests should never make real network requests. Network calls are slow, unreliable, and create dependencies on external systems.
+Answer HTTP requests inside the test process with MSW. The code under test still calls `fetch` and handles the response as in production.
 
-**Incorrect (real network calls):**
+**Incorrect (needs a running server with a user 123):**
 
 ```typescript
-test('fetches user profile', async () => {
-  // Real HTTP request - slow, flaky, requires running server
-  const response = await fetch('http://localhost:3000/api/users/123')
-  const user = await response.json()
+import { expect, it } from 'vitest'
 
-  expect(user.name).toBe('Alice')
-})
-
-test('sends notification', async () => {
-  // Real external API call - costs money, slow, can fail
-  const result = await notificationService.send({
-    to: 'test@example.com',
-    message: 'Hello'
-  })
-
-  expect(result.delivered).toBe(true)
+it('loads a user', async () => {
+  expect(await fetchUser('123')).toEqual({ id: '123', name: 'Alice' })
 })
 ```
 
-**Correct (MSW for HTTP):**
+**Correct (the response is part of the test):**
 
 ```typescript
-import { expect, test, vi } from 'vitest'
 import { http, HttpResponse } from 'msw/http'
-import { server } from './mocks/server'
+import { setupServer } from 'msw/node'
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 
-test('fetches user profile', async () => {
-  const mockUser = { id: '123', name: 'Alice', email: 'alice@test.com' }
-  server.use(http.get('*/api/users/123', () => HttpResponse.json(mockUser)))
+const server = setupServer()
 
-  const user = await userService.getProfile('123')
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterEach(() => server.resetHandlers())
+afterAll(() => server.close())
 
-  expect(user.name).toBe('Alice') // assert behavior, not that fetch was called
+it('loads a user', async () => {
+  server.use(http.get('*/api/users/123', () => HttpResponse.json({ id: '123', name: 'Alice' })))
+  expect(await fetchUser('123')).toEqual({ id: '123', name: 'Alice' })
 })
 
-test('sends notification', async () => {
-  // Inject the collaborator instead of replacing global.fetch
-  const send = vi.fn().mockResolvedValue({ delivered: true, messageId: 'm1' })
-  const service = new NotificationService({ send })
-
-  const result = await service.send({
-    to: 'test@example.com',
-    message: 'Hello'
-  })
-
-  expect(result.delivered).toBe(true)
-  expect(send).toHaveBeenCalledWith({
-    to: 'test@example.com',
-    message: 'Hello'
-  })
+it('reports a missing user', async () => {
+  server.use(http.get('*/api/users/404', () => new HttpResponse(null, { status: 404 })))
+  await expect(fetchUser('404')).rejects.toThrow('User 404 not found')
 })
 ```
 
-**Mocking strategies:**
-- MSW for HTTP interception (see the `msw` skill)
-- Vitest `vi.fn()` / `vi.spyOn()`; Jest uses `jest.fn()` / `jest.spyOn()`
-- Dependency injection with fake implementations
-- Do not replace `global.fetch` by hand: the stub leaks between tests and bypasses the app's request layer
+- Put the three hooks in the setup file. `onUnhandledFrame: 'error'` rejects a request without a handler, so it does not reach the network.
+- A stub of `globalThis.fetch` accepts a wrong URL, method or body. See the `msw` skill.
 
-Reference: [MSW - Mock Service Worker](https://mswjs.io/)
+Reference: [Vitest: mocking requests](https://vitest.dev/guide/mocking/requests), [MSW](https://mswjs.io/docs/)

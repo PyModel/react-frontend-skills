@@ -1,62 +1,36 @@
 ---
 title: Avoid Mystery Guests
 impact: HIGH
-impactDescription: 2-3× faster test comprehension
+impactDescription: the reason for the expected result is in another file
 tags: data, mystery-guest, readability, fixtures
 ---
 
 ## Avoid Mystery Guests
 
-All test data should be visible within the test or clearly referenced. Hidden data loaded from fixtures or external files makes tests impossible to understand in isolation.
+A mystery guest is data that a test uses but does not show. Write the values that decide the result in the test itself.
 
-**Incorrect (mystery guest from fixtures):**
+**Incorrect (why is it forbidden? The answer is in users.json):**
 
 ```typescript
-// fixtures/users.json - somewhere else in the codebase
-// { "testUser": { "id": "u1", "role": "admin", "permissions": ["read", "write", "delete"] } }
+import { expect, it } from 'vitest'
+import users from './fixtures/users.json'
 
-test('admin can delete posts', async () => {
-  // Where does testUser come from? What role? What permissions?
-  const result = await deletePost('post-123', fixtures.testUser)
-
-  expect(result.success).toBe(true)
-})
-
-test('user permissions are checked', async () => {
-  // Reader must hunt through fixture files to understand
-  await expect(deletePost('post-123', fixtures.regularUser))
-    .rejects.toThrow('Forbidden')
+it('cannot delete the post', async () => {
+  await expect(deletePost('post-1', users.second)).rejects.toThrow('Forbidden')
 })
 ```
 
-**Correct (data visible in test):**
+**Correct (the missing permission is visible):**
 
 ```typescript
-test('admin can delete posts', async () => {
-  // All relevant information visible
-  const admin = createUser({ role: 'admin', permissions: ['delete'] })
+import { expect, it } from 'vitest'
 
-  const result = await deletePost('post-123', admin)
-
-  expect(result.success).toBe(true)
-})
-
-test('users without delete permission cannot delete posts', async () => {
-  const user = createUser({ role: 'member', permissions: ['read'] })
-
-  await expect(deletePost('post-123', user))
-    .rejects.toThrow('Forbidden')
+it('needs the delete permission', async () => {
+  const reader = createMember({ permissions: ['read'] })
+  await expect(deletePost('post-1', reader)).rejects.toThrow('Forbidden')
 })
 ```
 
-**When fixtures are acceptable:**
-- Reference data that never changes (country codes, currencies)
-- Large datasets for performance testing
-- Seed data for integration tests (clearly documented)
+A file is fine when it is the subject, such as a sample PDF for a parser. Give it a name that says what is special: `invoice-without-total.pdf`.
 
-**Signs of mystery guests:**
-- Test fails and you have to search for data definitions
-- Changing a fixture breaks unrelated tests
-- Test name doesn't explain why a particular fixture is used
-
-Reference: [Software Testing Anti-patterns - Codepipes](https://blog.codepipes.com/testing/software-testing-antipatterns.html)
+Reference: [Obscure Test, xUnit Patterns](http://xunitpatterns.com/Obscure%20Test.html)

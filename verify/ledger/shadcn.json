@@ -1,0 +1,398 @@
+{
+  "ally-ensure-color-contrast": {
+    "verdict": "PROVEN",
+    "evidence": "Probe computes the WCAG ratios in the rule from the oklch values, checked against black/white = 21 and white/white = 1. The destructive color has 4.8:1 on white and 4.0:1 on the bg-destructive/10 tint that every generated style uses for the destructive Button and Badge; oklch(0.52 0.21 27.3) has 5.1:1 there.",
+    "source": "probes/shadcn/styles.test.ts",
+    "refuted": "Claimed that the default theme is WCAG AA compliant. Its muted-foreground on muted has 4.3:1, below 4.5:1. The examples used bare HSL channels, which the current theme cannot read, and listed destructive-foreground, which the default theme no longer has. Second pass: The list of extra pairs omitted the destructive tint, which fails in the generated light theme.",
+    "hash": "38ecb22d3773",
+    "against": null,
+    "audited": "Recomputed every ratio, and also blended the translucent tints that the components use."
+  },
+  "ally-maintain-focus-management": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on both bases: with a trigger the focus moves in, Tab wraps, Escape closes and the focus returns. Without a trigger Base UI returns it to the opener and Radix leaves it on <body> (react-dialog prevents the default and focuses only triggerRef); onCloseAutoFocus can return it. A Base UI drawer focuses its popup. vaul 1.1.2 (scratch run): the focus stays on the trigger, with autoFocus it moves to the first control.",
+    "source": "probes/shadcn/dialogs.test.tsx",
+    "refuted": "impactDescription claimed \"100% keyboard user navigation failure\", and only Radix was described. Second pass: Claimed that the focus also returns without a DialogTrigger, and the Correct example had none: in Radix the focus is lost. The old probe compared textContent, and <body> has the same text. Also claimed that a Drawer focuses the first control.",
+    "hash": "be785bbb9a09",
+    "against": null,
+    "audited": "Compared the focused element instead of its text (the old probe accepted <body>), and opened both kinds of Drawer."
+  },
+  "ally-preserve-aria-attributes": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: on both bases the open accordion trigger has aria-expanded and aria-controls, and the panel has role=\"region\" and aria-labelledby. Every block also type-checks against the registry source at shadcn 4.24.1 (scratch install, bases base and radix).",
+    "source": "probes/shadcn/primitives.test.tsx",
+    "refuted": "The label said that ARIA attributes were overridden, but the example only omits them. The Correct block worked for Radix only. Second pass: The Radix API was a comment inside the Base UI block; it is now a sentence after it.",
+    "hash": "5423c58a9b15",
+    "against": null,
+    "audited": "Read the roles from the DOM of both bases again; type-checked the block against both registry bases."
+  },
+  "ally-preserve-keyboard-navigation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: arrow keys select a tab in Radix; in Base UI they only move the focus and Enter selects (activateOnFocus is off by default). Up/Down move between accordion headers in Radix and do nothing in Base UI. Menus behave the same. Down on the last menu item wraps to the first in Base UI and stays in Radix.",
+    "source": "probes/shadcn/primitives.test.tsx",
+    "refuted": "Listed Up/Down for every accordion and implied one behavior for both libraries. Both are false for Base UI, the default base. Second pass: The table said that menus do not differ; only Base UI wraps at the ends.",
+    "hash": "d445a72912fe",
+    "against": null,
+    "audited": "Pressed Down on the last menu item and Home and End in both libraries, and made the \"does not move\" checks fail on a move."
+  },
+  "ally-provide-sr-only-labels": {
+    "verdict": "JUDGEMENT",
+    "evidence": "WCAG 2.2 success criterion 4.1.2 requires a name for every control. The Tailwind display page documents sr-only.",
+    "source": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "refuted": "Linked a Tailwind v3 page and gave invented criteria for sr-only versus aria-label (\"visible fallback if CSS fails\").",
+    "hash": "918e4436f0ee",
+    "against": null,
+    "audited": "Looked for a case where an icon button without text has a name: lucide icons are aria-hidden, and a tooltip gives a description, not a name."
+  },
+  "arch-current-cli-registry": {
+    "verdict": "PROVEN",
+    "evidence": "Ran shadcn 4.24.1: `search \"data table\"` fails (\"Registry names must start with @\"), `search @shadcn -q sidebar` works, `view data-table` returns not found, `--help` lists init|create, add, apply, docs, view, search, migrate, eject, info, mcp; `init --help` lists the bases base, radix, aria, ui-sdk. The CLI page describes eject. `add` over an existing file asks to overwrite and shows no diff, also with --yes; --diff prints the diff and writes nothing; --overwrite replaces the file.",
+    "source": "https://ui.shadcn.com/docs/cli",
+    "refuted": "Two commands failed: `search \"data table\"` has no registry, and `add data-table` names an item that does not exist (404). It also claimed that `eject` inlines registry components; eject inlines shadcn/tailwind.css and removes the shadcn dependency. Second pass: Claimed that the CLI shows a diff before it writes; it does so only with --diff.",
+    "hash": "bc66f801ed06",
+    "against": null,
+    "audited": "Ran each command of the rule with 4.24.1, also `add button` over a changed file with no flag, --yes, --dry-run, --diff and --overwrite."
+  },
+  "arch-extend-variants-with-cva": {
+    "verdict": "PROVEN",
+    "evidence": "The checker confirms that an unknown variant name is an error (@ts-expect-error in the block) while `status: string` accepts anything. The generated Badge takes its props from VariantProps<typeof badgeVariants> in both bases.",
+    "source": "node_modules/class-variance-authority/dist/index.d.ts",
+    "refuted": "The Correct block did not extend a variant: it built a second badge from a <span> with raw palette colors and dark: overrides, against the token rules of this skill. CRITICAL lowered to MEDIUM-HIGH. Second pass: The block rewrote Badge as a plain <span>, so an agent that copied it removed render (Base UI) or asChild (Radix). It now changes only the variants.",
+    "hash": "b1751e383dc5",
+    "against": null,
+    "audited": "Compared the block with the generated badge.tsx of both bases."
+  },
+  "arch-forward-refs-for-composable-components": {
+    "verdict": "PROVEN",
+    "evidence": "The checker reports TS2322 for `ref` on the Incorrect component (\"Property 'ref' does not exist\") and accepts the Correct one. The React 19 post documents ref as a prop. Every block also type-checks against the registry source at shadcn 4.24.1 (scratch install, bases base and radix).",
+    "source": "https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop",
+    "refuted": "Rated CRITICAL although the compiler reports it; lowered to HIGH. Second pass: The Correct wrapper accepted onKeyDown and then replaced it, so the handler of the caller never ran.",
+    "hash": "aea8a50ed897",
+    "against": null,
+    "audited": "Passed each element prop through the wrapper and looked for one that is lost."
+  },
+  "arch-isolate-component-variants": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The CVA page shows shared classes in the base argument and differences in variants. The Incorrect harm is plain CSS: a border color without a border width draws nothing. destructive on bg-card has 4.8:1 in the light theme.",
+    "source": "https://cva.style/docs/getting-started/variants",
+    "refuted": "Rated CRITICAL for a code-organization rule; lowered to MEDIUM. Raw palette colors replaced with theme tokens. Second pass: The error variant put text-destructive on bg-destructive/5, 4.4:1, against ally-ensure-color-contrast.",
+    "hash": "6790a19510ed",
+    "against": null,
+    "audited": "Computed the contrast of both variants."
+  },
+  "arch-preserve-radix-primitive-structure": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: DialogContent outside Dialog throws in both libraries. A Base UI menu label outside a group throws \"MenuGroupContext is missing\", a Radix label does not (data.test.tsx). The registry DropdownMenuLabel of the base style is Menu.GroupLabel. A select label outside its group throws in both libraries.",
+    "source": "probes/shadcn/dialogs.test.tsx",
+    "refuted": "Claimed that DialogContent outside Dialog only breaks the focus trap; it throws. The Correct dialog had no DialogTitle, and the list put TabsContent beside TabsTrigger. Second pass: Only named the menu label; SelectLabel outside SelectGroup throws in both libraries.",
+    "hash": "0f8c0c07c555",
+    "against": null,
+    "audited": "Rendered each part outside its parent in both libraries."
+  },
+  "arch-unified-radix-package": {
+    "verdict": "PROVEN",
+    "evidence": "radix-ui 1.9.1 lists the @radix-ui/react-* packages as exact versions, re-exports them and has sideEffects: false. A production bundle of { Dialog } from radix-ui has the same size as one from @radix-ui/react-dialog (scratch run). The Next.js docs say that Turbopack needs no optimizePackageImports.",
+    "source": "node_modules/radix-ui/package.json",
+    "refuted": "Claimed that mixing the packages \"doubles the dependency tree\"; a second copy appears only when the versions differ. Second pass: Told Next.js users to add radix-ui to optimizePackageImports; Turbopack does not need it (next/dist/docs/app/guides/local-development.md), against nextjs/build-optimize-package-imports.",
+    "hash": "4a17c005f785",
+    "against": null,
+    "audited": "Bundled one Dialog from radix-ui and from @radix-ui/react-dialog with Vite 8 and compared the output."
+  },
+  "arch-use-asChild-for-custom-triggers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a button child gives a nested button in Radix and Base UI, asChild and render do not. A Base UI Button that renders <a> gets role=\"button\"; Radix Slot keeps the link. The registry type check rejects asChild on base and render on radix. Base UI logs an error when a trigger renders a non-button while nativeButton is true.",
+    "source": "probes/shadcn/primitives.test.tsx",
+    "refuted": "Did not mention that Base UI Button must not be used for links, nor the aria and ui-sdk bases. Second pass: Omitted nativeButton={false} for a trigger that renders no <button>, and one block mixed the Base UI and the Radix link.",
+    "hash": "9e5dbaf48f82",
+    "against": null,
+    "audited": "Rendered an <a> from a Base UI button part without nativeButton, and read button.tsx for \"use client\" (none, so buttonVariants works in a Server Component)."
+  },
+  "arch-use-cn-for-class-merging": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Tailwind emits p-2 before p-6 for either class order, so the later className loses; the merge keeps the last conflicting class; a template string prints \"undefined\". The September 2026 changelog documents the cn package and the generated re-export. cn 0.5.2 gives the same results.",
+    "source": "probes/shadcn/styles.test.ts",
+    "refuted": "Described cn() as a local wrapper of clsx and tailwind-merge. Since September 2026 it is the cn package, and lib/utils.ts only re-exports it. CRITICAL lowered to HIGH.",
+    "hash": "6f109daff89e",
+    "against": null,
+    "audited": "Ran the class lists of the rule through cn 0.5.2 itself (scratch run), not only through clsx and tailwind-merge."
+  },
+  "comp-compose-with-compound-components": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: a reader of an inline object value renders again with each provider render, a reader of a boolean does not. A switch inside a wrapper with pointer-events: none still toggles with the keyboard, and a disabled switch cannot take the focus. The structure advice follows the React page on passing JSX as children.",
+    "source": "probes/shadcn/primitives.test.tsx",
+    "refuted": "The Correct block disabled the control with pointer-events-none only, so the keyboard still changed it. impactDescription claimed \"60-80%\" fewer props without a source. My first correction passed an inline object as context value, against react/rstate-context-optimization. Second pass: In the Correct block the props came after disabled, so a part with disabled={false} was active in a locked setting, and the switch had no checked and no handler, so it saved nothing.",
+    "hash": "3a50c57ce38d",
+    "against": null,
+    "audited": "Passed disabled={false} to the switch of a locked setting, and looked for the state of the switch."
+  },
+  "comp-create-reusable-form-fields": {
+    "verdict": "PROVEN",
+    "evidence": "The generic fields type-check against the base registry; only `items` is unknown to Radix, as the label says. Probe: a Base UI select shows the raw value without items. Wiring the select agrees with react-hook-form/integ-shadcn-select-wiring.",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "The select did not pass items (Base UI then shows the raw value), ref or onBlur. Second pass: The form had no submit button (two text fields without one do not submit on Enter), the error was not linked to the control, SelectField dropped disabled, and TextField accepted onChange, onBlur, value and ref and then replaced them.",
+    "hash": "998dba18b7d3",
+    "against": null,
+    "audited": "Rendered a Base UI select with and without items, tried to submit the form, and type-checked against both registry bases."
+  },
+  "comp-nest-dialogs-correctly": {
+    "verdict": "PROVEN",
+    "evidence": "Probes on both bases: a nested dialog or alert dialog closes alone on Escape and focuses its trigger; beside the open dialog Radix does not return the focus to the button; a dialog inside menu content unmounts with the menu, and one beside the menu opens from onClick (menu-dialog.test.tsx). AlertDialogAction closes the dialog in Radix; the base registry renders a plain Button, which does not.",
+    "source": "probes/shadcn/dialogs.test.tsx",
+    "refuted": "Called nested dialogs broken and moved the confirmation outside the open dialog. Nesting works in both libraries, and the recommended form was the one that loses the focus in Radix. The modal={false} advice solved nothing and was removed. Second pass: In Base UI, the default base, the confirmation stayed open after Delete. The rule and its probe also claimed that a dialog opened from a menu returns the focus to the menu trigger; in Radix it is lost.",
+    "hash": "9b209f877227",
+    "against": null,
+    "audited": "Clicked AlertDialogAction in both libraries, and compared the focused element instead of its text."
+  },
+  "comp-use-combobox-for-searchable-selects": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: typing filters objects by itemToStringLabel, Enter selects the object, and the form submits itemToStringValue. The registry has combobox for base and radix, both on Base UI. Renamed from comp-combine-command-with-popover. Without name the form submits nothing. A value that is a copy of an item is selected only with isItemEqualToValue, because the default is Object.is.",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "Taught Popover + Command by hand with role=\"combobox\" on a button, and claimed \"reduces selection time by 3-5×\". shadcn has a Combobox component for both bases. Second pass: The comment said that itemToStringValue is submitted, but the Combobox had no name, and a country that was loaded from a server was not shown as selected.",
+    "hash": "33fd1da452bd",
+    "against": null,
+    "audited": "Passed a copy of an item as value and submitted the form with and without a name."
+  },
+  "comp-use-drawer-for-mobile-modals": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Chrome, 1280x600, base-nova classes: a dialog with a 900px form starts 184px above the window and cannot scroll; with the scroll region it fits. The drawer page documents the responsive pair and the scrollable region, and DrawerContent is capped to the viewport. vaul 1.1.2 leaves the focus on the trigger without autoFocus (scratch run).",
+    "source": "https://ui.shadcn.com/docs/components/base/drawer#responsive",
+    "refuted": "impactDescription claimed \"reduces touch distance by 40-60%\" without a source. The example used a drawer for a delete confirmation, where AlertDialog belongs. MEDIUM lowered to LOW-MEDIUM. Second pass: The Dialog branch of the Correct block had the defect that the Incorrect block shows: a tall form is cut off in a short window.",
+    "hash": "71dbf2a02d7a",
+    "against": null,
+    "audited": "Measured the dialog in Chrome in a short window, and opened the Radix drawer (vaul) with the keyboard."
+  },
+  "comp-use-slot-pattern-for-flexibility": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Slot.Root and useRender both render the caller's <a> with the merged class; without them a <span> is rendered. Both refs get the <a>, and both class names are on it.",
+    "source": "probes/shadcn/primitives.test.tsx",
+    "refuted": "Taught the same thing as comp-compose-with-compound-components (named parts instead of props) and did not mention Slot. The content-area advice now lives there, and this rule covers asChild and render for your own components.",
+    "hash": "c6d723da7638",
+    "against": null,
+    "audited": "Merged a ref and a class on both sides in both libraries."
+  },
+  "data-empty-states-with-guidance": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article gives three functions of an empty state: system status, learnability and direct pathways to key tasks. The registry has the Empty components used here.",
+    "source": "https://www.nngroup.com/articles/empty-state-interface-design/",
+    "refuted": "impactDescription claimed \"increases user action rate by 2-4×\" without a source. Hand-written markup replaced by Empty.",
+    "hash": "8ba7a10c1176",
+    "against": null,
+    "audited": "Looked for a state that the block reports wrongly: the block receives loaded tasks, and the last sentence excludes a failed request; the parts exist in both registries."
+  },
+  "data-paginate-server-side": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on table-core 9.3.4: with manualPagination and rowCount 7, three rows of a page stay and getPageCount() is 3. Without data getPageCount() is 0.",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "Used the v8 API (useReactTable, getCoreRowModel), which @tanstack/react-table 9 does not export, and an untyped response. The Correct block ignored the query error, against tanstack-query/error-display-patterns. Second pass: The pager showed \"Page 1 of 0\" while the first page loaded, and \"Page 2 of 0\" after an error.",
+    "hash": "ea4c238f4dd1",
+    "against": null,
+    "audited": "Rendered the pager before the first page arrives and after an error."
+  },
+  "data-use-skeleton-loading-states": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article recommends a placeholder or skeleton that reserves the space, so that the content does not shift the page. ARIA22 puts the message text inside the role=\"status\" element (https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22).",
+    "source": "https://web.dev/articles/optimize-cls",
+    "refuted": "Claimed that a skeleton reduces the perceived load time, without a source. AvatarImage had no alt text and no fallback, and the user could be undefined after a failure. Second pass: The status region had only an aria-label and no text, so it had nothing to announce. It now has sr-only text, as WCAG technique ARIA22 describes. Audit: The status element was mounted together with its text, which ARIA22 excludes, so a screen reader can stay silent.",
+    "hash": "3c390794dbda",
+    "against": null,
+    "audited": "Read ARIA22, check 1: the container has the status role before the message occurs."
+  },
+  "data-use-tanstack-table-for-complex-tables": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 9.3.4: string columns sort case-sensitively without registered sortFns and correctly with them; getVisibleCells exists only with columnVisibilityFeature. The block type-checks against the installed package. Three clicks give ascending, descending and unsorted, and aria-sort follows. The package exports no useReactTable and no get*RowModel.",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "Every call was the v8 API: useReactTable and the get*RowModel functions are not exported by v9. impactDescription claimed \"eliminates 200-500 lines\" without a source.",
+    "hash": "162716627f20",
+    "against": null,
+    "audited": "Ran the header, aria-sort and three clicks of the block, and listed the exports of 9.3.4."
+  },
+  "data-virtualize-large-lists": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a list of 10,000 with a 600px viewport and 40px rows mounts 20 rows. measureElement and data-index are in the installed types. An inline getItemKey is called 10,000 times in each render, a stable one is not. The Virtualizer API page also advises to memoize it.",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "Claimed \"10-100× rendering performance\" and thresholds of 50 and 100 items without a source. The rows had a fixed estimated height, so wrapped text overlapped. Second pass: The Correct block passed an inline getItemKey, so each render rebuilt the layout of all rows.",
+    "hash": "fe1c32b706cd",
+    "against": null,
+    "audited": "Counted the getItemKey calls in one render of a mounted list."
+  },
+  "form-handle-async-validation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with mode onBlur or onTouched the resolver removes a setError message on blur, with the default mode it stays; handleSubmit drops it and an error set inside onSubmit stays. A check that is pending at submit runs after the insert and reports the name of the user as taken; cancel() prevents it.",
+    "source": "probes/shadcn/forms.test.tsx",
+    "refuted": "The Correct block used mode: \"onBlur\", so \"Username already taken\" disappeared as soon as the user left the field. Second pass: The Correct form did not cancel the pending check, so a user who submitted fast saw \"Username already taken\" for the own new account. A failed request was an unhandled rejection, there was no submit button, and the first of two answers hid the spinner of the second.",
+    "hash": "e5190d71503a",
+    "against": null,
+    "audited": "Submitted while a debounced check was pending, let a request fail, and ran the blur case in onTouched too."
+  },
+  "form-reset-form-state-correctly": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: reset() inside a sync or async onSubmit clears the values and isSubmitted, and reset(saved) gives isDirty false. `values` with keepDirtyValues agrees with react-hook-form/formcfg-async-default-values and its probe.",
+    "source": "probes/shadcn/forms.test.tsx",
+    "refuted": "The edit form called reset() in an effect, which overwrites what the user typed when the data arrives or is fetched again. It now passes the data to `values`.",
+    "hash": "bcda07860444",
+    "against": null,
+    "audited": "Failed the request once and then let it succeed: the text stayed, then the form was empty and the root error was gone."
+  },
+  "form-show-validation-errors-correctly": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: before the first submit, onBlur keeps the error while the user corrects the value; onTouched clears it. Agrees with react-hook-form/formcfg-validation-mode.",
+    "source": "probes/shadcn/forms.test.tsx",
+    "refuted": "Recommended mode \"onBlur\" with reValidateMode \"onChange\" and claimed that the error updates as the user fixes it. reValidateMode applies only after a submit, so the error stays.",
+    "hash": "d2a40ba29773",
+    "against": null,
+    "audited": "Compared the shown error after typing, blur and correction in each mode; the sequence differs for onBlur and onTouched, so the probe can fail."
+  },
+  "form-use-react-hook-form-integration": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with type=\"email\" and no noValidate the submit event never fires, so no schema error shows. The registry FieldError renders role=\"alert\" and passes id on. `shadcn view form` returns an item without files. The blocks type-check against both bases.",
+    "source": "probes/shadcn/forms.test.tsx",
+    "refuted": "impactDescription claimed that it \"eliminates re-renders\"; Controller re-renders its field on every keystroke. The harm that the pattern prevents is missing labels and unannounced errors. Second pass: With type=\"email\" the browser stopped the submit, so the FieldError of the example never showed for a wrong address. The label of the Incorrect block named an unlinked error, but the Correct block did not link it either.",
+    "hash": "87f0914df525",
+    "against": null,
+    "audited": "Submitted an invalid address with the native validation active."
+  },
+  "form-use-zod-for-schema-validation": {
+    "verdict": "PROVEN",
+    "evidence": "The checker accepts the form with separate input and output types (useForm<Input, unknown, Output>) and z.coerce.number<string>(). That \"\" coerces to 0 is proven in the zod skill (probes/zod). z.url() accepts javascript: and z.httpUrl() does not (zod skill).",
+    "source": "node_modules/@hookform/resolvers/zod/dist/zod.d.ts",
+    "refuted": "impactDescription claimed that it \"eliminates runtime type errors\". The age message \"Enter your age\" could never appear for an empty input, because \"\" becomes 0. Second pass: The website field used z.url(), which accepts javascript: URLs, against zod/schema-string-validations.",
+    "hash": "6fbc9658eb9e",
+    "against": null,
+    "audited": "Compared the schema with zod/schema-string-validations."
+  },
+  "perf-avoid-unnecessary-rerenders-in-forms": {
+    "verdict": "PROVEN",
+    "evidence": "The react-hook-form probe counts the renders: watch at the root re-renders the form, useWatch only the child. The blocks type-check.",
+    "source": "probes/react-hook-form/sub-usewatch-over-watch.test.tsx",
+    "refuted": "Offered watch() at form level as an alternative, against react-hook-form/sub-usewatch-over-watch. The blocks contained `render={...}`, which does not parse. Second pass: The Correct form had two text fields and no submit button, so nobody could submit it.",
+    "hash": "450fa5a5069d",
+    "against": null,
+    "audited": "Tried to submit the form of the Correct block, and read the render counts of the react-hook-form probe."
+  },
+  "perf-debounce-search-inputs": {
+    "verdict": "PROVEN",
+    "evidence": "The tanstack-query probe shows that the signal aborts after a key change only when queryFn reads it. use-debounce and keepPreviousData type-check. With keepPreviousData always on, a cleared search keeps the old results, because a disabled query still gets placeholder data (probes/shadcn/data.test.tsx).",
+    "source": "probes/shadcn/data.test.tsx",
+    "refuted": "The Incorrect block compiled and its comment named no harm. The hand-written debounce hook was replaced by use-debounce, which the async validation rule already uses. The Correct block ignored the query error, against tanstack-query/error-display-patterns. Second pass: In the Correct block the results of the last search stayed on the screen after the user cleared the input.",
+    "hash": "80c72bb3b419",
+    "against": null,
+    "audited": "Cleared the input after a search."
+  },
+  "perf-lazy-load-heavy-components": {
+    "verdict": "PROVEN",
+    "evidence": "The bundled Next.js docs show dynamic() with loading and state that ssr: false is only for Client Components. The checker rejects a lazy() call without a default export.",
+    "source": "https://nextjs.org/docs/app/guides/lazy-loading",
+    "refuted": "Claimed \"reduces initial bundle by 30-50%\" and a 50KB threshold without a source, invented the component sizes, passed a module without a default export, and linked the Pages Router page. Second pass: The React block rendered the editor at once, so it did not wait until the user opens it.",
+    "hash": "f227de0a56bc",
+    "against": null,
+    "audited": "Checked when each block starts the import."
+  },
+  "perf-memoize-expensive-renders": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch run with babel-plugin-react-compiler 1.0.0 and 100 rows: after a selection, the inline arrow renders the content of all 100 rows, with or without the compiler; with the stable setSelectedId the compiled list renders 2. react/memo-react-memo has the probe for memo. The bundled Next.js page documents reactCompiler and the plugin install.",
+    "source": "probes/react/memo-react-memo.test.tsx",
+    "refuted": "Told agents to use memo for lists of \"10+ items\" by hand and did not mention React Compiler. MEDIUM lowered to LOW-MEDIUM. Second pass: Said that with React Compiler the component can stay as it is. The compiler caches the result of map() as one value, so each selection still rendered every row. It also said that the compiler caches at build time, and the selected row was marked by color only.",
+    "hash": "6ebc56e390d5",
+    "against": null,
+    "audited": "Compiled the example with babel-plugin-react-compiler and counted the renders of 100 rows."
+  },
+  "perf-optimize-icon-imports": {
+    "verdict": "PROVEN",
+    "evidence": "lucide-react 1.94.0 has sideEffects: false and exports \"./icons/*\" with types. lucide-react/icons/check resolves; lucide-react/dist/esm/icons/check does not (ERR_MODULE_NOT_FOUND, the file ends in .mjs). Next.js lists lucide-react in the default optimizePackageImports, and its local-development guide says that Turbopack needs no configuration.",
+    "source": "node_modules/lucide-react/package.json",
+    "refuted": "Said that the dist/esm path resolves to `any`; the exports map blocks it, so it does not resolve. Named Rollup as the Vite bundler; Vite 8 uses Rolldown. MEDIUM lowered to LOW-MEDIUM. Second pass: Said that the exports map does not contain dist/esm; it has \"./dist/*\", and the path fails because the extension is missing. The optimizePackageImports block omitted that Turbopack does not need it, against vercel-react-best-practices/bundle-barrel-imports.",
+    "hash": "0df9d9129115",
+    "against": null,
+    "audited": "Resolved each import path with Node, and compared the Next.js advice with the bundled docs."
+  },
+  "state-colocate-state-with-components": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The article explains why state far from its UI is harder to maintain. The registry type check confirms the Accordion props of both bases.",
+    "source": "https://kentcdodds.com/blog/colocation",
+    "refuted": "The Correct block kept state in a component that the primitive already holds. CartProvider had an untyped children prop. Second pass: The Radix comment used type=\"multiple\", but the Base UI block opens one section at a time.",
+    "hash": "ed48e89e91a6",
+    "against": null,
+    "audited": "Compared the Base UI and the Radix form: same open section, same single mode; type-checked both."
+  },
+  "state-lift-state-to-appropriate-level": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page tells you to move shared state to the closest common parent. The context page recommends props and children before context. Chrome, base-nova classes: the 48px image in a default Button (32px) overflows it by 8px; with h-auto p-1 it fits.",
+    "source": "https://react.dev/learn/sharing-state-between-components",
+    "refuted": "Labelled isolated state as \"prop drilling\", and the thumbnail buttons had no accessible name. Second pass: The thumbnails overflowed their buttons, and after the images changed the page showed no selected image.",
+    "hash": "84910f381e4b",
+    "against": null,
+    "audited": "Measured the thumbnails in Chrome, and changed the images after a selection."
+  },
+  "state-prefer-uncontrolled-for-simple-inputs": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page reads the form with FormData in the submit handler. The block type-checks against @types/react 19.3.4, where FormEvent is deprecated for submit handlers.",
+    "source": "https://react.dev/reference/react-dom/components/input#reading-the-input-values-when-submitting-a-form",
+    "refuted": "Used the deprecated React.FormEvent and inputs without a label.",
+    "hash": "ee6ba1568eab",
+    "against": null,
+    "audited": "Submitted the form with Enter and read the value: the handler gets the typed text."
+  },
+  "state-use-controlled-dialog-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on both bases: when closing clears the item, the form is gone while the dialog is still mounted for its exit animation; with a separate open state it stays. A dialog opened by a plain button returns the focus to it in Base UI; in Radix the focus is on <body>, unless onCloseAutoFocus returns it.",
+    "source": "probes/shadcn/dialogs.test.tsx",
+    "refuted": "The first Correct block mounted one controlled dialog per row; only its \"alternative\" used one dialog. No dialog had a title. Second pass: The Correct block cleared the item to close the dialog, so the form disappeared before the dialog. It also lost the focus in Radix, and the old probe accepted <body> as the button.",
+    "hash": "701d7b1e9d15",
+    "against": null,
+    "audited": "Kept an exit animation running after the close, and compared the focused element instead of its text."
+  },
+  "style-avoid-important-overrides": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The Tailwind page reserves the important modifier for cases with \"no other means of managing the specificity\". Probe styles.test.ts shows that the merge keeps the last conflicting class. cn keeps both `bg-warning!` and a later `bg-primary`, so the important one wins; a later `bg-primary!` replaces it. The generated Button has hover:bg-primary/80.",
+    "source": "https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier",
+    "refuted": "Rated HIGH; lowered to MEDIUM. The example used a brand token that no rule defines. Second pass: Said that no caller can change the colors again; an important class can. The hover class of the generated Button is /80, not /90. Audit: Did not say that bg-warning needs a token.",
+    "hash": "70e7b75cb3b1",
+    "against": null,
+    "audited": "Compiled bg-warning without a warning token: no CSS, and the merge has already removed bg-primary."
+  },
+  "style-consistent-spacing-scale": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The published base-nova card has py-(--card-spacing) on Card and px-(--card-spacing) on CardHeader, so p-5 adds to it, and it has size=\"sm\". The official shadcn skill prefers gap to space-y.",
+    "source": "https://ui.shadcn.com/r/styles/base-nova/card.json",
+    "refuted": "The Correct block added p-6 to Card and pb-4 to CardHeader, on top of the padding of the current Card, and recommended space-y-*. The reference was a Tailwind v3 page. HIGH lowered to MEDIUM. Second pass: The Avatar had no image and no fallback, so it showed an empty circle.",
+    "hash": "99a91f5c9d29",
+    "against": null,
+    "audited": "Read the paddings of the generated Card and the source of the generated Avatar, which draws nothing without an image or a fallback."
+  },
+  "style-dark-mode-support": {
+    "verdict": "PROVEN",
+    "evidence": "Chromium 159: background-color from `--background: 0 0% 100%` computes to transparent, and oklch() works. Probe: the theme mapping emits background-color: var(--background) without hsl(). next-themes types resolvedTheme separately from theme.",
+    "source": "probes/shadcn/styles.test.ts",
+    "refuted": "The Correct block defined HSL channels, which make every token transparent in the current theme. The toggle compared `theme`, which is \"system\" by default, so the first click did nothing on a dark system. The claim about eye strain had no source.",
+    "hash": "1273ee34fe74",
+    "against": null,
+    "audited": "Read next-themes 0.4.6: the default attribute is data-theme, so attribute=\"class\" is needed, and theme stays \"system\" while resolvedTheme gives the color mode."
+  },
+  "style-responsive-design-patterns": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Tailwind docs: unprefixed utilities apply to all widths, prefixed ones from the breakpoint up. The registry Table wraps itself in a container with overflow-x-auto.",
+    "source": "https://tailwindcss.com/docs/responsive-design",
+    "refuted": "impactDescription quoted \"50%+ of traffic\" without a source. The Correct block added a second scroll container and named the row type TableRow, which hides the component. HIGH lowered to MEDIUM.",
+    "hash": "33aa546b85fb",
+    "against": null,
+    "audited": "Measured both tables in Chrome at 390px: the Incorrect one scrolls sideways and its amount is outside the window, the Correct one fits."
+  },
+  "style-use-css-variables-for-theming": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The theming page recommends CSS variables with semantic background and foreground pairs, and lists the tokens that have a pair.",
+    "source": "https://ui.shadcn.com/docs/theming",
+    "refuted": "The Correct block repeated bg-card and border-border, which Card already sets.",
+    "hash": "00d0019d4273",
+    "against": null,
+    "audited": "Compared the list of pairs and single tokens with the token table of the theming page, and computed text-destructive on a card (4.8:1)."
+  },
+  "style-use-tailwind-theme-extend": {
+    "verdict": "PROVEN",
+    "evidence": "The Tailwind 4.3.5 compiler emits the raw variable for an @theme inline token (probe). The example is the one from the shadcn theming page. Naming by role agrees with tailwind/theme-semantic-tokens.",
+    "source": "probes/shadcn/styles.test.ts",
+    "refuted": "The impact line called the rule a consistency matter; the harm is that an unknown token generates no utility. The example token `brand` was replaced by a role, `warning`.",
+    "hash": "1d3e97a1784a",
+    "against": null,
+    "audited": "Compiled bg-warning without the mapping (no utility) and with it (the oklch color in Chrome), and computed both warning pairs (9.0:1)."
+  }
+}

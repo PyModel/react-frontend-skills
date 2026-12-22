@@ -1,25 +1,30 @@
 ---
-title: Import graphql from msw/graphql
+title: Import from the Dedicated Entrypoints
 impact: MEDIUM
-impactDescription: graphql is not exported from the root; a root import fails
+impactDescription: graphql is missing from the root, and one import style keeps handler files consistent
 tags: setup, imports, entrypoints, esm
 ---
 
-## Import graphql from msw/graphql
+## Import from the Dedicated Entrypoints
 
-`graphql` is not exported from `'msw'`, so a root import of it fails. Import it from `'msw/graphql'`. `http`, `HttpResponse`, `ws`, `sse`, `delay`, `bypass` and `passthrough` import from `'msw'` as normal.
+MSW documents one entrypoint per namespace. The root `'msw'` still re-exports `http`, `HttpResponse`, `ws`, `sse` and the utilities, but it does not export `graphql`, so a root import of it fails.
 
 **Incorrect (graphql from the root):**
 
 ```typescript
-import { graphql } from 'msw'  // not exported from the root
+import { graphql, http, HttpResponse } from 'msw'
 ```
 
-**Correct (graphql from its entrypoint):**
+**Correct (one entrypoint per namespace):**
 
 ```typescript
-import { http, HttpResponse, ws, sse, delay, bypass, passthrough } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 import { graphql } from 'msw/graphql'
+import { ws } from 'msw/ws'
+import { sse } from 'msw/sse'
+import { delay } from 'msw/utils/delay'
+import { bypass } from 'msw/utils/bypass'
+import { passthrough } from 'msw/utils/passthrough'
 
 // Setup APIs
 import { setupServer } from 'msw/node'
@@ -28,7 +33,8 @@ import { setupWorker } from 'msw/browser'
 
 **Notes:**
 
-- GraphQL types come from `'msw/graphql'`.
+- Import `getResponse`, `matchRequestUrl`, and types such as `RequestHandler`, `AnyHandler` and `DefaultBodyType` from the root.
+- `msw/graphql` imports the `graphql` package, an optional peer dependency. Install it in the project.
 - MSW is ESM-only; the test runner must be able to load ESM packages.
 
-Reference: [MSW API](https://mswjs.io/docs/api)
+Reference: [MSW 3 imports](https://mswjs.io/docs/migrations/2.x-to-3.x#imports)

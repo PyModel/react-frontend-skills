@@ -1,7 +1,7 @@
 ---
 title: Validate Forms on Server with Actions
 impact: MEDIUM
-impactDescription: secure validation, consistent error handling
+impactDescription: rejects invalid input that bypasses the client
 tags: form, validation, server-actions, security
 ---
 
@@ -48,6 +48,7 @@ const signupSchema = z.object({
 
 type State = {
   errors?: { email?: string[]; password?: string[] }
+  email?: string
   success?: boolean
 }
 
@@ -58,7 +59,12 @@ export async function signup(prevState: State, formData: FormData): Promise<Stat
   })
 
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors }
+    // React resets the form after the action, so return the value to keep.
+    // Never return the password.
+    return {
+      errors: z.flattenError(result.error).fieldErrors,
+      email: String(formData.get('email') ?? '')
+    }
   }
 
   await createUser(result.data)
@@ -72,15 +78,16 @@ import { useActionState } from 'react'
 import { signup } from './actions'
 
 function SignupForm() {
-  const [state, formAction] = useActionState(signup, {})
+  const [{ errors, email, success }, formAction] = useActionState(signup, {})
+  if (success) return <p role="status">Account created</p>
 
   return (
     <form action={formAction}>
-      <input name="email" type="email" />
-      {state.errors?.email && <p className="error">{state.errors.email[0]}</p>}
+      <label>Email <input name="email" type="email" defaultValue={email} aria-invalid={!!errors?.email} /></label>
+      {errors?.email && <p role="alert">{errors.email[0]}</p>}
 
-      <input name="password" type="password" />
-      {state.errors?.password && <p className="error">{state.errors.password[0]}</p>}
+      <label>Password <input name="password" type="password" aria-invalid={!!errors?.password} /></label>
+      {errors?.password && <p role="alert">{errors.password[0]}</p>}
 
       <button>Sign Up</button>
     </form>

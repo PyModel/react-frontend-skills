@@ -1,20 +1,19 @@
 ---
 title: Use the Generated Primitive's Composition API
 impact: CRITICAL
-impactDescription: avoids nested interactive elements while preserving primitive behavior
+impactDescription: avoids nested buttons, and props that the project's primitive library ignores
 tags: arch, radix, base-ui, asChild, render, composition, triggers
 ---
 
 ## Use the Generated Primitive's Composition API
 
-Current shadcn projects can be generated for Radix UI or Base UI. Inspect the checked-in component implementation or project configuration before composing a custom trigger:
+A trigger renders its own `<button>`. To use your own element, tell the trigger to render as that element. The prop depends on the primitive library of the project: read `base` from `npx shadcn@latest info`, or look at the imports in `components/ui`.
 
-- Radix variants commonly use `asChild`.
-- Base UI variants commonly use a `render` element prop.
+- **Base UI** (`@base-ui/react`, the default for new projects): `render`
+- **Radix** (`radix-ui`): `asChild`
+- **React Aria** and **UI SDK**: read `npx shadcn@latest docs <component>` first
 
-Do not mix the two APIs.
-
-**Incorrect (nested interactive elements):**
+**Incorrect (a button inside a button is invalid HTML):**
 
 ```tsx
 <DropdownMenuTrigger>
@@ -22,19 +21,7 @@ Do not mix the two APIs.
 </DropdownMenuTrigger>
 ```
 
-If both components render `<button>`, this creates invalid nested interactive content.
-
-**Correct (use the generated primitive's composition API):**
-
-**Radix-generated component:**
-
-```tsx
-<DropdownMenuTrigger asChild>
-  <Button variant="ghost">Account</Button>
-</DropdownMenuTrigger>
-```
-
-**Base UI-generated component:**
+**Correct (Base UI):**
 
 ```tsx
 <DropdownMenuTrigger render={<Button variant="ghost" />}>
@@ -42,8 +29,28 @@ If both components render `<button>`, this creates invalid nested interactive co
 </DropdownMenuTrigger>
 ```
 
-The custom component must forward the props and ref required by the underlying primitive. Verify the rendered element, keyboard behavior, accessible name, focus restoration, and event composition after wrapping it.
+**Correct (Radix):**
 
-References:
-- [shadcn Radix dropdown menu](https://ui.shadcn.com/docs/components/radix/dropdown-menu)
-- [shadcn Base UI dropdown menu](https://ui.shadcn.com/docs/components/base/dropdown-menu)
+```tsx
+<DropdownMenuTrigger asChild>
+  <Button variant="ghost">Account</Button>
+</DropdownMenuTrigger>
+```
+
+A component of your own in this position must spread its props and `ref` onto the element. If it does not render a `<button>`, set `nativeButton={false}` on the Base UI trigger.
+
+**A link that looks like a button:** in Base UI, `Button` always sets `role="button"`, so `<Button render={<a />}>` is announced as a button. Style the link instead. In Radix, `<Button asChild>` keeps the link role.
+
+```tsx
+// Base UI
+<Link href="/docs" className={buttonVariants({ variant: "outline" })}>Read the docs</Link>
+```
+
+```tsx
+// Radix
+<Button asChild variant="outline">
+  <Link href="/docs">Read the docs</Link>
+</Button>
+```
+
+Reference: [Base UI button as link](https://ui.shadcn.com/docs/components/base/button#as-link) · [Radix dropdown menu](https://ui.shadcn.com/docs/components/radix/dropdown-menu) · [Base UI dropdown menu](https://ui.shadcn.com/docs/components/base/dropdown-menu)

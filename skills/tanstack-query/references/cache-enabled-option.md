@@ -1,5 +1,5 @@
 ---
-title: Use enabled for Conditional Queries
+title: Use enabled or skipToken for Conditional Queries
 impact: HIGH
 impactDescription: prevents invalid requests, enables dependent queries
 tags: cache, enabled, conditional, dependent-queries
@@ -11,7 +11,7 @@ Queries run when mounted by default. Use `enabled` to pause based on runtime sta
 
 **Incorrect (query runs with undefined parameter):**
 
-```typescript
+```tsx
 function UserProfile({ userId }: { userId?: string }) {
   // Runs immediately, even when userId is undefined!
   const { data } = useQuery({
@@ -24,18 +24,19 @@ function UserProfile({ userId }: { userId?: string }) {
 
 **Correct (skipToken keeps the query function type-safe):**
 
-```typescript
+```tsx
 import { skipToken, useQuery } from '@tanstack/react-query'
 
 function UserProfile({ userId }: { userId?: string }) {
-  const { data, isPending } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ['user', userId],
     queryFn: userId ? () => fetchUser(userId) : skipToken,
   })
 
   if (!userId) return <div>Select a user</div>
-  if (isPending) return <Skeleton />
-  return <div>{data.name}</div>
+  if (data) return <div>{data.name}</div>
+  if (error) return <div>{error.message}</div>
+  return <Skeleton />
 }
 ```
 
@@ -49,11 +50,11 @@ function UserProjects({ userId }: { userId: string }) {
     queryFn: () => fetchUser(userId),
   })
 
-  // Second query: depends on user's organizationId
+  // Second query: depends on the user's organizationId
+  const organizationId = user?.organizationId
   const { data: projects } = useQuery({
-    queryKey: ['projects', user?.organizationId],
-    queryFn: () => fetchProjects(user!.organizationId),
-    enabled: !!user?.organizationId, // Wait for user data
+    queryKey: ['projects', organizationId],
+    queryFn: organizationId ? () => fetchProjects(organizationId) : skipToken, // Wait for user data
   })
 }
 ```
@@ -69,8 +70,9 @@ const { data: experiments } = useQuery({
 ```
 
 **Behavior notes:**
-- A disabled query with no cached data starts in `status: 'pending'` and `fetchStatus: 'idle'`; use both when distinguishing "not started" from active loading.
-- `refetch()` cannot execute a query whose `queryFn` is `skipToken`; use `enabled` if imperative refetch is part of the contract.
+- A disabled query with no cached data has `isPending: true` and `fetchStatus: 'idle'`. Use `isLoading` (`isPending && isFetching`) for a spinner that must not appear while the query is disabled.
+- `invalidateQueries` does not refetch a disabled query.
+- `refetch()` fails for a query whose `queryFn` is `skipToken`; use `enabled: false` if you call `refetch()`.
 - Prefer restructuring the API to remove dependent waterfalls when both resources can be fetched together.
 
 Reference: [TanStack Query disabling/pausing queries](https://tanstack.com/query/latest/docs/framework/react/guides/disabling-queries)

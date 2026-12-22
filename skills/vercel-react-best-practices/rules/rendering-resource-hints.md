@@ -9,7 +9,7 @@ tags: rendering, preload, preconnect, prefetch, resource-hints
 
 **Impact: HIGH (reduces load time for critical resources)**
 
-React DOM provides APIs to hint the browser about resources it will need. These are especially useful in server components to start loading resources before the client even receives the HTML.
+React DOM provides APIs to hint the browser about resources it will need. These are especially useful in server components: the hints are sent at the start of the HTML, so the browser starts loading before it reaches the elements that need the resources.
 
 - **`prefetchDNS(href)`**: Resolve DNS for a domain you expect to connect to
 - **`preconnect(href)`**: Establish connection (DNS + TCP + TLS) to a server
@@ -25,7 +25,8 @@ import { preconnect, prefetchDNS } from 'react-dom'
 
 export default function App() {
   prefetchDNS('https://analytics.example.com')
-  preconnect('https://api.example.com')
+  // fetch() without credentials cannot reuse a connection opened without crossOrigin
+  preconnect('https://api.example.com', { crossOrigin: 'anonymous' })
 
   return <main>{/* content */}</main>
 }
@@ -36,15 +37,15 @@ export default function App() {
 ```tsx
 import { preload, preinit } from 'react-dom'
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Preload font file
   preload('/fonts/inter.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
 
   // Fetch and apply critical stylesheet immediately
-  preinit('/styles/critical.css', { as: 'style' })
+  preinit('/styles/critical.css', { as: 'style', precedence: 'high' })
 
   return (
-    <html>
+    <html lang="en">
       <body>{children}</body>
     </html>
   )
@@ -63,7 +64,7 @@ function Navigation() {
 
   return (
     <nav>
-      <a href="/dashboard" onMouseEnter={preloadDashboard}>
+      <a href="/dashboard" onMouseEnter={preloadDashboard} onFocus={preloadDashboard}>
         Dashboard
       </a>
     </nav>

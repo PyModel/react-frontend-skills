@@ -1,23 +1,21 @@
 ---
 title: Simulate Error Responses Correctly
 impact: HIGH
-impactDescription: Validates error handling; catches missing error states in UI
+impactDescription: a mocked error only reaches the error path when its status, or a rejected fetch, says so
 tags: response, error, status, network-error, HttpResponse
 ---
 
 ## Simulate Error Responses Correctly
 
-Use proper HTTP status codes and `HttpResponse.error()` for network errors. Different error types require different handling in your application, and correct simulation ensures your error handling works.
+Return a real HTTP status for a server error, and `HttpResponse.error()` for a request that never got a response. They take different paths: `fetch` resolves with `ok: false` for a 500, and rejects with a `TypeError` for a network error.
 
-**Incorrect (ambiguous error responses):**
+**Incorrect (both answer 200, so the app takes its success path):**
 
 ```typescript
-// Unclear what type of error this represents
 http.get('/api/user', () => {
   return HttpResponse.json({ error: 'Something went wrong' })
 })
 
-// Missing status code - defaults to 200!
 http.get('/api/user', () => {
   return new HttpResponse('Error occurred')
 })
@@ -71,7 +69,7 @@ http.get('/api/data', () => {
 
 // Network error (connection failure, DNS failure, etc.)
 http.get('/api/user', () => {
-  return HttpResponse.error()  // Causes fetch to reject
+  return HttpResponse.error()  // fetch rejects with a TypeError
 })
 ```
 
@@ -104,7 +102,4 @@ it('handles network failure gracefully', async () => {
 })
 ```
 
-**When NOT to use this pattern:**
-- Happy path tests should use success responses
-
-Reference: [MSW HttpResponse API](https://mswjs.io/docs/api/http-response)
+Reference: [Error responses](https://mswjs.io/docs/http/mocking-responses/error-responses), [Network errors](https://mswjs.io/docs/http/mocking-responses/network-errors)

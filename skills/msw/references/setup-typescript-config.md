@@ -1,74 +1,52 @@
 ---
-title: Configure TypeScript for MSW
-impact: CRITICAL
-impactDescription: TypeScript 5.9+ required; incorrect config causes type errors
-tags: setup, typescript, configuration, types, compiler
+title: Type Handlers with Generics
+impact: MEDIUM
+impactDescription: without a body type, request.json() is a union that cannot be destructured or spread under strict
+tags: setup, typescript, types, generics, tsconfig
 ---
 
-## Configure TypeScript for MSW
+## Type Handlers with Generics
 
-MSW requires TypeScript 5.9+ (optional peer dependency `typescript: >=5.9.x`) for proper type inference. Its subpath entrypoints (`msw/http`, `msw/graphql`, …) resolve only through package `exports`, so `moduleResolution` must be `bundler` (with `module: "ESNext"` or `"preserve"`), or `node16`/`nodenext` with the matching `module` value (`node16` with `node16`, `nodenext` with `nodenext`).
+`http.*` handlers take three type arguments: path parameters, request body and response body. Use `never` for one you do not need. Without a body type, `request.json()` resolves to `DefaultBodyType` (object, string, number, boolean or null), so reading a property is a type error.
 
-**Incorrect (missing or incompatible config):**
-
-```json
-// tsconfig.json - missing moduleResolution
-{
-  "compilerOptions": {
-    "target": "ES2020",
-    "module": "ESNext"
-    // No moduleResolution - imports fail to resolve
-  }
-}
-```
-
-```typescript
-// Type errors due to incorrect resolution
-import { http, HttpResponse } from 'msw/http'
-// Error: Cannot find module 'msw/http' or its corresponding type declarations
-```
-
-**Correct (proper TypeScript configuration):**
-
-```json
-// tsconfig.json
-{
-  "compilerOptions": {
-    "target": "ES2020",
-    "module": "ESNext",
-    "moduleResolution": "bundler", // or "node16" / "nodenext"
-    "esModuleInterop": true,
-    "strict": true,
-    "skipLibCheck": true
-  }
-}
-```
-
-**Typed handlers with proper inference:**
+**Incorrect (untyped request body):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
-
-interface User {
-  id: string
-  name: string
-  email: string
-}
 
 export const handlers = [
-  http.get<{ id: string }, never, User>('/api/user/:id', ({ params }) => {
-    // params.id is typed as string
-    return HttpResponse.json({
-      id: params.id,
-      name: 'John Doe',
-      email: 'john@example.com',
-    })
+  http.post('/api/user', async ({ request }) => {
+    const { name } = await request.json()
+    return HttpResponse.json({ id: '1', name })
   }),
 ]
 ```
 
-**When NOT to use this pattern:**
-- JavaScript-only projects don't need TypeScript configuration
-- `moduleResolution: "node"` (node10) ignores `exports` and cannot resolve the subpaths
+**Correct (params, request body and response body):**
 
-Reference: [MSW Getting started](https://mswjs.io/docs/quick-start)
+```typescript
+import { http, HttpResponse } from 'msw/http'
+
+interface CreateUserBody {
+  name: string
+}
+
+interface CreatedUser {
+  id: string
+  name: string
+}
+
+export const handlers = [
+  http.get<{ id: string }, never, CreatedUser>('/api/user/:id', ({ params }) => {
+    return HttpResponse.json({ id: params.id, name: 'John' })
+  }),
+  http.post<never, CreateUserBody, CreatedUser>('/api/user', async ({ request }) => {
+    const { name } = await request.json()
+    return HttpResponse.json({ id: '1', name }, { status: 201 })
+  }),
+]
+```
+
+**tsconfig:** MSW needs TypeScript 5.9 or later and no compiler option of its own. Its subpaths (`msw/http`, `msw/graphql`) resolve through package `exports`, which every `moduleResolution` in TypeScript 7 reads. MSW is ESM-only, so with `module: "node16"` or `"node18"` the importing package also needs `"type": "module"`.
+
+Reference: [Using with TypeScript](https://mswjs.io/guides/best-practices/typescript)

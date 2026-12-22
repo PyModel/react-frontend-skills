@@ -1,45 +1,36 @@
 ---
 title: Wrap App with NuqsAdapter
 impact: CRITICAL
-impactDescription: prevents 100% of hook failures from missing provider
+impactDescription: without an adapter every nuqs hook throws
 tags: setup, NuqsAdapter, provider, app-router, pages-router
 ---
 
 ## Wrap App with NuqsAdapter
 
-nuqs requires the `NuqsAdapter` provider to function. Without it, `useQueryState` hooks won't sync with the URL and may throw errors.
+The hooks reach the router through the `NuqsAdapter` provider. Mount it once, at the root of the app.
 
-**Incorrect (missing adapter):**
+**Incorrect (hooks throw `nuqs requires an adapter to work with your framework`, NUQS-404):**
 
 ```tsx
-// src/app/layout.tsx
-export default function RootLayout({
-  children
-}: {
-  children: React.ReactNode
-}) {
+// app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>{children}</body>
     </html>
   )
 }
-// useQueryState calls will fail silently or throw
 ```
 
 **Correct (App Router):**
 
 ```tsx
-// src/app/layout.tsx
+// app/layout.tsx
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 
-export default function RootLayout({
-  children
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>
         <NuqsAdapter>{children}</NuqsAdapter>
       </body>
@@ -51,7 +42,7 @@ export default function RootLayout({
 **Correct (Pages Router):**
 
 ```tsx
-// src/pages/_app.tsx
+// pages/_app.tsx
 import type { AppProps } from 'next/app'
 import { NuqsAdapter } from 'nuqs/adapters/next/pages'
 
@@ -64,14 +55,6 @@ export default function MyApp({ Component, pageProps }: AppProps) {
 }
 ```
 
-**Available adapters:**
-- `nuqs/adapters/next/app` - Next.js App Router
-- `nuqs/adapters/next/pages` - Next.js Pages Router
-- `nuqs/adapters/react` - Plain React (with react-router)
-- `nuqs/adapters/remix` - Remix
-- `nuqs/adapters/react-router/v6` - React Router v6
-- `nuqs/adapters/react-router/v7` - React Router v7
-- `nuqs/adapters/react-router/v8` - React Router v8 (re-exports v7; pin for future compatibility)
-- `nuqs/adapters/tanstack-router` - TanStack Router v1 (experimental)
+An app with both routers can use `nuqs/adapters/next` in both files. For other frameworks, see [advanced-framework-adapters](advanced-framework-adapters.md).
 
 Reference: [nuqs Adapters](https://nuqs.dev/docs/adapters)

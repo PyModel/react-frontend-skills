@@ -1,15 +1,15 @@
 ---
 title: Use Enum Parsers for Constrained Values
-impact: CRITICAL
-impactDescription: prevents invalid state from URL manipulation
+impact: HIGH
+impactDescription: a hand-edited URL cannot put an unknown value in state
 tags: parser, parseAsStringEnum, parseAsStringLiteral, validation, security
 ---
 
 ## Use Enum Parsers for Constrained Values
 
-When state should only accept specific values (like status, sort direction, or view mode), use enum or literal parsers. This prevents invalid values from URL tampering and provides type safety.
+When state has a fixed set of values (status, sort direction, view mode), use a literal parser. It rejects any other value in the URL and gives a union type. Use `parseAsNumberLiteral` for numbers.
 
-**Incorrect (accepts any string):**
+**Incorrect (the cast hides that any string gets through):**
 
 ```tsx
 'use client'
@@ -20,7 +20,7 @@ type SortOrder = 'asc' | 'desc'
 export default function SortableList() {
   const [sort, setSort] = useQueryState('sort')
   // sort is string | null - accepts ANY value
-  // URL: ?sort=malicious works silently
+  // URL: ?sort=malicious sets sort to "malicious"
 
   const sortOrder = sort as SortOrder // Unsafe cast!
 
@@ -49,11 +49,11 @@ export default function SortableList() {
     'sort',
     parseAsStringLiteral(sortOrders).withDefault('asc')
   )
-  // sort is 'asc' | 'desc' - invalid values return null/default
+  // sort is 'asc' | 'desc'
   // URL: ?sort=malicious → falls back to 'asc'
 
   return (
-    <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+    <select aria-label="Sort order" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
       <option value="asc">Ascending</option>
       <option value="desc">Descending</option>
     </select>
@@ -78,4 +78,4 @@ const [status, setStatus] = useQueryState(
 )
 ```
 
-Reference: [nuqs Enum Parsers](https://nuqs.dev/docs/parsers)
+Reference: [nuqs Enum Parsers](https://nuqs.dev/docs/parsers/built-in#literals)

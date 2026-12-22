@@ -92,6 +92,8 @@ npx -y @pymodel/react-frontend-skills detect --json
 
 A range that pins one major (`^19`, `19.x`) and the installed version are both read, and the lower major is reported. Open ranges such as `>=18` defer to the installed version; without `node_modules`, the version comes from `package-lock.json`. A `latest`, `workspace:` or `catalog:` range with no install reports `unknown-version`; a project below a skill's target reports `older-major`.
 
+Each row also states the release the skill was audited against. When the install is on the right major but an earlier minor, `detect` lists it as behind the audited release (`behindAudited` in `--json`), because a rule may use an API that version does not export.
+
 `detect` reports `range-mismatch` when the resolved install is a different major than `package.json` declares (for example, a hoisted copy from a parent directory).
 
 ## Install per agent
@@ -136,19 +138,19 @@ The `skills` CLI supports dozens of agents beyond the table above, among them Gi
 
 ### Audited version baseline
 
-This repository contains guidance, not runtime dependencies. Last re-audited on 2026-12-02 against these releases:
+This repository contains guidance, not runtime dependencies. Last re-audited on 2026-12-21 against these releases:
 
 | Area | Audited line |
 | --- | --- |
 | React | 19.3 (`react` 19.3.1) |
-| Next.js | 16.5 (`next` 16.5.0) |
-| TypeScript | 7.0 (`typescript` 7.0.2) |
+| Next.js | 16.5 (`next` 16.5.3) |
+| TypeScript | 7.1 (`typescript` 7.1.2) |
 | Tailwind CSS | 4.3 (`tailwindcss` 4.3.5) |
 | Vitest | 5.1 (`vitest` 5.1.2) |
-| Playwright | 1.65 (`@playwright/test` 1.65.2) |
-| MSW | 3.0 (`msw` 3.0.8) |
-| TanStack Query | 5.x (`@tanstack/react-query` 5.108.4) |
-| React Hook Form | 7.x (`react-hook-form` 7.92.0) |
+| Playwright | 1.66 (`@playwright/test` 1.66.1) |
+| MSW | 3.0 (`msw` 3.0.13) |
+| TanStack Query | 5.x (`@tanstack/react-query` 5.108.9) |
+| React Hook Form | 7.x (`react-hook-form` 7.94.0) |
 | Zod | 4.6 (`zod` 4.6.7) |
 | nuqs | 2.10 (`nuqs` 2.10.3) |
 
@@ -159,14 +161,14 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
 | [react](skills/react) | 44 | React 19 concurrent rendering, Server Components, hook optimization |
-| [nextjs](skills/nextjs) | 44 | Next.js 16.5 App Router, Cache Components, Partial Prefetching, routing |
-| [typescript](skills/typescript) | 44 | TypeScript 7 compiler config, type safety, async patterns |
+| [nextjs](skills/nextjs) | 45 | Next.js 16.5 App Router, Cache Components, Partial Prefetching, routing |
+| [typescript](skills/typescript) | 42 | TypeScript 7 compiler config, type safety, async patterns |
 
 ### UI and styling
 
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
-| [tailwind](skills/tailwind) | 42 | Tailwind CSS v4 optimization, utility patterns, theming |
+| [tailwind](skills/tailwind) | 41 | Tailwind CSS v4 optimization, utility patterns, theming |
 | [shadcn](skills/shadcn) | 44 | shadcn/ui with Radix or Base UI primitives, accessibility |
 | [ui-design](skills/ui-design) | 42 | UI and UX practices, accessibility, responsive design |
 | [web-design-guidelines](skills/web-design-guidelines) | pinned | Reviews UI code against Vercel's Web Interface Guidelines, fetched from a pinned upstream commit |
@@ -175,10 +177,10 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
-| [tanstack-query](skills/tanstack-query) | 41 | Data fetching, caching, mutations, optimistic updates |
+| [tanstack-query](skills/tanstack-query) | 43 | Data fetching, caching, mutations, optimistic updates |
 | [react-hook-form](skills/react-hook-form) | 45 | Form validation, performance, field arrays |
-| [zod](skills/zod) | 46 | Schema validation, type inference, error handling |
-| [nuqs](skills/nuqs) | 42 | Type-safe URL query state for Next.js |
+| [zod](skills/zod) | 45 | Schema validation, type inference, error handling |
+| [nuqs](skills/nuqs) | 40 | Type-safe URL query state for Next.js |
 
 ### Testing
 
@@ -193,7 +195,7 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
-| [feature-arch](skills/feature-arch) | 42 | Feature-based architecture, module organization |
+| [feature-arch](skills/feature-arch) | 39 | Feature-based architecture, module organization |
 | [vercel-composition-patterns](skills/vercel-composition-patterns) | 8 | React composition patterns |
 | [vercel-react-best-practices](skills/vercel-react-best-practices) | 70 | React performance optimization |
 

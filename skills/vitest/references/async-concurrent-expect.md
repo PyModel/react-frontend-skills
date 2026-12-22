@@ -1,60 +1,42 @@
 ---
 title: Use Test Context Expect in Concurrent Tests
-impact: CRITICAL
-impactDescription: Prevents snapshot collision and assertion cross-contamination in parallel tests
-tags: async, concurrent, test.concurrent, snapshots, parallel
+impact: HIGH
+impactDescription: the global expect cannot tell concurrent tests apart, so snapshots throw and expect.assertions() counts the wrong test
+tags: async, concurrent, test.concurrent, snapshots, expect.assertions, parallel
 ---
 
 ## Use Test Context Expect in Concurrent Tests
 
-When using `test.concurrent`, multiple tests run simultaneously. Using the global `expect` can cause snapshot collisions and assertion mix-ups. Extract `expect` from the test context to ensure proper isolation.
+Take `expect` from the test context in every concurrent test. The global `expect` keeps one "current test". After the first `await` that is often another test, so `toMatchSnapshot()` throws "cannot be used without test context" and `expect.assertions(n)` counts the assertions of all running tests.
 
 **Incorrect (global expect in concurrent tests):**
 
 ```typescript
-import { describe, test, expect } from 'vitest'
+import { expect, test } from 'vitest'
 
-describe('Formatters', () => {
-  test.concurrent('formats dates', async () => {
-    const result = formatDate(new Date('2024-01-01'))
-    // Global expect - snapshots may collide with other concurrent tests
-    expect(result).toMatchSnapshot()
-  })
+test.concurrent('loads Alice', async () => {
+  expect(await fetchUser(1)).toMatchSnapshot()
+})
 
-  test.concurrent('formats currency', async () => {
-    const result = formatCurrency(1234.56)
-    expect(result).toMatchSnapshot()
-  })
+test.concurrent('loads Bob', async () => {
+  expect(await fetchUser(2)).toMatchSnapshot()
 })
 ```
 
-**Correct (context expect in concurrent tests):**
+**Correct (context expect):**
 
 ```typescript
-import { describe, test } from 'vitest'
+import { test } from 'vitest'
 
-describe('Formatters', () => {
-  test.concurrent('formats dates', async ({ expect }) => {
-    const result = formatDate(new Date('2024-01-01'))
-    // Context expect - properly isolated per test
-    expect(result).toMatchSnapshot()
-  })
+test.concurrent('loads Alice', async ({ expect }) => {
+  expect(await fetchUser(1)).toMatchSnapshot()
+})
 
-  test.concurrent('formats currency', async ({ expect }) => {
-    const result = formatCurrency(1234.56)
-    expect(result).toMatchSnapshot()
-  })
+test.concurrent('loads Bob', async ({ expect }) => {
+  expect(await fetchUser(2)).toMatchSnapshot()
 })
 ```
 
-**When this matters:**
-- When using `test.concurrent` with snapshots
-- When concurrent tests share similar assertion patterns
-- In large test suites with parallel execution
+Concurrency helps only tests that wait for something, such as I/O. Synchronous tests still run one after another.
 
-**Benefits:**
-- Each concurrent test has its own expect instance
-- Snapshots are correctly tracked per test
-- No cross-contamination between parallel tests
-
-Reference: [Vitest Concurrent Tests](https://vitest.dev/api/#test-concurrent)
+Reference: [Vitest test.concurrent](https://vitest.dev/api/test#test-concurrent)

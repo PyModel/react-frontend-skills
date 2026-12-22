@@ -1,69 +1,49 @@
 ---
 title: Avoid Barrel File Imports
 impact: HIGH
-impactDescription: 200-800ms import cost, 30-50% larger bundles
-tags: module, barrel-files, imports, tree-shaking, bundling
+impactDescription: loads one module instead of every module that the index re-exports
+tags: module, barrel, imports, tree-shaking, bundling
 ---
 
 ## Avoid Barrel File Imports
 
-Barrel files (index.ts re-exports) defeat tree-shaking and force bundlers to load entire module graphs. Import directly from source files to enable proper dead-code elimination. A feature's small public-API index is the deliberate exception (see the `feature-arch` skill); the problem is a package-wide barrel that re-exports everything.
+An import from an `index.ts` that re-exports everything makes the dev server, the test runner and the bundler load and transform every module behind it. A production build can drop unused exports, but it must keep a module that does work at the top level. Import from the file that defines the name.
 
-**Incorrect (imports entire module tree):**
+**Incorrect (one function loads the whole folder):**
 
 ```typescript
-// utils/index.ts (barrel file)
-export * from './string'
-export * from './date'
-export * from './validation'
-export * from './crypto'  // Heavy, rarely used
-
-// consumer.ts
+// utils/index.ts re-exports ./date, ./string and ./crypto
+// crypto.ts builds a lookup table when it is loaded
 import { formatDate } from '@/utils'
-// Loads ALL utils modules, including crypto
-// Bundle includes 50KB of unused code
 ```
 
-**Correct (direct imports):**
+**Correct (loads only the date module):**
 
 ```typescript
-// consumer.ts
 import { formatDate } from '@/utils/date'
-// Loads only the date module
-// Bundle includes only what's used
 ```
 
-**For icon libraries (common barrel offender):**
+A small index that is the deliberate public API of a feature is fine (see the `feature-arch` skill). The problem is an index that re-exports a whole folder or package.
+
+**Third-party packages:** import from the documented entry, not from private `dist` paths. For a package with a large barrel, check these in order:
+
+1. The package documents subpath exports: `import debounce from 'lodash/debounce'`
+2. Next.js already rewrites the import: `lucide-react`, `date-fns`, `lodash-es`, `@mui/material` and others are optimized by default
+3. Turbopack, the default bundler of Next.js, drops unused modules without side effects by itself. Add another package only when its modules run code at load time, or when you build with webpack:
 
 ```typescript
-// Correct - the package entry stays tree-shakeable, and the icons keep their types
-import { Check, X } from 'lucide-react'
+// next.config.ts
+import type { NextConfig } from 'next'
 
-// Avoid deep dist/esm paths: they bypass the package's type declarations and
-// resolve to `any` under strict/noImplicitAny unless you add a local .d.ts.
-```
-
-**Alternative (configure bundler optimization):**
-
-```javascript
-// next.config.js
-module.exports = {
+const nextConfig: NextConfig = {
   experimental: {
-    optimizePackageImports: ['lucide-react', '@mui/material', 'lodash']
-  }
+    optimizePackageImports: ['@acme/ui'],
+  },
 }
 
-// vite.config.ts
-export default {
-  optimizeDeps: {
-    include: ['lucide-react']
-  }
-}
+export default nextConfig
 ```
 
-**When barrels are acceptable:**
-- Internal modules with few exports (< 10)
-- Package entry points for library consumers
-- When bundler is configured to optimize them
+Mark a package that you publish with `"sideEffects": false` when no module does work at load time, so that bundlers can skip its unused modules.
 
-Reference: [Vercel - How we optimized package imports](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+Reference: [Next.js optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports) · [How we optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)

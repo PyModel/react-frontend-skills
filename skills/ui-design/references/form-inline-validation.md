@@ -1,67 +1,47 @@
 ---
-title: Use Inline Validation After Field Blur
+title: Validate a Field When the User Leaves It
 impact: MEDIUM
-impactDescription: reduces form abandonment by 22%
+impactDescription: users see an error near the field, but not while they still type
 tags: form, validation, inline, ux, errors
 ---
 
-## Use Inline Validation After Field Blur
+## Validate a Field When the User Leaves It
 
-Validating only on submit forces users to scroll back and fix errors. Inline validation (after field blur, not during typing) gives immediate feedback while respecting the user's flow.
+An error during the first typing is premature: the value is not complete yet. An error only after the submit makes the user go back. Validate on blur, check again on each change while an error is visible, and validate everything on submit.
 
-**Incorrect (validation only on submit or during typing):**
+**Incorrect (the email is "wrong" from the first letter):**
 
 ```javascript
-// Only validates on form submit
-form.addEventListener('submit', (event) => {
-  const errors = validateAllFields();
-  if (errors.length) {
-    event.preventDefault();
-    showErrorSummary(errors); // User must scroll to find errors
-  }
-});
-
-// Validates on every keystroke (annoying)
 emailInput.addEventListener('input', () => {
-  if (!isValidEmail(emailInput.value)) {
-    showError('Invalid email'); // Error shows while still typing
-  }
-});
+  showValidity(emailInput)
+})
 ```
 
-**Correct (inline validation on blur, removal on input):**
+**Correct (late for a new error, early for its removal):**
 
 ```javascript
-// Validate when user leaves field
+// Without this, the browser shows its own bubble and sends no submit event for an invalid form
+form.noValidate = true
+
 emailInput.addEventListener('blur', () => {
-  if (!emailInput.value) return; // Don't validate empty on blur
+  // An empty field is not an error before the submit
+  if (emailInput.value !== '') showValidity(emailInput)
+})
 
-  if (!isValidEmail(emailInput.value)) {
-    showFieldError(emailInput, 'Enter a valid email address');
-  }
-});
-
-// Clear error when user starts correcting
 emailInput.addEventListener('input', () => {
-  if (hasError(emailInput) && isValidEmail(emailInput.value)) {
-    clearFieldError(emailInput);
-  }
-});
+  if (emailInput.getAttribute('aria-invalid') === 'true') showValidity(emailInput)
+})
 
-// Still validate all on submit as backup
 form.addEventListener('submit', (event) => {
-  const errors = validateAllFields();
-  if (errors.length) {
-    event.preventDefault();
-    focusFirstError();
-  }
-});
+  if (form.checkValidity()) return
+  event.preventDefault()
+  fields.forEach(showValidity)
+  fields.find((field) => !field.validity.valid)?.focus()
+})
 ```
 
-**Validation timing rules:**
-- Required fields: Validate on blur AND on submit
-- Format validation: Validate on blur, clear on valid input
-- Never validate empty required fields on blur (wait for submit)
-- Never show errors while user is actively typing
+With React Hook Form, `mode: "onTouched"` is the nearest. It also reports an empty required field on blur, and after the first blur it validates each change. `mode: "onBlur"` keeps the error visible until the next blur. For styles only, `:user-invalid` matches after the user has interacted with the field.
 
-Reference: [Baymard Inline Validation](https://baymard.com/blog/inline-form-validation)
+A short form can validate only on submit. That is the default of React Hook Form and of the GOV.UK pattern.
+
+Reference: [Baymard - inline validation](https://baymard.com/blog/inline-form-validation) · [NN/g - errors in forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/)

@@ -12,7 +12,7 @@ Flat query keys prevent granular invalidation. Hierarchical keys from generic to
 **Incorrect (flat keys, no hierarchy):**
 
 ```typescript
-// Flat keys - can only invalidate exact matches
+// Flat keys - a key filter matches one entry only
 const { data: todos } = useQuery({
   queryKey: ['todos-list-active'],
   queryFn: fetchActiveTodos,
@@ -47,7 +47,7 @@ queryClient.invalidateQueries({ queryKey: ['todos'] })
 // Invalidate only todo lists, keep details cached
 queryClient.invalidateQueries({ queryKey: ['todos', 'list'] })
 
-// Invalidate specific filtered list
+// Invalidate each list whose filters include status 'active'
 queryClient.invalidateQueries({ queryKey: ['todos', 'list', { status: 'active' }] })
 ```
 
@@ -58,4 +58,4 @@ queryClient.invalidateQueries({ queryKey: ['todos', 'list', { status: 'active' }
 - `['entity', 'detail']` - all detail queries
 - `['entity', 'detail', id]` - specific detail
 
-Reference: [TanStack Query - Query Keys](https://tanstack.com/query/v5/docs/react/guides/query-keys)
+Reference: [TanStack Query - Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)

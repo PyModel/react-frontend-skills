@@ -1,83 +1,53 @@
 ---
 title: Fix Flaky Tests Immediately
-impact: MEDIUM
-impactDescription: preserves trust in test suite
-tags: perf, flaky, reliability, maintenance
+impact: HIGH
+impactDescription: people stop reading failures when some of them are false
+tags: perf, flaky, retry, repeats, reliability
 ---
 
 ## Fix Flaky Tests Immediately
 
-A flaky test is one that sometimes passes and sometimes fails without code changes. Fix or quarantine flaky tests immediately - they erode trust in the entire suite.
+A flaky test passes and fails with the same code. Reproduce it, find what is not controlled, and fix that. A retry only hides it, and the race can also exist in production.
 
-**Incorrect (ignoring flaky tests):**
-
-```typescript
-test('processes concurrent requests', async () => {
-  // Race condition - passes 90% of the time
-  const results = await Promise.all([
-    service.process(request1),
-    service.process(request2)
-  ])
-
-  // Sometimes fails due to timing
-  expect(results[0].completedBefore(results[1])).toBe(true)
-})
-
-// Team learns to just re-run failed builds
-// Eventually ignores all test failures
-// Real bugs slip through
-```
-
-**Correct (fix the root cause):**
+**Incorrect (the retry hides a race between the two saves):**
 
 ```typescript
-test('processes requests in order received', async () => {
-  // Control the timing explicitly
-  const processOrder: string[] = []
+import { expect, it } from 'vitest'
 
-  const mockProcessor = {
-    process: jest.fn().mockImplementation(async (req) => {
-      processOrder.push(req.id)
-      return { id: req.id, timestamp: Date.now() }
-    })
-  }
-
-  const service = new RequestService(mockProcessor)
-
-  await service.processInOrder([
-    { id: 'req-1' },
-    { id: 'req-2' }
-  ])
-
-  // Assert on the controlled behavior
-  expect(processOrder).toEqual(['req-1', 'req-2'])
-})
-
-// Alternative: fix the async timing issue
-test('handles concurrent requests', async () => {
-  const startTime = Date.now()
-
-  const results = await Promise.all([
-    service.process(request1),
-    service.process(request2)
-  ])
-
-  // Assert on stable properties, not timing
-  expect(results).toHaveLength(2)
-  expect(results.every(r => r.status === 'completed')).toBe(true)
+it('keeps the last value', { retry: 3 }, async () => {
+  const draft = createDraft()
+  void draft.save('first')
+  void draft.save('second')
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(draft.saved).toBe('second')
 })
 ```
 
-**Flaky test triage:**
-1. Identify: Track flaky test frequency
-2. Quarantine: Move to separate suite if can't fix immediately
-3. Fix: Address root cause (timing, shared state, external deps)
-4. Prevent: Add monitoring for new flaky tests
+**Correct (the test decides the order, and it is the difficult one):**
 
-**Common causes:**
-- Race conditions and timing dependencies
-- Shared mutable state
-- External service dependencies
-- Non-deterministic data (time, random)
+```typescript
+import { expect, it } from 'vitest'
 
-Reference: [Flaky Tests Mitigation - Semaphore](https://semaphore.io/blog/flaky-tests-mitigation)
+it('keeps the last value when the first request ends last', async () => {
+  const first = Promise.withResolvers<void>()
+  const second = Promise.withResolvers<void>()
+  const requests = [first.promise, second.promise]
+  const draft = createDraft({ send: () => requests.shift() ?? Promise.resolve() })
+
+  const saves = [draft.save('first'), draft.save('second')]
+  second.resolve()
+  first.resolve()
+  await Promise.all(saves)
+
+  expect(draft.saved).toBe('second')
+})
+```
+
+**To reproduce:**
+
+- Repeat the test: `it('…', { repeats: 100 }, …)`. One failure fails the test.
+- Change the order: `npx vitest run --sequence.shuffle`. The output prints the seed; use it again with `--sequence.seed`.
+
+If you cannot fix it now, take the test out of the required run, and record the owner and the issue. The usual causes are shared state, time, random values, the network and missing `await`.
+
+Reference: [Eradicating Non-Determinism in Tests, Martin Fowler](https://martinfowler.com/articles/nonDeterminism.html), [Vitest repeats](https://vitest.dev/api/test#repeats)

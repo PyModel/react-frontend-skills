@@ -11,25 +11,24 @@ tags: suspense, useSuspenseQuery, loading, react
 
 **Without Suspense (loading checks everywhere):**
 
-```typescript
+```tsx
 function UserProfile({ userId }: { userId: string }) {
-  const { data: user, isPending, error } = useQuery({
+  const { data: user, error } = useQuery({
     queryKey: ['user', userId],
     queryFn: () => fetchUser(userId),
   })
 
-  if (isPending) return <Skeleton />
+  if (user) return <div>{user.name}</div>
   if (error) return <ErrorDisplay error={error} />
-
-  // data might still be undefined if enabled was false
-  return <div>{user?.name}</div>
+  return <Skeleton />
 }
 ```
 
 **With Suspense (data always defined):**
 
-```typescript
+```tsx
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { ErrorBoundary } from 'react-error-boundary'
 
 function UserProfile({ userId }: { userId: string }) {
   const { data: user } = useSuspenseQuery({
@@ -37,14 +36,14 @@ function UserProfile({ userId }: { userId: string }) {
     queryFn: () => fetchUser(userId),
   })
 
-  // data is GUARANTEED to be defined here
+  // data is always defined here
   return <div>{user.name}</div>
 }
 
 // Parent handles loading via Suspense boundary
 function UserProfilePage({ userId }: { userId: string }) {
   return (
-    <ErrorBoundary fallback={<ErrorDisplay />}>
+    <ErrorBoundary fallback={<UserError />}>
       <Suspense fallback={<Skeleton />}>
         <UserProfile userId={userId} />
       </Suspense>
@@ -63,4 +62,24 @@ function UserProfilePage({ userId }: { userId: string }) {
 | `enabled` option | Supported | Not supported |
 | `placeholderData` | Supported | Not supported |
 
-**Important:** `enabled: false` is not compatible with Suspense because the component would suspend forever waiting for data that will never come.
+**No `enabled` option:** the hook always fetches. When the input can be missing, render the component only when it exists: `{userId && <UserProfile userId={userId} />}`.
+
+**Key changes show the fallback again.** Wrap the state update in a transition to keep the current content on the screen while the new data loads:
+
+```tsx
+function UserPicker({ ids }: { ids: string[] }) {
+  const [userId, setUserId] = useState(ids[0])
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <div aria-busy={isPending}>
+      {ids.map((id) => (
+        <button key={id} onClick={() => startTransition(() => setUserId(id))}>{id}</button>
+      ))}
+      {userId && <UserProfilePage userId={userId} />}
+    </div>
+  )
+}
+```
+
+Reference: [Suspense](https://tanstack.com/query/latest/docs/framework/react/guides/suspense)

@@ -1,105 +1,56 @@
 ---
 title: Colocate State with the Components That Use It
 impact: LOW-MEDIUM
-impactDescription: improves code organization and reduces unnecessary coupling
+impactDescription: a change to a panel does not involve a global store
 tags: state, colocation, organization, local-state, encapsulation
 ---
 
 ## Colocate State with the Components That Use It
 
-Keep state as close as possible to where it's used. Don't put all state in a global store or lift it unnecessarily.
+Keep state in the component that uses it. shadcn/ui components already hold their own open, selected and expanded state, so most UI state needs no code at all. Control a component only when something outside must read or change its state.
 
-**Incorrect (all state in global store):**
+**Incorrect (the open section of one accordion in a global store):**
 
 ```tsx
-// store.ts
-interface GlobalState {
+interface AppStore {
   user: User | null
-  theme: "light" | "dark"
-  sidebarOpen: boolean
-  accordionOpenItems: string[]
-  selectedTabIndex: number
-  searchQuery: string
-  filterOptions: FilterOptions
-  // UI state mixed with app state
+  openNavSections: string[]
+  setOpenNavSections: (sections: string[]) => void
 }
 
-function Sidebar() {
-  const { sidebarOpen, accordionOpenItems, setSidebarOpen, setAccordionOpenItems } = useGlobalStore()
-  // Component depends on global store for purely local UI state
-}
-```
-
-**Correct (colocated local state, shown with a Radix-generated Accordion):**
-
-```tsx
-function Sidebar() {
-  // Local UI state - only this component cares
-  const [accordionOpen, setAccordionOpen] = useState<string[]>(["nav"])
+function SidebarNav() {
+  const { openNavSections, setOpenNavSections } = useAppStore()
 
   return (
-    <Accordion type="multiple" value={accordionOpen} onValueChange={setAccordionOpen}>
-      <AccordionItem value="nav">
-        <AccordionTrigger>Navigation</AccordionTrigger>
-        <AccordionContent>
-          <NavLinks />
-        </AccordionContent>
-      </AccordionItem>
-      <AccordionItem value="settings">
-        <AccordionTrigger>Settings</AccordionTrigger>
-        <AccordionContent>
-          <SettingsLinks />
-        </AccordionContent>
-      </AccordionItem>
+    <Accordion value={openNavSections} onValueChange={(sections) => setOpenNavSections(sections)}>
+      <NavSections />
     </Accordion>
   )
 }
-
-// Global store only for truly shared state
-interface GlobalState {
-  user: User | null
-  theme: "light" | "dark"
-  // Only app-level state that multiple components need
-}
 ```
 
-A Base UI-generated Accordion exposes its own open-state props; where the state lives does not change.
-
-**State location decision tree:**
+**Correct (the component keeps its own state):**
 
 ```tsx
-// 1. Only used in one component? → useState in that component
-function SearchInput() {
-  const [query, setQuery] = useState("")
-  // ...
-}
-
-// 2. Shared by siblings? → Lift to parent
-function ProductPage() {
-  const [selectedVariant, setSelectedVariant] = useState("default")
+function SidebarNav() {
   return (
-    <>
-      <VariantSelector value={selectedVariant} onChange={setSelectedVariant} />
-      <PriceDisplay variant={selectedVariant} />
-    </>
+    <Accordion defaultValue={["docs"]}>
+      <NavSections />
+    </Accordion>
   )
-}
-
-// 3. Needed across distant components? → Context or global store
-const CartContext = createContext<CartState | null>(null)
-function CartProvider({ children }) {
-  const [items, setItems] = useState<CartItem[]>([])
-  // Cart used by Header, ProductPage, Checkout, etc.
-}
-
-// 4. Server state (fetched data)? → React Query/SWR
-function UserProfile() {
-  const { data: user } = useQuery({
-    queryKey: ['user'],
-    queryFn: fetchUser,
-  })
-  // Server state managed separately from UI state
 }
 ```
 
-Reference: [Kent C. Dodds - Colocation](https://kentcdodds.com/blog/colocation)
+This is Base UI. In a Radix project, write `<Accordion type="single" collapsible defaultValue="docs">`.
+
+**Where state belongs:**
+
+| Used by | Keep it in |
+|---|---|
+| One component | The component, or the primitive's uncontrolled state |
+| Siblings | Their closest common parent (see `state-lift-state-to-appropriate-level`) |
+| Distant components | A context or a store |
+| A shareable or reloadable view (filters, tab, page) | The URL |
+| Data from the server | The query cache |
+
+Reference: [React - choosing the state structure](https://react.dev/learn/choosing-the-state-structure) · [Colocation](https://kentcdodds.com/blog/colocation)

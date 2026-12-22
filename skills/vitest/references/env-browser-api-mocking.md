@@ -1,96 +1,67 @@
 ---
-title: Mock Browser APIs Not Available in Test Environment
+title: Stub Browser APIs Missing in jsdom
 impact: MEDIUM
-impactDescription: Prevents "X is not defined" errors when testing browser-specific code
-tags: env, browser-apis, mocking, window, navigator
+impactDescription: a component that uses ResizeObserver or IntersectionObserver throws in jsdom
+tags: env, browser-apis, mocking, ResizeObserver, IntersectionObserver, stubGlobal
 ---
 
-## Mock Browser APIs Not Available in Test Environment
+## Stub Browser APIs Missing in jsdom
 
-Even with jsdom/happy-dom, some browser APIs are missing or incomplete. Tests fail with "X is not defined" when code uses APIs like `ResizeObserver`, `IntersectionObserver`, or `matchMedia`. Mock these APIs in setup.
+jsdom 31 has no layout, so it lacks `ResizeObserver`, `IntersectionObserver` and `scrollIntoView`. Stub them with a class. An arrow function cannot be called with `new`. Do not replace APIs that exist, such as `localStorage` or `crypto`.
 
-**Incorrect (crashes on missing API):**
-
-```typescript
-// Component uses ResizeObserver
-export function ResponsiveComponent() {
-  useEffect(() => {
-    const observer = new ResizeObserver(() => {})
-    // ResizeObserver is not defined in jsdom!
-  }, [])
-}
-```
-
-**Correct (mock missing APIs):**
+**Incorrect (`new ResizeObserver()` throws "is not a constructor"):**
 
 ```typescript
-// vitest.setup.ts
 import { vi } from 'vitest'
 
-// ResizeObserver mock
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+vi.stubGlobal('ResizeObserver', vi.fn(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
-}))
-
-// IntersectionObserver mock
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-  root: null,
-  rootMargin: '',
-  thresholds: [],
-}))
-
-// matchMedia mock
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation(query => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-})
+})))
 ```
 
-**Commonly missing APIs:**
+**Correct (a class, in the setup file):**
 
 ```typescript
 // vitest.setup.ts
-
-// scrollTo
-window.scrollTo = vi.fn()
-
-// localStorage (enhanced mock)
-const localStorageMock = {
-  getItem: vi.fn(),
-  setItem: vi.fn(),
-  removeItem: vi.fn(),
-  clear: vi.fn(),
+class ObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return []
+  }
 }
-Object.defineProperty(window, 'localStorage', { value: localStorageMock })
 
-// fetch (if not using MSW)
-global.fetch = vi.fn()
+Object.assign(globalThis, {
+  ResizeObserver: ObserverStub,
+  IntersectionObserver: ObserverStub,
+})
+Element.prototype.scrollIntoView = () => {}
+```
 
-// crypto.randomUUID
-Object.defineProperty(global, 'crypto', {
-  value: {
-    randomUUID: () => 'test-uuid-1234',
-  },
+**Correct (one test controls the media query):**
+
+```typescript
+import { expect, it, vi } from 'vitest'
+
+it('uses the dark theme', () => {
+  using matchMedia = vi.spyOn(window, 'matchMedia')
+  matchMedia.mockImplementation((query) =>
+    Object.assign(new EventTarget(), {
+      matches: query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+    }),
+  )
+  expect(getTheme()).toBe('dark')
 })
 ```
 
-**Benefits:**
-- Tests run without browser API errors
-- Predictable mock behavior
-- Can verify interactions with browser APIs
+- Assign in the setup file with `Object.assign`, not `vi.stubGlobal`. The `unstubGlobals` option removes stubs before the first test.
+- happy-dom has these APIs, but they do no layout either. Test sizes and scrolling in Browser Mode.
 
-Reference: [Vitest Environment Mocking](https://vitest.dev/guide/mocking)
+Reference: [Vitest: mocking globals](https://vitest.dev/guide/mocking/globals)

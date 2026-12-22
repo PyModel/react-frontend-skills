@@ -1,47 +1,48 @@
 ---
-title: Avoid Excessive Theme Variables
-impact: CRITICAL
-impactDescription: reduces CSS variable overhead by 50-80%
-tags: gen, theme, variables, optimization, bundle
+title: Restrict the Theme to Your Design Tokens
+impact: MEDIUM
+impactDescription: makes off-system colors and sizes impossible to use by accident
+tags: gen, theme, variables, design-system, defaults
 ---
 
-## Avoid Excessive Theme Variables
+## Restrict the Theme to Your Design Tokens
 
-Every `@theme` variable generates a CSS custom property and multiple utility classes. Define only the tokens your design system actually needs.
+`@theme` adds to the default theme. If the project has its own design system, reset the namespace first; otherwise `bg-rose-500` and every other default color stay available next to your tokens. The number of tokens does not affect the CSS size: Tailwind emits only the variables and utilities that you use.
 
-**Incorrect (excessive variables):**
+**Incorrect (custom palette added on top of every default color):**
 
 ```css
-@theme {
-  /* 50 color shades when only 5 are used */
-  --color-gray-50: oklch(0.985 0 0);
-  --color-gray-100: oklch(0.967 0 0);
-  --color-gray-150: oklch(0.945 0 0);
-  --color-gray-200: oklch(0.923 0 0);
-  /* ...40 more shades... */
-  --color-gray-950: oklch(0.145 0 0);
+@import "tailwindcss";
 
-  /* Generates hundreds of unused utilities */
+@theme {
+  --color-ink: oklch(0.21 0.034 264.7);
+  --color-paper: oklch(0.985 0.002 247.8);
+  --color-brand: oklch(0.563 0.241 260.8);
 }
 ```
 
-**Correct (minimal token set):**
+**Correct (only the design system's colors exist):**
 
 ```css
+@import "tailwindcss";
+
 @theme {
-  /* Only define colors actually used in the design */
-  --color-gray-100: oklch(0.967 0 0);
-  --color-gray-300: oklch(0.869 0 0);
-  --color-gray-500: oklch(0.708 0 0);
-  --color-gray-700: oklch(0.373 0 0);
-  --color-gray-900: oklch(0.21 0 0);
+  --color-*: initial;
+  --color-ink: oklch(0.21 0.034 264.7);
+  --color-paper: oklch(0.985 0.002 247.8);
+  --color-brand: oklch(0.563 0.241 260.8);
 }
 ```
 
-**Benefits:**
-- Smaller CSS output (fewer variables and utilities)
-- Faster CSS parsing in browser
-- Clearer design system constraints
-- Better maintainability
+After the reset, `bg-rose-500` generates nothing. Neither do `bg-white` and `bg-black`, so define them if you use them. `--*: initial` resets the whole default theme.
 
-Reference: [Tailwind CSS Theme Variables](https://tailwindcss.com/docs/theme)
+**Variables that no scanned file uses are left out of the output.** A full name such as `--color-chart-1` in a script or a CSS module counts as use. For names that JavaScript builds at runtime, or that unscanned code reads, use `@theme static`:
+
+```css
+@theme static {
+  --color-chart-1: oklch(0.65 0.2 250);
+  --color-chart-2: oklch(0.7 0.15 150);
+}
+```
+
+Reference: [Overriding the default theme](https://tailwindcss.com/docs/theme#overriding-the-default-theme) · [Generating all CSS variables](https://tailwindcss.com/docs/theme#generating-all-css-variables)

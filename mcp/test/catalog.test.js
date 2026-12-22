@@ -47,6 +47,31 @@ test('search returns bounded ranked excerpts and supports an exact skill filter'
   assert.ok(matches[0].snippet.length <= MAX_SNIPPET_LENGTH)
 })
 
+test('search finds the rule for a plain-language question', () => {
+  const questions = [
+    ['how do I cache a page in next.js', 'nextjs/references/cache-'],
+    ['my playwright tests are flaky', 'playwright/references/'],
+    ['how to reset msw handlers between tests', 'msw/references/test-reset-handlers'],
+    ['debounce a search input that writes to the url', 'nuqs/references/perf-debounce-search'],
+    ['show custom error messages for a zod field', 'zod/references/error-custom-messages'],
+    ['too many boolean props on a component', 'vercel-composition-patterns/rules/architecture-avoid-boolean-props'],
+    ['login once and reuse the session in e2e tests', 'playwright/references/auth-'],
+    ['features importing from each other', 'feature-arch/references/import-no-cross-feature'],
+  ]
+  for (const [question, expected] of questions) {
+    const paths = catalog.search(question, { limit: 3 }).map(({ skill, path }) => `${skill}/${path}`)
+    assert.ok(paths.some((path) => path.startsWith(expected)), `${question}: ${paths.join(', ')}`)
+  }
+})
+
+test('search ranks the named skill first and quotes a line that contains the match', () => {
+  const [skill] = catalog.search('zod', { limit: 1 })
+  assert.deepEqual([skill.skill, skill.path], ['zod', 'SKILL.md'])
+  const [match] = catalog.search('useActionState', { limit: 1 })
+  assert.match(match.snippet, /useActionState/)
+  assert.deepEqual(catalog.search('zzzqqq xxyyzz'), [])
+})
+
 test('reference lookup rejects traversal and non-Markdown paths', () => {
   assert.equal(catalog.getReference('nextjs', '../package.json'), undefined)
   assert.equal(catalog.getReference('nextjs', '/etc/passwd.md'), undefined)

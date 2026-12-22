@@ -1,71 +1,45 @@
 ---
-title: Use Snapshot Testing Judiciously
+title: Use Snapshots for Existing Output, Not for New Behavior
 impact: MEDIUM
-impactDescription: prevents snapshot blindness
-tags: assert, snapshot, ui, regression
+impactDescription: a new snapshot passes on its first run, so there is no red phase
+tags: assert, snapshot, characterization, regression
 ---
 
-## Use Snapshot Testing Judiciously
+## Use Snapshots for Existing Output, Not for New Behavior
 
-Snapshots are useful for detecting unintended changes but can become meaningless if overused. Use them for stable outputs and review changes carefully.
+The first run of a snapshot test records what the code returns, right or wrong. For new behavior, write the expected value yourself. Use a snapshot to protect existing output before you refactor.
 
-**Incorrect (snapshot everything):**
-
-```typescript
-test('user service', () => {
-  const user = userService.create({ name: 'Alice', email: 'alice@test.com' })
-  // Snapshot includes timestamps, IDs - breaks on every run
-  expect(user).toMatchSnapshot()
-})
-
-test('renders user list', () => {
-  const component = render(<UserList users={mockUsers} />)
-  // 500-line snapshot that nobody reviews
-  expect(component).toMatchSnapshot()
-})
-
-// When snapshot fails, developer just runs `--updateSnapshot`
-// without actually reviewing what changed
-```
-
-**Correct (targeted snapshots):**
+**Incorrect (records the result of the first attempt as correct):**
 
 ```typescript
-test('user has expected structure', () => {
-  const user = userService.create({ name: 'Alice', email: 'alice@test.com' })
+import { expect, it } from 'vitest'
 
-  // Snapshot only stable parts
-  expect({
-    name: user.name,
-    email: user.email,
-    role: user.role
-  }).toMatchSnapshot()
-})
-
-test('error message format', () => {
-  const error = validateUser({ email: 'invalid' })
-  // Snapshots work well for error message text
-  expect(error.message).toMatchSnapshot()
-})
-
-// Prefer explicit assertions for behavior
-test('renders correct number of users', () => {
-  const { getAllByRole } = render(<UserList users={mockUsers} />)
-  expect(getAllByRole('listitem')).toHaveLength(mockUsers.length)
-})
-
-// Inline snapshots for small, reviewable outputs
-test('formats date correctly', () => {
-  const formatted = formatDate(new Date('2024-06-15'))
-  expect(formatted).toMatchInlineSnapshot(`"June 15, 2024"`)
+it('formats a price', () => {
+  expect(formatPrice(1234.5, 'USD')).toMatchInlineSnapshot()
 })
 ```
 
-**Snapshot best practices:**
-- Keep snapshots small and focused
-- Use inline snapshots for short outputs
-- Exclude non-deterministic values (IDs, timestamps)
-- Review snapshot changes in code review
-- Prefer explicit assertions for critical behavior
+**Correct (new behavior: the requirement is in the test, and it is red first):**
 
-Reference: [Snapshot Testing - Jest](https://jestjs.io/docs/snapshot-testing)
+```typescript
+import { expect, it } from 'vitest'
+
+it('formats a price with a thousands separator', () => {
+  expect(formatPrice(1234.5, 'USD')).toBe('$1,234.50')
+})
+```
+
+**Correct (existing behavior: record it, then refactor):**
+
+```typescript
+import { expect, it } from 'vitest'
+
+it('keeps the invoice email as it is', async () => {
+  const email = renderInvoiceEmail({ customer: 'Alice', total: 100 })
+  await expect(email).toMatchFileSnapshot('./__snapshots__/invoice-email.html')
+})
+```
+
+Read a snapshot when it is created, and read each diff before you update it. The `vitest` skill covers size, dates and ids.
+
+Reference: [Vitest snapshot](https://vitest.dev/guide/snapshot)

@@ -5,15 +5,15 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 
 ---
 
-## 1. Concurrent Rendering (conc)
+## 1. Server Components (rsc)
 
 **Impact:** CRITICAL
-**Description:** useTransition, useDeferredValue, and automatic batching enable non-blocking UI updates, improving responsiveness by up to 40%.
+**Description:** Correct server/client boundaries and server data access keep component code and data fetching out of the browser and avoid client-side waterfalls.
 
-## 2. Server Components (rsc)
+## 2. Concurrent Rendering (conc)
 
-**Impact:** CRITICAL
-**Description:** Proper server/client boundaries and data fetching patterns reduce client JavaScript by 38% and eliminate client-side waterfalls.
+**Impact:** HIGH
+**Description:** useTransition and useDeferredValue render slow updates in the background, so the UI keeps responding to input.
 
 ## 3. Actions & Forms (form)
 
@@ -23,7 +23,7 @@ The section ID (in parentheses) is the filename prefix used to group rules.
 ## 4. Data Fetching (data)
 
 **Impact:** HIGH
-**Description:** The use() hook, Suspense for data, and cache() for deduplication enable efficient async data patterns.
+**Description:** The use() API, Suspense for data, and cache() for deduplication enable efficient async data patterns.
 
 ## 5. State Management (rstate)
 

@@ -44,14 +44,14 @@ const mutation = useMutation({
     await queryClient.cancelQueries({ queryKey: ['todos'] })
     const previous = queryClient.getQueryData<Todo[]>(['todos'])
 
-    queryClient.setQueryData<Todo[]>(['todos'], (current = []) =>
-      current.map((todo) => (todo.id === nextTodo.id ? nextTodo : todo))
+    queryClient.setQueryData<Todo[]>(['todos'], (current) =>
+      current?.map((todo) => (todo.id === nextTodo.id ? nextTodo : todo))
     )
 
     return { previous }
   },
-  onError: (_error, _variables, context) => {
-    queryClient.setQueryData(['todos'], context?.previous)
+  onError: (_error, _variables, onMutateResult) => {
+    queryClient.setQueryData(['todos'], onMutateResult?.previous)
   },
   onSettled: async () => {
     await queryClient.invalidateQueries({ queryKey: ['todos'] })

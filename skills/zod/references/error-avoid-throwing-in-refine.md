@@ -1,15 +1,15 @@
 ---
 title: Return False Instead of Throwing in Refine
 impact: HIGH
-impactDescription: Throwing in refine stops validation early, hiding other errors; returning false allows Zod to collect all issues
-tags: error, refine, validation, best-practices
+impactDescription: an error thrown in a refinement or transform escapes safeParse()
+tags: error, refine, superRefine, transform, exceptions
 ---
 
 ## Return False Instead of Throwing in Refine
 
-When using `.refine()` for custom validation, return `false` for invalid data instead of throwing an error. Throwing stops validation immediately, preventing Zod from collecting other validation errors. This results in poor UX where users fix one error only to discover another.
+Zod does not catch errors from your functions. When a `refine` or `transform` throws, `safeParse()` throws too, and all other issues are lost. Return `false` from `refine`, and report an issue from `superRefine` or `transform`.
 
-**Incorrect (throwing in refine):**
+**Incorrect (`safeParse` throws "Passwords do not match"):**
 
 ```typescript
 import { z } from 'zod'
@@ -18,30 +18,12 @@ const passwordSchema = z.object({
   password: z.string().min(8),
   confirmPassword: z.string(),
 }).refine((data) => {
-  if (data.password !== data.confirmPassword) {
-    // Throwing stops all further validation
-    throw new Error('Passwords do not match')
-  }
+  if (data.password !== data.confirmPassword) throw new Error('Passwords do not match')
   return true
 })
-
-const formSchema = z.object({
-  email: z.email(),
-  passwords: passwordSchema,
-  terms: z.boolean().refine((v) => v === true, 'Must accept terms'),
-})
-
-// If passwords don't match, user never learns about other errors
-formSchema.safeParse({
-  email: 'bad-email',
-  passwords: { password: '12345678', confirmPassword: 'different' },
-  terms: false,
-})
-// Only shows: "Passwords do not match"
-// Hidden: "Invalid email", "Must accept terms"
 ```
 
-**Correct (returning false in refine):**
+**Correct (a normal issue on the right field):**
 
 ```typescript
 import { z } from 'zod'
@@ -49,83 +31,34 @@ import { z } from 'zod'
 const passwordSchema = z.object({
   password: z.string().min(8),
   confirmPassword: z.string(),
-}).refine(
-  (data) => data.password === data.confirmPassword,
-  { error: 'Passwords do not match', path: ['confirmPassword'] }
-)
-
-const formSchema = z.object({
-  email: z.email(),
-  passwords: passwordSchema,
-  terms: z.boolean().refine((v) => v === true, 'Must accept terms'),
+}).refine((data) => data.password === data.confirmPassword, {
+  error: 'Passwords do not match',
+  path: ['confirmPassword'],
 })
-
-// All errors are collected
-formSchema.safeParse({
-  email: 'bad-email',
-  passwords: { password: '12345678', confirmPassword: 'different' },
-  terms: false,
-})
-// Shows all errors:
-// - "Invalid email"
-// - "Passwords do not match"
-// - "Must accept terms"
 ```
 
-**For multiple validation rules, use check:**
+**Code that can throw inside a transform:** catch the error, add an issue, and return `z.NEVER`.
 
 ```typescript
-const passwordSchema = z.string().check((ctx) => {
-  const password = ctx.value
-  // Check multiple rules, report all failures
-  if (password.length < 8) {
-    ctx.issues.push({
-      input: ctx.value,
-      code: 'custom',
-      message: 'Password must be at least 8 characters',
-    })
+const jsonText = z.string().transform((text, ctx) => {
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    ctx.addIssue({ code: 'custom', message: 'Not valid JSON' })
+    return z.NEVER
   }
-
-  if (!/[A-Z]/.test(password)) {
-    ctx.issues.push({
-      input: ctx.value,
-      code: 'custom',
-      message: 'Password must contain an uppercase letter',
-    })
-  }
-
-  if (!/[0-9]/.test(password)) {
-    ctx.issues.push({
-      input: ctx.value,
-      code: 'custom',
-      message: 'Password must contain a number',
-    })
-  }
-
-  // Don't return anything - issues are pushed onto ctx.issues
 })
-
-passwordSchema.safeParse('weak')
-// All three errors reported at once
 ```
 
-**Correct pattern for async validation:**
+**For several rules on one string,** chain the checks. All of them report:
 
 ```typescript
-const schema = z.object({
-  email: z.email(),
-}).refine(
-  async (data) => {
-    // Return boolean, don't throw
-    const exists = await checkEmailExists(data.email)
-    return !exists
-  },
-  { error: 'Email already registered', path: ['email'] }
-)
+const newPassword = z.string()
+  .min(8, 'Use at least 8 characters')
+  .regex(/[A-Z]/, 'Add an uppercase letter')
+  .regex(/[0-9]/, 'Add a number')
 ```
 
-**When NOT to use this pattern:**
-- When you need to abort validation entirely (security issues)
-- When subsequent validations depend on current check passing
+An async refinement that calls a service can reject when the service is down. Decide in the handler what to do then; do not report it as invalid input.
 
-Reference: [Zod API - Refine](https://zod.dev/api#refine)
+Reference: [Zod API - Refinements](https://zod.dev/api#refinements) · [Zod API - Transforms](https://zod.dev/api#transforms)

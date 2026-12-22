@@ -1,94 +1,67 @@
 ---
-title: Use Setup Files for Global Configuration
+title: Use Setup Files for Shared Configuration
 impact: MEDIUM
-impactDescription: Centralizes test setup and ensures consistent environment across all tests
-tags: env, setupFiles, configuration, global-setup, testing-library
+impactDescription: matchers, cleanup and the mock server are the same in every test file
+tags: env, setupFiles, globalSetup, configuration, testing-library
 ---
 
-## Use Setup Files for Global Configuration
+## Use Setup Files for Shared Configuration
 
-Repeating setup code in every test file (like Testing Library matchers, MSW handlers, or global mocks) leads to inconsistency and duplication. Setup files run once before tests and apply to all files.
+`setupFiles` run before each test file, in the same process as the tests. Put matchers, cleanup and the MSW server there. For work that must run once per run, such as starting a database, use `globalSetup`.
 
-**Incorrect (repeated setup in each file):**
+**Incorrect (each file repeats the setup, and one forgets it):**
 
 ```typescript
-// Every test file has this boilerplate
-import '@testing-library/jest-dom'
-import { server } from './mocks/server'
-import { beforeAll, afterAll, afterEach } from 'vitest'
+// UserList.test.tsx
+import '@testing-library/jest-dom/vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
+import { server } from './mocks/node'
 
 beforeAll(() => server.listen())
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
-
-// ...actual tests
 ```
 
-**Correct (centralized setup file):**
+**Correct (one setup file):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
   test: {
-    setupFiles: ['./vitest.setup.ts'],
+    projects: [
+      { test: { name: 'node', include: ['src/**/*.test.ts'] } },
+      {
+        test: {
+          name: 'dom',
+          include: ['src/**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: ['./vitest.setup.ts'],
+        },
+      },
+    ],
   },
 })
 ```
 
 ```typescript
 // vitest.setup.ts
-import '@testing-library/jest-dom'
-import { beforeAll, afterAll, afterEach } from 'vitest'
-import { server } from './mocks/server'
+import '@testing-library/jest-dom/vitest'
+import { cleanup } from '@testing-library/react'
+import { afterAll, afterEach, beforeAll } from 'vitest'
+import { server } from './mocks/node'
 
-// Testing Library matchers
-expect.extend(matchers)
-
-// MSW setup
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  cleanup()
+  server.resetHandlers()
+})
 afterAll(() => server.close())
-
-// Global mocks
-vi.mock('./config', () => ({
-  config: { apiUrl: 'http://localhost:3000' },
-}))
 ```
 
-**Test files become cleaner:**
+- Keep setup files small. Their cost is paid for every test file and shows as `setup` in the `Duration` line.
+- Import the matchers from `@testing-library/jest-dom/vitest`. The entry without `/vitest` needs a global `expect`.
+- Import as little of your own code as possible. A module that the setup file loaded stays cached with its real dependencies, so a `vi.mock` of one of them in a test file has no effect on it.
 
-```typescript
-// src/components/UserList.test.tsx
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
-
-// No boilerplate - just tests
-describe('UserList', () => {
-  it('should render users', async () => {
-    render(<UserList />)
-    expect(await screen.findByText('Alice')).toBeInTheDocument()
-  })
-})
-```
-
-**Multiple setup files:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    setupFiles: [
-      './vitest.setup.ts',      // Base setup
-      './vitest.mocks.ts',      // Global mocks
-      './vitest.matchers.ts',   // Custom matchers
-    ],
-  },
-})
-```
-
-**Benefits:**
-- DRY - setup code in one place
-- Consistent environment across all tests
-- Easier to update global configuration
-
-Reference: [Vitest Setup Files](https://vitest.dev/config/#setupfiles)
+Reference: [Vitest setupFiles](https://vitest.dev/config/setupfiles), [globalSetup](https://vitest.dev/config/globalsetup)

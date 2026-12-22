@@ -31,7 +31,7 @@ function getLocalStorage(key: string) {
 }
 
 function setLocalStorage(key: string, value: string) {
-  localStorage.setItem(key, value)
+  localStorage.setItem(key, value)  // can throw: see client-localstorage-schema
   storageCache.set(key, value)  // keep cache in sync
 }
 ```
@@ -41,30 +41,29 @@ Use a Map (not a hook) so it works everywhere: utilities, event handlers, not ju
 **Cookie caching:**
 
 ```typescript
-let cookieCache: Record<string, string> | null = null
+const cookieCache = new Map<string, string>()
 
 function getCookie(name: string) {
-  if (!cookieCache) {
-    cookieCache = Object.fromEntries(
-      document.cookie.split('; ').map(c => c.split('='))
-    )
+  if (cookieCache.size === 0) {
+    for (const cookie of document.cookie.split('; ')) {
+      const at = cookie.indexOf('=')  // the value can contain '=' too
+      cookieCache.set(cookie.slice(0, at), cookie.slice(at + 1))
+    }
   }
-  return cookieCache[name]
+  return cookieCache.get(name)
 }
 ```
 
 **Important (invalidate on external changes):**
 
-If storage can change externally (another tab, server-set cookies), invalidate cache:
+Other tabs, `Set-Cookie` responses, and `document.cookie` writes bypass the cache:
 
 ```typescript
 window.addEventListener('storage', (e) => {
   if (e.key) storageCache.delete(e.key)
+  else storageCache.clear()  // key is null after localStorage.clear()
 })
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    storageCache.clear()
-  }
-})
+// Secure contexts only. Fires for scripts and Set-Cookie, but not for HttpOnly cookies
+cookieStore.addEventListener('change', () => cookieCache.clear())
 ```

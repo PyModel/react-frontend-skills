@@ -1,114 +1,55 @@
 ---
-title: Override Environment Per File When Needed
+title: Give Each Test the Environment It Needs
 impact: MEDIUM
-impactDescription: Allows mixing node and browser tests without separate config files
-tags: env, environment, docblock, jsdom, happy-dom
+impactDescription: a DOM is created for every test file, also for files that test plain functions
+tags: env, environment, projects, jsdom, happy-dom, docblock
 ---
 
-## Override Environment Per File When Needed
+## Give Each Test the Environment It Needs
 
-Not all tests need a DOM environment. Running DOM tests in node mode fails, while running pure logic tests in jsdom wastes resources. Use per-file environment overrides to match test needs.
+`node` is the default environment and costs the least. Add a DOM only where a test renders. Use `projects` for a rule that covers many files, and a comment for a single file.
 
-**Incorrect (same environment for all):**
+**Incorrect (every test file gets a DOM):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  test: {
-    // All tests run in jsdom, even pure logic tests
-    environment: 'jsdom',
-  },
+  test: { environment: 'jsdom' },
 })
 ```
 
-**Correct (per-file environment):**
-
-```typescript
-// src/utils/math.test.ts
-// Pure logic - no DOM needed, runs faster in node
-import { describe, it, expect } from 'vitest'
-
-describe('math utils', () => {
-  it('should add numbers', () => {
-    expect(add(1, 2)).toBe(3)
-  })
-})
-```
-
-```typescript
-// src/components/Button.test.tsx
-/**
- * @vitest-environment happy-dom
- */
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
-
-describe('Button', () => {
-  it('should render', () => {
-    render(<Button>Click me</Button>)
-    expect(screen.getByRole('button')).toBeInTheDocument()
-  })
-})
-```
-
-**Environment options:**
-
-| Environment | Use For |
-|-------------|---------|
-| `node` (default) | Pure logic, Node.js APIs, utilities |
-| `jsdom` | Full DOM compatibility, complex browser APIs |
-| `happy-dom` | Fast DOM testing, most component tests |
-| `edge-runtime` | Edge function testing |
-
-**Configuration-based overrides:**
+**Correct (by file type):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
   test: {
     projects: [
-      {
-        test: {
-          name: 'node',
-          include: ['src/**/*.test.ts'],
-          // Without this, component and hook tests also run in the node project
-          exclude: ['src/components/**', 'src/hooks/**'],
-          environment: 'node',
-        },
-      },
-      {
-        test: {
-          name: 'dom',
-          include: [
-            'src/components/**/*.test.{ts,tsx}',
-            'src/hooks/**/*.test.{ts,tsx}',
-          ],
-          environment: 'happy-dom',
-        },
-      },
-      {
-        test: {
-          name: 'e2e',
-          include: ['tests/e2e/**/*.test.{ts,tsx}'],
-          environment: 'jsdom',
-        },
-      },
+      { test: { name: 'node', include: ['src/**/*.test.ts'], environment: 'node' } },
+      { test: { name: 'dom', include: ['src/**/*.test.tsx'], environment: 'jsdom' } },
     ],
   },
 })
 ```
 
-Inline projects inherit the root `test` config. Arrays are concatenated: a root `include: ['**/*.a.test.ts']` is added to every project's own `include`, and root `setupFiles` run in every project. `name` and `globalSetup` are not inherited. Keep shared arrays out of the root config, or set `extends: false` on a project that must start clean:
+**Correct (one file):**
 
 ```typescript
-projects: [
-  { extends: false, test: { name: 'e2e', include: ['tests/e2e/**/*.test.ts'], environment: 'node' } },
-]
+// src/hooks/useTheme.test.ts
+// @vitest-environment jsdom
+import { renderHook } from '@testing-library/react'
+import { expect, it } from 'vitest'
+
+it('starts with the light theme', () => {
+  const { result } = renderHook(() => useTheme())
+  expect(result.current).toBe('light')
+})
 ```
 
-**Benefits:**
-- Faster tests for pure logic
-- Correct environment for DOM tests
-- Flexible per-test-file control
+Inline projects inherit the root `test` options, and arrays are added together. A root `include` runs in every project, and root `setupFiles` run for `node` tests too. Keep those arrays in the projects, or set `extends: false` on a project that must start clean.
 
-Reference: [Vitest Test Environment](https://vitest.dev/guide/environment) · [Vitest Projects configuration](https://vitest.dev/guide/projects#configuration)
+Reference: [Vitest environment](https://vitest.dev/guide/environment), [Projects](https://vitest.dev/guide/projects#configuration)

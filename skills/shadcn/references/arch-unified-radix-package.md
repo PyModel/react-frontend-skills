@@ -1,42 +1,30 @@
 ---
 title: Import Primitives from the Unified radix-ui Package
 impact: LOW-MEDIUM
-impactDescription: one import source instead of dozens of @radix-ui packages
+impactDescription: one version of each primitive instead of two
 tags: shadcn, radix, imports, dependencies
 ---
 
 ## Import Primitives from the Unified radix-ui Package
 
-Radix UI ships as one unified `radix-ui` package, and generated shadcn components import primitives from it. Import every Radix primitive from `radix-ui`; mixing it with individual `@radix-ui/react-*` packages doubles the dependency tree and risks version drift between two sources of the same primitive.
+In a Radix project, generated components import from `radix-ui`. That package pins an exact version of every `@radix-ui/react-*` package. A single package that you add next to it can resolve to another version, and then the app ships two copies that do not share a context.
 
-**Incorrect (mixed import sources):**
-
-```tsx
-// Per-primitive package...
-import * as DialogPrimitive from '@radix-ui/react-dialog'
-// ...next to the unified package for another component
-import { Tooltip } from 'radix-ui'
-// Two dependency trees for the same primitives
-```
-
-**Correct (single unified package):**
+**Incorrect (two sources, so Dialog can be installed twice):**
 
 ```tsx
-import { Dialog, Tooltip } from 'radix-ui'
-
-export const DialogRoot = Dialog.Root
-export const DialogTrigger = Dialog.Trigger
-export const DialogContent = Dialog.Content
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { Tooltip as TooltipPrimitive } from "radix-ui"
 ```
 
-**Adding a component:**
+**Correct (one source):**
 
-```bash
-# The CLI generates components with the unified import
-npx shadcn@latest add dialog
+```tsx
+import { Dialog as DialogPrimitive, Tooltip as TooltipPrimitive } from "radix-ui"
 ```
 
 **Notes:**
 
-- The unified package is a re-export of the same primitives — behavior, ARIA attributes, and composition APIs (`asChild`) are unchanged.
-- Base UI-based components (the current default) import from `@base-ui/react` instead; keep the two primitive sources clearly separated per component.
+- The entry re-exports every primitive and is side-effect free, so a production bundle keeps only the primitives that you use.
+- Base UI projects import one primitive per path instead: `import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"`.
+
+Reference: [Unified Radix UI package](https://ui.shadcn.com/docs/changelog/2026-02-radix-ui)

@@ -1,6 +1,6 @@
 ---
 title: Split Controlled Fields When Isolation Helps
-impact: MEDIUM-HIGH
+impact: MEDIUM
 impactDescription: improves field ownership and re-render isolation where useful
 tags: ctrl, useController, component-design, separation
 ---
@@ -15,23 +15,16 @@ React Hook Form permits multiple `useController` calls in one component, and the
 
 **Valid but coupled (both fields re-render together):**
 
-```typescript
-function DateRangeInput({ control }: { control: Control<FormData> }) {
+```tsx
+function DateRangeInput({ control }: { control: Control<BookingValues> }) {
   const startField = useController({ name: 'startDate', control })
   const endField = useController({ name: 'endDate', control })
 
   return (
     <div>
-      <DatePicker
-        value={startField.field.value}
-        onChange={startField.field.onChange}
-        error={startField.fieldState.error?.message}
-      />
-      <DatePicker
-        value={endField.field.value}
-        onChange={endField.field.onChange}
-        error={endField.fieldState.error?.message}
-      />
+      {/* field has name, value, onChange, onBlur and ref: touched state and focus on error need the last two */}
+      <DatePicker label="Start Date" {...startField.field} error={startField.fieldState.error?.message} />
+      <DatePicker label="End Date" {...endField.field} error={endField.fieldState.error?.message} />
     </div>
   )
 }
@@ -39,8 +32,8 @@ function DateRangeInput({ control }: { control: Control<FormData> }) {
 
 **Isolated reusable fields:**
 
-```typescript
-function DateRangeInput({ control }: { control: Control<FormData> }) {
+```tsx
+function DateRangeInput({ control }: { control: Control<BookingValues> }) {
   return (
     <div>
       <DateInput control={control} name="startDate" label="Start Date" />
@@ -49,17 +42,16 @@ function DateRangeInput({ control }: { control: Control<FormData> }) {
   )
 }
 
+type DateInputProps = {
+  control: Control<BookingValues>
+  name: 'startDate' | 'endDate'
+  label: string
+}
+
 function DateInput({ control, name, label }: DateInputProps) {
   const { field, fieldState } = useController({ name, control })
 
-  return (
-    <DatePicker
-      label={label}
-      value={field.value}
-      onChange={field.onChange}
-      error={fieldState.error?.message}
-    />
-  )
+  return <DatePicker label={label} {...field} error={fieldState.error?.message} />
 }
 ```
 

@@ -1,142 +1,57 @@
 ---
-title: Use preprocess() for Data Normalization
-impact: MEDIUM
-impactDescription: Validating before cleaning data causes false rejections; preprocess() normalizes input before schema validation runs
-tags: compose, preprocess, normalize, cleaning
+title: Use preprocess() Only When No Schema Reads the Raw Input
+impact: LOW-MEDIUM
+impactDescription: keeps input types and avoids hand-written conversions that accept bad values
+tags: compose, preprocess, normalize, coerce, stringbool
 ---
 
-## Use preprocess() for Data Normalization
+## Use preprocess() Only When No Schema Reads the Raw Input
 
-When incoming data needs normalization before validation (trimming whitespace, parsing JSON strings, converting formats), use `z.preprocess()`. This runs a function on the raw input before Zod's type checking, allowing you to clean data that would otherwise fail validation.
+`z.preprocess(fn, schema)` runs `fn` on the raw input before any check. The input type becomes `unknown`, and `fn` receives every value, also `undefined`, `null` and objects. Most conversions have a schema that does this correctly: use that first.
 
-**Incorrect (validation fails on unnormalized data):**
-
-```typescript
-import { z } from 'zod'
-
-const userSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  config: z.object({
-    theme: z.string(),
-  }),
-})
-
-// Raw form data
-const formData = {
-  name: '  John Doe  ',  // Has whitespace
-  email: 'JOHN@EXAMPLE.COM',  // Uppercase
-  config: '{"theme": "dark"}',  // JSON string, not object
-}
-
-userSchema.parse(formData)
-// ZodError: Expected object, received string at "config"
-```
-
-**Correct (using preprocess):**
+**Incorrect (a missing name passes as the text "undefined"):**
 
 ```typescript
 import { z } from 'zod'
 
-// Preprocess normalizes before validation
-const trimmedString = z.preprocess(
-  (val) => (typeof val === 'string' ? val.trim() : val),
-  z.string()
-)
+const nameSchema = z.preprocess((value) => String(value).trim(), z.string().min(1))
+nameSchema.parse(undefined) // 'undefined'
 
-const lowercaseEmail = z.preprocess(
-  (val) => (typeof val === 'string' ? val.toLowerCase().trim() : val),
-  z.email()
-)
-
-const jsonObject = z.preprocess(
-  (val) => {
-    if (typeof val === 'string') {
-      try {
-        return JSON.parse(val)
-      } catch {
-        return val  // Let Zod report the error
-      }
-    }
-    return val
-  },
-  z.object({ theme: z.string() })
-)
-
-const userSchema = z.object({
-  name: trimmedString.pipe(z.string().min(1)),
-  email: lowercaseEmail,
-  config: jsonObject,
-})
-
-const formData = {
-  name: '  John Doe  ',
-  email: 'JOHN@EXAMPLE.COM',
-  config: '{"theme": "dark"}',
-}
-
-const user = userSchema.parse(formData)
-// { name: 'John Doe', email: 'john@example.com', config: { theme: 'dark' } }
+const activeSchema = z.preprocess((value) => value === 'true' || value === '1', z.boolean())
+activeSchema.parse('banana') // false
 ```
 
-**Common preprocessing patterns:**
+**Correct (a string is required, other text is rejected):**
 
 ```typescript
-// Trim all strings
-const trimmedString = z.preprocess(
-  (val) => (typeof val === 'string' ? val.trim() : val),
-  z.string()
-)
+import { z } from 'zod'
 
-// Parse numeric strings
-const numericString = z.preprocess(
-  (val) => (typeof val === 'string' ? Number(val) : val),
-  z.number()
-)
+const nameSchema = z.string().trim().min(1)
+nameSchema.safeParse(undefined).success // false
 
-// Parse boolean-like values
-const booleanLike = z.preprocess(
-  (val) => {
-    if (val === 'true' || val === '1' || val === 1) return true
-    if (val === 'false' || val === '0' || val === 0) return false
-    return val
-  },
-  z.boolean()
-)
-
-// Parse date strings
-const dateString = z.preprocess(
-  (val) => (typeof val === 'string' ? new Date(val) : val),
-  z.date()
-)
-
-// Split comma-separated strings into arrays
-const csvArray = z.preprocess(
-  (val) => (typeof val === 'string' ? val.split(',').map(s => s.trim()) : val),
-  z.array(z.string())
-)
+const activeSchema = z.stringbool()
+activeSchema.safeParse('banana').success // false
 ```
 
-**Preprocess vs Transform:**
+| Input | Use |
+|-------|-----|
+| Text with spaces or mixed case | `z.string().trim().toLowerCase()` |
+| Numbers and dates as text | `z.coerce.number()`, `z.coerce.date()` |
+| `"true"`, `"on"`, `"0"` | `z.stringbool()` |
+| JSON in a string | the `jsonText` transform of `error-avoid-throwing-in-refine`, then `.pipe(schema)` |
+| A list such as `a,b,c` | `z.string().transform((s) => s.split(',')).pipe(z.array(...))` |
+
+**A good use:** different raw values mean the same thing. An empty number field sends `''`, which means "not filled in", and coercion would make it `0`.
 
 ```typescript
-// preprocess() runs BEFORE type checking
-// Use for: Normalizing input format before validation
-z.preprocess(val => String(val).trim(), z.string().min(1))
-
-// transform() runs AFTER type checking
-// Use for: Converting validated data to different format
-z.string().transform(s => s.toUpperCase())
-
-// Order of operations:
-// 1. preprocess receives raw unknown input
-// 2. Zod validates the preprocessed value
-// 3. transform converts the validated value
+const optionalAge = z.preprocess(
+  (value: string | undefined) => (value === '' ? undefined : value),
+  z.coerce.number<string | undefined>().int().min(0).optional(),
+)
+optionalAge.parse('') // undefined
+optionalAge.parse('42') // 42
 ```
 
-**When NOT to use this pattern:**
-- When `.coerce` methods handle the conversion (simpler)
-- When transformation should happen after validation (use transform)
-- When normalization could hide validation errors
+Return the value unchanged when you do not recognize it, and let the schema report the error. Annotate the parameter, as above, to keep a useful `z.input` type for forms.
 
 Reference: [Zod API - preprocess](https://zod.dev/api#preprocess)

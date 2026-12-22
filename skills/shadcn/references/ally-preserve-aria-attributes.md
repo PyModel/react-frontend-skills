@@ -1,36 +1,28 @@
 ---
 title: Preserve the Primitive's ARIA Attributes
 impact: CRITICAL
-impactDescription: maintains screen reader compatibility
+impactDescription: lets a screen reader announce state and relationships
 tags: ally, aria, radix, base-ui, screen-readers, accessibility
 ---
 
 ## Preserve the Primitive's ARIA Attributes
 
-Radix and Base UI primitives manage ARIA attributes for accessibility. Overriding or omitting these attributes breaks screen reader functionality.
+The primitives set roles, states and relationships, and keep them in sync. Use the component instead of rebuilding it, and do not override the `role`, `id` or `aria-*` props that it sets.
 
-**Incorrect (ARIA attributes overridden):**
+**Incorrect (no expanded state and no link between button and panel):**
 
 ```tsx
-function CustomAccordion({ items }: { items: AccordionItem[] }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null)
+function Faq({ items }: { items: FaqEntry[] }) {
+  const [openId, setOpenId] = useState<string | null>(null)
 
   return (
     <div>
-      {items.map((item, index) => (
+      {items.map((item) => (
         <div key={item.id}>
-          <button
-            onClick={() => setOpenIndex(openIndex === index ? null : index)}
-          >
-            {/* Missing aria-expanded, aria-controls */}
-            {item.title}
+          <button onClick={() => setOpenId(openId === item.id ? null : item.id)}>
+            {item.question}
           </button>
-          {openIndex === index && (
-            <div>
-              {/* Missing aria-labelledby, role="region" */}
-              {item.content}
-            </div>
-          )}
+          {openId === item.id && <div>{item.answer}</div>}
         </div>
       ))}
     </div>
@@ -38,40 +30,27 @@ function CustomAccordion({ items }: { items: AccordionItem[] }) {
 }
 ```
 
-**Correct (Radix-generated wrapper; a Base UI wrapper manages the same ARIA through its own props):**
+**Correct (the primitive sets `aria-expanded`, `aria-controls`, `aria-labelledby` and `role="region"`):**
 
 ```tsx
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem as AccordionItemComponent,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 
-function CustomAccordion({ items }: { items: AccordionItem[] }) {
+function Faq({ items }: { items: FaqEntry[] }) {
   return (
-    <Accordion type="single" collapsible>
+    <Accordion>
       {items.map((item) => (
-        <AccordionItemComponent key={item.id} value={item.id}>
-          <AccordionTrigger>
-            {/* The primitive adds aria-expanded and aria-controls */}
-            {item.title}
-          </AccordionTrigger>
-          <AccordionContent>
-            {/* The primitive adds aria-labelledby and role="region" */}
-            {item.content}
-          </AccordionContent>
-        </AccordionItemComponent>
+        <AccordionItem key={item.id} value={item.id}>
+          <AccordionTrigger>{item.question}</AccordionTrigger>
+          <AccordionContent>{item.answer}</AccordionContent>
+        </AccordionItem>
       ))}
     </Accordion>
   )
 }
 ```
 
-**ARIA attributes managed by the primitive:**
-- `aria-expanded` on triggers (Accordion, Collapsible, Dialog)
-- `aria-controls` / `aria-labelledby` for content relationships
-- `role` attributes (dialog, menu, tablist, etc.)
-- `aria-selected` / `aria-checked` for selection states
+This is Base UI. In a Radix project, write `<Accordion type="single" collapsible>`.
 
-Reference: [Radix Accessibility](https://www.radix-ui.com/primitives/docs/overview/accessibility) · [Base UI Accessibility](https://base-ui.com/react/overview/accessibility)
+Add only what the primitive cannot know: an accessible name (`aria-label`, a `*Title`) and `aria-invalid` on a control with an error.
+
+Reference: [Base UI accessibility](https://base-ui.com/react/overview/accessibility) · [Radix accessibility](https://www.radix-ui.com/primitives/docs/overview/accessibility)

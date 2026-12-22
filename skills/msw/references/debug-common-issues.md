@@ -1,71 +1,47 @@
 ---
 title: Know Common MSW Issues and Fixes
 impact: LOW
-impactDescription: Quick reference for frequent problems; reduces debugging time
+impactDescription: maps each frequent symptom to the rule that fixes it
 tags: debug, troubleshooting, issues, fixes, reference
 ---
 
 ## Know Common MSW Issues and Fixes
 
-Reference this checklist when MSW behaves unexpectedly. Most issues fall into a few common categories that have well-known solutions.
+Start with the symptom in the table. If none fits, find the failing step with [debug-verify-interception](debug-verify-interception.md).
 
-**Incorrect (handler not matching due to relative URL):**
+**Incorrect (an unset variable makes the path "undefined/user", which matches only a client with the same mistake):**
 
 ```typescript
-// Node.js environment - handler never matches
 import { http, HttpResponse } from 'msw/http'
 
 export const handlers = [
-  // Relative URL doesn't match absolute request URLs
-  http.get('/api/user', () => {
-    return HttpResponse.json({ name: 'John' })
-  }),
+  http.get(`${process.env.API_URL}/user`, () => HttpResponse.json({ name: 'John' })),
 ]
-
-// When fetch('http://localhost:3000/api/user') is called,
-// the handler doesn't match because '/api/user' !== 'http://localhost:3000/api/user'
 ```
 
-**Correct (handler matches with wildcard):**
+**Correct (set the variable for tests, next to the runner):**
 
 ```typescript
-// Node.js environment - handler matches any origin
-import { http, HttpResponse } from 'msw/http'
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
 
-export const handlers = [
-  // Wildcard matches any origin prefix
-  http.get('*/api/user', () => {
-    return HttpResponse.json({ name: 'John' })
-  }),
-]
-
-// Now fetch('http://localhost:3000/api/user') matches correctly
-```
-
-## Common Issues Quick Reference
-
-**Issue: "fetch is not defined"**
-- Fix: Use Node.js 22.12+
-
-**Issue: Body parsing hangs with fake timers**
-```typescript
-// Fix: Exclude queueMicrotask from fake timers
-vi.useFakeTimers({
-  toFake: ['setTimeout', 'setInterval', 'Date'],
-  // queueMicrotask NOT faked
+export default defineConfig({
+  test: {
+    env: { API_URL: 'https://api.example.com' },
+  },
 })
 ```
 
-**Issue: Stale responses from cache**
-```typescript
-// Fix: Clear request library cache between tests
-afterEach(() => {
-  cache.clear()  // SWR
-  queryClient.clear()  // TanStack Query
-})
-```
+| Symptom | Cause and fix |
+|---------|---------------|
+| Handler never matches in Node.js | Relative path without a `location`: [handler-absolute-urls](handler-absolute-urls.md) |
+| Handler ignores the query in its path | [match-query-params](match-query-params.md) |
+| Another handler answers | [match-handler-order](match-handler-order.md) |
+| `Failed to parse URL` | The client sends a relative URL and there is no `location`: give the client a base URL |
+| Request hangs under fake timers | [test-fake-timers-config](test-fake-timers-config.md) |
+| Data from an earlier test | Client cache: [test-clear-request-cache](test-clear-request-cache.md). Override: [test-reset-handlers](test-reset-handlers.md) |
+| Element not found right after render | [test-async-utilities](test-async-utilities.md) |
+| Cookies missing in Node.js | [advanced-cookies-auth](advanced-cookies-auth.md) |
+| `TextEncoder` or `Request` `is not defined` in Jest | [test-jsdom-environment](test-jsdom-environment.md) |
 
-**When NOT to use this pattern:**
-- Reference only; not all issues apply to every project
-
-Reference: [MSW Debugging Runbook](https://mswjs.io/docs/runbook/)
+Reference: [MSW debugging runbook](https://mswjs.io/docs/runbook)

@@ -1,30 +1,33 @@
 ---
 title: Reset Handlers After Each Test
 impact: HIGH
-impactDescription: Prevents handler pollution; eliminates test order dependencies
+impactDescription: an override from one test stops answering requests in the next
 tags: test, reset, isolation, afterEach, resetHandlers
 ---
 
 ## Reset Handlers After Each Test
 
-Call `server.resetHandlers()` in `afterEach` to remove runtime handlers added during tests. Without reset, handlers from one test can affect subsequent tests, causing mysterious failures that depend on test execution order.
+Call `server.resetHandlers()` in `afterEach` to remove the handlers that a test added with `server.use()`. Without it, the override also answers the next tests in the file, and the result depends on test order.
 
-**Incorrect (no handler reset):**
+**Incorrect (the first test's 500 also answers the second test):**
 
 ```typescript
-// test-a.spec.ts
-it('handles server error', () => {
+// user.test.tsx
+beforeAll(() => server.listen())
+afterAll(() => server.close())
+
+it('handles server error', async () => {
   server.use(
     http.get('/api/user', () => new HttpResponse(null, { status: 500 }))
   )
-  // Test passes...
+  render(<UserProfile />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Error')
 })
 
-// test-b.spec.ts - runs after test-a
-it('displays user name', () => {
-  // FAILS! Still receiving 500 error from test-a's handler
+it('displays user name', async () => {
+  // Fails: the override is still active
   render(<UserProfile />)
-  expect(screen.getByText('John')).toBeInTheDocument()
+  expect(await screen.findByText('John')).toBeInTheDocument()
 })
 ```
 
@@ -34,30 +37,16 @@ it('displays user name', () => {
 // vitest.setup.ts
 import { server } from './mocks/node'
 
-beforeAll(() => server.listen())
-afterEach(() => server.resetHandlers())  // Clean slate for each test
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
 
-```typescript
-// user.test.ts
-it('handles server error', () => {
-  server.use(
-    http.get('/api/user', () => new HttpResponse(null, { status: 500 }))
-  )
-  render(<UserProfile />)
-  expect(screen.getByRole('alert')).toHaveTextContent('Error')
-})
-// Handler is removed after this test completes
-
-it('displays user name', () => {
-  // Uses baseline happy-path handler
-  render(<UserProfile />)
-  expect(screen.getByText('John')).toBeInTheDocument()
-})
-```
+- `resetHandlers()` returns to the list given to `setupServer()`. It also restarts generator resolvers.
+- `resetHandlers(...next)` replaces that initial list for good. Do not pass overrides to it.
+- `resetHandlers()` does not remove `server.events` listeners. Use `server.events.removeAllListeners()`.
 
 **When NOT to use this pattern:**
-- `server.boundary()` provides automatic isolation for concurrent tests
+- Concurrent tests need `server.boundary()` (see [test-concurrent-boundary](test-concurrent-boundary.md))
 
-Reference: [Network Behavior Overrides](https://mswjs.io/docs/best-practices/network-behavior-overrides)
+Reference: [Network Behavior Overrides](https://mswjs.io/guides/best-practices/network-behavior-overrides)

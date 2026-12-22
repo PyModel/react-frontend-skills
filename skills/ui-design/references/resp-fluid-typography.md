@@ -1,65 +1,40 @@
 ---
 title: Use Fluid Typography with clamp()
-impact: HIGH
-impactDescription: eliminates abrupt font size jumps, reduces CSS
+impact: MEDIUM
+impactDescription: one declaration sizes a heading for every width, and zoom still works
 tags: resp, typography, clamp, fluid, css
 ---
 
 ## Use Fluid Typography with clamp()
 
-Fixed font sizes at breakpoints create abrupt jumps. Fluid typography scales smoothly between minimum and maximum sizes, improving readability at every viewport width.
+`clamp(min, preferred, max)` scales a large heading between two sizes without breakpoints. Add a `rem` part to the preferred value, and keep the maximum at or below 2.5 times the minimum.
 
-**Incorrect (stepped font sizes with jarring transitions):**
-
-```css
-h1 { font-size: 24px; }
-
-@media (min-width: 768px) {
-  h1 { font-size: 36px; } /* Sudden jump at 768px */
-}
-
-@media (min-width: 1024px) {
-  h1 { font-size: 48px; } /* Another jump at 1024px */
-}
-/* Text size changes abruptly at breakpoints */
-/* Users at 767px and 768px have very different experiences */
-```
-
-**Correct (smooth fluid scaling with clamp):**
+**Incorrect (a size in `vw` alone does not react to zoom):**
 
 ```css
 h1 {
-  /* Min 24px, scales with viewport, max 48px */
-  font-size: clamp(1.5rem, 4vw + 0.5rem, 3rem);
+  font-size: 4vw;
+}
+```
+
+**Correct (24px on a phone, 48px on a wide screen):**
+
+```css
+h1 {
+  font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem);
 }
 
 h2 {
-  font-size: clamp(1.25rem, 3vw + 0.5rem, 2.25rem);
+  font-size: clamp(1.25rem, 1rem + 1.25vw, 2rem);
 }
 
 p {
-  /* Body text: min 16px, max 20px */
-  font-size: clamp(1rem, 1vw + 0.75rem, 1.25rem);
+  font-size: 1rem;
 }
-
-/* Spacing can also be fluid */
-.section {
-  padding: clamp(2rem, 5vw, 6rem);
-}
-/* Typography scales smoothly across all viewport widths */
-/* No jarring size changes at breakpoints */
 ```
 
-**Fluid typography formula:**
-```text
-clamp(min, preferred, max)
-preferred = [viewport-unit] + [base-rem]
-Example: clamp(1rem, 2vw + 0.5rem, 2rem)
-```
+**Why the limit is 2.5:** zoom makes the viewport smaller in CSS pixels, so the `vw` part shrinks while the page grows. Browsers zoom to 500%. If the maximum is at most 2.5 times the minimum, the text always reaches twice its size, as WCAG 1.4.4 requires.
 
-**Guidelines:**
-- Body text: 16px minimum, 20px maximum
-- Headings: More aggressive scaling (h1 may double)
-- Test at narrow widths to ensure readability
+Body text needs no fluid size. Leave it at `1rem`, which follows the font size that the user set in the browser.
 
-Reference: [CSS Tricks Fluid Type](https://css-tricks.com/simplified-fluid-typography/)
+Reference: [Smashing Magazine - fluid type and accessibility](https://www.smashingmagazine.com/2023/11/addressing-accessibility-concerns-fluid-type/) · [WCAG 2.2 Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)

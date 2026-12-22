@@ -1,45 +1,32 @@
 ---
 title: Await Async Assertions
-impact: CRITICAL
-impactDescription: Prevents false positives where tests pass despite failing assertions
-tags: async, promises, assertions, false-positives
+impact: HIGH
+impactDescription: Vitest 5 fails a test that does not await rejects, resolves or expect.poll
+tags: async, promises, assertions, rejects, resolves, poll
 ---
 
 ## Await Async Assertions
 
-Forgetting to await async assertions lets the test body finish before the assertion settles. Vitest fails such a test and points at the unawaited assertion. Await it so the failure is reported where it happens.
+`.resolves`, `.rejects`, `expect.poll` and `toMatchFileSnapshot` return a promise. Vitest fails a test that leaves one unawaited, even when the assertion itself would pass.
 
-**Incorrect (missing await):**
+**Incorrect (fails with "Promise returned by … was not awaited"):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('UserService', () => {
-  it('should reject invalid users', () => {
-    const service = new UserService()
-    // Not awaited: Vitest fails the test
-    expect(service.validate({ name: '' })).rejects.toThrow('Name required')
-  })
+it('rejects an invalid user', () => {
+  expect(api.createUser({ name: '' })).rejects.toThrow('Name required')
 })
 ```
 
 **Correct (awaited assertion):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('UserService', () => {
-  it('should reject invalid users', async () => {
-    const service = new UserService()
-    // Test waits for assertion to complete
-    await expect(service.validate({ name: '' })).rejects.toThrow('Name required')
-  })
+it('rejects an invalid user', async () => {
+  await expect(api.createUser({ name: '' })).rejects.toThrow('Name required')
 })
 ```
 
-**Benefits:**
-- Tests fail when they should fail
-- No silent assertion failures
-- Accurate test results
-
-Reference: [Vitest Expect API](https://vitest.dev/api/expect.html)
+Reference: [Vitest expect](https://vitest.dev/api/expect#rejects)

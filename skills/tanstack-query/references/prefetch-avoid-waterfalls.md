@@ -1,98 +1,98 @@
 ---
 title: Avoid Request Waterfalls
 impact: CRITICAL
-impactDescription: 2-10× latency reduction
+impactDescription: requests run in parallel instead of one after the other
 tags: prefetch, waterfalls, parallel, performance
 ---
 
 ## Avoid Request Waterfalls
 
-Sequential await patterns create waterfalls where each request waits for the previous. Child component queries don't start until parent components render, multiplying latency.
+A query starts when its component mounts. When a parent renders its child only after its own data arrives, the child's request waits for the parent's request, and the latencies add up.
 
-**Incorrect (child waits for parent to render):**
+**Incorrect (the comments request starts only after the article arrives):**
 
-```typescript
+```tsx
 function Article({ id }: { id: string }) {
-  const { data: article, isPending } = useQuery({
+  const { data: article } = useQuery({
     queryKey: ['article', id],
     queryFn: () => fetchArticle(id),
   })
 
-  if (isPending) return <Skeleton />
+  if (!article) return <Skeleton />
 
-  // Comments query doesn't START until article loads AND renders
   return (
     <>
       <ArticleContent article={article} />
-      <Comments articleId={id} /> {/* Waterfall! */}
+      <Comments articleId={id} />
     </>
   )
 }
 
 function Comments({ articleId }: { articleId: string }) {
-  const { data } = useQuery({
+  const { data: comments } = useQuery({
     queryKey: ['comments', articleId],
     queryFn: () => fetchComments(articleId),
   })
-  // This query started AFTER article loaded - wasted time
+
+  return comments ? <CommentList comments={comments} /> : <CommentsSkeleton />
 }
 ```
 
-**Timeline:** Article (200ms) → then Comments (150ms) = 350ms total
+**Correct (hoist both queries to the parent):**
 
-**Correct (hoist queries to parent):**
-
-```typescript
+```tsx
 function Article({ id }: { id: string }) {
-  // Both queries start immediately, in parallel
-  const { data: article, isPending: articlePending } = useQuery({
+  // Both requests start when Article mounts
+  const { data: article } = useQuery({
     queryKey: ['article', id],
     queryFn: () => fetchArticle(id),
   })
-
-  const { data: comments, isPending: commentsPending } = useQuery({
+  const { data: comments } = useQuery({
     queryKey: ['comments', id],
     queryFn: () => fetchComments(id),
   })
 
-  if (articlePending) return <Skeleton />
+  if (!article) return <Skeleton />
 
   return (
     <>
       <ArticleContent article={article} />
-      {commentsPending ? <CommentsSkeleton /> : <Comments comments={comments} />}
+      {comments ? <CommentList comments={comments} /> : <CommentsSkeleton />}
     </>
   )
 }
 ```
 
-**Timeline:** Article (200ms) + Comments (150ms) parallel = 200ms total
+**Alternative (prefetch in the parent, read in the child):**
 
-**Alternative (prefetch in parent):**
+```tsx
+const commentsQuery = (articleId: string) =>
+  queryOptions({
+    queryKey: ['comments', articleId],
+    queryFn: () => fetchComments(articleId),
+    staleTime: 60_000, // Without it, the child fetches again when it mounts
+  })
 
-```typescript
 function Article({ id }: { id: string }) {
-  const { data: article, isPending } = useQuery({
+  const { data: article } = useQuery({
     queryKey: ['article', id],
     queryFn: () => fetchArticle(id),
   })
 
-  // Prefetch comments while article loads
-  useQuery({
-    queryKey: ['comments', id],
-    queryFn: () => fetchComments(id),
-    notifyOnChangeProps: [], // Don't re-render this component
-  })
+  // Starts the request; the empty list means that its result never re-renders Article
+  useQuery({ ...commentsQuery(id), notifyOnChangeProps: [] })
 
-  if (isPending) return <Skeleton />
+  if (!article) return <Skeleton />
 
   return (
     <>
       <ArticleContent article={article} />
-      <Comments articleId={id} /> {/* Cache already warm! */}
+      <Comments articleId={id} /> {/* Reads commentsQuery(articleId) */}
     </>
   )
 }
 ```
 
-Reference: [Request Waterfalls](https://tanstack.com/query/v5/docs/react/guides/request-waterfalls)
+With Suspense, call `usePrefetchQuery(commentsQuery(id))` before the component suspends instead.
+
+Reference: [Request Waterfalls](https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls)

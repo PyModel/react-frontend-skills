@@ -101,10 +101,17 @@ export function resolvePackage(projectDir, manifest, packages) {
   }
 }
 
+// True when the install is on the target major but an earlier minor than the audited release, so a
+// rule marked "16.5+" may name an API the project does not have.
+export function behindAudited(installed, audited) {
+  const [have, want] = [installed, audited].map((version) => /^v?(\d+)\.(\d+)\./.exec(version ?? '')?.slice(1).map(Number))
+  return Boolean(have && want && have[0] === want[0] && have[1] < want[1])
+}
+
 export function detect(projectDir) {
   const manifest = projectManifest(projectDir)
   const rows = []
-  for (const { skill, packages, target } of PACKAGES) {
+  for (const { skill, packages, target, audited } of PACKAGES) {
     const found = resolvePackage(projectDir, manifest, packages)
     if (!found) continue
     let status = 'ok'
@@ -112,7 +119,16 @@ export function detect(projectDir) {
     else if (found.major === undefined) status = 'unknown-version'
     else if (found.major < target) status = 'older-major'
     else if (found.major > target) status = 'newer-major'
-    rows.push({ skill, package: found.name, range: found.range, installed: found.installed ?? null, target, status })
+    rows.push({
+      skill,
+      package: found.name,
+      range: found.range,
+      installed: found.installed ?? null,
+      target,
+      status,
+      audited,
+      behindAudited: behindAudited(found.installed, audited),
+    })
   }
   const shadcn = readJson(join(projectDir, 'components.json'))
   if (shadcn) {

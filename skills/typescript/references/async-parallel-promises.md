@@ -1,63 +1,60 @@
 ---
 title: Use Promise.all for Independent Operations
 impact: HIGH
-impactDescription: 2-10× improvement in I/O-bound code
-tags: async, promises, parallel, waterfalls, performance
+impactDescription: total wait is the slowest request instead of the sum of all requests
+tags: async, promise, concurrency, waterfalls, allSettled
 ---
 
 ## Use Promise.all for Independent Operations
 
-Sequential `await` statements create request waterfalls—each operation waits for the previous one to complete. Use `Promise.all()` to execute independent async operations concurrently.
+Sequential `await` statements form a waterfall: each request starts only after the previous one ends. Start independent operations together with `Promise.all()`.
 
-**Incorrect (sequential execution, N round trips):**
+**Incorrect (waits for the sum of the three requests):**
 
 ```typescript
-async function loadDashboard(userId: string): Promise<Dashboard> {
-  const user = await fetchUser(userId)           // 200ms
-  const orders = await fetchOrders(userId)       // 300ms
-  const notifications = await fetchNotifications(userId)  // 150ms
-  // Total: 650ms (sequential)
+async function loadDashboard(userId: string) {
+  const user = await fetchUser(userId)
+  const orders = await fetchOrders(userId)
+  const notices = await fetchNotices(userId)
 
-  return { user, orders, notifications }
+  return { user, orders, notices }
 }
 ```
 
-**Correct (parallel execution, wall-clock time = max latency):**
+**Correct (waits for the slowest request):**
 
 ```typescript
-async function loadDashboard(userId: string): Promise<Dashboard> {
-  const [user, orders, notifications] = await Promise.all([
-    fetchUser(userId),           // 200ms ─┐
-    fetchOrders(userId),         // 300ms ─┼─ Run in parallel
-    fetchNotifications(userId),  // 150ms ─┘
-  ])
-  // Total: 300ms (max of all operations)
-
-  return { user, orders, notifications }
-}
-```
-
-**For error handling with partial success:**
-
-```typescript
-async function loadDashboard(userId: string): Promise<Dashboard> {
-  const results = await Promise.allSettled([
+async function loadDashboard(userId: string) {
+  const [user, orders, notices] = await Promise.all([
     fetchUser(userId),
     fetchOrders(userId),
-    fetchNotifications(userId),
+    fetchNotices(userId),
   ])
 
+  return { user, orders, notices }
+}
+```
+
+`Promise.all()` rejects as soon as one promise rejects. It does not cancel the others; pass an `AbortSignal` if they must stop.
+
+**When a part may fail,** use `Promise.allSettled()`, and report the failure instead of hiding it:
+
+```typescript
+async function loadDashboard(userId: string) {
+  const [user, notices] = await Promise.allSettled([fetchUser(userId), fetchNotices(userId)])
+
+  if (user.status === 'rejected') throw user.reason // required
+  if (notices.status === 'rejected') console.error('Notices failed', notices.reason) // optional
+
   return {
-    user: results[0].status === 'fulfilled' ? results[0].value : null,
-    orders: results[1].status === 'fulfilled' ? results[1].value : [],
-    notifications: results[2].status === 'fulfilled' ? results[2].value : [],
+    user: user.value,
+    notices: notices.status === 'fulfilled' ? notices.value : [],
   }
 }
 ```
 
-**When sequential is correct:**
-- Operations have data dependencies (need result A to make request B)
-- Rate limiting requires sequential requests
-- Order of execution matters for side effects
+**Keep operations sequential when:**
+- One needs the result of another
+- The order of side effects matters
 
-Reference: [MDN Promise.all](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all)
+Reference: [MDN Promise.all](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all) · [MDN Promise.allSettled](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)

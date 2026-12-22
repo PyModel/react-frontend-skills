@@ -1,79 +1,60 @@
 ---
 title: Scope State Stores to Features
 impact: MEDIUM
-impactDescription: Prevents global state coupling; enables feature-level state reset and testing
-tags: state, stores, scope, feature
+impactDescription: a feature can be tested, changed and removed together with its state
+tags: fstate, stores, scope, zustand
 ---
 
 ## Scope State Stores to Features
 
-Each feature should own its state store. When state is global, features become coupled through shared state, making them impossible to develop, test, or remove independently.
+Each feature that needs a store has its own. Export functions and hooks for the page, not the store itself. One store for the whole application couples all features through its shape.
 
-**Incorrect (global monolithic store):**
+**Incorrect (one store for all features):**
 
 ```typescript
 // src/stores/store.ts
-export const useStore = create((set) => ({
-  // User feature state
-  user: null,
-  userLoading: false,
-  setUser: (user) => set({ user }),
+import { create } from 'zustand'
 
-  // Cart feature state
-  cartItems: [],
-  addToCart: (item) => set(s => ({ cartItems: [...s.cartItems, item] })),
+interface AppState {
+  cartLines: CartLine[]
+  toasts: string[]
+  isSidebarOpen: boolean
+}
 
-  // Notification feature state
-  notifications: [],
-  addNotification: (n) => set(s => ({ notifications: [...s.notifications, n] })),
-
-  // Everything mixed together - impossible to isolate
-}));
+export const useAppStore = create<AppState>()(() => ({
+  cartLines: [],
+  toasts: [],
+  isSidebarOpen: false,
+}))
 ```
 
-**Correct (feature-scoped stores):**
+**Correct (the store is a private file of the cart):**
 
 ```typescript
-// src/features/user/stores/userStore.ts
-export const useUserStore = create((set) => ({
-  user: null,
-  isLoading: false,
-  setUser: (user) => set({ user }),
-  clearUser: () => set({ user: null }),
-}));
+// src/features/cart/stores/cart-store.ts
+import { create } from 'zustand'
 
-// src/features/cart/stores/cartStore.ts
-export const useCartStore = create((set) => ({
-  items: [],
-  addItem: (item) => set(s => ({ items: [...s.items, item] })),
-  removeItem: (id) => set(s => ({ items: s.items.filter(i => i.id !== id) })),
-  clearCart: () => set({ items: [] }),
-}));
+interface CartState {
+  lines: CartLine[]
+}
 
-// src/features/notification/stores/notificationStore.ts
-export const useNotificationStore = create((set) => ({
-  notifications: [],
-  add: (n) => set(s => ({ notifications: [...s.notifications, n] })),
-  dismiss: (id) => set(s => ({
-    notifications: s.notifications.filter(n => n.id !== id),
-  })),
-}));
+const useCartStore = create<CartState>()(() => ({ lines: [] }))
+
+// Actions do not need the hook, so event handlers can call them directly
+export function addToCart(line: CartLine) {
+  useCartStore.setState((state) => ({ lines: [...state.lines, line] }))
+}
+
+export function clearCart() {
+  useCartStore.setState({ lines: [] })
+}
+
+export const useCartLines = () => useCartStore((state) => state.lines)
 ```
 
-**Feature exposes store via public API:**
+- The page uses `useCartLines()` and passes the lines to checkout. Another feature does not import them.
+- The current user, the theme, the locale and feature flags change rarely, and all features read them. Share them with a context in `shared/` that the app layer fills.
+- First check that you need a store. Server data belongs in the query cache, filters in the URL, and the state of one component in `useState`.
+- In Next.js, a module-level store is shared by all requests on the server. Do not write to it during server rendering.
 
-```typescript
-// src/features/cart/index.ts
-export { useCartStore } from './stores/cartStore';
-export type { CartItem } from './types';
-
-// Other features use the exported store
-import { useCartStore } from '@/features/cart';
-```
-
-**Benefits:**
-- Feature can be removed along with its store
-- Tests can reset feature state independently
-- Clear ownership of state
-
-Reference: [Feature-Sliced Design](https://feature-sliced.design/)
+Reference: [Zustand - Next.js guide](https://zustand.docs.pmnd.rs/learn/guides/nextjs) · [FSD - zero coupling and high cohesion](https://feature-sliced.design/docs/reference/slices-segments#zero-coupling-high-cohesion)

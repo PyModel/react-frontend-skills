@@ -1,35 +1,32 @@
 ---
 title: Hoist Static I/O to Module Level
 impact: HIGH
-impactDescription: avoids repeated file/network I/O per request
+impactDescription: avoids repeated file reads per request
 tags: server, io, performance, next.js, route-handlers, og-image
 ---
 
 ## Hoist Static I/O to Module Level
 
-**Impact: HIGH (avoids repeated file/network I/O per request)**
+**Impact: HIGH (avoids repeated file reads per request)**
 
-When loading static assets (fonts, logos, images, config files) in route handlers or server functions, hoist the I/O operation to module level. Module-level code runs once when the module is first imported, not on every request. This eliminates redundant file system reads or network fetches that would otherwise run on every invocation.
+When loading static assets (fonts, logos, images, config files) in route handlers or server functions, hoist the I/O operation to module level. Module-level code runs once when the module is first imported, not on every request. This eliminates file system reads that would otherwise run on every invocation.
 
 **Incorrect (reads font file on every request):**
 
 ```typescript
 // app/api/og/route.tsx
 import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 export async function GET(request: Request) {
   // Runs on EVERY request - expensive!
-  const fontData = await fetch(
-    new URL('./fonts/Inter.ttf', import.meta.url)
-  ).then(res => res.arrayBuffer())
-
-  const logoData = await fetch(
-    new URL('./images/logo.png', import.meta.url)
-  ).then(res => res.arrayBuffer())
+  const fontData = await readFile(join(process.cwd(), 'assets/Inter.ttf'))
+  const logoData = await readFile(join(process.cwd(), 'assets/logo.png'), 'base64')
 
   return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logoData} />
+    <div style={{ display: 'flex', fontFamily: 'Inter' }}>
+      <img src={`data:image/png;base64,${logoData}`} />
       Hello World
     </div>,
     { fonts: [{ name: 'Inter', data: fontData }] }
@@ -42,23 +39,20 @@ export async function GET(request: Request) {
 ```typescript
 // app/api/og/route.tsx
 import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 // Module-level: runs ONCE when module is first imported
-const fontData = fetch(
-  new URL('./fonts/Inter.ttf', import.meta.url)
-).then(res => res.arrayBuffer())
-
-const logoData = fetch(
-  new URL('./images/logo.png', import.meta.url)
-).then(res => res.arrayBuffer())
+const fontData = readFile(join(process.cwd(), 'assets/Inter.ttf'))
+const logoData = readFile(join(process.cwd(), 'assets/logo.png'), 'base64')
 
 export async function GET(request: Request) {
   // Await the already-started promises
   const [font, logo] = await Promise.all([fontData, logoData])
 
   return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logo} />
+    <div style={{ display: 'flex', fontFamily: 'Inter' }}>
+      <img src={`data:image/png;base64,${logo}`} />
       Hello World
     </div>,
     { fonts: [{ name: 'Inter', data: font }] }
@@ -66,33 +60,7 @@ export async function GET(request: Request) {
 }
 ```
 
-**Correct (synchronous fs at module level):**
-
-```typescript
-// app/api/og/route.tsx
-import { ImageResponse } from 'next/og'
-import { readFileSync } from 'fs'
-import { join } from 'path'
-
-// Synchronous read at module level - blocks only during module init
-const fontData = readFileSync(
-  join(process.cwd(), 'public/fonts/Inter.ttf')
-)
-
-const logoData = readFileSync(
-  join(process.cwd(), 'public/images/logo.png')
-)
-
-export async function GET(request: Request) {
-  return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logoData} />
-      Hello World
-    </div>,
-    { fonts: [{ name: 'Inter', data: fontData }] }
-  )
-}
-```
+In the Node.js runtime, read local files with `fs`. `fetch(new URL('./font.ttf', import.meta.url))` fails there, because Node.js `fetch` does not support `file:` URLs.
 
 **Incorrect (reads config on every call):**
 
@@ -141,6 +109,7 @@ When not to use this pattern:
 
 - Assets that vary per request or user
 - Files that may change during runtime (use caching with TTL instead)
+- Network requests: one failure stays in the module as a rejected promise until the process restarts
 - Large files that would consume too much memory if kept loaded
 - Sensitive data that shouldn't persist in memory
 

@@ -1,26 +1,23 @@
 ---
 title: Order Handlers from Specific to General
 impact: MEDIUM-HIGH
-impactDescription: Prevents general handlers from shadowing specific ones
+impactDescription: the first handler that returns a response wins, so a broad pattern above a narrow one hides it
 tags: match, order, priority, specific, general
 ---
 
 ## Order Handlers from Specific to General
 
-Place more specific handlers before general ones in the handlers array. MSW matches handlers in order, and the first match wins. A wildcard handler placed first will shadow all subsequent handlers.
+MSW runs matching handlers from first to last and stops at the first one that returns a response. Put a narrow path above a broader one that also matches it.
 
-**Incorrect (general handler shadows specific):**
+**Incorrect (`:id` matches "me", so the second handler never runs):**
 
 ```typescript
 export const handlers = [
-  // Wildcard matches first - specific handlers never reached!
-  http.get('/api/*', () => {
-    return HttpResponse.json({ fallback: true })
-  }),
-
-  // Never matches because /api/* already caught it
   http.get('/api/user/:id', ({ params }) => {
     return HttpResponse.json({ id: params.id, name: 'John' })
+  }),
+  http.get('/api/user/me', () => {
+    return HttpResponse.json({ id: '1', name: 'Current user' })
   }),
 ]
 ```
@@ -31,63 +28,29 @@ export const handlers = [
 import { http, HttpResponse } from 'msw/http'
 
 export const handlers = [
-  // Most specific handlers first
-  http.get('/api/user/:id/settings', ({ params }) => {
-    return HttpResponse.json({ userId: params.id, theme: 'dark' })
+  http.get('/api/user/me', () => {
+    return HttpResponse.json({ id: '1', name: 'Current user' })
   }),
-
   http.get('/api/user/:id', ({ params }) => {
     return HttpResponse.json({ id: params.id, name: 'John' })
   }),
-
-  http.get('/api/users', () => {
-    return HttpResponse.json([{ id: '1' }, { id: '2' }])
-  }),
-
-  // General fallback last
-  http.get('/api/*', () => {
-    return HttpResponse.json(
-      { error: 'Not found' },
-      { status: 404 }
-    )
-  }),
 ]
 ```
 
-**Middleware with passthrough:**
+**Runtime handlers come first:**
 
 ```typescript
-export const handlers = [
-  // Middleware runs first but doesn't return - passes through
-  http.all('*', async () => {
-    await delay(50)  // Add delay to all requests
-    // No return = continue to next handler
-  }),
-
-  // Specific handlers still match
-  http.get('/api/user', () => {
-    return HttpResponse.json({ name: 'John' })
-  }),
-]
-```
-
-**Runtime handler precedence:**
-
-```typescript
-// Initial handlers
 const server = setupServer(
   http.get('/api/user', () => HttpResponse.json({ name: 'John' }))
 )
 
-// Runtime handlers are PREPENDED (take precedence)
+// Prepended to the list: GET /api/user now answers { name: 'Jane' }
 server.use(
   http.get('/api/user', () => HttpResponse.json({ name: 'Jane' }))
 )
-
-// Request to /api/user returns { name: 'Jane' }
 ```
 
-**When NOT to use this pattern:**
-- Single handlers don't have ordering concerns
+- A handler that returns nothing does not stop the lookup, but the request then counts as handled (see [debug-request-logging](debug-request-logging.md)).
+- Do not add a catch-all handler that answers 404. It hides missing mocks from `onUnhandledFrame: 'error'` (see [setup-unhandled-requests](setup-unhandled-requests.md)).
 
-Reference: [MSW Handler Precedence](https://mswjs.io/docs/concepts/request-handler)
+Reference: [Default behaviors: handler order](https://mswjs.io/docs/defaults#handler-order-sensitivity)

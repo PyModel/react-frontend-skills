@@ -7,7 +7,7 @@ tags: data, suspense, loading, declarative
 
 ## Use Suspense for Declarative Loading States
 
-Wrap data-fetching components in Suspense to declare loading UI. This eliminates manual loading state management.
+Wrap data-fetching components in Suspense to declare loading UI. This eliminates manual loading state management. Suspense activates for async Server Components, `use(promise)`, and Suspense-enabled data libraries; it does not detect a fetch inside an effect or an event handler.
 
 **Incorrect (manual loading state):**
 
@@ -15,8 +15,8 @@ Wrap data-fetching components in Suspense to declare loading UI. This eliminates
 'use client'
 
 function Dashboard() {
-  const [stats, setStats] = useState(null)
-  const [users, setUsers] = useState(null)
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [users, setUsers] = useState<User[] | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -39,9 +39,10 @@ function Dashboard() {
 }
 ```
 
-**Correct (Suspense with async components):**
+**Correct (Suspense with async Server Components):**
 
 ```typescript
+// Server Component: no 'use client' directive
 import { Suspense } from 'react'
 
 function Dashboard() {
@@ -73,4 +74,4 @@ async function UserList() {
 - Declarative loading states
 - Independent loading per section
 - No manual loading state management
-- Automatic error boundary integration
+- A failed fetch reaches the nearest error boundary

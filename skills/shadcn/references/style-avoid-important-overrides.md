@@ -1,58 +1,40 @@
 ---
 title: Prefer Variant and Class Composition Over Important Overrides
-impact: HIGH
-impactDescription: preserves predictable customization while allowing documented escape hatches
+impact: MEDIUM
+impactDescription: keeps the component open to its callers
 tags: style, important, specificity, tailwind, overrides
 ---
 
 ## Prefer Variant and Class Composition Over Important Overrides
 
-Prefer component variants, CSS variables, and `cn()`/`tailwind-merge` ordering over `!important`. Tailwind's important modifier should be a targeted escape hatch for specificity you cannot otherwise control, not the default component API.
+shadcn/ui components merge `className` with `cn()`, so a normal utility already replaces the component's own. Use a variant, a theme token or `className` first. Keep Tailwind's `!` modifier for styles that you cannot edit, such as inline styles of a third-party widget.
 
-**Incorrect (locking every consumer out):**
+**Incorrect (a caller's `bg-primary` no longer changes the color):**
 
 ```tsx
-function BrandButton({ children }: { children: React.ReactNode }) {
-  return (
-    <Button className="bg-brand! text-white! hover:bg-brand/90!">
-      {children}
-    </Button>
-  )
+function WarningButton({ className, ...props }: React.ComponentProps<typeof Button>) {
+  return <Button className={cn("bg-warning! text-warning-foreground!", className)} {...props} />
 }
 ```
 
-**Correct (composable defaults):**
+**Correct (the last class wins, and the caller comes last):**
 
 ```tsx
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils"
 
-function BrandButton({
-  className,
-  children,
-}: {
-  className?: string
-  children: React.ReactNode
-}) {
-  return (
-    <Button
-      className={cn(
-        'bg-brand text-brand-foreground hover:bg-brand/90',
-        className
-      )}
-    >
-      {children}
-    </Button>
-  )
+function WarningButton({ className, ...props }: React.ComponentProps<typeof Button>) {
+  return <Button className={cn("bg-warning text-warning-foreground hover:bg-warning/90", className)} {...props} />
 }
 ```
 
-When an important override is necessary, document why and use the trailing syntax (`bg-red-500!`).
+`bg-warning` needs a `warning` token in the theme (see `style-use-tailwind-theme-extend`). Without it the button has no background.
 
-If a class does not win as expected:
+If the look is used more than once, add a variant (see `arch-extend-variants-with-cva`).
 
-1. Confirm the component forwards `className` and places it last in `cn()`.
-2. Confirm the conflicting utilities are understood by the installed `tailwind-merge` version.
-3. Prefer a component variant or semantic token over increasing specificity.
-4. Inspect portal/content elements separately; the class may be applied to the wrong primitive.
+If a class does not win:
 
-Reference: [Tailwind CSS important modifier](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier)
+1. Check that the component passes `className` last to `cn()`.
+2. Check the state prefix: `bg-warning` does not replace `hover:bg-primary/80`.
+3. Check the element. The class can belong on `DialogContent` or `SelectTrigger`, not on the root.
+
+Reference: [Tailwind important modifier](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier)

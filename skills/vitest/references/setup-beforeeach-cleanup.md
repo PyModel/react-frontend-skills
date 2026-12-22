@@ -1,83 +1,67 @@
 ---
-title: Clean Up State in afterEach Hooks
+title: Clean Up in afterEach Hooks
 impact: CRITICAL
-impactDescription: Prevents test pollution where one test's side effects cause subsequent tests to fail
-tags: setup, afterEach, cleanup, isolation, state-pollution
+impactDescription: storage, stubs, fake timers and rendered components stay for the next test in the file
+tags: setup, afterEach, cleanup, isolation, testing-library, unstubEnvs
 ---
 
-## Clean Up State in afterEach Hooks
+## Clean Up in afterEach Hooks
 
-Tests that modify global state, DOM, or shared resources must clean up after themselves. Without cleanup, tests become order-dependent - they pass in isolation but fail when run together, or vice versa.
+Undo in `afterEach` what a test changes outside itself. A cleanup at the end of the test body does not run when an assertion fails.
 
-**Incorrect (no cleanup):**
+**Incorrect (a failed assertion skips the cleanup):**
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('ThemeService', () => {
-  beforeEach(() => {
-    // Sets global state
-    window.localStorage.setItem('theme', 'dark')
-  })
-
-  it('should read theme from storage', () => {
-    expect(ThemeService.getTheme()).toBe('dark')
-  })
-
-  // Other tests may fail because localStorage still has 'dark'
+it('reads the theme from storage', () => {
+  localStorage.setItem('theme', 'dark')
+  expect(getTheme()).toBe('dark')
+  localStorage.clear()
 })
 ```
 
-**Correct (proper cleanup):**
+**Correct (afterEach runs after every result):**
 
 ```typescript
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
-describe('ThemeService', () => {
-  beforeEach(() => {
-    window.localStorage.setItem('theme', 'dark')
-  })
+afterEach(() => {
+  localStorage.clear()
+})
 
-  afterEach(() => {
-    // Clean up after each test
-    window.localStorage.clear()
-  })
-
-  it('should read theme from storage', () => {
-    expect(ThemeService.getTheme()).toBe('dark')
-  })
+it('reads the theme from storage', () => {
+  localStorage.setItem('theme', 'dark')
+  expect(getTheme()).toBe('dark')
 })
 ```
 
-**Common cleanup patterns:**
+**Correct (cleanup that every file needs, in the setup file):**
 
 ```typescript
-import { describe, afterEach, vi } from 'vitest'
+// vitest.setup.ts
+import { cleanup } from '@testing-library/react'
+import { afterEach, vi } from 'vitest'
 
-describe('Integration tests', () => {
-  afterEach(() => {
-    // Restore all mocks
-    vi.restoreAllMocks()
-
-    // Clear all timers
-    vi.useRealTimers()
-
-    // Clean DOM
-    document.body.innerHTML = ''
-
-    // Clear storage
-    localStorage.clear()
-    sessionStorage.clear()
-
-    // Reset modules
-    vi.resetModules()
-  })
+afterEach(() => {
+  // Testing Library unmounts by itself only with `globals: true`
+  cleanup()
+  vi.useRealTimers()
 })
 ```
 
-**Benefits:**
-- Tests are independent of execution order
-- No mysterious failures when running full suite
-- Easier debugging - each test starts clean
+```typescript
+// vitest.config.ts
+export default defineConfig({
+  test: {
+    setupFiles: ['./vitest.setup.ts'],
+    restoreMocks: true, // vi.spyOn
+    unstubEnvs: true, // vi.stubEnv
+    unstubGlobals: true, // vi.stubGlobal
+  },
+})
+```
 
-Reference: [Vitest Setup and Teardown](https://vitest.dev/api/#setup-and-teardown)
+For a resource that one test creates, use `onTestFinished(() => server.close())` inside that test.
+
+Reference: [Vitest hooks](https://vitest.dev/api/hooks), [Testing Library cleanup](https://testing-library.com/docs/react-testing-library/api#cleanup)

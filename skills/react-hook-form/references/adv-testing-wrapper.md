@@ -1,63 +1,65 @@
 ---
-title: Create Test Wrapper with QueryClient and AuthProvider
-impact: LOW
-impactDescription: enables proper hook testing with required context providers
-tags: adv, testing, wrapper, vitest, react-testing-library
+title: Test Forms Through the UI and Wrap Field Components in FormProvider
+impact: LOW-MEDIUM
+impactDescription: tests fail when the user's form breaks, not when its internals change
+tags: adv, testing, FormProvider, vitest, react-testing-library
 ---
 
-## Create Test Wrapper with QueryClient and AuthProvider
+## Test Forms Through the UI and Wrap Field Components in FormProvider
 
-Hook tests require proper context providers. Create a reusable wrapper function that provides QueryClient, AuthProvider, and any other required context for your forms.
+Render the form, use it as a user does, and assert on messages and on the submitted values. `useForm` needs no provider. Only a component that calls `useFormContext` needs one: `FormProvider`. The matchers `toHaveTextContent` and `toHaveValue` come from `@testing-library/jest-dom/vitest`, imported in a setup file.
 
-**Incorrect (missing providers causes hook errors):**
+**Incorrect (tests React Hook Form itself: labels, rules and messages stay untested):**
 
-```typescript
-import { renderHook } from '@testing-library/react'
-import { useForm } from 'react-hook-form'
+```tsx
+import { act, renderHook } from '@testing-library/react'
+import { expect, test } from 'vitest'
 
 test('form submits correctly', () => {
-  const { result } = renderHook(() => useForm())  // May fail if form uses context
-
-  act(() => {
-    result.current.setValue('email', 'test@example.com')
-  })
-
-  expect(result.current.getValues('email')).toBe('test@example.com')
+  const { result } = renderHook(() => useForm<{ email: string }>())
+  act(() => result.current.setValue('email', 'ada@example.com'))
+  expect(result.current.getValues('email')).toBe('ada@example.com')
 })
 ```
 
-**Correct (wrapper provides all required context):**
+**Correct (test the form that the user sees):**
 
-```typescript
-import { renderHook, act } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+```tsx
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+test('requires an email and submits it', async () => {
+  const user = userEvent.setup()
+  const onSave = vi.fn()
+  render(<EmailForm onSave={onSave} />)
 
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
-    )
-  }
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email is required')
+
+  await user.type(screen.getByLabelText('Email'), 'ada@example.com')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1)) // handleSubmit is asynchronous
+  // Read the first argument: handleSubmit passes the event as the second
+  expect(onSave.mock.calls[0]?.[0]).toEqual({ email: 'ada@example.com' })
+})
+```
+
+**Correct (a field component that reads the form from context):**
+
+```tsx
+import { render, screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
+
+function FormWrapper({ children }: { children: ReactNode }) {
+  const methods = useForm({ defaultValues: { email: 'ada@example.com' } })
+  return <FormProvider {...methods}>{children}</FormProvider>
 }
 
-test('form submits correctly', () => {
-  const { result } = renderHook(() => useForm(), {
-    wrapper: createWrapper(),
-  })
-
-  act(() => {
-    result.current.setValue('email', 'test@example.com')
-  })
-
-  expect(result.current.getValues('email')).toBe('test@example.com')
+test('shows the default value', () => {
+  render(<EmailField />, { wrapper: FormWrapper })
+  expect(screen.getByLabelText('Email')).toHaveValue('ada@example.com')
 })
 ```
 
-Reference: [React Hook Form - Testing](https://react-hook-form.com/advanced-usage#TestingForm)
+Reference: [Testing forms](https://react-hook-form.com/advanced-usage/testing)

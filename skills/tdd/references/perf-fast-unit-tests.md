@@ -1,48 +1,34 @@
 ---
 title: Keep Unit Tests Fast Enough for Continuous Feedback
 impact: MEDIUM
-impactDescription: preserves a short red-green-refactor loop without arbitrary per-test budgets
-tags: perf, speed, unit-tests, fast-feedback
+impactDescription: a slow run makes you batch changes, and then a failure has many possible causes
+tags: perf, speed, unit-tests, fast-feedback, watch
 ---
 
 ## Keep Unit Tests Fast Enough for Continuous Feedback
 
-Unit tests should be deterministic and fast enough that developers run the relevant set continuously. There is no universal 100 ms per-test threshold: initialization, language runtime, hardware, and suite architecture differ. Measure the suite and protect a project-specific feedback budget.
+In TDD you run the tests after every small change. Run only the tests that the change can affect, and run the full suite before you push.
 
-**Incorrect (turning a unit test into an uncontrolled integration test):**
+**Incorrect (the full suite after each edit):**
 
-```typescript
-test('loads a user', async () => {
-  const response = await fetch('https://production.example.com/users/1')
-  expect(await response.json()).toMatchObject({ id: 1 })
-})
+```bash
+npx vitest run
 ```
 
-**Correct (exercise deterministic in-memory behavior):**
+**Correct (short loop):**
 
-Keep network, database, filesystem, clock, and process boundaries out of a unit test unless that boundary is the subject under test:
-
-```typescript
-test('rejects an invalid email', () => {
-  const result = validateUserData(
-    createUser({ email: 'invalid' })
-  )
-
-  expect(result.errors).toContain('Invalid email format')
-})
+```bash
+npx vitest cart                      # in a terminal: watches, and reruns on save
+npx vitest run --since-last-run      # one run: only tests affected since the last run
+npx vitest run                       # before the push
 ```
 
-Test real boundary behavior in integration tests with controlled infrastructure rather than replacing every collaborator with interaction-heavy mocks.
+**When the loop is still slow, look at where the time goes:**
 
-Useful practices:
+- The `Duration` line shows the share of `environment`, `import`, `setup` and `tests`. A large `environment` share means that plain functions run in a DOM.
+- The default reporter marks tests that are slower than `slowTestThreshold` (300 ms).
+- Move the logic out of components and requests into plain functions. A plain function needs no DOM and no mock.
 
-- Run the smallest relevant tests during red-green-refactor.
-- Use deterministic in-memory fakes for external boundaries when behavior permits.
-- Share immutable expensive setup only when isolation remains intact.
-- Profile slow files and setup hooks before optimizing individual assertions.
-- Track suite duration over time in CI when feedback latency matters.
-- Keep integration and E2E coverage for contracts unit tests cannot prove.
+There is no correct limit in milliseconds for every project. Compare with your own last runs.
 
-Choose budgets from the repository's baseline and team workflow, then treat meaningful regressions as failures or review signals.
-
-Reference: [The Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html)
+Reference: [Vitest: improving performance](https://vitest.dev/guide/improving-performance), [Running only affected tests](https://vitest.dev/guide/recipes/affected-tests)

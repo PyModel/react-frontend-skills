@@ -1,29 +1,27 @@
 ---
 title: Use Trailing Important Modifier
-impact: HIGH
-impactDescription: prevents silently ignored important flags
+impact: LOW-MEDIUM
+impactDescription: uses the current syntax and keeps !important a last resort
 tags: util, important, modifier, syntax
 ---
 
 ## Use Trailing Important Modifier
 
-Write the important modifier (`!`) at the end of the utility, after any variants: `bg-red-500!`.
+Write the important modifier (`!`) at the end of the class name, after the utility: `bg-red-500!`. The leading form (`!bg-red-500`) still compiles for compatibility but is deprecated. Use either only when you cannot control the competing style; between two utilities, remove the one that should lose.
 
-**Example:**
-
-```html
-<div class="flex! bg-red-500! p-4!">...</div>
-```
-
-**With variants:**
+**Incorrect (two conflicting utilities on one element, settled with `!`):**
 
 ```html
-<div class="hover:bg-blue-500!">...</div>
+<div class="p-2 p-4!">...</div>
 ```
 
-**Benefits:**
-- Reads left-to-right naturally
-- Easier to spot important overrides
-- Consistent with other modifier patterns
+**Correct (override of a style you don't control):**
 
-Reference: [Tailwind CSS Important Modifier](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier)
+```html
+<!-- The widget sets an inline style or an unlayered rule -->
+<div class="third-party-widget hidden! md:block!">...</div>
+```
+
+If all Tailwind utilities must beat existing high-specificity CSS, set it once on the import: `@import "tailwindcss" important;`.
+
+Reference: [Using the important modifier](https://tailwindcss.com/docs/styling-with-utility-classes#using-the-important-modifier)

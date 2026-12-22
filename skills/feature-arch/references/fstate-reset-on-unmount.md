@@ -1,89 +1,61 @@
 ---
-title: Reset Feature State on Unmount
+title: Create Feature State per Visit
 impact: MEDIUM
-impactDescription: Prevents stale state bugs; ensures clean feature initialization
-tags: state, reset, cleanup, unmount
+impactDescription: a new checkout does not start with the data of the previous one
+tags: fstate, reset, stores, lifecycle, zustand
 ---
 
-## Reset Feature State on Unmount
+## Create Feature State per Visit
 
-When a feature unmounts, reset its state to prevent stale data from appearing when the feature remounts. Persistent stores can cause bugs when users navigate away and back.
+A module-level store lives as long as the browser tab. For a flow such as a checkout or a wizard, create the state when the flow is mounted. React then removes it with the component, and no reset can be forgotten.
 
-**Incorrect (stale state persists):**
+**Incorrect (the second checkout starts at step 3):**
 
 ```typescript
-// User views checkout, abandons, browses, returns to checkout
-// Sees old form data from previous session
-const useCheckoutStore = create((set) => ({
-  shippingAddress: null,
-  paymentMethod: null,
-  setShipping: (addr) => set({ shippingAddress: addr }),
-}));
+import { create } from 'zustand'
 
-function CheckoutPage() {
-  const { shippingAddress } = useCheckoutStore();
-  // shippingAddress still has old data from previous visit
-  return <CheckoutForm defaultAddress={shippingAddress} />;
+const useCheckoutStore = create<{ step: number }>()(() => ({ step: 1 }))
+
+export function CheckoutPage() {
+  const step = useCheckoutStore((state) => state.step)
+  return <CheckoutStep step={step} onNext={() => useCheckoutStore.setState({ step: step + 1 })} />
 }
 ```
 
-**Correct (reset on unmount):**
+**Correct (state of the component that owns the flow):**
 
 ```typescript
-// src/features/checkout/stores/checkoutStore.ts
-const initialState = {
-  shippingAddress: null,
-  paymentMethod: null,
-  step: 1,
-};
-
-export const useCheckoutStore = create((set) => ({
-  ...initialState,
-  setShipping: (addr) => set({ shippingAddress: addr }),
-  setPayment: (method) => set({ paymentMethod: method }),
-  nextStep: () => set(s => ({ step: s.step + 1 })),
-  reset: () => set(initialState),
-}));
-
-// src/features/checkout/components/CheckoutPage.tsx
-function CheckoutPage() {
-  const reset = useCheckoutStore(s => s.reset);
-
-  useEffect(() => {
-    // Reset when leaving checkout
-    return () => reset();
-  }, [reset]);
-
-  return <CheckoutForm />;
+export function CheckoutPage() {
+  const [step, setStep] = useState(1)
+  return <CheckoutStep step={step} onNext={() => setStep(step + 1)} />
 }
 ```
 
-**Alternative: Feature-scoped store instance:**
+**Correct (many readers: one store for each mount, passed by context):**
 
 ```typescript
-// src/features/checkout/CheckoutProvider.tsx
-const CheckoutContext = createContext<CheckoutStore | null>(null);
+import { createStore, useStore, type StoreApi } from 'zustand'
 
-export function CheckoutProvider({ children }) {
-  // New store instance created each mount
-  const storeRef = useRef<CheckoutStore>();
-  if (!storeRef.current) {
-    storeRef.current = createCheckoutStore();
-  }
-
-  return (
-    <CheckoutContext.Provider value={storeRef.current}>
-      {children}
-    </CheckoutContext.Provider>
-  );
+interface CheckoutState {
+  step: number
 }
 
-// Store is automatically fresh on each mount
+const CheckoutStoreContext = createContext<StoreApi<CheckoutState> | null>(null)
+
+export function CheckoutProvider({ children }: { children: ReactNode }) {
+  const [store] = useState(() => createStore<CheckoutState>()(() => ({ step: 1 })))
+  return <CheckoutStoreContext value={store}>{children}</CheckoutStoreContext>
+}
+
+export function useCheckout<T>(selector: (state: CheckoutState) => T) {
+  const store = useContext(CheckoutStoreContext)
+  if (!store) throw new Error('useCheckout needs a CheckoutProvider')
+  return useStore(store, selector)
+}
 ```
 
-**When NOT to reset:**
-- User preferences (theme, language)
-- Draft content (auto-saved forms)
-- Explicitly preserved state (shopping cart)
+- For another record on the same page, change the `key` of the component.
+- With Cache Components in Next.js, a page that the user leaves is hidden and not unmounted. See `client-reset-hidden-state` in the `nextjs` skill.
+- A cart, a draft and user preferences must survive. Keep them in a module-level store or on the server.
 
-Reference: [Zustand - Resetting State](https://zustand-demo.pmnd.rs/)
+Reference: [React - preserving and resetting state](https://react.dev/learn/preserving-and-resetting-state) · [Zustand - initialize state with props](https://zustand.docs.pmnd.rs/learn/guides/initialize-state-with-props)

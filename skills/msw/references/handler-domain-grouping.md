@@ -1,18 +1,18 @@
 ---
 title: Group Handlers by Domain
-impact: CRITICAL
-impactDescription: Reduces maintenance overhead; scales to large APIs without N×M complexity
+impact: MEDIUM
+impactDescription: keeps handler files readable and lets a test load only the domains it needs
 tags: handler, organization, domain, modules, scalability
 ---
 
 ## Group Handlers by Domain
 
-Split handlers into separate files organized by domain or feature area. This prevents a single handlers file from becoming unmanageable and enables selective handler composition for different test scenarios.
+Split a large handlers list into one file per domain and compose them in an index file. Each file stays readable, and a test can apply one domain with `server.use(...userHandlers)`.
 
-**Incorrect (monolithic handler file):**
+**Incorrect (unrelated endpoints share one growing file):**
 
 ```typescript
-// mocks/handlers.ts - 500+ lines, unmaintainable
+// mocks/handlers.ts
 export const handlers = [
   // User endpoints
   http.get('/api/user', () => { /* ... */ }),
@@ -23,7 +23,7 @@ export const handlers = [
   http.post('/api/logout', () => { /* ... */ }),
   // Product endpoints
   http.get('/api/products', () => { /* ... */ }),
-  // ... 50 more endpoints mixed together
+  // ... every other domain of the API
 ]
 ```
 
@@ -37,11 +37,11 @@ export const userHandlers = [
   http.get('/api/user', () => {
     return HttpResponse.json({ id: '1', name: 'John' })
   }),
-  http.post('/api/user', async ({ request }) => {
-    const user = await request.json()
-    return HttpResponse.json(user, { status: 201 })
+  http.post<never, { name: string }>('/api/user', async ({ request }) => {
+    const { name } = await request.json()
+    return HttpResponse.json({ id: '2', name }, { status: 201 })
   }),
-  http.delete('/api/user/:id', ({ params }) => {
+  http.delete('/api/user/:id', () => {
     return new HttpResponse(null, { status: 204 })
   }),
 ]
@@ -52,8 +52,9 @@ export const userHandlers = [
 import { http, HttpResponse } from 'msw/http'
 
 export const authHandlers = [
-  http.post('/api/login', async ({ request }) => {
-    const { email, password } = await request.json()
+  http.post<never, { email?: string }>('/api/login', async ({ request }) => {
+    const { email } = await request.json()
+    if (!email) return HttpResponse.json({ error: 'Email required' }, { status: 400 })
     return HttpResponse.json({ token: 'jwt-token' })
   }),
   http.post('/api/logout', () => {
@@ -76,6 +77,6 @@ export const handlers = [
 ```
 
 **When NOT to use this pattern:**
-- Small projects with fewer than 10 endpoints may use a single file
+- A handlers file that is still easy to scan needs no split
 
-Reference: [Structuring Handlers - Group by Domain](https://mswjs.io/docs/best-practices/structuring-handlers)
+Reference: [Structuring handlers](https://mswjs.io/guides/best-practices/structuring-handlers#group-handlers)

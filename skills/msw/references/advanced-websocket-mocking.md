@@ -2,25 +2,22 @@
 title: Mock WebSocket Connections with ws.link
 impact: MEDIUM
 impactDescription: tests realtime features (chat, live feeds) without a real server
-tags: msw, websocket, ws, realtime, socket.io
+tags: msw, websocket, ws, realtime, socket.io, forwarding
 ---
 
 ## Mock WebSocket Connections with ws.link
 
-MSW intercepts WebSocket connections with the `ws` namespace (from `'msw/ws'`). `ws.link(url)` creates a WebSocket link handler; its `connection` event gives you the `client` and `server` connection objects to mock a realtime session.
+`ws.link(url)` from `'msw/ws'` intercepts WebSocket connections to a URL. Its `connection` event gives you the `client` (your app) and the `server` (the real one, not connected unless you ask for it).
 
-**Incorrect (mocking WebSocket with ad-hoc stubs):**
+**Incorrect (the fake never opens, never closes and never delivers a message):**
 
 ```typescript
-// Replacing the global WebSocket with a hand-rolled fake
 class FakeWebSocket {
   send = vi.fn()
   close = vi.fn()
   addEventListener = vi.fn()
 }
 vi.stubGlobal('WebSocket', FakeWebSocket)
-// Breaks on every real-world protocol nuance; skips MSW's
-// handler model entirely, so no shared mock scenarios
 ```
 
 **Correct (use a WebSocket link handler):**
@@ -31,11 +28,11 @@ import { ws } from 'msw/ws'
 const chat = ws.link('wss://api.example.com/chat')
 
 export const handlers = [
-  chat.addEventListener('connection', ({ client, server }) => {
+  chat.addEventListener('connection', ({ client }) => {
     // Greet the connected client immediately
     client.send(JSON.stringify({ type: 'welcome' }))
 
-    // Echo incoming client messages back
+    // Acknowledge each message from the app
     client.addEventListener('message', (event) => {
       client.send(JSON.stringify({ type: 'ack', data: event.data }))
     })
@@ -43,38 +40,22 @@ export const handlers = [
 ]
 ```
 
-**Forward between client and actual server:**
-
-```typescript
-chat.addEventListener('connection', ({ client, server }) => {
-  server.connect()
-
-  // Pass client messages through to the real server
-  client.addEventListener('message', (event) => {
-    server.send(event.data)
-  })
-
-  // Observe server messages without changing them
-  server.addEventListener('message', (event) => {
-    client.send(event.data)
-  })
-})
-```
-
-**Mock Socket.IO with the official binding:**
+**Correct (real server with one patched message):**
 
 ```typescript
 import { ws } from 'msw/ws'
-import { toSocketIo } from '@mswjs/socket.io-binding'
 
-const chat = ws.link('wss://chat.example.com')
+const chat = ws.link('wss://api.example.com/chat')
 
 export const handlers = [
-  chat.addEventListener('connection', (connection) => {
-    const io = toSocketIo(connection)
+  chat.addEventListener('connection', ({ client, server }) => {
+    // From here on, messages are forwarded in both directions
+    server.connect()
 
-    io.client.on('hello', (username) => {
-      io.client.emit('message', `hello, ${username}!`)
+    server.addEventListener('message', (event) => {
+      if (event.data !== 'ping') return
+      event.preventDefault() // stop the automatic forwarding of this message
+      client.send('patched ping')
     })
   }),
 ]
@@ -82,7 +63,10 @@ export const handlers = [
 
 **Notes:**
 
-- The connection listener arguments include `client`, `server`, `params` (path parameters from the link URL), and connection `info`.
-- Call `server.connect()` only when you want to establish the actual underlying server connection; omit it for fully mocked sessions.
-- WebSocket links go in the same `handlers` array as `http`/`graphql` handlers and work in browser and Node.js integrations.
-- The link's own event is `'connection'`; the server/worker lifecycle event is `'websocket:connection'`.
+- After `server.connect()`, do not forward messages by hand. MSW already does, so `server.send(event.data)` in a `message` listener delivers each message twice.
+- The listener also receives `params` (path parameters of the link URL) and `info` (protocols).
+- Put WebSocket links in the same `handlers` array as `http` and `graphql` handlers. They work with `setupServer` and `setupWorker`.
+- `onUnhandledFrame: 'error'` also fails an unhandled WebSocket connection.
+- Socket.IO: no released binding supports MSW 3. `@mswjs/socket.io-binding` 0.2.0 needs `msw ^2.10.2` and does not install next to MSW 3. Run a real Socket.IO server in the test, or mock the module that wraps your client.
+
+Reference: [ws API](https://mswjs.io/api/ws), [Mocking WebSocket](https://mswjs.io/docs/websocket/)

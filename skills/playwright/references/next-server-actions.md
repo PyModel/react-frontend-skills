@@ -1,90 +1,72 @@
 ---
 title: Test Server Actions End-to-End
 impact: MEDIUM
-impactDescription: validates complete form-to-server flow
+impactDescription: covers the form, the action on the server and the updated page together
 tags: next, server-actions, forms, mutations, testing
 ---
 
 ## Test Server Actions End-to-End
 
-Server Actions handle form submissions and mutations. Test them through the UI to verify the complete flow from form to server and back.
+Test a Server Action through its form. Assert the feedback and the saved result, not only the click. The page must show what the server stored.
 
-**Incorrect (incomplete server action testing):**
+**Incorrect (stops at the click):**
 
 ```typescript
 // tests/contact.spec.ts
 test('submit form', async ({ page }) => {
   await page.goto('/contact');
   await page.getByLabel('Name').fill('John');
-  await page.getByRole('button', { name: 'Submit' }).click();
-  // Only checks button was clicked - doesn't verify:
-  // - Server action completed
-  // - Success/error feedback appeared
-  // - Form state reset properly
+  await page.getByRole('button', { name: 'Send Message' }).click();
+  // Passes even when the action throws
 });
 ```
 
-**Correct (complete server action testing):**
+**Correct (result and errors):**
 
 ```typescript
 // tests/contact.spec.ts
-test('submit contact form via server action', async ({ page }) => {
+test('sends a message', async ({ page }) => {
   await page.goto('/contact');
-
-  // Fill out form
   await page.getByLabel('Name').fill('John Doe');
   await page.getByLabel('Email').fill('john@example.com');
-  await page.getByLabel('Message').fill('Hello, this is a test message.');
-
-  // Submit triggers server action
   await page.getByRole('button', { name: 'Send Message' }).click();
 
-  // Verify success feedback (server action completed)
   await expect(page.getByText('Message sent successfully')).toBeVisible();
-
-  // Form should reset
+  // React resets uncontrolled fields after the action
   await expect(page.getByLabel('Name')).toHaveValue('');
 });
-```
 
-**Test Server Action error handling:**
-
-```typescript
-test('server action validation errors', async ({ page }) => {
+test('shows validation errors and keeps the input', async ({ page }) => {
   await page.goto('/contact');
-
-  // Submit without required fields
+  await page.getByLabel('Email').fill('john@example.com');
   await page.getByRole('button', { name: 'Send Message' }).click();
 
-  // Server action returns validation errors
   await expect(page.getByText('Name is required')).toBeVisible();
-  await expect(page.getByText('Email is required')).toBeVisible();
+  // Fails unless the action returns the values for `defaultValue`
+  await expect(page.getByLabel('Email')).toHaveValue('john@example.com');
 });
 ```
 
-**Test useFormStatus integration:**
+**Pending state:** the browser sends the action as a `POST` to the page's URL. Hold that request and release it from the test.
 
 ```typescript
-test('shows pending state during server action', async ({ page }) => {
-  // Slow down the server action
+test('disables the button while sending', async ({ page }) => {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
   await page.route('/contact', async (route) => {
-    if (route.request().method() === 'POST') {
-      await new Promise((r) => setTimeout(r, 2000));
-    }
+    if (route.request().method() === 'POST') await released;
     await route.continue();
   });
 
   await page.goto('/contact');
   await page.getByLabel('Name').fill('John Doe');
-  await page.getByLabel('Email').fill('john@example.com');
-  await page.getByLabel('Message').fill('Test');
-
   await page.getByRole('button', { name: 'Send Message' }).click();
-
-  // Button should show pending state
-  await expect(page.getByRole('button', { name: 'Sending...' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+
+  release();
+  await expect(page.getByText('Message sent successfully')).toBeVisible();
 });
 ```
 
-Reference: [Next.js Server Actions](https://nextjs.org/docs/app/building-your-application/data-fetching/server-actions-and-mutations)
+Do not fulfill the `POST` with a mock: the response is an internal React format.
+
+Reference: [Mutating data](https://nextjs.org/docs/app/getting-started/mutating-data) · [React form](https://react.dev/reference/react-dom/components/form)

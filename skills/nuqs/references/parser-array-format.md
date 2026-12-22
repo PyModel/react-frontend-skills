@@ -1,15 +1,15 @@
 ---
 title: Choose Correct Array Parser Format
-impact: CRITICAL
-impactDescription: prevents API integration failures from wrong URL format
+impact: MEDIUM
+impactDescription: the server that reads the URL receives a list, not one joined string
 tags: parser, parseAsArrayOf, parseAsNativeArrayOf, arrays, url-format
 ---
 
 ## Choose Correct Array Parser Format
 
-nuqs offers two array formats with different URL representations. Choose based on your backend API expectations and URL readability requirements.
+nuqs has two array formats. The hooks and loaders read both. The choice matters when other code reads the same URL.
 
-**Incorrect (wrong format for backend):**
+**Incorrect (a backend that reads repeated keys gets one string, `'react,nextjs'`):**
 
 ```tsx
 'use client'
@@ -21,8 +21,8 @@ export default function TagFilter() {
     parseAsArrayOf(parseAsString).withDefault([])
   )
   // URL: ?tags=react,nextjs
-  // But backend expects: ?tag=react&tag=nextjs
-  // API receives single string "react,nextjs" instead of array!
+
+  return <button onClick={() => setTags(t => [...t, 'new-tag'])}>{tags.join(', ')}</button>
 }
 ```
 
@@ -35,15 +35,15 @@ import { useQueryState, parseAsNativeArrayOf, parseAsString } from 'nuqs'
 export default function TagFilter() {
   const [tags, setTags] = useQueryState(
     'tag', // Note: singular key name
-    parseAsNativeArrayOf(parseAsString).withDefault([])
+    parseAsNativeArrayOf(parseAsString) // the default is [] already
   )
   // URL: ?tag=react&tag=nextjs
-  // Backend correctly receives array ['react', 'nextjs']
+  // searchParams.getAll('tag') is ['react', 'nextjs']
 
   return (
     <div>
       Tags: {tags.join(', ')}
-      <button onClick={() => setTags([...tags, 'new-tag'])}>Add</button>
+      <button onClick={() => setTags(t => [...t, 'new-tag'])}>Add</button>
     </div>
   )
 }
@@ -53,7 +53,9 @@ export default function TagFilter() {
 
 | Format | URL Example | Use When |
 |--------|-------------|----------|
-| `parseAsArrayOf` | `?ids=1,2,3` | Compact URLs, numeric IDs, custom backends |
-| `parseAsNativeArrayOf` | `?tag=a&tag=b` | Standard form encoding, PHP/Rails backends |
+| `parseAsArrayOf` | `?ids=1,2,3` | Only nuqs reads the URL, or the backend splits on the separator |
+| `parseAsNativeArrayOf` | `?tag=a&tag=b` | The reader uses `URLSearchParams.getAll()`, Next.js `searchParams` or HTML form encoding |
 
-Reference: [nuqs Array Parsers](https://nuqs.dev/docs/parsers)
+PHP needs brackets in the key: `useQueryState('tag[]', parseAsNativeArrayOf(parseAsString))`.
+
+Reference: [nuqs Array Parsers](https://nuqs.dev/docs/parsers/built-in#arrays)

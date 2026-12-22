@@ -1,78 +1,54 @@
 ---
 title: Revalidate Cache After Mutations
 impact: MEDIUM
-impactDescription: ensures fresh data after changes
+impactDescription: the user sees their own write instead of the cached value
 tags: action, revalidation, cache, mutation
 ---
 
 ## Revalidate Cache After Mutations
 
-After a mutation, invalidate only cached reads affected by the write. Use `revalidatePath` for route-level invalidation, `revalidateTag(tag, 'max')` for stale-while-revalidate content, or `updateTag(tag)` inside a Server Action for immediate read-your-writes behavior.
+After a write, tell Next.js which data changed. Choose by how the page reads that data:
 
-**Incorrect (stale cache after mutation):**
+| The data is | Call in the Server Action |
+| --- | --- |
+| Cached with a tag, and this user must see the write now | `updateTag('posts')` |
+| Cached with a tag, and a short delay is fine | `revalidateTag('posts', 'max')` |
+| Cached without a tag, on a known page | `revalidatePath('/posts')` |
+| Not cached | `refresh()` |
 
-```typescript
+**Incorrect (the cached list still shows the deleted post):**
+
+```ts
 'use server'
 
-export async function deletePost(postId: string) {
-  await db.posts.delete({ where: { id: postId } })
-  redirect('/posts')
-  // Posts list still shows deleted post from cache!
-}
-```
-
-**Correct (invalidating cache):**
-
-```typescript
-'use server'
-
-import { revalidatePath, revalidateTag, updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 export async function deletePost(postId: string) {
+  await requirePostOwner(postId)
   await db.posts.delete({ where: { id: postId } })
-
-  // Option 1: Revalidate specific path
-  revalidatePath('/posts')
-
-  // Option 2: expire and immediately refresh for this user's write
-  updateTag('posts')
-
   redirect('/posts')
 }
+```
 
-export async function updatePost(postId: string, formData: FormData) {
-  await db.posts.update({
-    where: { id: postId },
-    data: { title: formData.get('title') }
-  })
+**Correct (expire the tags, then redirect):**
 
-  // Revalidate both the list and detail pages
-  revalidatePath('/posts')
-  revalidatePath(`/posts/${postId}`)
+```ts
+'use server'
+
+import { updateTag } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+export async function deletePost(postId: string) {
+  await requirePostOwner(postId)
+  await db.posts.delete({ where: { id: postId } })
+
+  updateTag('posts')
+  updateTag(`post-${postId}`)
+  redirect('/posts') // throws, so call it last
 }
 ```
 
-**Revalidation strategies:**
+- `updateTag`, `revalidatePath` and `refresh` also send the updated UI of the current page in the action response. `revalidateTag(tag, 'max')` does not.
+- `updateTag` and `refresh` throw outside a Server Action. In a Route Handler or webhook use `revalidateTag(tag, 'max')`, or `{ expire: 0 }` when the old data must not be served again.
 
-```typescript
-// Specific route
-revalidatePath('/posts')
-
-// Dynamic route with specific ID
-revalidatePath(`/posts/${postId}`)
-
-// All routes using a layout
-revalidatePath('/dashboard', 'layout')
-
-// Stale-while-revalidate for webhook/content updates
-revalidateTag('posts', 'max')
-
-// Immediate read-your-writes in a Server Action
-updateTag('posts')
-updateTag(`post-${postId}`)
-```
-
-`updateTag` requires `cacheComponents: true` and can only be called from a Server Action. In Route Handlers and webhooks use `revalidateTag(tag, 'max')` instead.
-
-Reference: [Next.js updating cached data](https://nextjs.org/docs/app/getting-started/caching-and-revalidating#updating-data)
+Reference: [Revalidating](https://nextjs.org/docs/app/getting-started/revalidating) · [How revalidation works](https://nextjs.org/docs/app/guides/how-revalidation-works)

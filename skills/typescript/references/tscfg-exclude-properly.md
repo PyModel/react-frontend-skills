@@ -1,85 +1,61 @@
 ---
 title: Configure Include and Exclude Properly
-impact: CRITICAL
-impactDescription: prevents scanning thousands of unnecessary files
+impact: HIGH
+impactDescription: keeps scripts and generated files out of the program, and tests inside the type check
 tags: tscfg, include, exclude, tsconfig, file-discovery
 ---
 
 ## Configure Include and Exclude Properly
 
-TypeScript walks included directories to discover root files. Prefer a narrow `include` over a broad glob plus a long `exclude` list. `exclude` only affects files discovered through `include`; an excluded file is still part of the program when imported, referenced by `types`, or otherwise reached as a dependency.
+Name the source folders in `include` instead of a broad glob plus a long `exclude` list. `exclude` only filters what `include` finds: a file that is imported or listed in `types` is still part of the program.
 
-**Incorrect (scans entire project tree):**
+Without an `exclude`, TypeScript already skips `node_modules`, `outDir` and folders that start with a dot. Your own `exclude` replaces that default, so `outDir` is no longer skipped.
+
+**Incorrect (scripts and root config files join the program; with `allowJs`, coverage reports and static builds too):**
 
 ```json
 {
-  "compilerOptions": {
-    "outDir": "dist"
-  },
+  "compilerOptions": { "outDir": "dist" },
   "include": ["**/*"]
 }
 ```
 
-```bash
-# Scans node_modules, dist, coverage, .git...
-# Discovery time: 5+ seconds on large projects
-```
-
-**Correct (targeted include with explicit exclude):**
+**Correct (only source folders):**
 
 ```json
 {
-  "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src"
-  },
-  "include": ["src/**/*"],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "coverage",
-    "**/*.test.ts",
-    "**/*.spec.ts",
-    "**/__tests__/**"
-  ]
+  "compilerOptions": { "rootDir": "src", "outDir": "dist" },
+  "include": ["src"]
 }
 ```
 
-```bash
-# Only scans src/ directory
-# Discovery time: <1 second
-```
-
-**For separate test configuration:**
+**Tests:** keep them in `tsconfig.json`, because editors use that file, and exclude them only from the build:
 
 ```json
-// tsconfig.json (production)
+// tsconfig.json: editor and type check, tests included
 {
-  "include": ["src/**/*"],
-  "exclude": ["**/*.test.ts"]
+  "compilerOptions": { "noEmit": true },
+  "include": ["src", "tests"]
 }
+```
 
-// tsconfig.test.json
+```json
+// tsconfig.build.json: what `tsc -p tsconfig.build.json` emits
 {
   "extends": "./tsconfig.json",
-  "include": ["src/**/*", "tests/**/*"]
+  "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "dist" },
+  "include": ["src"],
+  "exclude": ["**/*.test.ts", "**/*.test.tsx"]
 }
 ```
 
-**Diagnostic commands:**
+The other direction does not work: a `tsconfig.test.json` that extends a base with `"exclude": ["**/*.test.ts"]` inherits the exclude and checks no tests, unless it sets its own `exclude`.
+
+**Diagnose:**
 
 ```bash
-# List all files TypeScript will compile
-tsc --listFiles
-
-# Explain why each file was included
-tsc --explainFiles
+npx tsc --listFilesOnly   # every file of the program
+npx tsc --explainFiles    # why each file is included
 ```
 
-**Common root files to exclude when a broad include is unavoidable:**
-- Build output directories (`dist`, `build`, `out`)
-- Test files for production builds
-- Generated files (`.generated.ts`)
-- Coverage reports (`coverage`)
-
-Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#configuring-tsconfigjson-or-jsconfigjson)
+Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#specifying-files) · [exclude](https://www.typescriptlang.org/tsconfig/#exclude)

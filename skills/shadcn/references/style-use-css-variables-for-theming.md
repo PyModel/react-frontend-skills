@@ -1,56 +1,45 @@
 ---
 title: Use CSS Variables for Theme Colors
 impact: HIGH
-impactDescription: enables runtime theme switching and consistency
+impactDescription: a theme change reaches every component
 tags: style, css-variables, theming, dark-mode, colors
 ---
 
 ## Use CSS Variables for Theme Colors
 
-Reference theme colors via CSS variables (--primary, --background, etc.) rather than hardcoded Tailwind colors. This enables theme switching and maintains design consistency.
+Use the token classes (`bg-primary`, `text-muted-foreground`) and not palette classes (`bg-blue-600`, `text-gray-500`). A palette color stays the same when the theme or the mode changes.
 
-**Incorrect (hardcoded colors break theming):**
+**Incorrect (these colors ignore the theme and need a dark variant each):**
 
 ```tsx
-function StatusCard({ status }: { status: "active" | "inactive" }) {
+function PlanCard({ plan }: { plan: Plan }) {
   return (
-    <Card className="bg-white dark:bg-gray-800 border-gray-200">
+    <Card className="border-gray-200 bg-white dark:bg-gray-800">
       <CardHeader>
-        <CardTitle className={status === "active" ? "text-green-600" : "text-gray-500"}>
-          {/* Hardcoded colors don't adapt to theme changes */}
-          Status: {status}
-        </CardTitle>
+        <CardTitle className="text-gray-900 dark:text-white">{plan.name}</CardTitle>
+        <CardDescription className="text-gray-500">{plan.summary}</CardDescription>
       </CardHeader>
     </Card>
   )
 }
 ```
 
-**Correct (CSS variables adapt to theme):**
+**Correct (the components already use the tokens; add one only to change a role):**
 
 ```tsx
-function StatusCard({ status }: { status: "active" | "inactive" }) {
+function PlanCard({ plan }: { plan: Plan }) {
   return (
-    <Card className="bg-card border-border">
+    <Card>
       <CardHeader>
-        <CardTitle
-          className={status === "active" ? "text-primary" : "text-muted-foreground"}
-        >
-          {/* Colors automatically update with theme */}
-          Status: {status}
-        </CardTitle>
+        <CardTitle>{plan.name}</CardTitle>
+        <CardDescription>{plan.summary}</CardDescription>
       </CardHeader>
+      {plan.expired && <CardContent className="text-destructive">This plan has expired.</CardContent>}
     </Card>
   )
 }
 ```
 
-**shadcn/ui CSS variable naming:**
-- `bg-background`, `text-foreground` - Base colors
-- `bg-card`, `text-card-foreground` - Card surfaces
-- `bg-primary`, `text-primary-foreground` - Primary actions
-- `bg-muted`, `text-muted-foreground` - Subdued elements
-- `bg-destructive`, `text-destructive` - Destructive actions
-- `border-border`, `ring-ring` - Borders and focus rings
+**Tokens come in pairs:** `bg-X text-X-foreground` for `card`, `popover`, `primary`, `secondary`, `muted` and `accent`. `background` pairs with `foreground`. `destructive`, `border`, `input` and `ring` stand alone.
 
-Reference: [shadcn/ui Theming](https://ui.shadcn.com/docs/theming)
+Reference: [shadcn/ui theming](https://ui.shadcn.com/docs/theming)

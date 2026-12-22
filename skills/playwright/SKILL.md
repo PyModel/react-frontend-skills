@@ -5,7 +5,7 @@ description: Playwright end-to-end tests and flaky-test fixes.
 
 # Playwright + Next.js Testing Best Practices
 
-Comprehensive testing optimization guide for Playwright with Next.js applications. Contains 45 rules across 8 categories, prioritized by impact to guide reliable, fast, and maintainable E2E tests. Current: Playwright 1.65 (1.65.2).
+Comprehensive testing optimization guide for Playwright with Next.js applications. Contains 45 rules across 8 categories, prioritized by impact to guide reliable, fast, and maintainable E2E tests. Current: Playwright 1.66 (1.66.1).
 
 ## When to Apply
 
@@ -45,7 +45,7 @@ Reference these guidelines when:
 ### 2. Selectors & Locators (CRITICAL)
 
 - [`loc-role-selectors`](references/loc-role-selectors.md) - Use role-based selectors over CSS
-- [`loc-data-testid`](references/loc-data-testid.md) - Use data-testid for dynamic elements
+- [`loc-data-testid`](references/loc-data-testid.md) - Use data-testid when role and text do not identify the element
 - [`loc-label-selectors`](references/loc-label-selectors.md) - Use getByLabel for form inputs
 - [`loc-text-selectors`](references/loc-text-selectors.md) - Use getByText for static content
 - [`loc-avoid-xpath`](references/loc-avoid-xpath.md) - Avoid XPath selectors
@@ -60,20 +60,20 @@ Reference these guidelines when:
 - [`wait-avoid-hard-waits`](references/wait-avoid-hard-waits.md) - Avoid hard waits
 - [`wait-network-idle`](references/wait-network-idle.md) - Wait for observable readiness, not network idle
 - [`wait-action-retries`](references/wait-action-retries.md) - Let actions auto-wait before interacting
-- [`wait-soft-assertions`](references/wait-soft-assertions.md) - Use soft assertions for non-critical checks
+- [`wait-soft-assertions`](references/wait-soft-assertions.md) - Use soft assertions for independent checks
 - [`wait-custom-timeout`](references/wait-custom-timeout.md) - Configure timeouts appropriately
 
 ### 4. Authentication & State (HIGH)
 
 - [`auth-storage-state`](references/auth-storage-state.md) - Reuse authentication with storage state
 - [`auth-multiple-roles`](references/auth-multiple-roles.md) - Use separate storage states for different roles
-- [`auth-session-storage`](references/auth-session-storage.md) - Handle session storage for auth
+- [`auth-session-storage`](references/auth-session-storage.md) - Handle session storage and IndexedDB for auth
 - [`auth-api-login`](references/auth-api-login.md) - Use API login for faster auth setup
 - [`auth-parallel-workers`](references/auth-parallel-workers.md) - Use worker-scoped auth for parallel tests
 
 ### 5. Mocking & Network (MEDIUM-HIGH)
 
-- [`mock-api-responses`](references/mock-api-responses.md) - Mock API responses for deterministic tests
+- [`mock-api-responses`](references/mock-api-responses.md) - Mock third-party and hard-to-reach API responses
 - [`mock-intercept-modify`](references/mock-intercept-modify.md) - Intercept and modify real responses
 - [`mock-har-files`](references/mock-har-files.md) - Use HAR files for complex mock scenarios
 - [`mock-abort-requests`](references/mock-abort-requests.md) - Abort unnecessary requests
@@ -82,7 +82,7 @@ Reference these guidelines when:
 ### 6. Next.js Integration (MEDIUM)
 
 - [`next-wait-hydration`](references/next-wait-hydration.md) - Wait for hydration before interacting
-- [`next-server-components`](references/next-server-components.md) - Test server components correctly
+- [`next-server-components`](references/next-server-components.md) - Test async Server Components end-to-end
 - [`next-app-router-navigation`](references/next-app-router-navigation.md) - Test App Router navigation patterns
 - [`next-server-actions`](references/next-server-actions.md) - Test server actions end-to-end
 - [`next-baseurl-config`](references/next-baseurl-config.md) - Configure baseURL for clean navigation
@@ -90,7 +90,7 @@ Reference these guidelines when:
 ### 7. Performance & Speed (MEDIUM)
 
 - [`perf-sharding`](references/perf-sharding.md) - Use sharding for large test suites
-- [`perf-headless-ci`](references/perf-headless-ci.md) - Use headless mode in CI
+- [`perf-headless-ci`](references/perf-headless-ci.md) - Keep headless mode as the default
 - [`perf-browser-selection`](references/perf-browser-selection.md) - Select browsers strategically
 - [`perf-reuse-server`](references/perf-reuse-server.md) - Reuse a matching local server when safe
 - [`perf-retries`](references/perf-retries.md) - Use retries to detect and diagnose flakiness
@@ -98,8 +98,8 @@ Reference these guidelines when:
 ### 8. Debugging & CI (LOW-MEDIUM)
 
 - [`debug-trace-viewer`](references/debug-trace-viewer.md) - Use trace viewer for failed tests
-- [`debug-screenshots-videos`](references/debug-screenshots-videos.md) - Capture screenshots and videos on failure
-- [`debug-inspector`](references/debug-inspector.md) - Use Playwright Inspector for interactive debugging
+- [`debug-screenshots-videos`](references/debug-screenshots-videos.md) - Capture screenshots on failure, videos rarely
+- [`debug-inspector`](references/debug-inspector.md) - Debug locally with UI mode and the Inspector
 - [`debug-ci-reporters`](references/debug-ci-reporters.md) - Configure reporters for CI integration
 
 ## How to Use

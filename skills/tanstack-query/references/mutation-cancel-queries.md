@@ -9,15 +9,15 @@ tags: mutation, cancelQueries, race-condition, optimistic
 
 In-flight refetches can overwrite optimistic updates with stale server data. Always cancel pending queries before updating the cache optimistically.
 
-**Incorrect (race condition possible):**
+**Incorrect (an in-flight refetch overwrites the optimistic update):**
 
 ```typescript
 const mutation = useMutation({
   mutationFn: updateTodo,
   onMutate: async (newTodo) => {
     // Optimistically update without canceling
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map(t => t.id === newTodo.id ? newTodo : t)
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((t) => (t.id === newTodo.id ? newTodo : t))
     )
     // Meanwhile, a refetch completes and overwrites our optimistic update!
   },
@@ -44,26 +44,24 @@ const mutation = useMutation({
 
     // Now safe to update optimistically
     const previous = queryClient.getQueryData(['todos'])
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map(t => t.id === newTodo.id ? newTodo : t)
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((t) => (t.id === newTodo.id ? newTodo : t))
     )
 
     return { previous }
   },
-  onError: (err, newTodo, context) => {
-    queryClient.setQueryData(['todos'], context?.previous)
+  onError: (_error, _newTodo, onMutateResult) => {
+    queryClient.setQueryData(['todos'], onMutateResult?.previous)
   },
-  onSettled: () => {
-    queryClient.invalidateQueries({ queryKey: ['todos'] })
-  },
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
 })
 ```
 
 **Cancel specific queries for better precision:**
 
 ```typescript
-onMutate: async (newTodo) => {
-  // Only cancel the specific item's query, not all todos
+onMutate: async (newTodo: Todo) => {
+  // Enough only when the update writes no other entry: cancel every query that you write
   await queryClient.cancelQueries({
     queryKey: ['todos', 'detail', newTodo.id],
   })

@@ -1,74 +1,50 @@
 ---
-title: Keep Features Appropriately Sized
+title: Split Features by Business Domain
 impact: MEDIUM
-impactDescription: Right-sized features balance cohesion and manageability
-tags: bound, size, cohesion, splitting
+impactDescription: a feature has one reason to change
+tags: bound, size, cohesion, splitting, domain
 ---
 
-## Keep Features Appropriately Sized
+## Split Features by Business Domain
 
-Features should be large enough to be meaningful but small enough to be maintainable. A feature that's too small creates unnecessary fragmentation; one that's too large becomes a mini-monolith.
+A feature is a part of the business with its own words, data and rules. Do not make a feature for one component, and do not put several domains into one feature because they all belong to a user.
 
-**Incorrect (too granular):**
-
-```
-src/features/
-├── user-avatar/          # Too small - just one component
-├── user-name/            # Too small
-├── user-email/           # Too small
-├── user-profile/         # Could contain all of these
-└── user-settings/
-```
-
-**Incorrect (too large):**
+**Incorrect (one for each component, and one for everything):**
 
 ```
 src/features/
+├── user-avatar/
+├── user-name/
 └── user/
-    ├── components/
-    │   ├── UserAvatar.tsx
-    │   ├── UserProfile.tsx
-    │   ├── UserSettings.tsx
-    │   ├── UserOrders.tsx        # Orders is a separate domain
-    │   ├── UserPayments.tsx      # Payments is a separate domain
-    │   ├── UserSubscription.tsx  # Subscription is a separate domain
-    │   └── ... 30 more files
-    └── hooks/
-        └── ... 20 hooks
+    └── components/
+        ├── user-orders.tsx
+        ├── user-payments.tsx
+        ├── user-profile.tsx
+        └── user-subscription.tsx
 ```
 
-**Correct (cohesive features):**
+**Correct (one for each domain):**
 
 ```
 src/features/
-├── user/                # Core user identity
-│   ├── components/
-│   │   ├── UserAvatar.tsx
-│   │   ├── UserProfile.tsx
-│   │   └── UserSettings.tsx
-│   └── hooks/
-│       └── useUser.ts
-├── orders/              # Separate domain
-│   ├── components/
-│   │   ├── OrderList.tsx
-│   │   └── OrderDetail.tsx
-│   └── hooks/
-│       └── useOrders.ts
-├── payments/            # Separate domain
-│   └── ...
-└── subscription/        # Separate domain
-    └── ...
+├── orders/
+├── payments/
+├── subscription/
+└── user/
+    └── components/
+        ├── user-avatar.tsx
+        ├── user-name.tsx
+        └── user-profile.tsx
 ```
 
-**Sizing guidelines:**
-- 5-15 components per feature is typical
-- If a feature has 20+ files, consider splitting
-- If a feature has only 1-2 files, consider merging
-- Features should map to business domains, not UI components
+**Split a feature when:**
+- One half of it does not import the other half
+- The same word means two things, for example "account" for a login and for a bank account
 
-**Signs a feature is too large:**
-- Multiple developers frequently conflict in the same feature
-- Parts of the feature change at different rates
-- Some parts are used independently of others
+**Merge two features when:**
+- Nearly every change touches both
+- They need each other's data in most components
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Do not decide by the number of files.
+
+Reference: [Martin Fowler - bounded context](https://martinfowler.com/bliki/BoundedContext.html) · [FSD - slices](https://feature-sliced.design/docs/reference/slices-segments)

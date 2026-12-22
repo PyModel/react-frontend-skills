@@ -1,65 +1,39 @@
 ---
 title: Use Skeleton Components for Loading States
-impact: MEDIUM-HIGH
-impactDescription: reduces perceived load time and prevents layout shift
-tags: data, skeleton, loading, ux, suspense
+impact: MEDIUM
+impactDescription: reserves the space of the content, so the page does not jump when it arrives
+tags: data, skeleton, loading, ux, layout-shift
 ---
 
 ## Use Skeleton Components for Loading States
 
-Use shadcn/ui Skeleton components to show content placeholders during data loading. This prevents layout shifts and reduces perceived load time.
+Build the loading state from `Skeleton` in the same containers as the loaded content. The layout then keeps its size when the data arrives.
 
-**Incorrect (spinner or empty state):**
+**Incorrect (the content pushes the page down when it replaces the spinner):**
 
 ```tsx
 function UserProfile({ userId }: { userId: string }) {
-  const { data: user, isPending } = useQuery({
-    queryKey: ['user', userId],
-    queryFn: () => fetchUser(userId),
-  })
+  const { data: user } = useQuery({ queryKey: ["user", userId], queryFn: () => fetchUser(userId) })
 
-  if (isPending) {
-    return (
-      <div className="flex justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        {/* Content jumps when data loads - layout shift */}
-      </div>
-    )
-  }
+  if (!user) return <Spinner />
 
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-4">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src={user.avatar} />
-          </Avatar>
-          <div>
-            <CardTitle>{user.name}</CardTitle>
-            <p className="text-muted-foreground">{user.email}</p>
-          </div>
-        </div>
-      </CardHeader>
-    </Card>
-  )
+  return <UserCard user={user} />
 }
 ```
 
-**Correct (skeleton matching final layout):**
+**Correct (the skeleton has the shape of the card):**
 
 ```tsx
 import { Skeleton } from "@/components/ui/skeleton"
 
-function UserProfileSkeleton() {
+function UserCardSkeleton() {
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-16 w-16 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-4 w-48" />
-          </div>
+    <Card aria-hidden="true">
+      <CardHeader className="flex items-center gap-4">
+        <Skeleton className="size-12 rounded-full" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-48" />
         </div>
       </CardHeader>
     </Card>
@@ -67,38 +41,23 @@ function UserProfileSkeleton() {
 }
 
 function UserProfile({ userId }: { userId: string }) {
-  const { data: user, isPending } = useQuery({
-    queryKey: ['user', userId],
-    queryFn: () => fetchUser(userId),
-  })
-
-  if (isPending) {
-    return <UserProfileSkeleton />
-    // Same dimensions as loaded content - no layout shift
-  }
+  const { data: user, isPending } = useQuery({ queryKey: ["user", userId], queryFn: () => fetchUser(userId) })
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-4">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src={user.avatar} />
-          </Avatar>
-          <div>
-            <CardTitle>{user.name}</CardTitle>
-            <p className="text-muted-foreground">{user.email}</p>
-          </div>
-        </div>
-      </CardHeader>
-    </Card>
+    <>
+      {/* Stays mounted: a screen reader announces a change of the text, not a new status element */}
+      <p role="status" className="sr-only">
+        {isPending ? "Loading profile" : user && "Profile loaded"}
+      </p>
+      {isPending && <UserCardSkeleton />}
+      {user && <UserCard user={user} />}
+      {!isPending && !user && <p role="alert">Could not load the profile.</p>}
+    </>
   )
 }
 ```
 
-**Skeleton best practices:**
-- Match skeleton dimensions to final content exactly
-- Use `animate-pulse` (default) for subtle loading indication
-- Group related skeletons to show content hierarchy
-- Create reusable skeleton components for repeated patterns
+- Keep the skeleton next to the component that it stands for, and change both together.
+- Use `Spinner` for an action in progress, for example in a submit button, where no layout is waiting.
 
 Reference: [shadcn/ui Skeleton](https://ui.shadcn.com/docs/components/skeleton)

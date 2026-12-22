@@ -59,14 +59,13 @@ await delay('infinite')
 
 Use `delay('infinite')` only when the test controls cancellation or timeout.
 
-**Incorrect (a global delay applied to every handler):**
+**Incorrect (a global delay slows every test in the suite):**
 
 ```typescript
 import { http } from 'msw/http'
 import { delay } from 'msw/utils/delay'
 
 export const handlers = [
-  // Slows every test in the suite to buy timing realism no assertion depends on
   http.all('*', async () => {
     await delay(100)
     // No return = continue to the next matching handler
@@ -76,19 +75,6 @@ export const handlers = [
 ]
 ```
 
-Do not use arbitrary delay values to wait in the test itself:
+In the test itself, wait for UI state and never for a duration (see [test-async-utilities](test-async-utilities.md)). Under fake timers, advance the clock to release a delayed response (see [test-fake-timers-config](test-fake-timers-config.md)).
 
-```typescript
-render(<UserProfile />)
-await new Promise((resolve) => setTimeout(resolve, 200))
-expect(screen.getByText('John')).toBeInTheDocument()
-```
-
-Assert observable state with the testing framework's async utilities instead:
-
-```typescript
-render(<UserProfile />)
-expect(await screen.findByText('John')).toBeInTheDocument()
-```
-
-Reference: [MSW delay API](https://mswjs.io/docs/api/delay)
+Reference: [MSW delay API](https://mswjs.io/api/delay)

@@ -25,8 +25,6 @@ function useKeyboardShortcut(key: string, callback: () => void) {
 }
 ```
 
-When using the `useKeyboardShortcut` hook multiple times, each instance will register a new listener.
-
 **Correct (N instances = 1 listener):**
 
 ```tsx
@@ -36,17 +34,18 @@ import useSWRSubscription from 'swr/subscription'
 const keyCallbacks = new Map<string, Set<() => void>>()
 
 function useKeyboardShortcut(key: string, callback: () => void) {
-  // Register this callback in the Map
   useEffect(() => {
+    // One entry per hook call: two calls can pass the same function
+    const entry = () => callback()
     if (!keyCallbacks.has(key)) {
       keyCallbacks.set(key, new Set())
     }
-    keyCallbacks.get(key)!.add(callback)
+    keyCallbacks.get(key)!.add(entry)
 
     return () => {
       const set = keyCallbacks.get(key)
       if (set) {
-        set.delete(callback)
+        set.delete(entry)
         if (set.size === 0) {
           keyCallbacks.delete(key)
         }

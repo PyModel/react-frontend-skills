@@ -1,31 +1,21 @@
 ---
 title: Use @starting-style for Entry Animations
 impact: LOW-MEDIUM
-impactDescription: enables CSS-only entry animations, no JavaScript
+impactDescription: enter and exit animations for popovers and dialogs without JavaScript timing
 tags: anim, starting-style, entry, popover, dialog
 ---
 
 ## Use @starting-style for Entry Animations
 
-Use the `starting:` variant for CSS-only entry animations on elements that appear dynamically (popovers, dialogs, conditionally rendered elements).
+An element that goes from `display: none` to visible has no previous style, so a transition has nothing to start from. The `starting:` variant supplies that first style. Combine it with `transition`, which sets the properties and a duration, and with `transition-discrete`, which keeps the element displayed during the exit.
 
-**Incorrect (JavaScript-dependent animation):**
+**Incorrect (`transition-discrete` alone: the duration is 0s, so nothing animates):**
 
-```tsx
-function Popover({ isOpen }) {
-  return (
-    <div
-      className={`transition-opacity duration-200 ${
-        isOpen ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      {/* Requires JavaScript state management */}
-    </div>
-  );
-}
+```html
+<div popover id="my-popover" class="opacity-100 transition-discrete starting:open:opacity-0">...</div>
 ```
 
-**Correct (CSS-only with @starting-style):**
+**Correct (fades in and out):**
 
 ```html
 <button popovertarget="my-popover">Open</button>
@@ -33,12 +23,15 @@ function Popover({ isOpen }) {
 <div
   popover
   id="my-popover"
-  class="transition-discrete opacity-100 starting:open:opacity-0"
+  class="opacity-0 transition transition-discrete duration-300 open:opacity-100 starting:open:opacity-0"
 >
-  <!-- Animates from 0 to 100% opacity when popover opens -->
-  <!-- No JavaScript required -->
+  ...
 </div>
 ```
+
+- Base classes (`opacity-0`): the closed state, which the exit animates to
+- `open:`: the open state
+- `starting:open:`: the state the entry animates from
 
 **With scale and translate:**
 
@@ -47,17 +40,13 @@ function Popover({ isOpen }) {
   popover
   id="menu"
   class="
-    transition-discrete
-    opacity-100 scale-100 translate-y-0
-    starting:open:opacity-0
-    starting:open:scale-95
-    starting:open:translate-y-2
+    translate-y-2 scale-95 opacity-0 transition transition-discrete duration-200
+    open:translate-y-0 open:scale-100 open:opacity-100
+    starting:open:translate-y-2 starting:open:scale-95 starting:open:opacity-0
   "
 >
-  <!-- Fades in, scales up, and slides down -->
+  ...
 </div>
 ```
 
-**Note:** `transition-discrete` is required for animating `display` property changes.
-
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+Reference: [Starting style](https://tailwindcss.com/docs/hover-focus-and-other-states#starting-style) · [transition-behavior](https://tailwindcss.com/docs/transition-behavior)

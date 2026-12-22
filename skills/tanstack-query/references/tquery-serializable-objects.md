@@ -1,33 +1,33 @@
 ---
 title: Use Serializable Objects in Query Keys
 impact: HIGH
-impactDescription: deterministic hashing, prevents cache misses
+impactDescription: prevents key collisions and a new cache entry on every render
 tags: query, keys, objects, serialization, filters
 ---
 
 ## Use Serializable Objects in Query Keys
 
-Query keys are hashed deterministically—object property order doesn't matter, but non-serializable values (functions, Dates, class instances) cause unpredictable cache behavior.
+A query key is hashed with `JSON.stringify` and sorted object keys. Property order does not matter, but everything that JSON drops disappears from the hash. Functions and `undefined` properties are removed, `Map`, `Set`, `URLSearchParams` and private class fields become `{}`, and a `BigInt` throws. Two different keys can then share one cache entry.
 
-**Incorrect (non-serializable values):**
+**Incorrect (different queries share one entry, or each render creates a new one):**
 
 ```typescript
-// Functions in keys - never match
+// The function is dropped: every filter hashes to ["users",{}]
 const { data } = useQuery({
-  queryKey: ['users', { filter: (u: User) => u.active }], // Function!
-  queryFn: fetchUsers,
+  queryKey: ['users', { filter: (u: User) => u.active }],
+  queryFn: () => fetchUsers(),
 })
 
-// Date objects - reference comparison fails
-const { data: events } = useQuery({
-  queryKey: ['events', { date: new Date() }], // New Date each render!
-  queryFn: fetchEvents,
-})
-
-// Class instances - unpredictable serialization
+// Hashes to ["search",{}] for every search
 const { data: search } = useQuery({
-  queryKey: ['search', new SearchParams({ q: 'test' })], // Class instance
-  queryFn: performSearch,
+  queryKey: ['search', new URLSearchParams({ q: term })],
+  queryFn: () => searchUsers({ q: term }),
+})
+
+// A new Date on each render is a new key: each result renders again, so the requests never stop
+const { data: events } = useQuery({
+  queryKey: ['events', { date: new Date() }],
+  queryFn: () => fetchEvents(new Date()),
 })
 ```
 
@@ -37,24 +37,23 @@ const { data: search } = useQuery({
 // Plain objects with primitive values
 const { data } = useQuery({
   queryKey: ['users', { status: 'active', role: 'admin' }],
-  queryFn: () => fetchUsers({ status: 'active', role: 'admin' }),
-})
-
-// ISO string for dates
-const { data: events } = useQuery({
-  queryKey: ['events', { date: selectedDate.toISOString() }],
-  queryFn: () => fetchEvents(selectedDate),
+  queryFn: () => fetchUserList({ status: 'active', role: 'admin' }),
 })
 
 // Extract serializable properties
 const { data: search } = useQuery({
-  queryKey: ['search', { q: searchParams.query, page: searchParams.page }],
-  queryFn: () => performSearch(searchParams),
+  queryKey: ['search', { q: term }],
+  queryFn: () => searchUsers({ q: term }),
+})
+
+// A date that changes only when the user selects another one
+const { data: events } = useQuery({
+  queryKey: ['events', { date: selectedDate.toISOString() }],
+  queryFn: () => fetchEvents(selectedDate),
 })
 ```
 
 **Safe types for query keys:**
 - Strings, numbers, booleans, null
-- Arrays of the above
-- Plain objects with primitive values
-- ISO date strings (not Date objects)
+- Arrays and plain objects of the above
+- ISO date strings (a `Date` hashes to the same string, but as an invalidation filter it matches every other `Date`)

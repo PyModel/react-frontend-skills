@@ -1,97 +1,47 @@
 ---
-title: Maintain Type Safety in Mocks
+title: Type Mocks with vi.mocked
 impact: MEDIUM
-impactDescription: Catches mock/implementation mismatches at compile time instead of runtime
-tags: mock, typescript, type-safety, vi.mocked, MockedFunction
+impactDescription: a wrong mock value fails to compile instead of testing a shape the API never returns
+tags: mock, typescript, type-safety, vi.mocked, vi.fn
 ---
 
-## Maintain Type Safety in Mocks
+## Type Mocks with vi.mocked
 
-Mocks without proper typing can drift from real implementations. When the real function signature changes, untyped mocks continue to compile but tests test the wrong thing.
+`vi.mocked(fn)` returns the same function with the mock methods, typed after the original. It works on an import that `vi.mock` replaced.
 
-**Incorrect (untyped mocks):**
+**Incorrect (the cast accepts a user without an email):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { fetchUser } from './api'
 
 vi.mock('./api')
 
-describe('UserService', () => {
-  it('should fetch user', async () => {
-    // No type checking - could return anything
-    (fetchUser as any).mockResolvedValue({ name: 'Alice' })
-    // Missing 'id' field, but TypeScript doesn't catch it
-
-    const user = await fetchUser(1)
-    expect(user.name).toBe('Alice')
-  })
+it('loads the user', async () => {
+  (fetchUser as any).mockResolvedValue({ name: 'Alice' })
+  expect((await fetchUser(1)).name).toBe('Alice')
 })
 ```
 
-**Correct (properly typed mocks):**
+**Correct (checked against the return type):**
 
 ```typescript
-import { describe, it, expect, vi, type MockedFunction } from 'vitest'
-import { fetchUser, type User } from './api'
+import { expect, it, vi } from 'vitest'
 
 vi.mock('./api')
 
-// Type-safe mock reference
-const mockedFetchUser = fetchUser as MockedFunction<typeof fetchUser>
-
-describe('UserService', () => {
-  it('should fetch user', async () => {
-    // TypeScript enforces return type matches User
-    mockedFetchUser.mockResolvedValue({ id: 1, name: 'Alice', email: 'a@b.com' })
-
-    const user = await mockedFetchUser(1)
-    expect(user).toEqual({ id: 1, name: 'Alice', email: 'a@b.com' })
-  })
+it('loads the user', async () => {
+  vi.mocked(fetchUser).mockResolvedValue({ id: 1, name: 'Alice', email: 'alice@test.com' })
+  expect((await fetchUser(1)).name).toBe('Alice')
 })
 ```
 
-**Using vi.mocked helper:**
+**Correct (only some fields matter):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
-import { fetchUser } from './api'
-
-vi.mock('./api')
-
-describe('UserService', () => {
-  it('should fetch user', async () => {
-    // vi.mocked provides proper typing automatically
-    vi.mocked(fetchUser).mockResolvedValue({
-      id: 1,
-      name: 'Alice',
-      email: 'alice@example.com',
-    })
-
-    const user = await fetchUser(1)
-    expect(user.name).toBe('Alice')
-  })
-})
+vi.mocked(fetchUser, { partial: true }).mockResolvedValue({ name: 'Alice' })
 ```
 
-**Type-safe mock factories:**
+For a mock without an original, give `vi.fn` the function type: `vi.fn<(id: number) => Promise<User>>()`.
 
-```typescript
-function createMockUser(overrides?: Partial<User>): User {
-  return {
-    id: 1,
-    name: 'Test User',
-    email: 'test@example.com',
-    ...overrides,
-  }
-}
-
-vi.mocked(fetchUser).mockResolvedValue(createMockUser({ name: 'Alice' }))
-```
-
-**Benefits:**
-- Compile-time errors when mock returns wrong type
-- IDE autocomplete for mock methods
-- Mocks stay in sync with real implementations
-
-Reference: [Vitest vi.mocked](https://vitest.dev/api/vi.html#vi-mocked)
+Reference: [vi.mocked](https://vitest.dev/api/vi#vi-mocked)

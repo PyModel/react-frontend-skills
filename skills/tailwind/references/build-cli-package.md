@@ -7,17 +7,19 @@ tags: build, cli, package, tooling
 
 ## Use the @tailwindcss/cli Package
 
-The Tailwind CLI ships as `@tailwindcss/cli`. The `tailwindcss` package is the core library and has no CLI entry for `npx`.
+The Tailwind CLI ships as `@tailwindcss/cli`. The `tailwindcss` package is the core library and has no executable.
 
-**Incorrect (npx resolves the core package):**
+**Incorrect (only the core package is installed, so npx finds no executable):**
 
 ```bash
+npm install -D tailwindcss
 npx tailwindcss -i input.css -o output.css
 ```
 
 **Correct (CLI package):**
 
 ```bash
+npm install -D tailwindcss @tailwindcss/cli
 npx @tailwindcss/cli -i input.css -o output.css
 ```
 
@@ -25,15 +27,12 @@ npx @tailwindcss/cli -i input.css -o output.css
 {
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./dist/output.css --minify"
-  },
-  "devDependencies": {
-    "@tailwindcss/cli": "^4.3.0"
   }
 }
 ```
 
-`@tailwindcss/cli` installs a binary named `tailwindcss`, so npm scripts can call `tailwindcss` directly; only `npx tailwindcss` (which resolves the core package) fails.
+`@tailwindcss/cli` installs an executable named `tailwindcss`. After you install it, npm scripts and `npx tailwindcss` in that project run the CLI.
 
-**Note:** With the Vite or PostCSS integration you don't need the CLI at all.
+**Note:** With the Vite, Turbopack, webpack or PostCSS integration you don't need the CLI at all.
 
-Reference: [Tailwind CSS Installation](https://tailwindcss.com/docs/installation/tailwind-cli)
+Reference: [Installing Tailwind CLI](https://tailwindcss.com/docs/installation/tailwind-cli)

@@ -35,22 +35,28 @@ function UserList() {
 **For immutable data:**
 
 ```tsx
-import { useImmutableSWR } from '@/lib/swr'
+import useSWRImmutable from 'swr/immutable'
 
 function StaticContent() {
-  const { data } = useImmutableSWR('/api/config', fetcher)
+  const { data } = useSWRImmutable('/api/config', fetcher)
 }
 ```
 
 **For mutations:**
 
 ```tsx
-import { useSWRMutation } from 'swr/mutation'
+import useSWRMutation from 'swr/mutation'
 
 function UpdateButton() {
-  const { trigger } = useSWRMutation('/api/user', updateUser)
-  return <button onClick={() => trigger()}>Update</button>
+  // By default trigger() rejects, and this onClick would not catch it
+  const { trigger, isMutating, error } = useSWRMutation('/api/user', updateUser, { throwOnError: false })
+  return (
+    <>
+      <button disabled={isMutating} onClick={() => trigger()}>Update</button>
+      {error && <p role="alert">Update failed</p>}
+    </>
+  )
 }
 ```
 
-Reference: [https://swr.vercel.app](https://swr.vercel.app)
+Reference: [SWR mutation](https://swr.vercel.app/docs/mutation)

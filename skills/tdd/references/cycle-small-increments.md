@@ -1,69 +1,57 @@
 ---
 title: Take Small Incremental Steps
-impact: CRITICAL
-impactDescription: 2-5× faster debugging from smaller change sets
+impact: HIGH
+impactDescription: when a test turns red, the cause is in the few lines written since the last green run
 tags: cycle, increments, baby-steps, feedback-loop
 ---
 
 ## Take Small Incremental Steps
 
-Each red-green-refactor cycle should take seconds to minutes, not hours. Small steps provide rapid feedback, reduce debugging time, and make it easy to identify what broke.
+Choose a next test that you can make pass with a few lines. If you stay red for long, the step was too big. Go back to the last green state and take a smaller one.
 
-**Incorrect (giant leaps):**
-
-```typescript
-// One massive test covering entire feature
-test('user registration with validation and email', async () => {
-  const result = await registerUser({
-    email: 'test@example.com',
-    password: 'SecurePass123!',
-    name: 'John Doe'
-  })
-
-  expect(result.success).toBe(true)
-  expect(result.user.email).toBe('test@example.com')
-  expect(result.user.emailVerified).toBe(false)
-  expect(emailService.sendVerification).toHaveBeenCalled()
-  expect(await database.users.findByEmail('test@example.com')).toBeDefined()
-})
-
-// Then write hundreds of lines to make it pass
-// When it fails, unclear which part is broken
-```
-
-**Correct (baby steps):**
+**Incorrect (one test for the whole feature: a long time in red, and many possible causes):**
 
 ```typescript
-// Step 1: User can be created
-test('creates user with email and name', () => {
-  const user = createUser({ email: 'test@example.com', name: 'John' })
-  expect(user.email).toBe('test@example.com')
-})
-// Implement, refactor, commit
+import { expect, it, vi } from 'vitest'
 
-// Step 2: Password validation
-test('rejects weak passwords', () => {
-  expect(() => createUser({
-    email: 'test@example.com',
-    password: '123'
-  })).toThrow('Password too weak')
-})
-// Implement, refactor, commit
+it('registers a user', async () => {
+  const sendEmail = vi.fn()
+  const user = await registerUser({ email: 'a@example.com', password: 'S3cure-pass' }, { sendEmail })
 
-// Step 3: Email verification flag
-test('new users start with unverified email', () => {
-  const user = createUser({ email: 'test@example.com', name: 'John' })
+  expect(user.email).toBe('a@example.com')
   expect(user.emailVerified).toBe(false)
+  expect(sendEmail).toHaveBeenCalledWith('a@example.com', 'verify')
+  await expect(registerUser({ email: 'a@example.com', password: '123' }, { sendEmail })).rejects.toThrow()
 })
-// Implement, refactor, commit
-
-// Each step: ~30 seconds to 2 minutes
 ```
 
-**Benefits of small steps:**
-- Failures are immediately traceable to last change
-- Easier to maintain focus and flow
-- Can commit after each passing cycle
-- Natural breakpoints for review or pause
+**Correct (each test is one red-green-refactor cycle):**
 
-Reference: [The Cycles of TDD - Clean Coder Blog](http://blog.cleancoder.com/uncle-bob/2014/12/17/TheCyclesOfTDD.html)
+```typescript
+import { expect, it, vi } from 'vitest'
+
+const valid = { email: 'a@example.com', password: 'S3cure-pass' }
+
+// Cycle 1
+it('starts with an unverified email', async () => {
+  const user = await registerUser(valid, { sendEmail: vi.fn() })
+  expect(user).toMatchObject({ email: 'a@example.com', emailVerified: false })
+})
+
+// Cycle 2
+it('rejects a short password', async () => {
+  const input = { ...valid, password: '123' }
+  await expect(registerUser(input, { sendEmail: vi.fn() })).rejects.toThrow('Password too short')
+})
+
+// Cycle 3
+it('sends the verification email', async () => {
+  const sendEmail = vi.fn()
+  await registerUser(valid, { sendEmail })
+  expect(sendEmail).toHaveBeenCalledWith('a@example.com', 'verify')
+})
+```
+
+Each green state is a good moment for a commit.
+
+Reference: [Red-Green-Refactor, James Shore](https://www.jamesshore.com/v2/blog/2005/red-green-refactor)

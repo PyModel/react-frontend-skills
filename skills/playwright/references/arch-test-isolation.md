@@ -1,30 +1,24 @@
 ---
 title: Use Fresh Browser Context for Each Test
 impact: CRITICAL
-impactDescription: eliminates cross-test state pollution
+impactDescription: keeps cookies, storage and open pages of one test out of the next
 tags: arch, isolation, context, browser, fixtures
 ---
 
 ## Use Fresh Browser Context for Each Test
 
-Tests that share browser state can pass or fail unpredictably based on execution order. Playwright creates a fresh context per test by default—never disable this behavior.
+The `page` and `context` fixtures give every test a new browser context: no cookies, storage or cache from another test. A page that you open yourself in `beforeAll` is shared, so the result depends on the order of the tests.
 
 **Incorrect (shared page between tests):**
 
 ```typescript
 // tests/checkout.spec.ts
-import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-let browser: Browser;
 let page: Page;
 
-test.beforeAll(async () => {
-  browser = await chromium.launch();
+test.beforeAll(async ({ browser }) => {
   page = await browser.newPage(); // one page for every test
-});
-
-test.afterAll(async () => {
-  await browser.close();
 });
 
 test('add to cart', async () => {
@@ -40,12 +34,12 @@ test('checkout empty cart', async () => {
 });
 ```
 
-Never disable browser web security to make a test pass; fix the origin or CORS setup, or use `page.route` to mock the cross-origin call.
-
 **Correct (isolated context per test):**
 
 ```typescript
 // tests/checkout.spec.ts
+import { expect, test } from '@playwright/test';
+
 test('add to cart', async ({ page }) => {
   await page.goto('/product/1');
   await page.getByRole('button', { name: 'Add to Cart' }).click();
@@ -59,9 +53,8 @@ test('checkout empty cart', async ({ page }) => {
 });
 ```
 
-**Benefits:**
-- Tests can run in any order
-- Failures are isolated and easier to debug
-- Parallel execution becomes safe
+A new context isolates the browser only. Data on the server needs cleanup (see [arch-cleanup-state](arch-cleanup-state.md)).
 
-Reference: [Playwright Test Isolation](https://playwright.dev/docs/browser-contexts)
+Never disable browser web security to make a test pass. Fix the origin or CORS setup, or mock the cross-origin call with `page.route`.
+
+Reference: [Playwright test isolation](https://playwright.dev/docs/browser-contexts)

@@ -1,76 +1,38 @@
 ---
 title: Follow Consistent Test File Structure
-impact: MEDIUM
-impactDescription: reduces time finding tests
+impact: LOW
+impactDescription: you find the test of a file without a search
 tags: org, file-structure, conventions, naming
 ---
 
 ## Follow Consistent Test File Structure
 
-Establish and follow a consistent pattern for test file location and naming. Developers should instantly know where to find tests for any code.
+Use the layout that the project has. In a new project, put the unit test next to its source file, and put tests that cover several modules in their own folder. Use one suffix.
 
-**Incorrect (inconsistent structure):**
+**Incorrect (four conventions; the last two files never run, because no pattern matches them):**
 
 ```text
-src/
-  services/
-    userService.ts
-    tests/
-      userService.spec.ts
-  models/
-    user.ts
-tests/
-  models/
-    user.test.ts
-spec/
-  integration/
-    user_tests.js
-__tests__/
-  userStuff.ts
+src/services/userService.ts
+src/services/tests/userService.spec.ts
+tests/models/user.test.ts
+spec/user_tests.ts
+__tests__/userStuff.ts
 ```
 
-**Correct (consistent co-located tests):**
+**Correct (one convention):**
 
 ```text
 src/
   services/
     userService.ts
-    userService.test.ts        # Unit tests next to source
-  models/
-    user.ts
-    user.test.ts
-  components/
-    UserProfile.tsx
-    UserProfile.test.tsx
+    userService.test.ts
 tests/
-  integration/                  # Integration tests separate
-    user-registration.test.ts
+  integration/
     checkout-flow.test.ts
-  e2e/                         # E2E tests separate
-    user-journey.test.ts
+  e2e/
+    checkout.spec.ts
 ```
 
-**Alternative (mirror structure):**
+Vitest runs files that match `**/*.{test,spec}.?(c|m)[jt]s?(x)`. Playwright also uses `.spec.ts`, so limit `include` to `src` and `tests/integration` in the Vitest config.
 
-```text
-src/
-  services/
-    userService.ts
-  models/
-    user.ts
-tests/
-  unit/
-    services/
-      userService.test.ts      # Mirrors src/ structure
-    models/
-      user.test.ts
-  integration/
-    user-registration.test.ts
-```
-
-**Naming conventions:**
-- `*.test.ts` or `*.spec.ts` - pick one, use consistently
-- Match source file name: `userService.ts` → `userService.test.ts`
-- Use descriptive integration test names: `checkout-flow.test.ts`
-
-Reference: [Jest Configuration - testMatch](https://jestjs.io/docs/configuration#testmatch-arraystring)
+Reference: [Vitest: file layout](https://vitest.dev/guide/learn/testing-in-practice#file-layout), [include](https://vitest.dev/config/include)

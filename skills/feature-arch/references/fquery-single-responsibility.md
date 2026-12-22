@@ -1,66 +1,53 @@
 ---
 title: Keep Query Functions Single-Purpose
-impact: HIGH
-impactDescription: Prevents query permutation explosion as features grow
+impact: MEDIUM
+impactDescription: a new relation adds one function, not one for each combination
 tags: query, single-responsibility, data-fetching, api
 ---
 
 ## Keep Query Functions Single-Purpose
 
-Each query function should fetch one type of data. Avoid creating variations that combine multiple concerns. When features need combined data, fetch separately and compose at the component level.
+One function loads one kind of data. Load related data with its own function from its own feature, and combine the results in the page.
 
-**Incorrect (query permutations):**
+**Incorrect (a function for each combination):**
 
 ```typescript
-// src/features/post/api/queries.ts
-
-// Creates combinatorial explosion as requirements grow
-export async function getPost(id: string) { ... }
-export async function getPostWithComments(id: string) { ... }
-export async function getPostWithAuthor(id: string) { ... }
-export async function getPostWithCommentsAndAuthor(id: string) { ... }
-export async function getPostWithCommentsAndAuthorAndLikes(id: string) { ... }
-// N relations = 2^N possible combinations
+// src/features/post/api/
+export declare function getPost(id: string): Promise<Post>
+export declare function getPostWithComments(id: string): Promise<Post & { comments: PostComment[] }>
+export declare function getPostWithAuthor(id: string): Promise<Post & { author: User }>
+export declare function getPostWithCommentsAndAuthor(id: string): Promise<Post & { comments: PostComment[]; author: User }>
 ```
 
-**Correct (single-purpose queries):**
+**Correct (one function for each kind, combined in the page):**
 
 ```typescript
-// src/features/post/api/get-post.ts
-export async function getPost(id: string) {
-  return prisma.post.findUnique({ where: { id } });
+// src/app/posts/[id]/page.tsx
+import { getComments } from '@/features/comment/server'
+import { getPost } from '@/features/post/server'
+
+type Props = { params: Promise<{ id: string }> }
+
+export default function PostPage({ params }: Props) {
+  return (
+    <Suspense fallback={<PostSkeleton />}>
+      <PostWithComments params={params} />
+    </Suspense>
+  )
 }
 
-// src/features/comment/api/get-comments.ts
-export async function getComments(postId: string) {
-  return prisma.comment.findMany({ where: { postId } });
-}
-
-// src/features/user/api/get-user.ts
-export async function getUser(id: string) {
-  return prisma.user.findUnique({ where: { id } });
-}
-
-// Component composes what it needs
-export async function PostPage({ postId }: { postId: string }) {
-  const [post, comments] = await Promise.all([
-    getPost(postId),
-    getComments(postId),
-  ]);
+async function PostWithComments({ params }: Props) {
+  const { id } = await params
+  const [post, comments] = await Promise.all([getPost(id), getComments(id)])
 
   return (
-    <article>
-      <PostContent post={post} />
+    <PostContent post={post}>
       <CommentList comments={comments} />
-    </article>
-  );
+    </PostContent>
+  )
 }
 ```
 
-**Benefits:**
-- Linear growth: N relations = N query functions
-- Each query is independently cacheable
-- Parallel fetching via Promise.all()
-- Each feature owns its own data fetching
+**When a join is better:** a list that shows related data for each row (see `fquery-avoid-n-plus-one`), a filter or sort by a related field, or data that must be from one transaction. Name the function for its use, for example `getPostList`.
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+Reference: [Robin Wieruch - React feature architecture](https://www.robinwieruch.de/react-feature-architecture/)

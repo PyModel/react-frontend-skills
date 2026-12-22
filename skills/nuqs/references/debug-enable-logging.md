@@ -1,51 +1,44 @@
 ---
 title: Enable Debug Logging for Troubleshooting
 impact: LOW-MEDIUM
-impactDescription: reduces debugging time by 5-10×
+impactDescription: shows each state change, queued update and URL write
 tags: debug, logging, localStorage, troubleshooting, devtools
 ---
 
 ## Enable Debug Logging for Troubleshooting
 
-Enable nuqs debug logs to understand state changes, URL updates, and timing. Useful for diagnosing issues with state synchronization or unexpected behavior.
+nuqs can log state changes, queued updates and URL writes. The log messages are not in the main bundle, so logging needs two steps: import `nuqs/debug` and set a flag.
 
-**Incorrect (no visibility into nuqs operations):**
+**Incorrect (the flag alone logs nothing):**
+
+```javascript
+// Browser DevTools console
+localStorage.setItem('debug', 'nuqs')
+```
+
+**Correct (import the entry point, set the flag, reload the page):**
 
 ```tsx
+// app/providers.tsx
 'use client'
-import { useQueryState, parseAsInteger } from 'nuqs'
 
-export default function Counter() {
-  const [count, setCount] = useQueryState('count', parseAsInteger.withDefault(0))
-  // Something's not working, but no way to see what nuqs is doing
-  // Have to guess and add console.logs everywhere
+import 'nuqs/debug'
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
 
-  return <button onClick={() => setCount(c => c + 1)}>{count}</button>
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <NuqsAdapter>{children}</NuqsAdapter>
 }
 ```
 
-**Correct (enable debug logging):**
-
 ```javascript
-// Run in browser DevTools console FIRST
-localStorage.debug = 'nuqs'
-// Then reload the page
-// Now you see: [nuqs] useQueryState 'count' initialized with 0
-// And: [nuqs] useQueryState 'count' updated to 1
+// Browser DevTools console, then reload
+localStorage.setItem('debug', 'nuqs')
+// [nuq+ ...] lines come from hooks, [nuqs ...] lines from the queues and the adapter
+
+// To stop
+localStorage.removeItem('debug')
 ```
 
-**Disable when done:**
+For server logs, import `nuqs/debug` in a server file such as the root layout and start the server with `DEBUG=nuqs`. Each message is also a `performance.mark`, so it shows in the browser's Performance panel. Remove the import when you finish.
 
-```javascript
-// Run in browser DevTools console
-delete localStorage.debug
-```
-
-**Performance timing markers:**
-
-Debug mode also records User Timing markers visible in the Performance tab:
-- `nuqs:parse` - Time to parse URL parameters
-- `nuqs:serialize` - Time to serialize state to URL
-- `nuqs:update` - Time for URL update
-
-Reference: [nuqs Debugging](https://nuqs.dev/docs)
+Reference: [nuqs Debugging](https://nuqs.dev/docs/debugging)

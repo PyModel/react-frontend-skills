@@ -1,70 +1,59 @@
 ---
 title: Colocate Data Fetching with Features
-impact: HIGH
-impactDescription: Makes features self-contained; enables independent API evolution
-tags: query, colocation, data-fetching, feature
+impact: MEDIUM-HIGH
+impactDescription: a component does not know the URL, the key or the response of the API
+tags: query, colocation, data-fetching, tanstack-query, queryOptions
 ---
 
 ## Colocate Data Fetching with Features
 
-Data fetching logic belongs within the feature that owns the data. When API calls are scattered in a central api/ folder, features lose independence and changes require coordinating across multiple locations.
+The feature that owns the data also has the request function, the query key and the `queryOptions`. Other code uses the options or a hook and never writes a key.
 
-**Incorrect (centralized API layer):**
-
-```
-src/
-├── api/
-│   ├── users.ts         # All user API calls
-│   ├── posts.ts         # All post API calls
-│   ├── comments.ts      # All comment API calls
-│   └── orders.ts        # All order API calls
-└── features/
-    ├── user/
-    │   └── components/  # Components import from ../../../api/users
-    └── post/
-        └── components/  # Components import from ../../../api/posts
-```
-
-**Correct (colocated with features):**
-
-```
-src/features/
-├── user/
-│   ├── api/
-│   │   ├── get-user.ts
-│   │   ├── update-user.ts
-│   │   └── delete-user.ts
-│   ├── components/
-│   │   └── UserProfile.tsx
-│   └── hooks/
-│       └── useUser.ts
-└── post/
-    ├── api/
-    │   ├── get-post.ts
-    │   ├── get-posts.ts
-    │   └── create-post.ts
-    ├── components/
-    │   └── PostList.tsx
-    └── hooks/
-        └── usePosts.ts
-```
+**Incorrect (URL and key in the component):**
 
 ```typescript
-// src/features/user/hooks/useUser.ts
-import { getUser } from '../api/get-user';
-
-export function useUser(userId: string) {
-  return useQuery({
+// src/features/user/components/user-profile.tsx
+export function UserProfile({ userId }: { userId: string }) {
+  const { data: user } = useQuery({
     queryKey: ['user', userId],
-    queryFn: () => getUser(userId),
-  });
+    queryFn: async (): Promise<User> => (await fetch(`/api/users/${userId}`)).json(),
+  })
+  return <h1>{user?.name}</h1>
 }
 ```
 
-**Benefits:**
-- Adding a feature includes its API calls
-- Removing a feature removes its API calls
-- Feature can evolve its API independently
-- Related code is always together
+**Correct (one module for the request, one for the options):**
 
-Reference: [Robin Wieruch - React Feature Architecture](https://www.robinwieruch.de/react-feature-architecture/)
+```typescript
+// src/features/user/api/get-user.ts
+export async function getUser(userId: string, signal?: AbortSignal): Promise<User> {
+  const response = await fetch(`/api/users/${encodeURIComponent(userId)}`, { signal })
+  if (!response.ok) throw new Error(`Loading the user failed: ${response.status}`)
+  return userSchema.parse(await response.json())
+}
+```
+
+```typescript
+// src/features/user/api/user-queries.ts, with userKeys from ./user-keys
+export const userQueries = {
+  detail: (userId: string) =>
+    queryOptions({
+      queryKey: userKeys.detail(userId),
+      queryFn: ({ signal }) => getUser(userId, signal),
+    }),
+}
+```
+
+```typescript
+// src/features/user/components/user-profile.tsx
+export function UserProfile({ userId }: { userId: string }) {
+  const { data: user, error, refetch } = useQuery(userQueries.detail(userId))
+
+  if (!user) return error ? <LoadError onRetry={() => refetch()} /> : <ProfileSkeleton />
+  return <h1>{user.name}</h1>
+}
+```
+
+The page can prefetch with the same `userQueries.detail(userId)`. If many features call the same endpoints, or the client is generated, keep the requests in `shared/api/`.
+
+Reference: [TanStack Query - queryOptions](https://tanstack.com/query/latest/docs/framework/react/guides/query-options) · [Bulletproof React - project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)

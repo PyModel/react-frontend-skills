@@ -1,59 +1,43 @@
 ---
 title: Optimize Largest Contentful Paint
-impact: CRITICAL
-impactDescription: LCP under 2.5s improves SEO rankings by 8-15%
+impact: HIGH
+impactDescription: the main content is visible within the 2.5 s that Google rates as good
 tags: cwv, lcp, performance, loading, images
 ---
 
 ## Optimize Largest Contentful Paint
 
-LCP measures how long the largest visible element takes to render. A slow LCP (over 2.5s) hurts SEO rankings and causes users to perceive the page as slow.
+LCP is the time until the largest image or text block is visible. Good is 2.5 seconds or less for 75% of the page loads. The browser must find the LCP image in the HTML and load it with a high priority.
 
-**Incorrect (blocking LCP element):**
-
-```html
-<head>
-  <!-- Render-blocking CSS -->
-  <link rel="stylesheet" href="all-styles.css">
-  <!-- Blocking fonts -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto">
-</head>
-<body>
-  <!-- Hero image without optimization -->
-  <img src="hero-4k.jpg" alt="Hero banner">
-  <!-- LCP element loads after all CSS and fonts -->
-</body>
-```
-
-**Correct (prioritized LCP element):**
+**Incorrect (the browser finds the image late):**
 
 ```html
-<head>
-  <!-- Preload LCP image -->
-  <link rel="preload" as="image" href="hero-optimized.webp" fetchpriority="high">
-  <!-- Critical CSS inlined -->
-  <style>/* Above-fold styles */</style>
-  <!-- Non-critical CSS deferred -->
-  <link rel="stylesheet" href="styles.css" media="print" onload="this.media='all'">
-</head>
-<body>
-  <!-- Optimized hero with explicit dimensions -->
-  <img
-    src="hero-optimized.webp"
-    alt="Hero banner"
-    width="1200"
-    height="600"
-    fetchpriority="high"
-    decoding="async"
-  >
-  <!-- LCP element loads first, renders within 2.5s -->
-</body>
+<!-- Waits for the layout, then loads -->
+<img src="hero.webp" alt="Hikers on a ridge" loading="lazy">
+
+<!-- Waits for the CSS file, then loads -->
+<div class="hero-with-background-image"></div>
 ```
 
-**LCP optimization strategies:**
-- Preload LCP images with `fetchpriority="high"`
-- Use WebP/AVIF formats (30-50% smaller than JPEG)
-- Inline critical CSS, defer non-critical styles
-- Set explicit width/height to prevent layout shifts
+**Correct (in the HTML, high priority, not lazy):**
 
-Reference: [web.dev LCP](https://web.dev/articles/lcp)
+```html
+<img src="hero.webp" alt="Hikers on a ridge" width="1200" height="600" fetchpriority="high">
+```
+
+**Correct (Next.js; `priority` is deprecated since version 16):**
+
+```tsx
+import Image from 'next/image'
+import hero from './hero.webp'
+
+export function Hero() {
+  return <Image src={hero} alt="Hikers on a ridge" loading="eager" fetchPriority="high" />
+}
+```
+
+- Preload only an image that is not in the HTML, such as a CSS background: `<link rel="preload" as="image" href="hero.webp" fetchpriority="high">`.
+- Use `fetchpriority="high"` for the LCP image only. It takes bandwidth from the other requests.
+- If the image is fast and LCP is still slow, look at the server response time, render-blocking CSS and long JavaScript tasks.
+
+Reference: [web.dev - optimize LCP](https://web.dev/articles/optimize-lcp) · [Next.js Image](https://nextjs.org/docs/app/api-reference/components/image)

@@ -40,10 +40,10 @@ async function handleRequest(userId: string, skipProcessing: boolean) {
 }
 ```
 
-**Another example (early return optimization):**
+**Another example (check permission before you load):**
 
 ```typescript
-// Incorrect: always fetches permissions
+// Incorrect: loads the resource first, and tells a forbidden user if it exists
 async function updateResource(resourceId: string, userId: string) {
   const permissions = await fetchPermissions(userId)
   const resource = await getResource(resourceId)
@@ -59,18 +59,18 @@ async function updateResource(resourceId: string, userId: string) {
   return await updateResourceData(resource, permissions)
 }
 
-// Correct: fetches only when needed
+// Correct: loads the resource only after the permission check
 async function updateResource(resourceId: string, userId: string) {
-  const resource = await getResource(resourceId)
-  
-  if (!resource) {
-    return { error: 'Not found' }
-  }
-  
   const permissions = await fetchPermissions(userId)
   
   if (!permissions.canEdit) {
     return { error: 'Forbidden' }
+  }
+  
+  const resource = await getResource(resourceId)
+  
+  if (!resource) {
+    return { error: 'Not found' }
   }
   
   return await updateResourceData(resource, permissions)

@@ -1,141 +1,68 @@
 ---
 title: Use partial() for Update Schemas
 impact: MEDIUM-HIGH
-impactDescription: Creating separate update schemas duplicates definitions; partial() derives update schema from base, staying in sync
-tags: object, partial, update, patch
+impactDescription: the PATCH schema follows the base schema, and a missing field stays unchanged
+tags: object, partial, exactPartial, update, patch, default
 ---
 
 ## Use partial() for Update Schemas
 
-When handling PATCH/PUT updates, you need a schema where all fields are optional. Instead of duplicating the schema with optional fields, use `.partial()` to derive it from your base schema. This keeps both schemas in sync automatically.
+In a PATCH body every field is optional. Derive that schema from the base schema, so that the checks of a field stay the same in both: `.pick()` the fields that the caller may change, then call `.partial()`. For PUT, which replaces the whole object, use the full schema.
 
-**Incorrect (duplicating schemas):**
-
-```typescript
-import { z } from 'zod'
-
-// Base schema
-const userSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  age: z.number().int().positive(),
-  role: z.enum(['admin', 'user']),
-})
-
-// Manually duplicated for updates - will drift!
-const updateUserSchema = z.object({
-  name: z.string().min(1).optional(),
-  email: z.email().optional(),
-  age: z.number().int().positive().optional(),
-  // Forgot to add role - schemas out of sync!
-})
-
-// Later, you add a field to userSchema but forget updateUserSchema
-// Now updates silently ignore the new field
-```
-
-**Correct (using partial):**
+**Incorrect (a hand-written copy that lost the `min(1)` of `name`):**
 
 ```typescript
 import { z } from 'zod'
 
-// Base schema - single source of truth
 const userSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  age: z.number().int().positive(),
-  role: z.enum(['admin', 'user']),
-})
-
-// All fields optional for updates
-const updateUserSchema = userSchema.partial()
-
-type User = z.infer<typeof userSchema>
-// { name: string; email: string; age: number; role: 'admin' | 'user' }
-
-type UpdateUser = z.infer<typeof updateUserSchema>
-// { name?: string; email?: string; age?: number; role?: 'admin' | 'user' }
-
-// Validate partial updates
-updateUserSchema.parse({ email: 'new@example.com' })  // Valid
-updateUserSchema.parse({})  // Valid - all fields optional
-```
-
-**Partial specific fields only:**
-
-```typescript
-// Only name and email are optional for updates
-const updateUserSchema = userSchema.partial({
-  name: true,
-  email: true,
-})
-
-type UpdateUser = z.infer<typeof updateUserSchema>
-// { name?: string; email?: string; age: number; role: 'admin' | 'user' }
-// age and role still required
-```
-
-**Deep partial for nested objects:**
-
-```typescript
-const addressSchema = z.object({
-  street: z.string(),
-  city: z.string(),
-  country: z.string(),
-})
-
-const userSchema = z.object({
-  name: z.string(),
-  address: addressSchema,
-})
-
-// .partial() only makes top-level fields optional
-const shallowPartial = userSchema.partial()
-// { name?: string; address?: { street: string; city: string; country: string } }
-// If address is provided, all its fields are still required!
-
-// z.deepPartial(userSchema) (Zod 4.5+) recurses into every nested object.
-// When only some levels should be optional, make nested policy explicit:
-const deepPartialSchema = userSchema
-  .extend({ address: addressSchema.partial() })
-  .partial()
-// { name?: string; address?: { street?: string; city?: string; country?: string } }
-```
-
-**Rejecting explicit undefined with exactPartial() (Zod 4.5+):**
-
-`.partial()` accepts `{ title: undefined }`, so a PATCH body can't tell "leave unchanged" apart from "set to undefined". `.exactPartial()` allows a key to be missing but rejects an explicit `undefined`. That matches TypeScript's `Partial<T>` under `exactOptionalPropertyTypes`.
-
-```typescript
-const recipeSchema = z.object({ title: z.string(), servings: z.number() })
-
-recipeSchema.partial().safeParse({ title: undefined })       // success
-recipeSchema.exactPartial().safeParse({ title: undefined })  // invalid_type at title
-recipeSchema.exactPartial().safeParse({})                    // success
-
-// Mask form, same as partial():
-recipeSchema.exactPartial({ title: true })
-```
-
-**Combining with required() for create vs update:**
-
-```typescript
-const baseSchema = z.object({
   id: z.uuid(),
-  name: z.string(),
+  name: z.string().min(1),
   email: z.email(),
-  createdAt: z.date(),
+  role: z.enum(['editor', 'viewer']),
 })
 
-// Create: id and createdAt are generated, rest required
-const createSchema = baseSchema.omit({ id: true, createdAt: true })
+const updateUserSchema = z.object({
+  name: z.string().optional(),
+  email: z.email().optional(),
+})
 
-// Update: all user-editable fields optional
-const updateSchema = baseSchema.partial().omit({ id: true, createdAt: true })
+updateUserSchema.parse({ name: '' }) // passes, and the update clears the name
 ```
 
-**When NOT to use this pattern:**
-- When update logic differs significantly from create (different validations)
-- When using GraphQL with explicit input types
+**Correct (derived from the base schema, only the fields that the caller may change):**
 
-Reference: [Zod API - partial](https://zod.dev/api#partial) · [Zod 4.5.0 release](https://github.com/colinhacks/zod/releases/tag/v4.5.0)
+```typescript
+import { z } from 'zod'
+
+const userSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  email: z.email(),
+  role: z.enum(['editor', 'viewer']),
+})
+
+const updateUserSchema = userSchema.pick({ name: true, email: true }).partial()
+
+updateUserSchema.safeParse({ name: '' }).success // false
+updateUserSchema.parse({ name: 'Ada', role: 'editor' }) // { name: 'Ada' }
+```
+
+**Do not call `.partial()` on fields with `.default()`.** The default still fills a missing key, so a PATCH that changes the title also resets the status:
+
+```typescript
+const fields = z.object({ title: z.string(), status: z.enum(['draft', 'published']) })
+
+const createPostSchema = fields.extend({ status: fields.shape.status.default('draft') })
+const updatePostSchema = fields.partial()
+
+createPostSchema.partial().parse({ title: 'New title' }) // { title: 'New title', status: 'draft' }
+updatePostSchema.parse({ title: 'New title' }) // { title: 'New title' }
+```
+
+**Variants:**
+- `.partial({ name: true })` makes only the listed fields optional.
+- `.exactPartial()` allows a missing key but rejects `{ name: undefined }`. Use it when your code treats an explicit `undefined` as "clear the field".
+- `.partial()` changes one level. For nested objects, use `z.deepPartial(schema)`.
+- On a schema with a `refine`, `.partial()` throws. Derive the variants first and add the refinement to each one.
+
+Reference: [Zod API - partial](https://zod.dev/api#partial)

@@ -46,27 +46,38 @@ function Composer({
 ```tsx
 const ComposerContext = createContext<ComposerContextValue | null>(null)
 
-function ComposerProvider({ children, state, actions, meta }: ProviderProps) {
-  return (
-    <ComposerContext value={{ state, actions, meta }}>
-      {children}
-    </ComposerContext>
-  )
+function useComposer() {
+  const context = use(ComposerContext)
+  if (!context) throw new Error('Composer parts must be inside Composer.Provider')
+  return context
+}
+
+function ComposerProvider({
+  children,
+  state,
+  actions,
+  meta,
+}: ComposerContextValue & { children: React.ReactNode }) {
+  // A new object here would re-render every consumer. React Compiler does this for you
+  const value = useMemo(() => ({ state, actions, meta }), [state, actions, meta])
+  return <ComposerContext value={value}>{children}</ComposerContext>
 }
 
 function ComposerFrame({ children }: { children: React.ReactNode }) {
-  return <form>{children}</form>
+  // Without an action, Enter in the input reloads the page
+  return <form action={useComposer().actions.submit}>{children}</form>
 }
 
-function ComposerInput() {
+function ComposerInput({ placeholder }: { placeholder?: string }) {
   const {
     state,
     actions: { update },
     meta: { inputRef },
-  } = use(ComposerContext)
+  } = useComposer()
   return (
     <TextInput
       ref={inputRef}
+      placeholder={placeholder}
       value={state.input}
       onChangeText={(text) => update((s) => ({ ...s, input: text }))}
     />
@@ -74,10 +85,7 @@ function ComposerInput() {
 }
 
 function ComposerSubmit() {
-  const {
-    actions: { submit },
-  } = use(ComposerContext)
-  return <Button onPress={submit}>Send</Button>
+  return <Button type="submit">Send</Button>
 }
 
 // Export as compound component

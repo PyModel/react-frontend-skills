@@ -1,57 +1,43 @@
 ---
-title: Use System Font Stack for Performance-Critical Text
-impact: MEDIUM-HIGH
-impactDescription: 0ms font load time, eliminates FOUT/FOIT
+title: Use the System Font When the Brand Does Not Need One
+impact: LOW-MEDIUM
+impactDescription: no font request, no hidden text and no swap
 tags: typo, system-fonts, performance, loading, css
 ---
 
-## Use System Font Stack for Performance-Critical Text
+## Use the System Font When the Brand Does Not Need One
 
-System fonts are already installed on user devices. They render instantly with no download, no FOUT, and no CLS. Use them for UI elements where custom branding is less important than speed.
+A system font is already on the device, so it costs no download. Use it for tools, dashboards and form controls. Keep a web font for the text where the brand matters.
 
-**Incorrect (custom fonts for everything):**
+**Incorrect (form controls do not inherit the font, and the page loads one for the whole UI):**
 
 ```css
 body {
-  font-family: 'Custom Sans', sans-serif;
+  font-family: "Brand", sans-serif;
 }
-
-.navigation { font-family: 'Custom Sans', sans-serif; }
-.button { font-family: 'Custom Sans', sans-serif; }
-.form-label { font-family: 'Custom Sans', sans-serif; }
-/* Every element waits for 50KB+ font download */
-/* UI feels slow until fonts load */
+/* Buttons and inputs still use the browser's small default font */
 ```
 
-**Correct (system fonts for UI, custom for branding):**
+**Correct (system font for the UI, brand font for headings):**
 
 ```css
-/* System font stack for UI elements */
-:root {
-  --font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
-    'Helvetica Neue', sans-serif;
-
-  --font-brand: 'Brand Font', var(--font-system);
+body {
+  font-family: system-ui, sans-serif;
 }
 
-/* System fonts for instant UI rendering */
-body { font-family: var(--font-system); }
-.navigation { font-family: var(--font-system); }
-.button { font-family: var(--font-system); }
-.form-label { font-family: var(--font-system); }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-/* Custom font only for brand-critical elements */
-h1, h2, .hero-title { font-family: var(--font-brand); }
-.logo { font-family: var(--font-brand); }
-/* UI renders instantly, headings get branding */
+h1,
+h2 {
+  font-family: "Brand", system-ui, sans-serif;
+}
 ```
 
-**System font stack order:**
-1. `-apple-system` (iOS/macOS San Francisco)
-2. `BlinkMacSystemFont` (macOS Chrome)
-3. `Segoe UI` (Windows)
-4. `Roboto` (Android)
-5. Generic `sans-serif` fallback
+`system-ui` gives San Francisco, Segoe UI or Roboto. A list with `-apple-system` and `BlinkMacSystemFont` is no longer necessary. For code, use `ui-monospace, monospace`. For long paragraphs, use `sans-serif`: the UI font of some systems, for example Chinese Windows, can draw Latin text badly.
 
-Reference: [CSS Tricks System Font Stack](https://css-tricks.com/snippets/css/system-font-stack/)
+Reference: [MDN font-family](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-family) · [web.dev - font best practices](https://web.dev/articles/font-best-practices)

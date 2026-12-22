@@ -1,81 +1,52 @@
 ---
 title: Configure Reporters for CI Integration
 impact: LOW-MEDIUM
-impactDescription: 2× faster CI failure triage
+impactDescription: shows failures on the pull request and keeps a report with traces
 tags: debug, reporters, ci, github, annotations
 ---
 
 ## Configure Reporters for CI Integration
 
-Choose reporters that integrate with your CI system. GitHub Actions annotations, JUnit XML, and HTML reports each serve different purposes.
+Without a `reporter` setting, CI prints dots and a list of failures (`dot`; `list` is the local default). Add an HTML report, which contains the traces and screenshots, and `github` for annotations at the failing lines. Leave `github` out when a matrix runs the same tests several times, because each run repeats the annotations.
 
-**Incorrect (default reporter only):**
+**Incorrect (console output only):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
-  // Default reporter only shows console output
-  // No CI integration, no artifacts
+  use: { trace: 'on-first-retry' }, // recorded, but lost when the runner stops
 });
-
-// CI output:
-// FAILED tests/login.spec.ts:15
-// Error: expect(locator).toBeVisible()
-// - No GitHub annotations
-// - No browsable report
-// - Hard to find in CI logs
 ```
 
-**Correct (multi-reporter for CI):**
+**Correct (annotations and an uploaded report):**
 
 ```typescript
 // playwright.config.ts
 export default defineConfig({
   reporter: process.env.CI
-    ? [
-        ['github'], // GitHub Actions annotations
-        ['junit', { outputFile: 'test-results/junit.xml' }], // CI systems
-        ['html', { open: 'never' }], // Detailed HTML report
-      ]
-    : [
-        ['list'], // Console output
-        ['html', { open: 'on-failure' }], // Open HTML on failure
-      ],
+    ? [['github'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'on-failure' }]],
 });
-
-// CI output now includes:
-// - Inline annotations on PR files
-// - JUnit for CI dashboards
-// - HTML report artifact
 ```
 
-**JUnit for CI dashboards:**
-
 ```yaml
-# .github/workflows/test.yml
-- name: Run tests
-  run: npx playwright test
-
-- name: Publish Test Results
-  uses: dorny/test-reporter@v1
-  if: always()
-  with:
-    name: Playwright Tests
-    path: test-results/junit.xml
-    reporter: java-junit
-```
-
-**HTML report hosting:**
-
-```yaml
-# .github/workflows/test.yml
-- name: Upload HTML Report
-  uses: actions/upload-artifact@v4
-  if: always()
+# .github/workflows/e2e.yml
+- run: npx playwright test
+- uses: actions/upload-artifact@v7
+  if: ${{ !cancelled() }}
   with:
     name: playwright-report
     path: playwright-report/
     retention-days: 14
 ```
 
-Reference: [Playwright Reporters](https://playwright.dev/docs/test-reporters)
+`!cancelled()` uploads the report also when tests fail. A step without `if` is skipped after a failure.
+
+**More reporters:**
+- `['junit', { outputFile: 'results.xml' }]` for CI systems that read JUnit XML, such as GitLab and Jenkins
+- `['blob']` for sharded runs (see [perf-sharding](perf-sharding.md))
+- `['html', { onlyFailures: true }]` leaves passed tests out of a large report
+
+A report can contain cookies, tokens and personal data from the traces. Do not publish it to a public site.
+
+Reference: [Playwright reporters](https://playwright.dev/docs/test-reporters)

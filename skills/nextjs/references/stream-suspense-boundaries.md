@@ -1,7 +1,7 @@
 ---
 title: Place Suspense Boundaries Strategically
 impact: MEDIUM
-impactDescription: faster perceived performance, progressive loading
+impactDescription: the finished parts of a page appear while the slow parts load
 tags: stream, suspense, loading, progressive
 ---
 
@@ -22,7 +22,7 @@ export default function DashboardPage() {
     </Suspense>
   )
 }
-// User sees full-page spinner until everything loads
+// One boundary is one unit: nothing appears until its slowest child is ready
 ```
 
 **Correct (granular Suspense boundaries):**
@@ -52,11 +52,13 @@ export default function DashboardPage() {
     </div>
   )
 }
-// Header shows instantly, widgets stream in as they load
+// Header is in the shell, widgets stream in as they load
 ```
 
 **Guidelines for Suspense boundaries:**
-- Wrap each independent data-fetching component
-- Group related components in single boundary
-- Keep fallbacks similar in size to actual content (prevent layout shift)
-- Prioritize above-the-fold content
+- Give each independent section its own boundary
+- Put components that must appear together in one boundary
+- Make each fallback the size of its content (see [stream-skeleton-matching](stream-skeleton-matching.md))
+- Place the boundary close to the data access, so more real content stays in the shell
+
+Reference: [Suspense](https://react.dev/reference/react/Suspense) · [Streaming](https://nextjs.org/docs/app/guides/streaming)

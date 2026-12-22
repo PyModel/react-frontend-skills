@@ -1,107 +1,47 @@
 ---
 title: Abort Unnecessary Requests
 impact: MEDIUM
-impactDescription: 30-50% faster page loads in tests
+impactDescription: keeps third-party outages and tracking out of the test run
 tags: mock, abort, block, performance, resources
 ---
 
 ## Abort Unnecessary Requests
 
-Analytics, tracking, ads, and large images slow down tests without adding value. Abort these requests to speed up test execution.
+Analytics, ads and chat widgets slow a page down, fail on their own schedule and record test traffic as real visits. Block their hosts. Match the hosts in the `page.route` pattern, so that only those requests go through the handler.
 
-**Incorrect (loading all resources):**
+**Incorrect (intercepts every request, and a substring match blocks the app's own URLs):**
 
 ```typescript
-test('homepage loads', async ({ page }) => {
-  // Loads everything: analytics, fonts, images, third-party scripts
-  await page.goto('/');
-
-  // Test waits for all resources including:
-  // - Google Analytics
-  // - Facebook Pixel
-  // - Large hero images
-  // - Third-party chat widgets
+await page.route('**/*', (route) => {
+  // Also aborts /api/customer-segments
+  if (route.request().url().includes('segment')) return route.abort();
+  return route.continue();
 });
 ```
 
-**Correct (abort unnecessary resources):**
+**Correct (hosts only, for all tests):**
 
 ```typescript
-// tests/homepage.spec.ts
-test('homepage loads', async ({ page }) => {
-  // Block analytics and tracking
-  await page.route('**/*', (route) => {
-    const url = route.request().url();
-    if (
-      url.includes('google-analytics.com') ||
-      url.includes('googletagmanager.com') ||
-      url.includes('facebook.net') ||
-      url.includes('hotjar.com') ||
-      url.includes('intercom.io')
-    ) {
-      return route.abort();
-    }
-    return route.continue();
-  });
-
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
-});
-```
-
-**Block by resource type:**
-
-```typescript
-test('fast page load', async ({ page }) => {
-  // Block images and fonts for faster tests
-  await page.route('**/*', (route) => {
-    const resourceType = route.request().resourceType();
-    if (['image', 'font', 'media'].includes(resourceType)) {
-      return route.abort();
-    }
-    return route.continue();
-  });
-
-  await page.goto('/products');
-  // Test functionality without waiting for images
-});
-```
-
-**Global blocking in config:**
-
-```typescript
-// fixtures/fast-page.ts
+// tests/fixtures.ts
 import { test as base } from '@playwright/test';
 
-export const test = base.extend({
-  page: async ({ page }, use) => {
-    // Block tracking on all pages
-    await page.route('**/*', (route) => {
-      const url = route.request().url();
-      const blocklist = [
-        'google-analytics',
-        'googletagmanager',
-        'facebook',
-        'hotjar',
-        'segment',
-        'mixpanel',
-      ];
-      if (blocklist.some((domain) => url.includes(domain))) {
-        return route.abort();
-      }
-      return route.continue();
-    });
+const blockedHosts = /^https?:\/\/([^/]+\.)?(google-analytics\.com|googletagmanager\.com|hotjar\.com|intercom\.io)\//;
 
-    await use(page);
-  },
+export const test = base.extend<{ blockTracking: void }>({
+  blockTracking: [
+    async ({ context }, use) => {
+      await context.route(blockedHosts, (route) => route.abort());
+      await use();
+    },
+    { auto: true },
+  ],
 });
 
-// All tests using this fixture get faster loads
+export { expect } from '@playwright/test';
 ```
 
-**When NOT to block:**
-- Testing third-party integrations
-- Testing cookie consent flows
-- Testing ads functionality
+**Do not block images and fonts by default.** Any route handler turns off the browser's HTTP cache, so blocking your own assets can cost more than it saves. It also hides broken images and layout shifts. Do it only when a measured run is faster.
 
-Reference: [Playwright Request Interception](https://playwright.dev/docs/network#abort-requests)
+**When NOT to block:** tests that cover the integration itself, such as a consent banner.
+
+Reference: [Abort requests](https://playwright.dev/docs/network#abort-requests)

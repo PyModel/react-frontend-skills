@@ -1,67 +1,57 @@
 ---
-title: Size Touch Targets for Mobile Interaction
-impact: HIGH
-impactDescription: reduces tap errors by 50%+, improves mobile usability
-tags: resp, touch, mobile, buttons, accessibility
+title: Adapt Controls to Touch Input
+impact: MEDIUM-HIGH
+impactDescription: fingers hit the control, and nothing depends on hover
+tags: resp, touch, hover, pointer, mobile
 ---
 
-## Size Touch Targets for Mobile Interaction
+## Adapt Controls to Touch Input
 
-Desktop hover states and small click targets don't work on touch devices. Mobile interfaces need larger tap targets and adequate spacing to prevent accidental taps.
+A finger is less precise than a mouse and cannot hover. Ask for the input type with `pointer` and `hover`. The screen width does not tell you: a tablet is wide, and a desktop window can be narrow.
 
-**Incorrect (desktop-sized targets on mobile):**
+**Incorrect (touch users never see the button, and it is small):**
 
 ```css
-.nav-link {
-  padding: 4px 8px;
-  font-size: 12px;
-}
-
-.icon-button {
+.row-action {
+  opacity: 0;
   width: 24px;
   height: 24px;
 }
 
-.action-buttons {
-  display: flex;
-  gap: 4px;
+.row:hover .row-action {
+  opacity: 1;
 }
-/* 24px targets are nearly impossible to tap accurately */
-/* 4px gap means constant accidental taps on wrong button */
 ```
 
-**Correct (mobile-optimized touch targets):**
+**Correct (hidden only where hover exists, larger for a finger):**
 
 ```css
-.nav-link {
-  padding: 12px 16px;
-  font-size: 16px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+.row-action {
+  min-width: 32px;
+  min-height: 32px;
 }
 
-.icon-button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+@media (hover: hover) {
+  .row-action {
+    opacity: 0;
+  }
+
+  .row:hover .row-action,
+  .row-action:focus-visible {
+    opacity: 1;
+  }
 }
 
-.action-buttons {
-  display: flex;
-  gap: 12px; /* Enough space to prevent mis-taps */
+@media (pointer: coarse) {
+  .row-action {
+    min-width: 48px;
+    min-height: 48px;
+  }
 }
-/* 44×44px minimum touch target */
-/* 12px gap provides safe spacing between actions */
 ```
 
-**Touch target guidelines:**
-- Minimum 44×44px (Apple HIG) or 48×48px (Material Design)
-- Minimum 8px spacing between adjacent targets
-- Padding counts toward target size, not just visible element
-- Inline text links exempt, but consider touch on mobile
+- WCAG level AAA asks for 44×44px, and Android recommends 48×48dp. Level AA asks for 24×24px (see `access-target-size`).
+- Do not put information only in a tooltip.
+- Give a press state with `:active`.
 
-Reference: [Apple HIG Touch Targets](https://developer.apple.com/design/human-interface-guidelines/accessibility#Buttons-and-controls)
+Reference: [WCAG 2.2 Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html) · [MDN hover](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/hover) · [Android touch targets](https://developer.android.com/guide/topics/ui/accessibility/apps)

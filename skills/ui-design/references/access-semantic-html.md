@@ -1,37 +1,31 @@
 ---
 title: Use Semantic HTML Elements
 impact: CRITICAL
-impactDescription: enables screen reader navigation and improves SEO
-tags: access, semantic, html, screen-readers, seo
+impactDescription: assistive technology gets landmarks, headings and working links from the markup
+tags: access, semantic, html, screen-readers
 ---
 
 ## Use Semantic HTML Elements
 
-Semantic HTML provides meaning to assistive technologies and improves SEO. Screen readers rely on semantic elements to navigate content and announce structure to users.
+A `div` tells a screen reader nothing. Semantic elements expose landmarks and headings that users jump between, and links and buttons bring focus and keyboard support.
 
-**Incorrect (div soup with no semantic meaning):**
+**Incorrect (no landmarks, no headings, links that Tab cannot reach):**
 
 ```html
 <div class="header">
-  <div class="nav">
-    <div class="nav-item" onclick="navigate()">Home</div>
-    <div class="nav-item" onclick="navigate()">About</div>
-  </div>
+  <div class="nav-item" onclick="goHome()">Home</div>
 </div>
 <div class="main">
-  <div class="article">
-    <div class="title">Welcome</div>
-    <div class="content">Article content here...</div>
-  </div>
+  <div class="title">Welcome</div>
+  <div class="content">Article content here...</div>
 </div>
-<!-- Screen readers cannot identify page structure -->
 ```
 
-**Correct (semantic elements with proper roles):**
+**Correct (the element says what the content is):**
 
 ```html
 <header>
-  <nav aria-label="Main navigation">
+  <nav aria-label="Main">
     <a href="/">Home</a>
     <a href="/about">About</a>
   </nav>
@@ -42,12 +36,11 @@ Semantic HTML provides meaning to assistive technologies and improves SEO. Scree
     <p>Article content here...</p>
   </article>
 </main>
-<!-- Screen readers announce: "navigation landmark", "main landmark", "heading level 1" -->
 ```
 
-**Key semantic elements:**
-- `<header>`, `<footer>`, `<nav>`, `<main>` for page landmarks
-- `<article>`, `<section>`, `<aside>` for content grouping
-- `<h1>`-`<h6>` for heading hierarchy (never skip levels)
+- `<nav>`, `<main>`, `<aside>` and `<search>` are landmarks. `<header>` and `<footer>` are landmarks only outside `<main>`, `<article>` and `<section>`.
+- Use one visible `<main>`, and give each `<nav>` its own label if there is more than one.
+- `<a href>` goes somewhere. `<button>` does something.
+- `<section>` is a landmark only when it has an accessible name.
 
-Reference: [MDN Semantics](https://developer.mozilla.org/en-US/docs/Glossary/Semantics)
+Reference: [WAI page regions](https://www.w3.org/WAI/tutorials/page-structure/regions/) · [WCAG 2.2 Info and Relationships](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html)

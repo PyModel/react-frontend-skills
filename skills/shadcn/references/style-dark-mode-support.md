@@ -1,83 +1,71 @@
 ---
 title: Support Dark Mode with CSS Variables
 impact: HIGH
-impactDescription: provides user preference compliance and reduces eye strain
+impactDescription: one set of classes works in light and dark
 tags: style, dark-mode, theming, css-variables, accessibility
 ---
 
 ## Support Dark Mode with CSS Variables
 
-Use the shadcn/ui dark mode pattern with CSS variables. Define both light and dark values; components automatically adapt.
+Give every token a value in `:root` and in `.dark`. Components use the token classes and need no `dark:` variants. The generated theme maps `--color-background` to `var(--background)`, so each variable must hold a complete color such as `oklch(...)`.
 
-**Incorrect (hardcoded mode-specific styles):**
-
-```tsx
-function NotificationCard({ message }: { message: string }) {
-  return (
-    <Card className="bg-white text-gray-900 border-gray-200">
-      {/* No dark mode support - harsh white in dark environments */}
-      <CardContent className="p-4">
-        <p className="text-gray-600">{message}</p>
-      </CardContent>
-    </Card>
-  )
-}
-```
-
-**Correct (CSS variables with dark mode support):**
+**Incorrect (bare HSL channels are not a color, so `bg-background` is transparent):**
 
 ```css
-/* globals.css */
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-  }
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+}
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-  }
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
 }
 ```
 
-```tsx
-function NotificationCard({ message }: { message: string }) {
-  return (
-    <Card className="bg-card text-card-foreground border-border">
-      {/* Automatically adapts to light/dark mode */}
-      <CardContent className="p-4">
-        <p className="text-muted-foreground">{message}</p>
-      </CardContent>
-    </Card>
-  )
+**Correct (complete colors, one mapping):**
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 }
 ```
 
-**Theme toggle implementation:**
+**Theme toggle with next-themes:** `theme` can be `"system"`. Compare `resolvedTheme`, which is always the theme on screen; otherwise the first click does nothing for a user whose system is dark.
 
 ```tsx
 import { useTheme } from "next-themes"
+import { MoonIcon, SunIcon } from "lucide-react"
 
 function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
 
   return (
-    <Button variant="outline" size="icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-      <SunIcon className="h-4 w-4 rotate-0 scale-100 dark:-rotate-90 dark:scale-0" />
-      <MoonIcon className="absolute h-4 w-4 rotate-90 scale-0 dark:rotate-0 dark:scale-100" />
+    <Button variant="outline" size="icon" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+      <SunIcon className="dark:hidden" />
+      <MoonIcon className="hidden dark:block" />
       <span className="sr-only">Toggle theme</span>
     </Button>
   )
 }
 ```
 
-Reference: [shadcn/ui Dark Mode](https://ui.shadcn.com/docs/dark-mode)
+Set `attribute="class"` on the `ThemeProvider` and `suppressHydrationWarning` on `<html>`: next-themes adds the class before React hydrates.
+
+Reference: [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Dark mode for Next.js](https://ui.shadcn.com/docs/dark-mode/next)

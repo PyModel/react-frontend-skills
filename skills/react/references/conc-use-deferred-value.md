@@ -1,13 +1,13 @@
 ---
 title: Use useDeferredValue for Derived Expensive Values
-impact: CRITICAL
-impactDescription: prevents jank in derived computations
+impact: MEDIUM
+impactDescription: typing stays responsive while many slow components re-render
 tags: conc, useDeferredValue, concurrent, performance
 ---
 
 ## Use useDeferredValue for Derived Expensive Values
 
-Use `useDeferredValue` to defer updates to derived values that trigger expensive re-renders. The deferred value lags behind the source during heavy updates.
+Use `useDeferredValue` when a value causes an expensive re-render. React first re-renders with the old deferred value, then renders the new value in the background. A keystroke can interrupt that render between two components, but not inside one. Wrap the slow child in `memo`, or let React Compiler do it: otherwise the child also re-renders in the first, urgent pass.
 
 **Incorrect (expensive derived render blocks UI):**
 
@@ -18,26 +18,26 @@ function SearchPage() {
   return (
     <div>
       <input
+        aria-label="Search"
         value={query}
         onChange={e => setQuery(e.target.value)}
       />
-      {/* SearchResults re-renders on every keystroke */}
+      {/* Each keystroke waits until every row has rendered */}
       <SearchResults query={query} />
     </div>
   )
 }
 
 function SearchResults({ query }: { query: string }) {
-  // Expensive computation runs on every character typed
-  const results = useMemo(() => searchDatabase(query), [query])
-  return <ResultsList results={results} />
+  // ResultRow is slow: it matches and highlights one item
+  return <ul>{allItems.map(item => <ResultRow key={item.id} item={item} query={query} />)}</ul>
 }
 ```
 
 **Correct (deferred value for expensive child):**
 
 ```typescript
-import { useState, useDeferredValue } from 'react'
+import { memo, useDeferredValue, useState } from 'react'
 
 function SearchPage() {
   const [query, setQuery] = useState('')
@@ -47,6 +47,7 @@ function SearchPage() {
   return (
     <div>
       <input
+        aria-label="Search"
         value={query}
         onChange={e => setQuery(e.target.value)}
       />
@@ -56,10 +57,15 @@ function SearchPage() {
     </div>
   )
 }
-// Input updates immediately, results update when React is idle
+
+// memo skips the urgent render, where deferredQuery has not changed yet
+const SearchResults = memo(function SearchResults({ query }: { query: string }) {
+  return <ul>{allItems.map(item => <ResultRow key={item.id} item={item} query={query} />)}</ul>
+})
 ```
 
-**Difference from useTransition:**
-- `useTransition` - You control when transition starts
-- `useDeferredValue` - React controls when value updates
-- Use `useDeferredValue` when you don't control the state update
+**Limit:** one long function call, such as `allItems.filter(slowMatch)` in `useMemo`, still blocks input until it returns. Split the work over row components as above, or move it to a Web Worker.
+
+Use `useTransition` when you control the state update, and `useDeferredValue` when you only receive the value. `useDeferredValue` defers rendering, not network requests: a fetch per value still runs.
+
+Reference: [useDeferredValue](https://react.dev/reference/react/useDeferredValue)

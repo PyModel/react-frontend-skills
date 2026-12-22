@@ -7,21 +7,23 @@ tags: valid, errors, optional-chaining, nested-fields
 
 ## Render Field Errors with ErrorMessage or Optional Chaining
 
-Error objects can have deeply nested paths for nested fields. Since 7.88, React Hook Form ships an `<ErrorMessage>` component that looks up the path for you and re-renders only when that field's error changes. Otherwise use optional chaining to read errors safely.
+`errors` contains only the fields that have an error, so `errors.address` is `undefined` until one of its fields fails. The built-in `<ErrorMessage>` (7.88+) looks up the path and re-renders only itself when the error of the field changes. Otherwise use optional chaining. Give each rule a message: `required: true` produces an empty one.
 
-**Incorrect (direct access throws on undefined):**
+**Incorrect (throws on the first render):**
 
-```typescript
-function AddressForm() {
-  const { register, formState: { errors } } = useForm()
+```tsx
+function AddressFields() {
+  const { register, handleSubmit, formState: { errors } } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
-    <form>
-      <input {...register('address.street', { required: true })} />
-      <span>{errors.address.street.message}</span>  {/* Throws if address undefined */}
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Street" {...register('address.street', { required: 'Required' })} />
+      <span>{errors.address.street.message}</span>
 
-      <input {...register('address.city', { required: true })} />
-      <span>{errors.address.city.message}</span>  {/* Throws if address undefined */}
+      <input aria-label="City" {...register('address.city', { required: 'Required' })} />
+      <span>{errors.address.city.message}</span>
     </form>
   )
 }
@@ -29,17 +31,19 @@ function AddressForm() {
 
 **Correct (optional chaining for safe access):**
 
-```typescript
-function AddressForm() {
-  const { register, formState: { errors } } = useForm()
+```tsx
+function AddressFields() {
+  const { register, handleSubmit, formState: { errors } } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
-    <form>
-      <input {...register('address.street', { required: true })} />
-      <span>{errors.address?.street?.message}</span>  {/* Safe access */}
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input aria-label="Street" {...register('address.street', { required: 'Required' })} />
+      <span role="alert">{errors.address?.street?.message}</span>
 
-      <input {...register('address.city', { required: true })} />
-      <span>{errors.address?.city?.message}</span>  {/* Safe access */}
+      <input aria-label="City" {...register('address.city', { required: 'Required' })} />
+      <span role="alert">{errors.address?.city?.message}</span>
     </form>
   )
 }
@@ -47,18 +51,19 @@ function AddressForm() {
 
 **Correct (built-in ErrorMessage, 7.88+):**
 
-```typescript
+```tsx
 import { useForm, ErrorMessage } from 'react-hook-form'
 
-type Address = { address: { street: string; city: string } }
-
-function AddressForm() {
-  const { register, control } = useForm<Address>()
+function AddressFields() {
+  const { register, handleSubmit, control } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
-    <form>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <input
         {...register('address.street', { required: 'Street is required' })}
+        aria-label="Street"
         aria-describedby="street-error"
       />
       {/* Subscribes to this field's error only; renders nothing when there is none */}
@@ -79,4 +84,4 @@ Notes on the built-in component:
 - `name` also accepts `'root'` and `'root.serverError'` for form-level errors.
 - For a lookup by path in plain code, `react-hook-form` exports `get`, so lodash is not needed.
 
-Reference: [React Hook Form - ErrorMessage](https://react-hook-form.com/docs/useformstate/errormessage) · [Advanced Usage](https://react-hook-form.com/advanced-usage)
+Reference: [React Hook Form - ErrorMessage](https://react-hook-form.com/docs/useformstate/errormessage) · [Error messages](https://react-hook-form.com/advanced-usage/error-messages)

@@ -1,68 +1,42 @@
 ---
 title: Use Shared Layer for Truly Generic Code Only
-impact: CRITICAL
-impactDescription: Prevents shared/ from becoming a dumping ground; maintains feature boundaries
+impact: HIGH
+impactDescription: a change to one feature does not start in a folder that everybody uses
 tags: struct, shared, reusability, generic
 ---
 
 ## Use Shared Layer for Truly Generic Code Only
 
-The shared layer should contain only code with high reusability and minimal business logic. When business-specific code lands in shared/, it creates hidden dependencies and prevents features from being truly independent.
+`shared/` contains code without knowledge of the product: UI primitives, formatting, the HTTP client. Every feature can depend on it, so business logic there couples all of them.
 
-**Incorrect (business logic in shared):**
-
-```
-src/shared/
-├── components/
-│   ├── Button.tsx          # Generic - OK
-│   ├── ProductCard.tsx     # Business-specific - WRONG
-│   └── UserBadge.tsx       # Business-specific - WRONG
-├── hooks/
-│   ├── useDebounce.ts      # Generic - OK
-│   └── useCheckout.ts      # Business-specific - WRONG
-└── utils/
-    ├── formatDate.ts       # Generic - OK
-    └── calculateTax.ts     # Business-specific - WRONG
-```
-
-**Correct (shared is generic only):**
+**Incorrect (product rules in shared):**
 
 ```
 src/shared/
 ├── components/
-│   ├── Button.tsx
-│   ├── Input.tsx
-│   ├── Modal.tsx
-│   └── Tooltip.tsx
+│   ├── button.tsx
+│   └── product-card.tsx     # Knows what a product is
 ├── hooks/
-│   ├── useDebounce.ts
-│   ├── useLocalStorage.ts
-│   └── useMediaQuery.ts
+│   └── use-checkout.ts      # Knows how checkout works
 └── utils/
-    ├── formatDate.ts
-    ├── formatCurrency.ts
-    └── cn.ts
+    └── calculate-tax.ts     # Business rule
 ```
 
+**Correct (shared is generic, the rules are in their feature):**
+
 ```
-src/features/product/
-├── components/
-│   └── ProductCard.tsx     # Business component lives with feature
-└── ...
-
-src/features/checkout/
-├── hooks/
-│   └── useCheckout.ts      # Business hook lives with feature
-├── utils/
-│   └── calculateTax.ts     # Business util lives with feature
-└── ...
+src/
+├── shared/
+│   ├── components/button.tsx
+│   ├── hooks/use-media-query.ts
+│   └── utils/format-currency.ts
+└── features/
+    ├── product/components/product-card.tsx
+    └── checkout/
+        ├── hooks/use-checkout.ts
+        └── utils/calculate-tax.ts
 ```
 
-**Litmus test for shared/:**
-- Would this be useful in a completely different project?
-- Does it contain zero business domain knowledge?
-- Is it used by 3+ features?
+**Test:** could you copy the file into a different product without a change? If not, it belongs to a feature. Route paths and generated API types are exceptions, because every layer needs them. Code that two features use is not generic for this reason alone. First see if the page can pass the result, or if the two features are one.
 
-If any answer is "no", it belongs in a feature folder.
-
-Reference: [Feature-Sliced Design](https://feature-sliced.design/)
+Reference: [FSD layers - Shared](https://feature-sliced.design/docs/reference/layers#shared)

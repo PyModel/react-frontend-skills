@@ -1,79 +1,82 @@
 ---
 title: Handle Server Component Errors Gracefully
 impact: MEDIUM
-impactDescription: prevents full page crashes, better UX
+impactDescription: one failed section shows its own fallback instead of replacing the route
 tags: server, error-handling, error-boundary, resilience
 ---
 
 ## Handle Server Component Errors Gracefully
 
-Use error boundaries and try/catch to handle failures gracefully. A single failed fetch shouldn't crash the entire page.
+Put an error boundary around each section that can fail on its own. Create it with `catchError` from `next/error`: its `retry()` fetches the Server Component again, and `redirect()` and `notFound()` pass through it. A generic React error boundary swallows those two and shows its fallback.
 
-**Incorrect (unhandled error crashes page):**
+**Incorrect (one failed request replaces the whole route with the error UI):**
 
-```typescript
+```tsx
 // app/dashboard/page.tsx
-export default async function DashboardPage() {
-  const analytics = await fetchAnalytics()  // If this fails, entire page crashes
-
+export default function DashboardPage() {
   return (
-    <div>
+    <>
       <Header />
-      <Analytics data={analytics} />
-    </div>
+      <Suspense fallback={<AnalyticsSkeleton />}>
+        <Analytics /> {/* throws: Header disappears too */}
+      </Suspense>
+    </>
   )
 }
 ```
 
-**Correct (graceful error handling):**
+**Correct (the boundary limits the failure to its section):**
 
-```typescript
+```tsx
+// app/dashboard/section-boundary.tsx
+'use client'
+
+import { catchError, type ErrorInfo } from 'next/error'
+
+function SectionError({ title }: { title: string }, { retry }: ErrorInfo) {
+  return (
+    <div role="alert">
+      <p>{title} could not be loaded.</p>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  )
+}
+
+export const SectionBoundary = catchError(SectionError)
+
 // app/dashboard/page.tsx
-import { Suspense } from 'react'
-import { ErrorBoundary } from 'react-error-boundary'
-
 export default function DashboardPage() {
   return (
-    <div>
+    <>
       <Header />
-      <ErrorBoundary fallback={<AnalyticsError />}>
+      <SectionBoundary title="Analytics">
         <Suspense fallback={<AnalyticsSkeleton />}>
           <Analytics />
         </Suspense>
-      </ErrorBoundary>
-    </div>
-  )
-}
-
-// Or use error.tsx for route-level errors
-// app/dashboard/error.tsx
-'use client'
-
-export default function Error({
-  error,
-  reset
-}: {
-  error: Error
-  reset: () => void
-}) {
-  return (
-    <div>
-      <h2>Something went wrong</h2>
-      <button onClick={() => reset()}>Try again</button>
-    </div>
+      </SectionBoundary>
+    </>
   )
 }
 ```
 
-**Try/catch for specific components:**
+**Expected failures need no boundary. Catch around the request, not around the JSX:**
 
-```typescript
+```tsx
+import { unstable_rethrow } from 'next/navigation'
+
 async function Analytics() {
+  let data
   try {
-    const data = await fetchAnalytics()
-    return <AnalyticsChart data={data} />
+    data = await fetchAnalytics()
   } catch (error) {
+    unstable_rethrow(error) // lets notFound(), redirect() and request-time APIs through
+    console.error(error) // a caught error is not logged for you
     return <AnalyticsUnavailable />
   }
+  return <AnalyticsChart data={data} />
 }
 ```
+
+For a whole route segment, use `error.tsx` (see [stream-error-tsx](stream-error-tsx.md)).
+
+Reference: [catchError](https://nextjs.org/docs/app/api-reference/functions/catchError)

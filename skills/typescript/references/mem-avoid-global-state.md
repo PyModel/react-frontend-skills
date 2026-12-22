@@ -1,97 +1,64 @@
 ---
-title: Avoid Global State Accumulation
+title: Bound Module-Level Caches
 impact: MEDIUM
-impactDescription: prevents unbounded memory growth
-tags: mem, global-state, singletons, memory-leaks, caching
+impactDescription: a module-level Map without a limit grows until the process runs out of memory
+tags: mem, cache, lru, module-state, server
 ---
 
-## Avoid Global State Accumulation
+## Bound Module-Level Caches
 
-Global variables and module-level state persist for the application's lifetime. Unbounded caches or collections at module scope grow indefinitely, causing memory exhaustion.
+A module-level collection lives as long as the process. On a server, a `Map` that only grows is a leak, and every request shares it. Give a cache a maximum size and a lifetime.
 
-**Incorrect (unbounded global cache):**
-
-```typescript
-// cache.ts
-const userCache = new Map<string, User>()  // Never cleared
-
-export function getCachedUser(id: string): User | undefined {
-  return userCache.get(id)
-}
-
-export function cacheUser(user: User): void {
-  userCache.set(user.id, user)
-  // Cache grows forever, never evicts old entries
-}
-
-// After 1 million users, cache holds 1 million User objects
-```
-
-**Correct (bounded cache with eviction):**
+**Incorrect (never evicts, and serves stale users forever):**
 
 ```typescript
-// cache.ts
-class LRUCache<K, V> {
-  private cache = new Map<K, V>()
-  private maxSize: number
+const userCache = new Map<string, User>()
 
-  constructor(maxSize: number) {
-    this.maxSize = maxSize
-  }
+export async function getUser(id: string): Promise<User> {
+  const cached = userCache.get(id)
+  if (cached) return cached
 
-  get(key: K): V | undefined {
-    const value = this.cache.get(key)
-    if (value !== undefined) {
-      // Move to end (most recently used)
-      this.cache.delete(key)
-      this.cache.set(key, value)
-    }
-    return value
-  }
-
-  set(key: K, value: V): void {
-    if (this.cache.has(key)) {
-      this.cache.delete(key)
-    } else if (this.cache.size >= this.maxSize) {
-      // Evict oldest (first) entry
-      const oldest = this.cache.keys().next().value
-      this.cache.delete(oldest)
-    }
-    this.cache.set(key, value)
-  }
-}
-
-const userCache = new LRUCache<string, User>(1000)  // Max 1000 entries
-
-export function getCachedUser(id: string): User | undefined {
-  return userCache.get(id)
-}
-
-export function cacheUser(user: User): void {
-  userCache.set(user.id, user)
+  const user = await fetchUser(id)
+  userCache.set(id, user)
+  return user
 }
 ```
 
-**For request-scoped state (Node.js):**
+**Correct (bounded size and age):**
 
 ```typescript
-import { AsyncLocalStorage } from 'async_hooks'
+import { LRUCache } from 'lru-cache'
 
-interface RequestContext {
-  userId: string
-  cache: Map<string, unknown>
-}
+const userCache = new LRUCache<string, User>({ max: 1000, ttl: 60_000 })
 
-const requestContext = new AsyncLocalStorage<RequestContext>()
+export async function getUser(id: string): Promise<User> {
+  const cached = userCache.get(id)
+  if (cached) return cached
 
-export function runWithContext<T>(context: RequestContext, fn: () => T): T {
-  return requestContext.run(context, fn)
-  // Context is automatically cleaned up when request ends
-}
-
-export function getRequestCache(): Map<string, unknown> {
-  return requestContext.getStore()?.cache ?? new Map()
+  const user = await fetchUser(id)
+  userCache.set(id, user)
+  return user
 }
 ```
 
-Reference: [Node.js Memory Management](https://nodejs.org/en/learn/diagnostics/memory)
+**Never keep request data in a module variable.** Concurrent requests overwrite each other, and one user can receive the data of another. Pass it as an argument, or use `AsyncLocalStorage`, which gives each request its own store:
+
+```typescript
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const requestContext = new AsyncLocalStorage<{ userId: string }>()
+
+export function runForUser<T>(userId: string, handler: () => T): T {
+  return requestContext.run({ userId }, handler)
+}
+
+export function currentUserId(): string {
+  const store = requestContext.getStore()
+  if (!store) throw new Error('currentUserId() called outside a request')
+  return store.userId
+}
+```
+
+For metadata that belongs to an object, use `mem-use-weakmap-for-metadata` instead of a cache.
+
+Reference: [lru-cache](https://github.com/isaacs/node-lru-cache#readme) · [Node.js AsyncLocalStorage](https://nodejs.org/api/async_context.html#class-asynclocalstorage)

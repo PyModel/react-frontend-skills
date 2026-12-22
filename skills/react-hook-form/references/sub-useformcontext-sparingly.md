@@ -1,58 +1,56 @@
 ---
 title: Use useFormContext Sparingly for Deep Nesting
-impact: MEDIUM
-impactDescription: reduces prop drilling but increases implicit dependencies
+impact: LOW-MEDIUM
+impactDescription: keeps the form dependency of a component visible in its props
 tags: sub, useFormContext, FormProvider, prop-drilling
 ---
 
 ## Use useFormContext Sparingly for Deep Nesting
 
-useFormContext eliminates prop drilling by accessing form methods via context, but creates implicit dependencies that are harder to track. Use it for deeply nested components; prefer explicit props for shallow nesting.
+`useFormContext` is intended for deeply nested structures, where passing the form as a prop is inconvenient. A component that uses it works only inside a `FormProvider`, and its props do not show that. For a direct child, pass `register` or `control`.
 
-**Incorrect (useFormContext for shallow nesting):**
+**Incorrect (a hidden dependency for one level of nesting):**
 
-```typescript
+```tsx
 function ContactForm() {
-  const methods = useForm()
+  const methods = useForm<ContactFormValues>({ defaultValues: { name: '' } })
 
   return (
     <FormProvider {...methods}>
       <form onSubmit={methods.handleSubmit(onSubmit)}>
-        <NameInput />  {/* One level deep, context overhead not needed */}
-        <EmailInput />
+        <NameInput />
       </form>
     </FormProvider>
   )
 }
 
 function NameInput() {
-  const { register } = useFormContext()  // Implicit dependency
-  return <input {...register('name')} />
+  const { register } = useFormContext<ContactFormValues>()
+  return <label>Name <input {...register('name')} /></label>
 }
 ```
 
-**Correct (explicit props for shallow nesting):**
+**Correct (an explicit, type-checked prop):**
 
-```typescript
+```tsx
 function ContactForm() {
-  const { register, handleSubmit } = useForm()
+  const { register, handleSubmit } = useForm<ContactFormValues>({ defaultValues: { name: '' } })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <NameInput register={register} />  {/* Explicit dependency */}
-      <EmailInput register={register} />
+      <NameInput register={register} />
     </form>
   )
 }
 
-function NameInput({ register }: { register: UseFormRegister<ContactFormData> }) {
-  return <input {...register('name')} />
+function NameInput({ register }: { register: UseFormRegister<ContactFormValues> }) {
+  return <label>Name <input {...register('name')} /></label>
 }
 ```
 
 **When to use useFormContext:**
-- Components nested 3+ levels deep
-- Shared components used across multiple forms
-- Complex form sections with many fields
+- The components between the form and the field would only pass the props through
+- Field components that many forms share
+- The generic type argument is not checked against the provider: pass the values type of the form that renders the component
 
 Reference: [useFormContext](https://react-hook-form.com/docs/useformcontext)

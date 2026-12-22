@@ -1,83 +1,48 @@
 ---
 title: Test Edge Cases and Boundaries
 impact: MEDIUM
-impactDescription: Catches bugs that happy-path-only tests miss
-tags: assert, edge-cases, boundaries, null, empty, error-handling
+impactDescription: a happy-path test stays green when a limit is off by one
+tags: assert, edge-cases, boundaries, test.each, error-handling
 ---
 
 ## Test Edge Cases and Boundaries
 
-Tests that only cover the happy path miss bugs that occur with edge cases. Empty arrays, null values, zero, negative numbers, and boundary conditions are where most bugs hide.
+Test both sides of each limit and every error path. A table keeps the cases readable. Skip inputs that TypeScript already rejects, unless the value comes from outside, such as JSON or a form.
 
-**Incorrect (happy path only):**
-
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('calculateDiscount', () => {
-  it('should apply discount', () => {
-    expect(calculateDiscount(100, 10)).toBe(90)
-  })
-})
-// What about 0% discount? 100% discount? Negative prices? Null input?
-```
-
-**Correct (edge cases covered):**
+**Incorrect (also passes with `percent >= 100` instead of `percent > 100`):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('calculateDiscount', () => {
-  // Happy path
-  it('should apply 10% discount to $100', () => {
-    expect(calculateDiscount(100, 10)).toBe(90)
-  })
-
-  // Zero boundary
-  it('should handle 0% discount', () => {
-    expect(calculateDiscount(100, 0)).toBe(100)
-  })
-
-  // Upper boundary
-  it('should handle 100% discount', () => {
-    expect(calculateDiscount(100, 100)).toBe(0)
-  })
-
-  // Zero price
-  it('should handle $0 price', () => {
-    expect(calculateDiscount(0, 50)).toBe(0)
-  })
-
-  // Error cases
-  it('should throw for negative discount', () => {
-    expect(() => calculateDiscount(100, -10)).toThrow('Discount cannot be negative')
-  })
-
-  it('should throw for discount over 100%', () => {
-    expect(() => calculateDiscount(100, 150)).toThrow('Discount cannot exceed 100%')
-  })
-
-  // Null/undefined
-  it('should throw for null price', () => {
-    expect(() => calculateDiscount(null, 10)).toThrow()
-  })
+it('applies a discount', () => {
+  expect(applyDiscount(100, 10)).toBe(90)
 })
 ```
 
-**Common edge cases checklist:**
+**Correct (limits and errors):**
 
-| Category | Cases to Test |
-|----------|---------------|
-| Numbers | 0, 1, -1, MAX_SAFE_INTEGER, NaN, Infinity |
-| Strings | "", " ", very long strings, special characters |
-| Arrays | [], [single item], [many items] |
-| Objects | {}, null, missing properties |
-| Dates | past, future, now, invalid dates |
-| Async | timeout, network error, empty response |
+```typescript
+import { expect, it } from 'vitest'
 
-**Benefits:**
-- Catches bugs before production
-- Documents expected behavior at boundaries
-- Improves code robustness
+it.each([
+  { price: 100, percent: 0, total: 100 },
+  { price: 100, percent: 10, total: 90 },
+  { price: 100, percent: 100, total: 0 },
+  { price: 0, percent: 50, total: 0 },
+])('$price with $percent% off is $total', ({ price, percent, total }) => {
+  expect(applyDiscount(price, percent)).toBe(total)
+})
 
-Reference: [Vitest Test Patterns](https://vitest.dev/api/)
+it.each([-1, 101])('rejects a discount of %i percent', (percent) => {
+  expect(() => applyDiscount(100, percent)).toThrow(RangeError)
+})
+```
+
+| Input | Values to try |
+|-------|---------------|
+| Number | 0, the limit, the limit ± 1, NaN |
+| String | Empty, only spaces, longer than the field allows |
+| List | Empty, one item, more than one page |
+| Request | Error status, empty result, slow response |
+
+Reference: [Vitest: testing edge cases](https://vitest.dev/guide/learn/testing-in-practice#testing-edge-cases)

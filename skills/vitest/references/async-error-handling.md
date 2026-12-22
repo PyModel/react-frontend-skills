@@ -1,72 +1,48 @@
 ---
-title: Test Async Error Handling Properly
+title: Assert Rejections with rejects
 impact: CRITICAL
-impactDescription: Prevents tests from passing when async operations fail silently
+impactDescription: a try/catch test passes when the function does not throw at all
 tags: async, errors, rejects, try-catch, error-handling
 ---
 
-## Test Async Error Handling Properly
+## Assert Rejections with rejects
 
-Testing that async functions throw errors requires proper assertion patterns. Using try-catch manually is error-prone - if the function doesn't throw, the test passes incorrectly. Use `expect().rejects` for clean, reliable error testing.
+An assertion inside `catch` runs only when something is thrown. `expect(promise).rejects` fails when the promise resolves.
 
-**Incorrect (manual try-catch):**
+**Incorrect (passes when createUser() stops validating):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('API', () => {
-  it('should throw on invalid input', async () => {
-    try {
-      await api.createUser({ email: 'invalid' })
-      // If we forget this line, test passes when it shouldn't
-      // expect.fail('Should have thrown')
-    } catch (error) {
-      expect(error.message).toContain('Invalid email')
-    }
+it('rejects an invalid email', async () => {
+  try {
+    await api.createUser({ email: 'invalid' })
+  } catch (error) {
+    expect((error as Error).message).toContain('Invalid email')
+  }
+})
+```
+
+**Correct (rejects fails if the promise resolves):**
+
+```typescript
+import { expect, it } from 'vitest'
+
+it('rejects an invalid email', async () => {
+  await expect(api.createUser({ email: 'invalid' })).rejects.toThrow('Invalid email')
+})
+
+it('reports the invalid field', async () => {
+  // Error class
+  await expect(api.createUser({ email: 'invalid' })).rejects.toThrow(ValidationError)
+  // Properties
+  await expect(api.createUser({ email: 'invalid' })).rejects.toMatchObject({
+    code: 'VALIDATION_ERROR',
+    field: 'email',
   })
 })
 ```
 
-**Correct (expect.rejects):**
+For a synchronous function, pass a callback: `expect(() => parse('')).toThrow('Input is empty')`.
 
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('API', () => {
-  it('should throw on invalid input', async () => {
-    // Automatically fails if promise resolves instead of rejects
-    await expect(api.createUser({ email: 'invalid' }))
-      .rejects.toThrow('Invalid email')
-  })
-})
-```
-
-**Testing specific error types:**
-
-```typescript
-describe('API', () => {
-  it('should throw ValidationError on invalid input', async () => {
-    await expect(api.createUser({ email: 'invalid' }))
-      .rejects.toThrow(ValidationError)
-  })
-
-  it('should include error details', async () => {
-    await expect(api.createUser({ email: 'invalid' }))
-      .rejects.toMatchObject({
-        code: 'VALIDATION_ERROR',
-        field: 'email',
-      })
-  })
-})
-```
-
-**When NOT to use this pattern:**
-- When testing that a function doesn't throw (use regular await)
-- When you need to inspect multiple properties of the caught error
-
-**Benefits:**
-- Test fails if promise resolves unexpectedly
-- Clean, declarative syntax
-- Works with error instances, messages, and matchers
-
-Reference: [Vitest Expect Rejects](https://vitest.dev/api/expect.html#rejects)
+Reference: [Vitest rejects](https://vitest.dev/api/expect#rejects)
