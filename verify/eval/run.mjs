@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { skillNames } from '../src/extract.mjs'
 import { WORKSPACE } from '../src/typecheck.mjs'
-import { answerErrors, answerFiles, answerText } from './answer.mjs'
+import { answerErrors, answerFiles, answerText, withoutComments } from './answer.mjs'
 import { TASKS, USES } from './codegen.mjs'
 import { NONE, RELATED, WANTED } from './selection.mjs'
 
@@ -67,33 +67,42 @@ export function gradeSelection({ wanted }, chosen, ours) {
   return { correct: picked.includes(wanted) && extra.length === 0, missed: !picked.includes(wanted), extra }
 }
 
+// Real packages that the workspace does not install. Any other package it cannot find is a failure.
+const REAL_PACKAGES = [/^(server|client)-only$/, /^@fontsource(-variable)?\//, /^@hookform\/error-message$/]
+
 export async function gradeCode(task, answer) {
   const files = answerFiles(answer)
   const text = answerText(files)
-  const found = (pattern) => (pattern instanceof RegExp ? pattern.test(text) : pattern.test(files))
+  const code = files.map((file) => ({ ...file, code: withoutComments(file.code) }))
+  const found = (pattern) => (pattern instanceof RegExp ? pattern.test(text) : pattern.test(code))
   const nameOf = (pattern) => pattern.name ?? String(pattern)
   const { errors, unknownPackages } = await answerErrors(files, task.skill)
   return {
     outdated: (task.mustNot ?? []).filter(found).map(nameOf),
     missing: files.length ? (task.must ?? []).filter((pattern) => !found(pattern)).map(nameOf) : ['code'],
     typeErrors: errors,
-    unknownPackages,
+    unknownPackages: unknownPackages.filter((name) => !REAL_PACKAGES.some((pattern) => pattern.test(name))),
   }
 }
 
-const isClean = ({ outdated, missing, typeErrors }) => !outdated.length && !missing.length && !typeErrors.length
+const isClean = ({ outdated, missing, typeErrors, unknownPackages }) => !outdated.length && !missing.length && !typeErrors.length && !unknownPackages.length
+
+// An answer is paid for, so a failure of the grader must not lose it.
+const gradeSafely = (task, answer) => gradeCode(task, answer).catch((error) => ({ gradeError: error.message }))
 
 function summarizeCode(results) {
   const graded = results.filter(({ outdated }) => outdated)
   const sum = (key) => graded.reduce((total, result) => total + result[key].length, 0)
   return {
     answers: graded.length,
+    notGraded: results.length - graded.length,
     score: rateByRun(graded, isClean),
     withOutdated: rateByRun(graded, ({ outdated }) => outdated.length > 0),
     withTypeErrors: rateByRun(graded, ({ typeErrors }) => typeErrors.length > 0),
     outdated: sum('outdated'),
     missing: sum('missing'),
     typeErrors: sum('typeErrors'),
+    unknownPackages: sum('unknownPackages'),
   }
 }
 
@@ -102,7 +111,7 @@ async function regrade(paths) {
     const saved = JSON.parse(readFileSync(path, 'utf8'))
     const results = []
     for (const { id, run, turns, answer, error } of saved.results) {
-      results.push(answer === undefined ? { id, run, error } : { id, run, turns, answer, ...(await gradeCode(TASKS.find((task) => task.id === id), answer)) })
+      results.push(answer === undefined ? { id, run, error } : { id, run, turns, answer, ...(await gradeSafely(TASKS.find((task) => task.id === id), answer)) })
     }
     const summary = summarizeCode(results)
     writeFileSync(path.replace(/(\.graded)?\.json$/, '.graded.json'), JSON.stringify({ ...saved, ...summary, results }, null, 2))
@@ -200,9 +209,7 @@ async function codegen(options) {
         cwd,
         budget,
       })
-      // The answer is paid for, so a failure of the grader must not lose it.
-      const grade = await gradeCode(task, text).catch((error) => ({ gradeError: error.message }))
-      return { usd, turns, answer: text, ...grade }
+      return { usd, turns, answer: text, ...(await gradeSafely(task, text)) }
     } finally {
       if (!withSkill) rmSync(cwd, { recursive: true, force: true })
     }

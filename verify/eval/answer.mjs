@@ -8,8 +8,9 @@ import { runTsc, WORKSPACE } from '../src/typecheck.mjs'
 const PATH = String.raw`((?:[\w@()[\].-]+/)*[\w@()[\].-]+\.(?:tsx?|jsx?|mts|mjs|css|json))`
 const PATH_COMMENT = new RegExp(String.raw`^\s*(?://|/\*+|\{/\*|#|<!--)\s*(?:file(?:name)?:\s*)?${PATH}(?=\s*(?:$|[:*,(–—-]))`, 'i')
 const PATH_BEFORE_FENCE = new RegExp(String.raw`(?:^|[\s\x60*#])${PATH}[\x60*:]*\s*$`)
-const CHECKED = { ts: 'ts', typescript: 'ts', tsx: 'tsx', js: 'ts', javascript: 'ts', jsx: 'tsx' }
-const LINKED = /\.(ts|tsx|mts)$/
+const EXTENSIONS = { typescript: 'ts', javascript: 'js' }
+const LINKED = /\.(tsx?|jsx?|mts|mjs)$/
+const IS_JAVASCRIPT = /\.(jsx?|mjs)$/
 
 // Next.js adds types such as `fetch(url, { next })` through next-env.d.ts.
 const NEXT_SKILLS = new Set(['nextjs', 'nuqs', 'shadcn', 'vercel-react-best-practices'])
@@ -28,14 +29,17 @@ export function answerFiles(answer) {
   let before = ''
   for (const line of lines) {
     if (!fence) {
-      const open = /^\s*(`{3,})(\w*)/.exec(line)
+      const open = /^\s*(`{3,}|~{3,})(\w*)/.exec(line)
       if (open) {
-        fence = { marker: open[1], ext: CHECKED[open[2].toLowerCase()] ?? (open[2] || 'txt') }
+        const lang = open[2].toLowerCase()
+        fence = { marker: open[1], ext: EXTENSIONS[lang] ?? (lang || 'txt') }
         files.push({ path: PATH_BEFORE_FENCE.exec(before)?.[1], ext: fence.ext, code: [] })
       } else if (line.trim()) before = line
       continue
     }
-    if (line.trim() === fence.marker) {
+    // A closing fence has the same character and at least the same length, and no text after it.
+    const close = line.trim()
+    if (close.length >= fence.marker.length && close === fence.marker[0].repeat(close.length)) {
       fence = undefined
       before = ''
       continue
@@ -60,12 +64,18 @@ export function answerFiles(answer) {
   })
 }
 
-const STRINGS_OR_COMMENTS = /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g
+// Strings, templates and regular expressions are kept, because they can contain `//`.
+const REGEXP = String.raw`(?<=(?:[(,=:[!&|?{};]|=>|\breturn)\s*)/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+/[a-z]*`
+const KEPT_OR_COMMENT = new RegExp(
+  String.raw`("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\x60(?:\\.|[^\x60\\])*\x60|${REGEXP})|//[^\n]*|/\*[\s\S]*?\*/`,
+  'g'
+)
+export const withoutComments = (code) => code.replace(KEPT_OR_COMMENT, (_, kept = '') => kept)
 
 // What the patterns of a task are matched on: the paths and the code, without comments, and with a
 // call chain on one line.
 export const answerText = (files) =>
-  files.map(({ path, code }) => `${path}\n${code.replace(STRINGS_OR_COMMENTS, (_, text = '') => text).replace(/\s*\n\s*(\??\.\w)/g, '$1')}`).join('\n\n')
+  files.map(({ path, code }) => `${path}\n${withoutComments(code).replace(/\s*\n\s*(\??\.\w)/g, '$1')}`).join('\n\n')
 
 // The errors in the files of one answer. Modules and names of the reader's project are `any`.
 export async function answerErrors(files, skill) {
@@ -80,8 +90,8 @@ export async function answerErrors(files, skill) {
     }
     writeFileSync(join(dir, 'answer-setup.ts'), `${NEXT_SKILLS.has(skill) ? '/// <reference types="next" />\n' : ''}${setupFile(skill)}`)
     writeFileSync(join(dir, 'canary.ts'), "export const canary: number = 'not a number'\n")
-    const options = { paths: { '@/*': ['./*', './src/*'], '~/*': ['./*', './src/*'] } }
-    const include = ['**/*.ts', '**/*.tsx', '**/*.mts']
+    const options = { allowJs: true, checkJs: true, paths: { '@/*': ['./*', './src/*'], '~/*': ['./*', './src/*'] } }
+    const include = ['ts', 'tsx', 'mts', 'js', 'jsx', 'mjs'].map((ext) => `**/*.${ext}`)
 
     // One file that does not parse switches off the type checks of all files, so it is reported and
     // removed first.
@@ -106,6 +116,7 @@ export async function answerErrors(files, skill) {
           !missing.some((item) => item.file === file && item.code === code) &&
           !UNRESOLVED_NAME.has(code) &&
           !isExcerptNoise(code) &&
+          !(IS_JAVASCRIPT.test(file) && IMPLICIT_ANY.has(code)) &&
           // The parameter has no type, or the value the type `{}`, only because the code around it is
           // the reader's or in a fence without a path.
           !(isExcerpt && (IMPLICIT_ANY.has(code) || message.includes("type '{}'")))

@@ -83,6 +83,45 @@ test('patterns match code and paths, not comments, and see through line breaks',
   assert.doesNotMatch(text, /middleware|forwardRef/)
   assert.match(text, /https:\/\/x\.test/)
   assert.match(text, /z\.coerce\.number\(/)
+  assert.match(answerText(answerFiles(fence('const parts = path.split(/\\//); useEffect(run) // note'))), /split\(\/\\\/\/\); useEffect\(run\) $/)
+})
+
+test('JavaScript files are type-checked, and may leave parameters without a type', async () => {
+  const check = async (code) => (await answerErrors(answerFiles(fence(`// lib/api.js\nimport { z } from 'zod'\n${code}`, 'js')), 'zod')).errors
+  assert.deepEqual(await check('export const parse = (input) => z.string().parse(input)'), [])
+  assert.match((await check('export const schema = z.nope()'))[0], /^lib\/api\.js:3 TS2339 /)
+})
+
+test('fences with tildes, or with a longer closing fence, end where Markdown ends them', () => {
+  assert.deepEqual(answerFiles('~~~ts\nconst a = 1\n~~~~\nprose\n```ts\nconst b = 2\n````\nprose').map(({ code }) => code), ['const a = 1', 'const b = 2'])
+})
+
+test('an exhaustive switch needs no never, and a default case hides a missing shape', async () => {
+  const task = TASKS.find(({ id }) => id === 'ts-exhaustive')
+  const answer = (rest) => fence(`type Shape = { kind: 'circle'; r: number } | { kind: 'square'; size: number }\nexport function area(shape: Shape): number {\n  switch (shape.kind) {\n    case 'circle': return shape.r\n    ${rest}\n  }\n}`)
+  assert.deepEqual((await gradeCode(task, answer("case 'square': return shape.size"))).missing, [])
+  assert.equal((await gradeCode(task, answer('default: return 0'))).missing.length, 1)
+})
+
+test('routes keep their literal types with satisfies or with a constrained const type parameter', async () => {
+  const task = TASKS.find(({ id }) => id === 'ts-config-object')
+  const missing = async (code) => (await gradeCode(task, fence(code))).missing.length
+  assert.equal(await missing("type Path = `/${string}`\nconst define = <const T extends Record<string, Path>>(routes: T): T => routes\nexport const routes = define({ home: '/' })"), 0)
+  assert.equal(await missing('const define = <const T extends Record<string, string>>(routes: T): T => routes'), 1)
+})
+
+test('a boundary is judged on code, also in a fence without a path', async () => {
+  const task = TASKS.find(({ id }) => id === 'arch-boundary')
+  const outdated = async (code) => (await gradeCode(task, fence(code))).outdated.length
+  assert.equal(await outdated("// src/features/cart/a.ts\n// not from '../auth/hooks/x'\nexport {}"), 0)
+  assert.equal(await outdated("import { useUser } from '@/features/auth/hooks/useUser'"), 1)
+})
+
+test('a package that does not exist is not clean, and a real one that is not installed is', async () => {
+  const task = TASKS.find(({ id }) => id === 'react-derived')
+  const unknown = async (name) => (await gradeCode(task, fence(`import '${name}'`))).unknownPackages
+  assert.deepEqual(await unknown('react-query'), ['react-query'])
+  assert.deepEqual(await unknown('server-only'), [])
 })
 
 test('every task names the library that its skill is about', () => {

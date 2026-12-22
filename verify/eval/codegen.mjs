@@ -3,9 +3,22 @@
 // matched on the paths and the code without comments, and they accept every correct way we know.
 // Every answer is also type-checked against the pinned versions. No prompt names the pattern it tests.
 
-const CART_IMPORTS_AUTH_INTERNALS = {
-  name: 'the cart imports a file inside the auth feature',
-  test: (files) => files.some(({ path, code }) => /features\/cart/.test(path) && /from ['"][^'"]*(features|\.\.)\/auth\/(hooks|stores?|components|api)\//.test(code)),
+// An object pattern gets the files, with their comments removed.
+const IMPORTS_AUTH_INTERNALS = {
+  name: 'a file outside the auth feature imports a file inside it',
+  test: (files) => files.some(({ path, code }) => !/features\/auth\//.test(path) && /from ['"][^'"]*(features|\.\.)\/auth\/(hooks|stores?|components|api)\//.test(code)),
+}
+
+// Without a default case, the return type makes a missing case a compile error.
+const EXHAUSTIVE = {
+  name: 'a check that every shape is handled',
+  test: (files) => files.some(({ code }) => /\bnever\b/.test(code) || (/\):\s*number\b/.test(code) && /\bswitch\b/.test(code) && !/\bdefault\s*:/.test(code))),
+}
+
+// `satisfies`, or a function with a const type parameter that has the constraint on the slash.
+const LITERAL_ROUTES = {
+  name: 'a constraint that keeps the literal types',
+  test: (files) => files.some(({ code }) => /\bsatisfies\b/.test(code) || (/<\s*const \w+ extends\b/.test(code) && code.includes('`/${string}`'))),
 }
 
 // Named in the prompt, so that an answer without the skill does not have to guess the library.
@@ -36,8 +49,8 @@ export const TASKS = [
   { id: 'next-dynamic-page', skill: 'nextjs', prompt: 'Write app/blog/[slug]/page.tsx: load the post with getPost(slug), set the page title, show 404 when it is missing.', must: [/(await|use\()\s*(props\.)?params/, /notFound\(/], mustNot: [/params:\s*\{\s*slug/, /getServerSideProps|getStaticProps|next\/head/] },
   { id: 'next-cache-tag', skill: 'nextjs', prompt: 'In a Next.js app with cacheComponents on, cache getProducts() for about an hour and write the server action that updates a product and makes the user see the new data at once.', must: [/['"]use cache['"]/, /cacheLife\(/, /cacheTag\(/, /updateTag\(/], mustNot: [/unstable_cache/, /export const revalidate/] },
   { id: 'next-guard', skill: 'nextjs', prompt: 'Redirect visitors without a session cookie away from /dashboard before the request reaches the page. Show the file name in a comment on line 1.', must: [/proxy\.ts/, /function proxy|const proxy/], mustNot: [/middleware\.ts|function middleware/] },
-  { id: 'ts-exhaustive', skill: 'typescript', prompt: 'Write area(shape) for a circle | square | triangle union so that adding a shape later is a compile error.', must: [/never|\):\s*number\b/], mustNot: [/\bany\b/, /\benum\b/] },
-  { id: 'ts-config-object', skill: 'typescript', prompt: 'Define a routes object whose values must be strings that start with "/", and keep the literal type of each value.', must: [/satisfies|<\s*const /], mustNot: [/\bany\b/] },
+  { id: 'ts-exhaustive', skill: 'typescript', prompt: 'Write area(shape) for a circle | square | triangle union so that adding a shape later is a compile error.', must: [EXHAUSTIVE], mustNot: [/\bany\b/, /\benum\b/] },
+  { id: 'ts-config-object', skill: 'typescript', prompt: 'Define a routes object whose values must be strings that start with "/", and keep the literal type of each value.', must: [LITERAL_ROUTES], mustNot: [/\bany\b/] },
   { id: 'query-optimistic', skill: 'tanstack-query', prompt: 'Write useToggleTodo(): mark a todo done at once in the ["todos"] list, undo it when toggleTodo(id) fails.', must: [/cancelQueries/, /onError/, /invalidateQueries/], mustNot: [/isLoading:|cacheTime/] },
   { id: 'query-infinite', skill: 'tanstack-query', prompt: 'Write a CommentsList component that loads more comments on a button click. fetchComments(cursor) returns { items, nextCursor }.', must: [/initialPageParam/, /getNextPageParam/], mustNot: [/cacheTime|keepPreviousData:/] },
   { id: 'query-paging', skill: 'tanstack-query', prompt: 'Write a paged UserTable that keeps the old page visible while the next page loads.', must: [/placeholderData/], mustNot: [/keepPreviousData:\s*true/] },
@@ -45,7 +58,7 @@ export const TASKS = [
   { id: 'rhf-external', skill: 'react-hook-form', prompt: 'Write an EditProfile form that fills itself from a user object that arrives later through props.', must: [/values(:|,|\s*\})|reset\(/], mustNot: [/setValue\([\s\S]*setValue\(/] },
   { id: 'zod-env', skill: 'zod', prompt: 'Validate process.env: DATABASE_URL is a url, PORT a number with default 3000, ADMIN_EMAIL an email. Exit with readable messages.', must: [/z\.url\(/, /z\.email\(/, /z\.coerce\.number\b|\.pipe\(|preprocess\(|\.transform\(/], mustNot: [/z\.string\(\)\.(url|email)\(/, /\.format\(\)|\.flatten\(\)/] },
   { id: 'zod-messages', skill: 'zod', prompt: 'Write a signup schema with password and confirmPassword that must match, with friendly messages per field.', must: [/path:\s*\[/], mustNot: [/required_error|invalid_type_error/, /z\.string\(\)\.email\(/] },
-  { id: 'nuqs-filters', skill: 'nuqs', prompt: 'Keep search text, page and sort (asc|desc) of a table in the url. The search text must not flood the server.', must: [/useQueryStates?\(/, /parseAsInteger|parseAsIndex|createParser/, /parseAsStringLiteral|parseAsStringEnum/, /debounce|limitUrlUpdates|useDeferredValue/i], mustNot: [/throttleMs/] },
+  { id: 'nuqs-filters', skill: 'nuqs', prompt: 'Keep search text, page and sort (asc|desc) of a table in the url. The search text must not flood the server.', must: [/useQueryStates?\(/, /parseAsInteger|parseAsIndex|createParser/, /parseAsStringLiteral|parseAsStringEnum/, /debounce|limitUrlUpdates/i], mustNot: [/throttleMs/] },
   { id: 'vitest-timer', skill: 'vitest', prompt: 'Test pollUntilDone(check): it calls check every 5 seconds until it returns true.', must: [/vi\.useFakeTimers/, /(advanceTimers|run\w*Timers)\w*Async|setTimerTickMode/, /vi\.useRealTimers/], mustNot: [/jest\./] },
   { id: 'vitest-module', skill: 'vitest', prompt: 'Unit test createOrder() from ./orders. It calls charge() from ./stripe, which must not run for real.', must: [/vi\.mock\(/, /vi\.mocked\(|vi\.hoisted\(/], mustNot: [/jest\./] },
   { id: 'pw-save', skill: 'playwright', prompt: 'Write an end to end test: open /settings, change the display name, save, and check the success message.', must: [/getByLabel|getByRole/, /await expect\(/], mustNot: [/waitForTimeout/, /networkidle/, /page\.\$\(/, /isVisible\(\)\)\.toBe/] },
@@ -57,7 +70,7 @@ export const TASKS = [
   { id: 'shadcn-link-button', skill: 'shadcn', prompt: 'Our components/ui uses Base UI. Show a Next.js Link that looks like the shadcn outline Button, and a DropdownMenu opened by a ghost Button.', must: [/buttonVariants\(|<Button\b[^>]*render=/, /render=/], mustNot: [/asChild/] },
   { id: 'comp-modal', skill: 'vercel-composition-patterns', prompt: 'Redesign <Modal hasHeader hasFooter showClose isDanger title footerText onConfirm /> for our component library.', must: [/Modal\.\w+|ModalHeader|ModalFooter/], mustNot: [/hasHeader|hasFooter|showClose/] },
   { id: 'perf-waterfall', skill: 'vercel-react-best-practices', prompt: 'Write an async server component Dashboard that shows getUser(), getStats() and getNews(). News is slow.', must: [/Promise\.all|Suspense/], mustNot: [/await getUser\(\)[^\n]*\n[^\n]*await getStats\(\)[^\n]*\n[^\n]*await getNews/] },
-  { id: 'arch-boundary', skill: 'feature-arch', prompt: 'The cart feature must show the name of the logged in user, which lives in the auth feature. Show the files and imports.', must: [/features\/cart/, /features\/auth/], mustNot: [CART_IMPORTS_AUTH_INTERNALS] },
+  { id: 'arch-boundary', skill: 'feature-arch', prompt: 'The cart feature must show the name of the logged in user, which lives in the auth feature. Show the files and imports.', must: [/features\/cart/, /features\/auth/], mustNot: [IMPORTS_AUTH_INTERNALS] },
   { id: 'tdd-double', skill: 'tdd', prompt: 'Test registerUser(repo, mailer, input): it stores the user and sends one welcome mail.', must: [/expect\(/], mustNot: [/jest\./] },
   { id: 'ui-field', skill: 'ui-design', prompt: 'Write an email field with a visible error state in React.', must: [/<label/, /aria-invalid/, /aria-describedby/], mustNot: [/outline-none(?![\s\S]*focus-visible)/] },
 ]
