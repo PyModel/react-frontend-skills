@@ -7,7 +7,7 @@ tags: perf, limitUrlUpdates, throttle, rate-limiting, slider
 
 ## Throttle Rapid URL Updates
 
-nuqs already throttles URL writes: 50 ms by default, 120 ms in Safari. That protects the browser, not your server. When a `shallow: false` parameter changes continuously and the server result must follow, raise the interval with `limitUrlUpdates: throttle(ms)`.
+nuqs already throttles URL writes: 50 ms by default, 120 ms in Safari. The Next.js App Router adapter waits up to three times the value, because each update makes three History API calls. The default protects the browser, not your server. When a `shallow: false` parameter changes continuously and the server result must follow, raise the interval with `limitUrlUpdates: throttle(ms)`.
 
 **Incorrect (dragging sends a server request at each default interval):**
 
@@ -32,7 +32,7 @@ export default function ZoomSlider() {
 }
 ```
 
-**Correct (at most two requests per second, the slider still moves at once):**
+**Correct (a request about every 1.5 seconds in the App Router, and the slider still moves at once):**
 
 ```tsx
 'use client'
@@ -50,6 +50,7 @@ export default function ZoomSlider() {
 
   return (
     <input
+      aria-label="Zoom"
       type="range"
       value={zoom}
       onChange={(event) => setZoom(event.target.valueAsNumber)}

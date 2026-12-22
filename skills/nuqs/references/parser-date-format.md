@@ -38,7 +38,7 @@ export default function StartDate() {
 
   return (
     <label>
-      {start?.toLocaleDateString(undefined, { timeZone: 'UTC' }) ?? 'Start date'}
+      Start date {start?.toLocaleDateString(undefined, { timeZone: 'UTC' })}
       <input
         type="date"
         value={start?.toISOString().slice(0, 10) ?? ''}

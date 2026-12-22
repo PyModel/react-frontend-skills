@@ -62,7 +62,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-This adapter has no server to notify, so `shallow: false` has no effect. If the server renders the first HTML (Astro, Hono), pass the query string of the request as `serverSearch`. Without it, the server renders the defaults.
+This adapter has no server to notify, so `shallow: false` has no effect, unless you set `fullPageNavigationOnShallowFalseUpdates` to reload the page. If the server renders the first HTML (Astro, Hono), pass the query string of the request as `serverSearch`. Without it, the server renders the defaults.
 
 In a TanStack Router app, prefer the router's own typed search params. Use the adapter for shared components that already depend on nuqs.
 

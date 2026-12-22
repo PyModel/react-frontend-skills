@@ -31,7 +31,7 @@ import { useQueryState, parseAsInteger } from 'nuqs'
 export function Pagination() {
   const [page, setPage] = useQueryState(
     'page',
-    parseAsInteger.withDefault(1).withOptions({ shallow: false })
+    parseAsInteger.withDefault(1).withOptions({ shallow: false, history: 'push' })
   )
 
   return <button onClick={() => setPage(p => p + 1)}>Next (page {page})</button>

@@ -31,11 +31,11 @@ export function ClearCategory() {
 
 ```tsx
 // lib/search-params.ts
-import { parseAsInteger, parseAsString } from 'nuqs/server'
+import { parseAsString } from 'nuqs/server'
 
 export const searchParams = {
   category: parseAsString.withDefault('').withOptions({ shallow: false }),
-  page: parseAsInteger.withDefault(1).withOptions({ shallow: false, history: 'push' })
+  tab: parseAsString.withDefault('all').withOptions({ shallow: false, history: 'push' })
 }
 
 // components/clear-category.tsx

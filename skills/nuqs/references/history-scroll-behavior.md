@@ -47,7 +47,14 @@ export default function SearchPage() {
 
   return (
     <div>
-      <select value={filter} onChange={e => setFilter(e.target.value)}>
+      <select
+        aria-label="Status"
+        value={filter}
+        onChange={e => {
+          setFilter(e.target.value)
+          setPage(null, { scroll: false, history: 'replace' }) // a new filter starts at page 1
+        }}
+      >
         <option value="">All</option>
         <option value="active">Active</option>
       </select>

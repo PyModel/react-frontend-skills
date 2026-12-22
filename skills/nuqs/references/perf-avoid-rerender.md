@@ -48,7 +48,7 @@ function SearchSection() {
 
   return (
     <>
-      <input value={query} onChange={e => setQuery(e.target.value)} />
+      <input aria-label="Search" value={query} onChange={e => setQuery(e.target.value)} />
       <ResultsList query={query} />
     </>
   )

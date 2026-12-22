@@ -43,6 +43,7 @@ export default function SearchBox() {
   return (
     <div>
       <input
+        aria-label="Search"
         value={query ?? ''}
         onChange={e => setQuery(e.target.value || null)}
       />

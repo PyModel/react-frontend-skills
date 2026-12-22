@@ -50,6 +50,7 @@ export default function ColorPicker() {
 
   return (
     <input
+      aria-label="Color"
       type="color"
       value={`#${hexString}`}
       onChange={e => setColor(parseInt(e.target.value.slice(1), 16))}

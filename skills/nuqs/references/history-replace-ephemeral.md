@@ -34,7 +34,7 @@ import { useQueryState, parseAsString } from 'nuqs'
 export default function SearchBox() {
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
 
-  return <input value={query} onChange={e => setQuery(e.target.value)} />
+  return <input aria-label="Search" value={query} onChange={e => setQuery(e.target.value)} />
 }
 ```
 
@@ -48,15 +48,9 @@ export default function SearchForm() {
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
 
   return (
-    <form
-      onSubmit={e => {
-        e.preventDefault()
-        const text = new FormData(e.currentTarget).get('q')
-        setQuery(String(text), { history: 'push' })
-      }}
-    >
-      {/* The key resets the input when Back changes the query */}
-      <input key={query} name="q" defaultValue={query} />
+    <form action={data => void setQuery(String(data.get('q')), { history: 'push' })}>
+      {/* React resets the form after an action, so the input follows defaultValue, also on Back */}
+      <input aria-label="Search" name="q" defaultValue={query} />
       <button type="submit">Search</button>
     </form>
   )

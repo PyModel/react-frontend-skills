@@ -46,7 +46,7 @@ export function CategoryFilter() {
 
   return (
     <>
-      <select value={category} onChange={e => setCategory(e.target.value)}>
+      <select aria-label="Category" value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All</option>
         <option value="books">Books</option>
       </select>

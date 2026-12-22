@@ -185,24 +185,54 @@ test('the documented component test passes with withNuqsTestingAdapter', async (
   expect(onUrlUpdate.mock.calls[0]?.[0].queryString).toBe('?page=6')
 })
 
-test('a submitted search form follows Back when its input has the query as key', async () => {
-  function SearchForm() {
+test('a search form with an action keeps focus on submit and follows Back; a keyed input loses focus', async () => {
+  function SearchForm({ keyed }: { keyed: boolean }) {
     const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
     return (
-      <form onSubmit={(e) => { e.preventDefault(); setQuery(String(new FormData(e.currentTarget).get('q')), { history: 'push' }) }}>
-        <input key={query} name="q" defaultValue={query} /><button>go</button>
+      <form action={(data) => void setQuery(String(data.get('q')), { history: 'push' })}>
+        <input key={keyed ? query : undefined} name="q" defaultValue={query} />
+        <button>go</button>
       </form>
     )
   }
-  const view = render(<NuqsAdapter><SearchForm /></NuqsAdapter>)
-  const input = () => view.container.querySelector('input')!
-  for (const text of ['one', 'two']) {
-    fireEvent.change(input(), { target: { value: text } })
-    await act(async () => { view.getByText('go').click(); await new Promise((done) => setTimeout(done, 100)) })
+  const submit = async (keyed: boolean) => {
+    history.pushState(null, '', '/')
+    const view = render(<NuqsAdapter><SearchForm keyed={keyed} /></NuqsAdapter>)
+    const input = () => view.container.querySelector('input')!
+    for (const text of ['one', 'two']) {
+      input().focus()
+      fireEvent.change(input(), { target: { value: text } })
+      await act(async () => { view.container.querySelector('form')!.requestSubmit(); await new Promise((done) => setTimeout(done, 100)) })
+    }
+    return { input, focused: document.activeElement === input() }
   }
-  expect([input().value, location.search]).toEqual(['two', '?q=two'])
+  expect((await submit(true)).focused).toBe(false)
+  cleanup()
+  const { input, focused } = await submit(false)
+  expect([focused, input().value, location.search]).toEqual([true, 'two', '?q=two'])
   await act(async () => { history.back(); await new Promise((done) => setTimeout(done, 100)) })
   expect([input().value, location.search]).toEqual(['one', '?q=one'])
+})
+
+test('a filter change that resets the page is one update without scroll or a history entry', async () => {
+  function Search() {
+    const [, setFilter] = useQueryState('filter', parseAsString.withDefault(''))
+    const [, setPage] = useQueryState('page', parseAsInteger.withDefault(1).withOptions({ scroll: true, history: 'push' }))
+    return <button onClick={() => { setFilter('active'); setPage(null, { scroll: false, history: 'replace' }) }}>go</button>
+  }
+  const { updates, click } = setup(<Search />, '?page=5')
+  await click()
+  expect(updates.map(({ queryString, options }) => [queryString, options.scroll, options.history])).toEqual([['?filter=active', false, 'replace']])
+})
+
+test('the React adapter does not re-render a hook on another key', async () => {
+  let renders = 0
+  const Other = () => { useQueryState('other'); renders++; return null }
+  const Owner = () => { const [, setQ] = useQueryState('q'); return <button onClick={() => setQ('a')}>go</button> }
+  const view = render(<NuqsAdapter><Owner /><Other /></NuqsAdapter>)
+  const before = renders
+  await act(async () => { view.getByText('go').click(); await new Promise((done) => setTimeout(done, 100)) })
+  expect([location.search, renders - before]).toEqual(['?q=a', 0])
 })
 
 test('urlKeys renames the keys in the URL only', async () => {

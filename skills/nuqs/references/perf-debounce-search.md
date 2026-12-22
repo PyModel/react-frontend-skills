@@ -50,27 +50,29 @@ export default function SearchBox() {
   )
 
   return (
-    <label>
-      Search
-      <input
-        value={query}
-        onChange={(event) => {
-          const value = event.target.value
-          void setQuery(value || null, {
-            limitUrlUpdates:
-              value === '' ? defaultRateLimit : debounce(500),
-          })
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            void setQuery(query || null, {
-              limitUrlUpdates: defaultRateLimit,
+    <>
+      <label>
+        Search
+        <input
+          value={query}
+          onChange={(event) => {
+            const value = event.target.value
+            void setQuery(value || null, {
+              limitUrlUpdates:
+                value === '' ? defaultRateLimit : debounce(500),
             })
-          }
-        }}
-      />
-      {isPending ? <span>Searching…</span> : null}
-    </label>
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              void setQuery(query || null, {
+                limitUrlUpdates: defaultRateLimit,
+              })
+            }
+          }}
+        />
+      </label>
+      {isPending && <span role="status">Searching…</span>}
+    </>
   )
 }
 ```

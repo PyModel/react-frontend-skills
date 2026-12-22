@@ -35,7 +35,7 @@ export default function SearchPage() {
   return (
     <>
       <h1>Search</h1>
-      <Suspense fallback={<input disabled />}>
+      <Suspense fallback={<input aria-label="Search" disabled />}>
         <SearchInput />
       </Suspense>
     </>
@@ -50,7 +50,7 @@ import { useQueryState } from 'nuqs'
 export function SearchInput() {
   const [query, setQuery] = useQueryState('q')
 
-  return <input value={query ?? ''} onChange={e => setQuery(e.target.value)} />
+  return <input aria-label="Search" value={query ?? ''} onChange={e => setQuery(e.target.value)} />
 }
 ```
 

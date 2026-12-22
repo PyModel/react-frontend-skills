@@ -32,17 +32,24 @@ export default function ShareButton() {
 
 ```tsx
 'use client'
+import { useState } from 'react'
 import { useQueryState, parseAsString } from 'nuqs'
 
 export default function ShareButton() {
-  const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
+  const [, setQuery] = useQueryState('q', parseAsString.withDefault(''))
+  const [message, setMessage] = useState('')
 
   const share = async () => {
     await setQuery('shared-term')
-    await navigator.clipboard.writeText(window.location.href)
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setMessage('Link copied')
+    } catch {
+      setMessage('Could not copy the link') // no permission, or no HTTPS
+    }
   }
 
-  return <button onClick={share}>Share</button>
+  return <><button onClick={share}>Share</button> <span role="status">{message}</span></>
 }
 ```
 

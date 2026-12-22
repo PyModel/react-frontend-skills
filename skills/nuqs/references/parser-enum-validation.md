@@ -53,7 +53,7 @@ export default function SortableList() {
   // URL: ?sort=malicious → falls back to 'asc'
 
   return (
-    <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+    <select aria-label="Sort order" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
       <option value="asc">Ascending</option>
       <option value="desc">Descending</option>
     </select>

@@ -39,6 +39,7 @@ export default function SearchBox() {
 
   return (
     <input
+      aria-label="Search"
       value={query ?? ''}
       onChange={e => setQuery(e.target.value || null)}
     />
@@ -58,6 +59,7 @@ export default function SearchBox() {
 
   return (
     <input
+      aria-label="Search"
       value={query}
       onChange={e => setQuery(e.target.value)}
     />
@@ -73,7 +75,7 @@ const [sort, setSort] = useQueryState(
   parseAsStringLiteral(['asc', 'desc'] as const).withDefault('asc')
 )
 
-<select value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+<select aria-label="Sort order" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
   <option value="asc">Ascending</option>
   <option value="desc">Descending</option>
 </select>

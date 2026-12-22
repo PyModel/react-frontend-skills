@@ -50,7 +50,9 @@ export default function Pagination() {
   return (
     <div>
       <p>Page {pageIndex + 1}: {currentItem}</p>
-      <button onClick={() => setPageIndex(i => i + 1)}>Next</button>
+      <button disabled={pageIndex >= items.length - 1} onClick={() => setPageIndex(i => i + 1)}>
+        Next
+      </button>
     </div>
   )
 }

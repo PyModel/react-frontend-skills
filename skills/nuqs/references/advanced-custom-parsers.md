@@ -59,7 +59,7 @@ export function SortByName() {
   const [sort, setSort] = useQueryState('sort', parseAsSort.withDefault({ id: 'name', desc: false }))
 
   return (
-    <button onClick={() => setSort(s => ({ id: 'name', desc: !s.desc }))}>
+    <button onClick={() => setSort(s => ({ id: 'name', desc: s.id === 'name' && !s.desc }))}>
       Sorted by {sort.id}
     </button>
   )
