@@ -1,75 +1,74 @@
 ---
 title: Handle Server Action Errors Gracefully
 impact: MEDIUM-HIGH
-impactDescription: prevents silent failures, better error UX
+impactDescription: keeps the form and the typed text on screen when a submission fails
 tags: action, error-handling, validation, useActionState
 ---
 
 ## Handle Server Action Errors Gracefully
 
-Return error states from Server Actions instead of throwing. Use `useActionState` to manage form state and display errors.
+Return expected failures, such as invalid input, from the action and render them with `useActionState`. An error thrown in a form action goes to the nearest error boundary, which replaces the form and everything the user typed.
 
-**Incorrect (unhandled errors):**
+**Incorrect (a short title replaces the page with the error UI):**
 
-```typescript
-async function createPost(formData: FormData) {
-  'use server'
+```ts
+'use server'
 
-  const title = formData.get('title') as string
+export async function createPost(formData: FormData) {
+  const title = String(formData.get('title') ?? '')
+  if (title.length < 3) throw new Error('Title is too short')
   await db.posts.create({ data: { title } })
-  // If validation fails or DB errors, user sees nothing
 }
 ```
 
-**Correct (returning error state):**
+**Correct (returns the error and the submitted value):**
 
-```typescript
-// actions.ts
+```tsx
+// app/posts/actions.ts
 'use server'
 
-type ActionState = {
-  error?: string
-  success?: boolean
-}
+import { updateTag } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+export type PostFormState = { title: string; error?: string }
 
 export async function createPost(
-  prevState: ActionState,
+  _previous: PostFormState,
   formData: FormData
-): Promise<ActionState> {
-  const title = formData.get('title') as string
+): Promise<PostFormState> {
+  const user = await requireUser()
+  const title = String(formData.get('title') ?? '')
 
-  if (!title || title.length < 3) {
-    return { error: 'Title must be at least 3 characters' }
+  if (title.trim().length < 3) {
+    return { title, error: 'Title must have at least 3 characters' }
   }
 
-  try {
-    await db.posts.create({ data: { title } })
-    revalidatePath('/posts')
-    return { success: true }
-  } catch (e) {
-    return { error: 'Failed to create post. Please try again.' }
-  }
+  const post = await db.posts.create({ data: { title, authorId: user.id } })
+
+  updateTag('posts')
+  redirect(`/posts/${post.id}`)
 }
 
-// page.tsx
+// app/posts/new/post-form.tsx
 'use client'
 
 import { useActionState } from 'react'
-import { createPost } from './actions'
 
-export default function NewPostForm() {
-  const [state, formAction, isPending] = useActionState(createPost, {})
+export function PostForm() {
+  const [state, formAction, isPending] = useActionState(createPost, { title: '' })
 
   return (
     <form action={formAction}>
-      <input name="title" />
-      {state.error && <p className="error">{state.error}</p>}
-      <button disabled={isPending}>
-        {isPending ? 'Creating...' : 'Create'}
-      </button>
+      <input name="title" defaultValue={state.title} aria-invalid={!!state.error} />
+      {state.error && <p role="alert">{state.error}</p>}
+      <button disabled={isPending}>{isPending ? 'Creating…' : 'Create'}</button>
     </form>
   )
 }
 ```
 
-Reference: [useActionState](https://react.dev/reference/react/useActionState)
+- React resets the form after the action finishes, also when it returns an error. Return the submitted values and pass them as `defaultValue`.
+- Let unexpected errors throw, so the error boundary and your logs see them. In production the client receives a generic message.
+- `redirect()` works by throwing. Call it outside `try/catch`.
+
+Reference: [Error handling](https://nextjs.org/docs/app/getting-started/error-handling) · [useActionState](https://react.dev/reference/react/useActionState)

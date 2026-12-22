@@ -159,7 +159,7 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
 | [react](skills/react) | 44 | React 19 concurrent rendering, Server Components, hook optimization |
-| [nextjs](skills/nextjs) | 44 | Next.js 16.5 App Router, Cache Components, Partial Prefetching, routing |
+| [nextjs](skills/nextjs) | 45 | Next.js 16.5 App Router, Cache Components, Partial Prefetching, routing |
 | [typescript](skills/typescript) | 42 | TypeScript 7 compiler config, type safety, async patterns |
 
 ### UI and styling

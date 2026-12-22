@@ -1,49 +1,57 @@
 ---
 title: Use revalidateTag with cacheLife Profiles
-impact: CRITICAL
-impactDescription: stale-while-revalidate behavior, instant updates
+impact: HIGH
+impactDescription: serves cached content while fresh data loads instead of blocking the next visitor
 tags: cache, revalidate-tag, cache-life, invalidation
 ---
 
 ## Use revalidateTag with cacheLife Profiles
 
-`revalidateTag(tag, profile)` takes a cache-life profile as its second argument. Pass `'max'` for stale-while-revalidate behavior, or choose `updateTag()` in a Server Action when the current user must immediately read their own write.
+`revalidateTag(tag, profile)` marks tagged data as stale. The profile sets how long the stale value may still be served while a visit triggers the refresh. Use `'max'`, and use `updateTag()` in a Server Action when the current user must see their own write at once.
 
-**Correct (revalidateTag with cacheLife):**
+**Incorrect (single argument is deprecated, and the next visitor waits for the refresh):**
 
 ```typescript
-// app/actions.ts
 'use server'
 
 import { revalidateTag } from 'next/cache'
 
-export async function updateProduct(id: string, data: FormData) {
-  await db.products.update({ where: { id }, data })
-
-  // Recommended: 'max' enables stale-while-revalidate
-  revalidateTag('products', 'max')
+export async function publishPost(id: string) {
+  await db.posts.publish(id)
+  revalidateTag('posts') // TypeScript error; expires the data immediately
 }
-
-// 'max' (recommended): serve cached data immediately and refresh in the
-//   background the next time the tag is visited (stale-while-revalidate)
-// Built-in cacheLife profiles: 'max', 'hours', 'days', 'weeks'
-// For immediate read-your-writes updates use updateTag(tag) in a Server Action,
-//   or revalidateTag(tag, { expire: 0 }) for webhooks needing instant expiry
 ```
 
-**Tagging cached data:**
+**Correct (stale-while-revalidate):**
+
+```typescript
+'use server'
+
+import { revalidateTag } from 'next/cache'
+
+export async function publishPost(id: string) {
+  await db.posts.publish(id)
+  revalidateTag('posts', 'max')
+}
+```
+
+The second argument accepts any `cacheLife` profile name or an object, and only its `expire` value is read. In a Route Handler that must drop the data at once, for example a webhook for a deleted post, pass `{ expire: 0 }`; `updateTag` throws there.
+
+**Tag the cached data first:**
 
 ```typescript
 // lib/data.ts
-'use cache'
+import { cacheLife, cacheTag } from 'next/cache'
 
-import { cacheTag } from 'next/cache'
+export async function getPosts() {
+  'use cache'
+  cacheLife('days')
+  cacheTag('posts')
 
-export async function getProducts() {
-  cacheTag('products')
-  const res = await fetch('https://api.store.com/products')
-  return res.json()
+  return db.posts.findMany()
 }
 ```
 
-Reference: [Next.js revalidateTag](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)
+Data cached with `fetch` takes the tag through `next: { tags: ['posts'] }`.
+
+Reference: [revalidateTag](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)

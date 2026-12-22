@@ -1,7 +1,7 @@
 ---
 title: Configure Turbopack at the Top Level
-impact: CRITICAL
-impactDescription: uses the supported Next.js 16 bundler and cache configuration
+impact: MEDIUM
+impactDescription: keeps custom bundler behavior working in the default Turbopack build
 tags: build, turbopack, caching, development
 ---
 
@@ -39,7 +39,7 @@ next build
 next build --webpack
 ```
 
-A custom `webpack` configuration makes the default `next build` fail rather than silently ignoring that configuration. Move the customization into `turbopack` options, explicitly choose `--webpack`, or deliberately use `--turbopack` after confirming the Webpack customization is unnecessary.
+A `webpack` function makes the default `next build` fail when the config has no `turbopack` key. Once a `turbopack` key exists, the build passes and ignores the `webpack` function without an error. Move the customization into `turbopack` options and delete the function, or choose `--webpack` explicitly.
 
 The filesystem cache is local build output and must remain uncommitted. In Next.js 16.3+, both caches default to `true`. Set the documented experimental keys only to override those defaults for a demonstrated environment-specific reason:
 
@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
-In Next.js 16.5, Turbopack garbage collection is also on by default (`experimental.turbopackGc` defaults to `true`), so the filesystem cache grows with the size of the app rather than with the number of edits. It works only while the filesystem cache is enabled. The same rule applies: leave it unset, and set `turbopackGc: false` only for a demonstrated reason.
+In Next.js 16.5, Turbopack garbage collection is also on by default (`experimental.turbopackGc` defaults to `true`), and removes unreachable work from memory and the filesystem cache. It works only while the filesystem cache is enabled. The same rule applies: leave it unset, and set `turbopackGc: false` only for a demonstrated reason.
 
 References:
 - [Turbopack in Next.js](https://nextjs.org/docs/app/api-reference/turbopack)

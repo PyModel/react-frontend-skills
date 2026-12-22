@@ -1,13 +1,13 @@
 ---
 title: Avoid Hydration Mismatches
 impact: LOW-MEDIUM
-impactDescription: prevents React warnings, ensures correct rendering
+impactDescription: avoids a client re-render of the mismatched tree and wrong text on screen
 tags: client, hydration, mismatch, ssr
 ---
 
 ## Avoid Hydration Mismatches
 
-Server and client must render identical HTML. Avoid browser-only APIs, timestamps, and random values during initial render.
+The first client render must produce the same HTML as the server. Do not read the clock, random values or browser APIs during that render. With Cache Components, reading the current time or a random value in a Client Component outside `<Suspense>` also fails `next build`.
 
 **Incorrect (hydration mismatch):**
 
@@ -48,7 +48,7 @@ export function Greeting() {
 }
 ```
 
-**Correct (React 19.3+: skip server rendering for the component):**
+**Correct (skip server rendering for the component):**
 
 ```typescript
 'use client'
@@ -77,25 +77,28 @@ export function Greeting() {
 }
 ```
 
-This drops the `null` state and the extra render. The effect remains only for the interval. See the react skill's `effect-use-browser-only`.
+This drops the `null` state. The effect remains only for the interval. See the react skill's `effect-use-browser-only`.
 
-**Alternative (suppressHydrationWarning for known differences):**
+**Alternative (`suppressHydrationWarning` for a value formatted in the user's locale):**
 
 ```typescript
 'use client'
 
-export function Timestamp() {
+export function PublishedAt({ date }: { date: string }) {
   return (
-    <time suppressHydrationWarning>
-      {new Date().toLocaleTimeString()}
+    <time dateTime={date} suppressHydrationWarning>
+      {new Date(date).toLocaleDateString()}
     </time>
   )
 }
-// Use sparingly - only when mismatch is intentional
 ```
+
+It hides the warning for the text of this one element. React keeps the server text until the next update, so use it only when the server value is acceptable.
 
 **Common causes:**
 - `Date.now()`, `Math.random()`
-- `window.innerWidth`, `navigator.userAgent`
+- `typeof window !== 'undefined'` branches, `window.innerWidth`, `navigator.userAgent`
 - Browser extensions modifying HTML
 - Different locales on server/client
+
+Reference: [hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot)

@@ -1,78 +1,107 @@
 ---
 title: Use Intercepting Routes for Modal Patterns
-impact: HIGH
-impactDescription: enables shareable modal URLs, better UX
+impact: MEDIUM
+impactDescription: a modal gets a shareable URL and closes with the back button
 tags: route, intercepting-routes, modal, navigation
 ---
 
 ## Use Intercepting Routes for Modal Patterns
 
-Intercepting routes display content in a modal when navigating client-side, while showing the full page on direct access or refresh. Perfect for image galleries, login modals, and detail views.
+An intercepting route shows a page as a modal over the current one on client navigation, and as a full page on direct access or reload. Use it for photo galleries, login dialogs and detail views. It needs a parallel slot that the layout renders.
 
-**Incorrect (client-state modal without URL):**
+**Incorrect (modal state is lost on reload and has no URL):**
 
-```typescript
+```tsx
 'use client'
 
-export default function PhotoGallery({ photos }) {
-  const [selectedPhoto, setSelectedPhoto] = useState(null)
+import { useState } from 'react'
+
+export function PhotoGallery({ photos }: { photos: Photo[] }) {
+  const [selected, setSelected] = useState<Photo | null>(null)
 
   return (
-    <div>
-      {photos.map(photo => (
-        <Image
-          key={photo.id}
-          onClick={() => setSelectedPhoto(photo)}
-        />
+    <>
+      {photos.map((photo) => (
+        <button key={photo.id} onClick={() => setSelected(photo)}>
+          <img src={photo.url} alt={photo.alt} />
+        </button>
       ))}
-      {selectedPhoto && (
-        <Modal onClose={() => setSelectedPhoto(null)}>
-          <PhotoDetail photo={selectedPhoto} />
-        </Modal>
-      )}
-    </div>
+      {selected && <PhotoDialog photo={selected} onClose={() => setSelected(null)} />}
+    </>
   )
 }
-// Modal not shareable, lost on refresh
 ```
 
-**Correct (intercepting route):**
+**Correct (intercepted route in a `@modal` slot):**
 
 ```text
 app/
+├── layout.tsx              # renders {children} and {modal}
+├── page.tsx                # gallery, with <Link href="/photo/1">
 ├── @modal/
-│   ├── (.)photo/[id]/
-│   │   └── page.tsx    # Shows in modal on client nav
-│   └── default.tsx
-├── photo/[id]/
-│   └── page.tsx        # Shows full page on direct access
-└── page.tsx            # Gallery
+│   ├── default.tsx         # returns null: no modal
+│   └── (.)photo/[id]/
+│       └── page.tsx        # client navigation
+└── photo/[id]/
+    └── page.tsx            # direct access and reload
 ```
 
-```typescript
-// app/@modal/(.)photo/[id]/page.tsx
-import { Modal } from '@/components/Modal'
-
-export default async function PhotoModal({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const photo = await getPhoto(id)
+```tsx
+// app/layout.tsx
+export default function RootLayout({
+  children,
+  modal,
+}: {
+  children: React.ReactNode
+  modal: React.ReactNode
+}) {
   return (
-    <Modal>
-      <PhotoDetail photo={photo} />
-    </Modal>
+    <html lang="en">
+      <body>
+        {children}
+        {modal}
+      </body>
+    </html>
   )
 }
 
-// app/photo/[id]/page.tsx
-export default async function PhotoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const photo = await getPhoto(id)
-  return <PhotoDetail photo={photo} />  // Full page
+// app/@modal/(.)photo/[id]/page.tsx
+export default function PhotoModal({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Modal>
+      <Suspense fallback={<PhotoSkeleton />}>
+        <PhotoDetail params={params} />
+      </Suspense>
+    </Modal>
+  )
 }
 ```
 
-**Interception conventions:**
-- `(.)` - Same level
-- `(..)` - One level up
-- `(..)(..)` - Two levels up
-- `(...)` - From root
+```tsx
+// components/Modal.tsx
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+export function Modal({ children }: { children: React.ReactNode }) {
+  const router = useRouter()
+
+  return (
+    <div role="dialog" aria-modal="true">
+      <button onClick={() => router.back()}>Close</button>
+      {children}
+    </div>
+  )
+}
+```
+
+If the modal closes through a `<Link>` instead of `router.back()`, the slot must match the target route: add `@modal/[...catchAll]/page.tsx` that returns `null`. Otherwise the modal stays open.
+
+**Interception conventions** (relative to route segments, not folders, so `@modal` does not count):
+
+- `(.)`: same level
+- `(..)`: one level up
+- `(..)(..)`: two levels up
+- `(...)`: from the root `app` directory
+
+Reference: [Intercepting Routes](https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes) · [Modals](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes#modals)

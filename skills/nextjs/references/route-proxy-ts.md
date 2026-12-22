@@ -1,38 +1,46 @@
 ---
 title: Use proxy.ts for Network Boundary Logic
 impact: MEDIUM-HIGH
-impactDescription: clearer network boundary, Node.js runtime
+impactDescription: runs redirects and rewrites before rendering, on the matched paths only
 tags: route, proxy, middleware, network
 ---
 
 ## Use proxy.ts for Network Boundary Logic
 
-Use `proxy.ts` for network-boundary logic (redirects, rewrites, header changes before a route renders). It runs on the Node.js runtime, and its runtime cannot be configured. Export a function named `proxy` (or a default export) and scope it with `config.matcher`.
+Use `proxy.ts` for redirects, rewrites and header changes before a route renders. Export a function named `proxy` (or a default export) and scope it with `config.matcher`. It runs on the Node.js runtime; exporting `runtime` from it throws.
 
-**Correct (proxy.ts):**
+**Incorrect (no matcher: runs for every request, including CSS, JavaScript and images):**
 
-```typescript
+```ts
 // proxy.ts
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
-export function proxy(request: NextRequest) {
-  const token = request.cookies.get('token')
-
-  // Full Node.js APIs available (not Edge)
-  if (!token) {
-    return NextResponse.redirect(new URL('/login', request.url))
-  }
-
-  // Add headers, rewrite, etc.
-  const response = NextResponse.next()
-  response.headers.set('x-custom-header', 'value')
-  return response
-}
-
-export const config = {
-  matcher: '/dashboard/:path*'
+export async function proxy(request: NextRequest) {
+  const session = await db.session.find(request.cookies.get('session')?.value)
+  if (!session) return NextResponse.redirect(new URL('/login', request.url))
 }
 ```
 
-Reference: [Next.js proxy file convention](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
+**Correct (matched paths, cheap check, no database):**
+
+```ts
+// proxy.ts
+import { NextResponse, type NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (!request.cookies.has('session')) {
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/settings/:path*'],
+}
+```
+
+**A proxy check is not authorization.** It only improves the redirect. Verify the session where data is read and inside every Server Action: an action is a POST to the page that uses it, so moving the action to an unmatched page removes the proxy check without a warning.
+
+`matcher` values must be constants; Next.js ignores dynamic values.
+
+Reference: [proxy.js](https://nextjs.org/docs/app/api-reference/file-conventions/proxy) · [Data security](https://nextjs.org/docs/app/guides/data-security)

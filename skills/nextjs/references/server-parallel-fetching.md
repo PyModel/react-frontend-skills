@@ -1,69 +1,55 @@
 ---
 title: Fetch Data in Parallel in Server Components
 impact: HIGH
-impactDescription: eliminates server-side waterfalls, 2-5× faster
+impactDescription: total wait is the slowest request instead of the sum of all requests
 tags: server, parallel, data-fetching, promise-all
 ---
 
 ## Fetch Data in Parallel in Server Components
 
-Initiate all independent data fetches simultaneously using `Promise.all()`. Sequential awaits create server-side waterfalls that multiply latency.
+Start independent requests together and await them with `Promise.all()`. Consecutive `await` statements form a waterfall: each request starts only when the previous one ends.
 
-**Incorrect (sequential fetches, 3 round trips):**
+**Incorrect (each request waits for the one before it):**
 
-```typescript
-// app/dashboard/page.tsx
-export default async function DashboardPage() {
-  const user = await fetchUser()           // 200ms
-  const orders = await fetchOrders()       // 150ms
-  const notifications = await fetchNotifications()  // 100ms
-  // Total: 450ms (sequential)
+```tsx
+export async function DashboardContent() {
+  const user = await fetchUser()
+  const orders = await fetchOrders()
+  const notifications = await fetchNotifications()
 
-  return (
-    <Dashboard
-      user={user}
-      orders={orders}
-      notifications={notifications}
-    />
-  )
+  return <Dashboard user={user} orders={orders} notifications={notifications} />
 }
 ```
 
-**Correct (parallel fetches, 1 round trip):**
+**Correct (all requests start together):**
 
-```typescript
-// app/dashboard/page.tsx
-export default async function DashboardPage() {
+```tsx
+export async function DashboardContent() {
   const [user, orders, notifications] = await Promise.all([
-    fetchUser(),           // 200ms
-    fetchOrders(),         // 150ms (parallel)
-    fetchNotifications()   // 100ms (parallel)
+    fetchUser(),
+    fetchOrders(),
+    fetchNotifications(),
   ])
-  // Total: 200ms (longest request)
 
-  return (
-    <Dashboard
-      user={user}
-      orders={orders}
-      notifications={notifications}
-    />
-  )
+  return <Dashboard user={user} orders={orders} notifications={notifications} />
 }
 ```
 
-**With dependent data:**
+**Dependent data (await only the real dependency first):**
 
-```typescript
-export default async function DashboardPage() {
-  // First fetch user (needed for subsequent queries)
+```tsx
+export async function DashboardContent() {
   const user = await fetchUser()
 
-  // Then fetch user-dependent data in parallel
-  const [orders, preferences] = await Promise.all([
+  const [orders, notifications] = await Promise.all([
     fetchOrders(user.id),
-    fetchPreferences(user.id)
+    fetchNotifications(user.id),
   ])
 
-  return <Dashboard user={user} orders={orders} preferences={preferences} />
+  return <Dashboard user={user} orders={orders} notifications={notifications} />
 }
 ```
+
+Render the component inside `<Suspense>`. `Promise.all` rejects when one request fails; use `Promise.allSettled` when the page can render without some of the data. When sections can appear on their own, give each its own component and boundary instead (see [server-component-streaming](server-component-streaming.md)).
+
+Reference: [Parallel data fetching](https://nextjs.org/docs/app/getting-started/fetching-data#parallel-data-fetching)

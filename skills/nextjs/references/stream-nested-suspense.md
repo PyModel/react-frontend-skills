@@ -1,82 +1,48 @@
 ---
 title: Nest Suspense for Progressive Disclosure
 impact: LOW-MEDIUM
-impactDescription: fine-grained loading control, better UX
+impactDescription: secondary content never appears before the content it belongs to
 tags: stream, suspense, nested, progressive
 ---
 
 ## Nest Suspense for Progressive Disclosure
 
-Nest Suspense boundaries to create progressive loading experiences. Outer boundaries show first, inner boundaries refine as data loads.
+Sibling boundaries reveal in whatever order their data arrives. Nest a boundary inside another when its content makes sense only after the outer content is visible. Nesting changes the order in which content appears, not when the requests start.
 
-**Incorrect (flat Suspense structure):**
+**Incorrect (comments can appear above a post that is still a skeleton):**
 
-```typescript
-export default function ProductPage() {
+```tsx
+export default function PostPage() {
   return (
-    <div>
-      <Suspense fallback={<ProductSkeleton />}>
-        <ProductDetails />
+    <>
+      <Suspense fallback={<PostSkeleton />}>
+        <PostBody />
       </Suspense>
-      <Suspense fallback={<ReviewsSkeleton />}>
-        <Reviews />
+      <Suspense fallback={<CommentsSkeleton />}>
+        <Comments />
       </Suspense>
-      <Suspense fallback={<RelatedSkeleton />}>
-        <RelatedProducts />
-      </Suspense>
-    </div>
-  )
-}
-// All sections load independently, no visual hierarchy
-```
-
-**Correct (nested progressive disclosure):**
-
-```typescript
-export default function ProductPage() {
-  return (
-    <div>
-      {/* Product details load first - critical content */}
-      <Suspense fallback={<ProductSkeleton />}>
-        <ProductDetails />
-
-        {/* Reviews load after product - secondary content */}
-        <Suspense fallback={<ReviewsSkeleton />}>
-          <Reviews />
-
-          {/* Related products load last - tertiary content */}
-          <Suspense fallback={<RelatedSkeleton />}>
-            <RelatedProducts />
-          </Suspense>
-        </Suspense>
-      </Suspense>
-    </div>
-  )
-}
-// Content reveals progressively: Product → Reviews → Related
-```
-
-**Alternative (prioritized parallel loading):**
-
-```typescript
-export default function ProductPage() {
-  return (
-    <div>
-      {/* Critical path - no Suspense, blocks render */}
-      <ProductHeader />
-
-      <div className="grid grid-cols-2 gap-8">
-        {/* Primary content */}
-        <Suspense fallback={<DetailsSkeleton />}>
-          <ProductDetails />
-        </Suspense>
-
-        {/* Secondary content - lower priority */}
-        <Suspense fallback={<SidebarSkeleton />}>
-          <ProductSidebar />
-        </Suspense>
-      </div>
-    </div>
+    </>
   )
 }
 ```
+
+**Correct (post first, then comments):**
+
+```tsx
+export default function PostPage() {
+  return (
+    <Suspense fallback={<PostSkeleton />}>
+      <PostBody />
+
+      {/* Revealed only after PostBody is ready */}
+      <Suspense fallback={<CommentsSkeleton />}>
+        <Comments />
+      </Suspense>
+    </Suspense>
+  )
+}
+```
+
+Keep independent sections, such as dashboard widgets, as siblings (see [stream-suspense-boundaries](stream-suspense-boundaries.md)). Do not nest a fast section inside a slow one: it stays hidden until the slow one is ready.
+
+Reference: [Revealing nested content as it loads](https://react.dev/reference/react/Suspense#revealing-nested-content-as-it-loads)

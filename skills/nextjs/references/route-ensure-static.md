@@ -1,6 +1,6 @@
 ---
 title: Guard Static Routes with ensureStatic
-impact: MEDIUM-HIGH
+impact: MEDIUM
 impactDescription: fails the build instead of shipping request-time rendering to a static route
 tags: route, static, ensure-static, cache-components, partial-prefetching, segment-config
 ---

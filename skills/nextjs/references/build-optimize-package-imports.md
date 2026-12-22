@@ -1,7 +1,7 @@
 ---
 title: Configure optimizePackageImports for Large Libraries
-impact: HIGH
-impactDescription: speeds up dev startup and trims bundles only for dependencies that are not optimized by default
+impact: MEDIUM
+impactDescription: loads only the used modules of a large package that is not optimized by default
 tags: build, imports, tree-shaking, icons, turbopack
 ---
 
@@ -30,14 +30,12 @@ import { Menu, X, Search } from 'lucide-react'
 // next.config.ts
 const nextConfig = {
   experimental: {
+    // Not on the default list, and dev startup was slower without it
     optimizePackageImports: ['@icon-library/core'],
   },
 }
-
-// components/Header.tsx
-import { Menu, X, Search } from '@icon-library/core'
 ```
 
-Check dev startup time or a bundle report before adding an entry, and remove it if neither improves. `next build --analyze` (16.5, Turbopack only) writes the report to `.next/diagnostics/analyze` from the production build itself, so it matches what ships without a second compile. The option lives under `experimental`.
+Check dev startup time or a bundle report before adding an entry, and remove it if neither improves. `next build --analyze` (Turbopack only) writes the report to `.next/diagnostics/analyze` from the production build itself, so it matches what ships without a second compile. The option lives under `experimental`.
 
-Reference: [How we optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+Reference: [optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports)

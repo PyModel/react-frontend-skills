@@ -7,9 +7,9 @@ tags: route, prefetching, partial-prefetching, shell, link, navigation
 
 ## Use Partial Prefetching for Reusable Route Shells
 
-> **Next.js 16.3+ (stable in 16.4).** Requires `cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`. As of 16.4 Partial Prefetching is part of the Cache Components model, and both flags become defaults in Next.js 17. Leaving `partialPrefetching` unset while `cacheComponents` is on logs a warning.
+> **Next.js 16.3+.** Requires `cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`; the next major release enables both for every app. Leaving `partialPrefetching` unset while `cacheComponents` is on logs a warning.
 
-Prefetching every link in the viewport produces a flurry of requests on scroll, even when many links point at the same route. Partial Prefetching avoids this: **prefetch one reusable loading shell per route**, fetched once and cached on the client for the session.
+With Partial Prefetching, a `<Link>` prefetches the **App Shell** of its route: the static and cached output that does not depend on the URL. The client fetches it once and reuses it for every link to that route.
 
 ```typescript
 // next.config.ts
@@ -23,31 +23,27 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
-**Incorrect (relying on per-link prefetch for responsiveness):**
+**Incorrect (loads the content of every visible chat):**
 
-```typescript
-// A sidebar with twenty chat links fires a prefetch per link,
-// most of them for the same /chat/[id] route
-export function Sidebar({ chats }) {
+```tsx
+export function Sidebar({ chats }: { chats: Chat[] }) {
   return (
     <nav>
       {chats.map((chat) => (
-        <Link key={chat.id} href={`/chat/${chat.id}`}>
+        <Link key={chat.id} href={`/chat/${chat.id}`} prefetch={true}>
           {chat.name}
         </Link>
       ))}
     </nav>
   )
 }
-// Wasteful: the same route shell is fetched once per link
+// Twenty visible links: twenty per-link prefetches
 ```
 
-**Correct (let the shell be prefetched once per route):**
+**Correct (the links share one shell):**
 
-```typescript
-// With partialPrefetching enabled, Next.js prefetches a single
-// reusable shell for /chat/[id], plus one per other distinct route
-export function Sidebar({ chats }) {
+```tsx
+export function Sidebar({ chats }: { chats: Chat[] }) {
   return (
     <nav>
       {chats.map((chat) => (
@@ -58,14 +54,14 @@ export function Sidebar({ chats }) {
     </nav>
   )
 }
-// One request for the route, cached across all twenty links
+// Twenty visible links: the /chat/[id] shell is fetched once
 ```
 
 **Prefetch more than the shell for specific links:**
 
 ```tsx
 // Opt a single link into deeper prefetching so the chat header
-// "pops in" instantly instead of waiting for the network
+// is there on click instead of waiting for the network
 <Link href={`/chat/${chat.id}`} prefetch={true}>
   {chat.name}
 </Link>
@@ -77,9 +73,7 @@ With `<Link prefetch={true}>`, Next.js still does not render the entire route. I
 - known from the URL (`params`, `searchParams`), or
 - marked with `'use cache'`.
 
-This removes the all-or-nothing choice: the instant shell is the baseline, and `<Link prefetch={true}>` plus `'use cache'` adds per-link depth only where it pays off.
-
-**Defer expensive work out of the shell or the prefetch (16.4):**
+**Defer expensive work out of the shell or the prefetch:**
 
 Two functions from `next/cache` mark where a subtree stops being part of an earlier navigation stage. Both take no arguments, return `Promise<void>`, require `cacheComponents`, and must be called outside any `'use cache'` scope and outside Client Components. Wrap the awaiting component in `<Suspense>` so a fallback renders in the earlier stage.
 
@@ -98,12 +92,12 @@ async function Recommendations() {
 }
 ```
 
-- `await navigation()`: content renders only when the user actually navigates, or when a `<Link prefetch="navigation">` prefetches it (below). Use it so `<Link prefetch={true}>` does not load an expensive tail (for example a whole message thread) for every visible link.
+- `await navigation()`: a runtime prefetch stops here. The content renders when the user navigates, or when a `<Link prefetch="navigation">` prefetches it (below). A static prerender still includes it. Use it so `<Link prefetch={true}>` does not load an expensive tail (for example a whole message thread) for every visible link.
 - `await prefetch()`: content stays out of the shared App Shell but can load in a per-link `prefetch={true}` or on navigation.
 - Unlike `connection()`, neither marks the subtree request-dependent, so work below them can still use `'use cache'`. Put the directive on a function called below the await.
 - To enforce a stage across a whole route instead of per subtree, see [route-ensure-static](route-ensure-static.md).
 
-**Prefetch deferred content for the one link the user will likely click (16.5):**
+**Prefetch deferred content for the one link the user will likely click:**
 
 ```tsx
 // The inbox list keeps prefetch={true}, so threads behind `await navigation()`
@@ -120,8 +114,7 @@ async function Recommendations() {
 **Notes:**
 
 - Inspect what a shell contains with the **Navigation Inspector** in Next.js DevTools — it pauses each navigation at the shell so you can see what renders instantly versus after the network hop.
-- Actual prefetching happens only in production builds; in development the Inspector simulates it.
-- Because shells are reused across links, they are the foundation for upcoming offline navigation support.
+- `next dev` does not prefetch; the Inspector simulates it.
 - Pair with [route-instant-navigations](route-instant-navigations.md) (Stream / Cache / Block) so each route actually has an instant shell to prefetch.
 
 Reference: [navigation()](https://nextjs.org/docs/app/api-reference/functions/navigation#prefetching-deferred-content-for-a-likely-navigation) · [Link prefetch](https://nextjs.org/docs/app/api-reference/components/link#prefetch) · [Next.js 16.5](https://nextjs.org/blog/next-16-5#per-link-navigation-prefetching)

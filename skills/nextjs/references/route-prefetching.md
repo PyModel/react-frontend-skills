@@ -1,71 +1,69 @@
 ---
 title: Configure Link Prefetching Appropriately
 impact: MEDIUM-HIGH
-impactDescription: instant navigation for likely destinations
+impactDescription: prefetches what the user is likely to open and skips the rest
 tags: route, prefetching, link, navigation
 ---
 
 ## Configure Link Prefetching Appropriately
 
-Next.js automatically prefetches linked routes. Control this behavior based on route importance and user likelihood to navigate.
+In production, `<Link>` prefetches its route when it enters the viewport. Keep the default for normal navigation, turn it off for links that are visible on every page but rarely followed, and use `<a>` for URLs that are not pages.
 
-**Incorrect (no prefetch consideration):**
+**Incorrect (the prefetch runs the logout handler, and footer links prefetch on every page):**
 
-```typescript
-// Prefetches all links, including rarely used ones
-export default function Navigation() {
+```tsx
+export function Navigation() {
   return (
     <nav>
-      <Link href="/">Home</Link>
       <Link href="/products">Products</Link>
-      <Link href="/admin/settings">Settings</Link>  {/* Rarely accessed */}
-      <Link href="/terms">Terms</Link>  {/* Rarely accessed */}
+      <Link href="/terms">Terms</Link>
+      <Link href="/api/logout">Log out</Link>
     </nav>
   )
 }
-// Wastes bandwidth prefetching unlikely routes
 ```
 
-**Correct (strategic prefetching):**
+**Correct (default, disabled and plain anchor):**
 
-```typescript
-export default function Navigation() {
+```tsx
+export function Navigation() {
   return (
     <nav>
-      {/* High-traffic routes - prefetch (default) */}
-      <Link href="/">Home</Link>
       <Link href="/products">Products</Link>
-
-      {/* Low-traffic routes - disable prefetch */}
-      <Link href="/admin/settings" prefetch={false}>Settings</Link>
       <Link href="/terms" prefetch={false}>Terms</Link>
+      <a href="/api/logout">Log out</a>
     </nav>
   )
 }
 ```
 
-**Prefetch on hover for conditional routes:**
+**Prefetch more on intent.** Keep a real `<Link>`, so keyboard use and opening in a new tab still work. A `<div>` with `router.push` loses both.
 
-```typescript
+```tsx
 'use client'
 
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useState } from 'react'
 
-export function ProductCard({ product }) {
-  const router = useRouter()
+export function ProductLink({ product }: { product: Product }) {
+  const [intent, setIntent] = useState(false)
 
   return (
-    <div
-      onMouseEnter={() => router.prefetch(`/product/${product.id}`)}
-      onClick={() => router.push(`/product/${product.id}`)}
+    <Link
+      href={`/product/${product.id}`}
+      prefetch={intent ? true : 'auto'}
+      onMouseEnter={() => setIntent(true)}
+      onFocus={() => setIntent(true)}
     >
       {product.name}
-    </div>
+    </Link>
   )
 }
-// Prefetches only when user shows intent
 ```
 
-**Note:** In production, prefetching only loads the shared layout and static portions of the route.
+**What one prefetch loads:**
 
-**Next.js 16.3+ changes this model (stable in 16.4, default in 17):** with `partialPrefetching: true`, Next.js prefetches one reusable shell per route (fetched once, cached across links) instead of per link, and `prefetch={true}` becomes an opt-in for deeper per-link prefetching. Slow navigations become dev errors under `cacheComponents: true` — see [route-partial-prefetching](route-partial-prefetching.md) and [route-instant-navigations](route-instant-navigations.md). In 16.5, `prefetch="navigation"` (or `router.prefetch(href, { kind: 'navigation' })` in the hover handler above) also loads content the route defers with `await navigation()`; reserve it for a link the user is likely to follow.
+- With `partialPrefetching: true` (recommended): one App Shell per route, shared by all links to it. `prefetch={true}` adds the cached content of that URL. See [route-partial-prefetching](route-partial-prefetching.md).
+- Without it: a static route in full, and a dynamic route down to its nearest `loading.tsx`. `prefetch={true}` loads the full route.
+
+Reference: [Prefetching](https://nextjs.org/docs/app/guides/prefetching)

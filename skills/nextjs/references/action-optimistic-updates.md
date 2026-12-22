@@ -1,74 +1,83 @@
 ---
 title: Use Optimistic Updates for Instant Feedback
 impact: MEDIUM
-impactDescription: instant UI response, better perceived performance
+impactDescription: the UI changes on click instead of after the server round trip
 tags: action, optimistic, useOptimistic, mutation
 ---
 
 ## Use Optimistic Updates for Instant Feedback
 
-Use `useOptimistic` to update UI immediately before the server confirms. If the action fails, React reverts to the previous state.
+`useOptimistic` shows a temporary value while an action runs. When the action ends, React shows the base value again. The action must therefore update the base value, or the UI jumps back after a successful save.
 
-**Incorrect (waiting for server response):**
+**Incorrect (the like disappears again after a successful save):**
 
-```typescript
+```tsx
+// app/posts/actions.ts
+'use server'
+
+export async function likePost(postId: string) {
+  await db.likes.create({ data: { postId } })
+  // Nothing refreshes the `likes` prop
+}
+
+// app/posts/like-button.tsx
 'use client'
 
-import { useState } from 'react'
+export function LikeButton({ postId, likes }: { postId: string; likes: number }) {
+  const [optimisticLikes, addLike] = useOptimistic(likes, (current, added: number) => current + added)
 
-export function LikeButton({ postId, initialLikes }: { postId: string; initialLikes: number }) {
-  const [likes, setLikes] = useState(initialLikes)
-  const [isLiking, setIsLiking] = useState(false)
-
-  async function handleLike() {
-    setIsLiking(true)
-    const newLikes = await likePost(postId)  // Wait for server
-    setLikes(newLikes)
-    setIsLiking(false)
+  async function like() {
+    addLike(1)
+    await likePost(postId)
   }
 
-  return (
-    <button onClick={handleLike} disabled={isLiking}>
-      {likes} {isLiking ? '...' : '❤️'}
-    </button>
-  )
+  return <form action={like}><button>{optimisticLikes}</button></form>
 }
-// UI updates only after the server round trip.
 ```
 
-**Correct (optimistic update):**
+**Correct (the action refreshes the data, and a failure keeps the page):**
 
-```typescript
+```tsx
+// app/posts/actions.ts
+'use server'
+
+import { updateTag } from 'next/cache'
+
+export async function likePost(postId: string): Promise<{ error?: string }> {
+  const user = await requireUser()
+  const saved = await saveLike(postId, user.id)
+  if (!saved) return { error: 'Could not save your like' }
+
+  updateTag(`post-${postId}`) // the response carries the new `likes` prop
+  return {}
+}
+
+// app/posts/like-button.tsx
 'use client'
 
-import { useOptimistic } from 'react'
-import { likePost } from './actions'
+import { useOptimistic, useState } from 'react'
 
-export function LikeButton({ postId, initialLikes }: { postId: string; initialLikes: number }) {
-  const [optimisticLikes, addOptimisticLike] = useOptimistic(
-    initialLikes,
-    (state, _) => state + 1
-  )
+export function LikeButton({ postId, likes }: { postId: string; likes: number }) {
+  const [error, setError] = useState<string>()
+  const [optimisticLikes, addLike] = useOptimistic(likes, (current, added: number) => current + added)
 
-  async function handleLike() {
-    addOptimisticLike(null)  // Instant UI update
-    await likePost(postId)   // Server update in background
-    // If fails, React reverts automatically
+  async function like() {
+    addLike(1)
+    const result = await likePost(postId)
+    setError(result.error)
   }
 
   return (
-    <form action={handleLike}>
-      <button type="submit">
-        {optimisticLikes} ❤️
-      </button>
+    <form action={like}>
+      <button aria-label="Like">{optimisticLikes}</button>
+      {error && <p role="alert">{error}</p>}
     </form>
   )
 }
-// Instant feedback, reverts on failure
 ```
 
-**When to use:**
-- Like/vote buttons
-- Adding items to cart
-- Toggling favorites
-- Any action where instant feedback improves UX
+- If the page reads the count without a cache, call `refresh()` from `next/cache` instead of `updateTag`.
+- Return expected failures. A thrown error reverts the value too, but it also replaces the UI with the nearest error boundary.
+- Call the setter inside an action or `startTransition`. Outside one, React shows the value only briefly and warns.
+
+Reference: [useOptimistic](https://react.dev/reference/react/useOptimistic)

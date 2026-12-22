@@ -1,76 +1,65 @@
 ---
 title: Pass Server Components as Children to Client Components
-impact: LOW-MEDIUM
-impactDescription: keeps static content on server, reduces bundle
+impact: MEDIUM
+impactDescription: keeps server content and its dependencies out of the client bundle
 tags: client, children, composition, server-components
 ---
 
 ## Pass Server Components as Children to Client Components
 
-Client Components can render Server Components passed as children. This keeps static content server-rendered while adding interactivity.
+A module that a Client Component imports becomes client code. To put server content inside an interactive wrapper, pass it as `children` from a Server Component.
 
-**Incorrect (converting children to Client Components):**
+**Incorrect (the import turns ProductDetails into client code):**
 
-```typescript
-// components/Modal.tsx
+```tsx
 'use client'
 
-import { ProductDetails } from './ProductDetails'  // Forces this to be client
+import { useState } from 'react'
+import { ProductDetails } from './product-details'
 
-export function Modal({ productId }) {
+export function ProductPanel({ product }: { product: Product }) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
     <>
-      <button onClick={() => setIsOpen(true)}>View Details</button>
-      {isOpen && (
-        <div className="modal">
-          <ProductDetails productId={productId} />  {/* Now client-rendered */}
-        </div>
-      )}
+      <button onClick={() => setIsOpen(!isOpen)}>Details</button>
+      {isOpen && <ProductDetails product={product} />}
     </>
   )
 }
 ```
 
-**Correct (children pattern keeps server content):**
+**Correct (the wrapper receives rendered output):**
 
-```typescript
-// components/Modal.tsx
+```tsx
+// components/panel.tsx
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
-export function Modal({ children, trigger }: { children: ReactNode; trigger: string }) {
+export function Panel({ label, children }: { label: string; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
     <>
-      <button onClick={() => setIsOpen(true)}>{trigger}</button>
-      {isOpen && (
-        <div className="modal">
-          <button onClick={() => setIsOpen(false)}>Close</button>
-          {children}  {/* Server Component passed as children */}
-        </div>
-      )}
+      <button onClick={() => setIsOpen(!isOpen)}>{label}</button>
+      {isOpen && children}
     </>
   )
 }
 
-// app/product/[id]/page.tsx (Server Component)
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+// app/product/[id]/product.tsx (Server Component)
+export async function Product({ id }: { id: string }) {
   const product = await getProduct(id)
 
   return (
-    <Modal trigger="View Details">
-      <ProductDetails product={product} />  {/* Stays server-rendered */}
-    </Modal>
+    <Panel label="Details">
+      <ProductDetails product={product} />
+    </Panel>
   )
 }
 ```
 
-**Benefits:**
-- `ProductDetails` remains a Server Component
-- Data fetching happens on server
-- Only Modal interactivity ships to client
+The server renders `children` even while the panel is closed, and sends the output with the page. For expensive content that few users open, fetch it on demand or give it its own route (see [route-intercepting-routes](route-intercepting-routes.md)).
+
+Reference: [Interleaving Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components#interleaving-server-and-client-components)

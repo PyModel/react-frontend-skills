@@ -11,7 +11,7 @@ Next.js 16 is built around Cache Components (`cacheComponents: true`, the defaul
 
 ### Cache Components enabled
 
-Use `'use cache'`, `cacheLife()`, `cacheTag()`, `<Suspense>`, and request-time APIs. Exporting `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`, `runtime`, or `experimental_ppr` from a page, layout, or route is a build error when `cacheComponents` is enabled.
+Use `'use cache'`, `cacheLife()`, `cacheTag()`, `<Suspense>`, and request-time APIs. Exporting `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`, `runtime` or `experimental_ppr` from a page, layout, route or metadata image file is a build error when `cacheComponents` is enabled.
 
 **Incorrect (segment exports under Cache Components):**
 
@@ -27,7 +27,11 @@ export const revalidate = 86400
 // next.config.ts
 import type { NextConfig } from 'next'
 
-const nextConfig: NextConfig = { cacheComponents: true }
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true, // leaving it unset logs a warning
+}
+
 export default nextConfig
 ```
 
@@ -41,6 +45,17 @@ export default async function AboutPage() {
 
   const team = await getTeam()
   return <TeamSection team={team} />
+}
+```
+
+**Current time and random values:** `new Date()`, `Date.now()` or `Math.random()` in a component that is prerendered fails the build. Decide what the value means: put it in a `'use cache'` function to share it, or call `await io()` first, below `<Suspense>`, to get a fresh value per request.
+
+```tsx
+import { io } from 'next/cache'
+
+async function GeneratedAt() {
+  await io() // excluded from the prerender
+  return <time>{new Date().toISOString()}</time>
 }
 ```
 

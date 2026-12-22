@@ -1,13 +1,13 @@
 ---
 title: Use revalidatePath for Route-Level Cache Invalidation
 impact: HIGH
-impactDescription: invalidates all cached data for a route
+impactDescription: shows the write on a page that would otherwise serve cached data
 tags: cache, revalidate-path, invalidation, server-actions
 ---
 
 ## Use revalidatePath for Route-Level Cache Invalidation
 
-Use `revalidatePath` to invalidate all cached data associated with a specific route. Prefer `revalidateTag` for granular control.
+Use `revalidatePath` to invalidate one page or layout. It does not touch other pages that show the same data; use tags for those (see [cache-revalidate-tag](cache-revalidate-tag.md)).
 
 **Incorrect (forgetting to revalidate after mutation):**
 
@@ -46,11 +46,15 @@ export async function createPost(formData: FormData) {
 **Path patterns:**
 
 ```typescript
-// Specific route
+// One URL: a literal path, no type
 revalidatePath('/posts')
 
-// Dynamic route
+// Every page of a dynamic route: the file path plus a required type.
+// Without the type, a path with [slug] has no effect.
 revalidatePath('/posts/[slug]', 'page')
+
+// With a type, include route groups from the file path
+revalidatePath('/(shop)/product/[slug]', 'page')
 
 // Layout and all child routes
 revalidatePath('/dashboard', 'layout')
@@ -59,4 +63,6 @@ revalidatePath('/dashboard', 'layout')
 revalidatePath('/', 'layout')
 ```
 
-**Note:** `redirect` must be called after `revalidatePath` as it throws internally.
+**Note:** Call `redirect` after `revalidatePath`. `redirect` throws, so code after it does not run.
+
+Reference: [revalidatePath](https://nextjs.org/docs/app/api-reference/functions/revalidatePath)

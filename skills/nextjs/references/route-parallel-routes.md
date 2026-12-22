@@ -1,79 +1,77 @@
 ---
 title: Use Parallel Routes for Independent Content
-impact: HIGH
-impactDescription: independent loading, streaming, error handling
+impact: MEDIUM
+impactDescription: each slot gets its own loading and error files and its own navigation state
 tags: route, parallel-routes, slots, layout
 ---
 
 ## Use Parallel Routes for Independent Content
 
-Parallel routes (slots) render multiple pages simultaneously in the same layout. Each slot can have independent loading, error, and streaming states.
+Parallel routes render several pages in one layout through named slots (`@analytics`). Use them when a section needs its own `loading.tsx`, `error.tsx` or its own sub-navigation, or for modals (see [route-intercepting-routes](route-intercepting-routes.md)). To stream sections of one page independently, `<Suspense>` is enough and needs no slots.
 
-**Incorrect (sequential rendering in single page):**
+**Incorrect (one failed or slow section affects the whole page):**
 
-```typescript
+```tsx
 // app/dashboard/page.tsx
 export default async function DashboardPage() {
-  const analytics = await fetchAnalytics()  // Slow
+  const analytics = await fetchAnalytics()
   const notifications = await fetchNotifications()
-  const activity = await fetchActivity()
 
   return (
-    <div className="grid grid-cols-3">
+    <div className="grid grid-cols-2">
       <Analytics data={analytics} />
       <Notifications data={notifications} />
-      <Activity data={activity} />
     </div>
   )
 }
-// All sections wait for slowest fetch
 ```
 
-**Correct (parallel routes with independent streaming):**
+**Correct (each slot loads and fails on its own):**
 
 ```text
 app/dashboard/
 ├── layout.tsx
+├── page.tsx              # the implicit children slot
+├── default.tsx
 ├── @analytics/
 │   ├── page.tsx
-│   └── loading.tsx
-├── @notifications/
-│   ├── page.tsx
-│   └── loading.tsx
-└── @activity/
+│   ├── loading.tsx
+│   ├── error.tsx
+│   └── default.tsx
+└── @notifications/
     ├── page.tsx
-    └── loading.tsx
+    ├── loading.tsx
+    └── default.tsx
 ```
 
-```typescript
+```tsx
 // app/dashboard/layout.tsx
 export default function DashboardLayout({
+  children,
   analytics,
   notifications,
-  activity
 }: {
+  children: React.ReactNode
   analytics: React.ReactNode
   notifications: React.ReactNode
-  activity: React.ReactNode
 }) {
   return (
-    <div className="grid grid-cols-3">
-      {analytics}
-      {notifications}
-      {activity}
-    </div>
+    <>
+      {children}
+      <div className="grid grid-cols-2">
+        {analytics}
+        {notifications}
+      </div>
+    </>
   )
 }
 
-// app/dashboard/@analytics/page.tsx
-export default async function AnalyticsSlot() {
-  const data = await fetchAnalytics()
-  return <Analytics data={data} />
+// app/dashboard/@analytics/default.tsx
+export default function Default() {
+  return null
 }
-// Each slot streams independently
 ```
 
-**Benefits:**
-- Each slot loads independently
-- Each slot has its own loading.tsx
-- Each slot can have its own error.tsx
+**Give every slot a `default.tsx`.** On a hard navigation Next.js renders it for a slot that does not match the URL, for example at `/dashboard/settings`. Once the segment has such a child route, a named slot without `default.tsx` fails the build. A missing `default.tsx` for `children` gives a 404 instead. Return `null` to render nothing, or call `notFound()`.
+
+Reference: [Parallel Routes](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes)

@@ -1,62 +1,73 @@
 ---
 title: Use Dynamic Imports for Heavy Components
-impact: CRITICAL
-impactDescription: 30-70% smaller initial bundle
+impact: HIGH
+impactDescription: keeps code for UI that is not on screen out of the initial JavaScript
 tags: build, dynamic-import, code-splitting, lazy-loading
 ---
 
 ## Use Dynamic Imports for Heavy Components
 
-Large components like charts, editors, or maps should load on demand. Use `next/dynamic` to split them into separate bundles that load only when rendered.
+Next.js already splits Client Component code by route. Use `next/dynamic` to split further, for large UI that is not on screen when the page loads: an editor behind a button, a chart in a closed tab, a modal. Each split adds a network request, so import small components normally.
 
-**Incorrect (always included in main bundle):**
+**Incorrect (a panel few visitors open ships with the page):**
 
-```typescript
-import HeavyChart from '@/components/HeavyChart'
-import CodeEditor from '@/components/CodeEditor'
-
-export default function Dashboard() {
-  const [showChart, setShowChart] = useState(false)
-
-  return (
-    <div>
-      {showChart && <HeavyChart />}
-      <CodeEditor />
-    </div>
-  )
-}
-// Both components in initial bundle (~500KB added)
-```
-
-**Correct (loaded on demand):**
-
-```typescript
-'use client' // ssr: false is not allowed in Server Components
+```tsx
+'use client'
 
 import { useState } from 'react'
-import dynamic from 'next/dynamic'
+import { ChartEditor } from '@/components/ChartEditor'
 
-const HeavyChart = dynamic(() => import('@/components/HeavyChart'), {
-  loading: () => <ChartSkeleton />
-})
-
-const CodeEditor = dynamic(() => import('@/components/CodeEditor'), {
-  ssr: false  // Client-only component
-})
-
-export default function Dashboard() {
-  const [showChart, setShowChart] = useState(false)
+export function Dashboard() {
+  const [editing, setEditing] = useState(false)
 
   return (
     <div>
-      {showChart && <HeavyChart />}
-      <CodeEditor />
+      <button onClick={() => setEditing(true)}>Edit chart</button>
+      {editing && <ChartEditor />}
     </div>
   )
 }
-// Components loaded only when rendered
+// The static import puts ChartEditor in the route's initial JavaScript
 ```
 
-**When to use `ssr: false`:** For libraries that touch `window` or `document` when imported, or when you also want the code split out of the server bundle. It only works from a Client Component. For a component that merely reads browser APIs while rendering, React 19.3's `use(browser())` inside `<Suspense>` skips its server render without a dynamic import (see the react skill's `effect-use-browser-only`).
+**Correct (loaded when it first renders):**
 
-Reference: [Dynamic Imports](https://nextjs.org/docs/app/building-your-application/optimizing/lazy-loading)
+```tsx
+'use client'
+
+import { useState, useTransition } from 'react'
+import dynamic from 'next/dynamic'
+
+const ChartEditor = dynamic(() =>
+  import('@/components/ChartEditor').then((mod) => mod.ChartEditor)
+)
+
+export function Dashboard() {
+  const [editing, setEditing] = useState(false)
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <div>
+      <button
+        disabled={isPending}
+        onClick={() => startTransition(() => setEditing(true))}
+      >
+        {isPending ? 'Opening…' : 'Edit chart'}
+      </button>
+      {editing && <ChartEditor />}
+    </div>
+  )
+}
+```
+
+The transition keeps the current UI on screen while the code loads. Without it, the nearest `<Suspense>` or `loading.tsx` fallback replaces the UI it wraps.
+
+**Choose by what the component needs:**
+
+- Visible on load: import it normally, so it is prerendered with the page.
+- Visible on load but reads browser APIs while rendering: `use(browser())` inside `<Suspense>` (see the react skill's `effect-use-browser-only`).
+- Its module touches `window` or `document` when imported: `dynamic(() => import('./Map'), { ssr: false })`. This works only in a Client Component; in a Server Component it is an error.
+
+Call `dynamic()` at module level in a Client Component. A Server Component that dynamically imports a Client Component does not split it into its own chunk.
+
+Reference: [Lazy loading](https://nextjs.org/docs/app/guides/lazy-loading)

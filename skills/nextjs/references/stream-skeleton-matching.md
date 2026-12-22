@@ -1,13 +1,13 @@
 ---
 title: Match Skeleton Dimensions to Actual Content
 impact: MEDIUM
-impactDescription: prevents layout shift, better CLS score
+impactDescription: the page does not move when content replaces the fallback
 tags: stream, skeleton, layout-shift, cls
 ---
 
 ## Match Skeleton Dimensions to Actual Content
 
-Loading skeletons should match the dimensions of actual content to prevent layout shift (CLS). Use fixed heights or aspect ratios.
+Loading skeletons should match the dimensions of actual content to prevent layout shift (CLS). Reserve the space with fixed heights, minimum heights or aspect ratios.
 
 **Incorrect (skeleton causes layout shift):**
 
@@ -70,3 +70,6 @@ export default async function Page() {
 - Use the same CSS classes for skeleton and content containers
 - Set explicit heights on dynamic content
 - Use `aspect-ratio` for images and videos
+- Avoid `fallback={null}` for visible content: the region has no height until the content arrives
+
+Reference: [Streaming: CLS](https://nextjs.org/docs/app/guides/streaming#cls-cumulative-layout-shift)

@@ -1,73 +1,76 @@
 ---
 title: Minimize 'use client' Boundary Scope
-impact: LOW-MEDIUM
-impactDescription: reduces client JS, better performance
+impact: MEDIUM
+impactDescription: only the interactive parts ship and hydrate JavaScript
 tags: client, use-client, boundary, hydration
 ---
 
 ## Minimize 'use client' Boundary Scope
 
-Keep `'use client'` boundaries as small as possible. Only the interactive parts need to be Client Components.
+`'use client'` puts the file, everything it imports and every component it renders directly into the client bundle. Put it on the smallest interactive component, not on the page.
 
-**Incorrect (entire page as Client Component):**
+**Incorrect (static content and its imports ship as JavaScript):**
 
-```typescript
+```tsx
 'use client'
 
-export default function ProductPage({ product }) {
+import { useState } from 'react'
+import { Reviews } from './reviews'
+
+export function ProductView({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1)
 
   return (
-    <div>
-      <h1>{product.name}</h1>
-      <p>{product.description}</p>  {/* Static, doesn't need client */}
-      <img src={product.image} />   {/* Static, doesn't need client */}
-      <Reviews reviews={product.reviews} />  {/* Static, doesn't need client */}
-
-      {/* Only this needs interactivity */}
-      <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
-      <button onClick={() => addToCart(product.id, quantity)}>Add to Cart</button>
-    </div>
-  )
-}
-// Entire page hydrates on client
-```
-
-**Correct (minimal Client Component):**
-
-```typescript
-// app/product/[id]/page.tsx (Server Component)
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const product = await getProduct(id)
-
-  return (
-    <div>
+    <>
       <h1>{product.name}</h1>
       <p>{product.description}</p>
-      <img src={product.image} />
       <Reviews reviews={product.reviews} />
 
-      {/* Only interactive part is client */}
-      <AddToCartButton productId={product.id} />
-    </div>
+      {/* Only this needs the browser */}
+      <input type="number" value={quantity} onChange={(e) => setQuantity(e.target.valueAsNumber)} />
+      <button onClick={() => addToCart(product.id, quantity)}>Add to cart</button>
+    </>
+  )
+}
+```
+
+**Correct (the interactive part is its own file):**
+
+```tsx
+// app/product/[id]/product-view.tsx (Server Component)
+import { AddToCart } from './add-to-cart'
+import { Reviews } from './reviews'
+
+export function ProductView({ product }: { product: Product }) {
+  return (
+    <>
+      <h1>{product.name}</h1>
+      <p>{product.description}</p>
+      <Reviews reviews={product.reviews} />
+      <AddToCart productId={product.id} />
+    </>
   )
 }
 
-// components/AddToCartButton.tsx
+// app/product/[id]/add-to-cart.tsx
 'use client'
 
 import { useState } from 'react'
 
-export function AddToCartButton({ productId }: { productId: string }) {
+export function AddToCart({ productId }: { productId: string }) {
   const [quantity, setQuantity] = useState(1)
 
   return (
-    <div>
-      <input value={quantity} onChange={e => setQuantity(+e.target.value)} />
-      <button onClick={() => addToCart(productId, quantity)}>Add to Cart</button>
-    </div>
+    <>
+      <input type="number" value={quantity} onChange={(e) => setQuantity(e.target.valueAsNumber)} />
+      <button onClick={() => addToCart(productId, quantity)}>Add to cart</button>
+    </>
   )
 }
-// Only button hydrates, rest is static HTML
 ```
+
+Props that cross the boundary are serialized into the response. Pass `productId`, not the whole `product`.
+
+When a Client Component must wrap static content, pass that content as `children` (see [client-children-pattern](client-children-pattern.md)).
+
+Reference: [Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)

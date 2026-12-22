@@ -1,61 +1,56 @@
 ---
 title: Use notFound() for Missing Resources
 impact: MEDIUM
-impactDescription: proper 404 handling, better SEO
+impactDescription: shows the not-found UI and keeps missing pages out of search results
 tags: route, not-found, 404, error-handling
 ---
 
 ## Use notFound() for Missing Resources
 
-Call `notFound()` when a dynamic resource doesn't exist. This renders the closest `not-found.tsx` and returns a proper 404 status code.
+Call `notFound()` when a dynamic resource does not exist. It renders the closest `not-found.tsx` and adds `<meta name="robots" content="noindex">`.
 
-**Incorrect (rendering empty state for missing data):**
+**Incorrect (search engines index an empty page):**
 
-```typescript
-// app/product/[id]/page.tsx
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+```tsx
+// app/product/[id]/product.tsx
+export async function Product({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const product = await getProduct(id)
 
-  if (!product) {
-    return <div>Product not found</div>  // Returns 200, bad for SEO
-  }
+  if (!product) return <p>Product not found</p>
 
-  return <ProductDetail product={product} />
+  return <ProductDetails product={product} />
 }
 ```
 
-**Correct (using notFound()):**
+**Correct (interrupts rendering and shows `not-found.tsx`):**
 
-```typescript
-// app/product/[id]/page.tsx
+```tsx
+// app/product/[id]/product.tsx (rendered inside <Suspense> in page.tsx)
 import { notFound } from 'next/navigation'
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export async function Product({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const product = await getProduct(id)
 
-  if (!product) {
-    notFound()  // Returns 404, renders not-found.tsx
-  }
+  if (!product) notFound() // product is defined below this line
 
-  return <ProductDetail product={product} />
+  return <ProductDetails product={product} />
 }
 
 // app/product/[id]/not-found.tsx
 export default function ProductNotFound() {
   return (
-    <div>
-      <h2>Product Not Found</h2>
-      <p>The product you're looking for doesn't exist.</p>
+    <>
+      <h2>Product not found</h2>
       <Link href="/products">Browse all products</Link>
-    </div>
+    </>
   )
 }
 ```
 
-**Benefits:**
-- Correct 404 HTTP status for SEO
-- Crawlers understand the page doesn't exist
-- Custom UI for missing resources
-- Can be nested per route segment
+**Status code:** the response is a `404` only when `notFound()` runs before the response starts. With Cache Components a request-time check runs after the shell is sent, so the status is `200` with `noindex`, even with `instant = false`. A page prerendered through `generateStaticParams` returns a real `404`; for a value it does not list, the first visit still gets `200` and later visits `404`. If clients need the status in other cases, check in `proxy.ts` with a fast lookup or return it from a Route Handler.
+
+`notFound()` throws, so a surrounding `try/catch` swallows it. Call `unstable_rethrow(error)` first in the `catch` block.
+
+Reference: [notFound](https://nextjs.org/docs/app/api-reference/functions/not-found) · [Status codes](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes)

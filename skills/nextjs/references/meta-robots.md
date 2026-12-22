@@ -1,68 +1,55 @@
 ---
 title: Configure Robots for Crawl Control
 impact: MEDIUM
-impactDescription: prevents indexing of private pages
+impactDescription: keeps pages out of search results with the directive that crawlers can read
 tags: meta, robots, seo, crawling
 ---
 
 ## Configure Robots for Crawl Control
 
-Use `robots.ts` and per-page robots metadata to control which pages search engines can crawl and index.
+`robots.ts` and robots metadata do different jobs:
 
-**Incorrect (no robots configuration):**
+- `robots.ts` tells crawlers which URLs not to **fetch**. A blocked URL can still appear in results when other sites link to it.
+- `robots` metadata (`noindex`) keeps a page out of the **index**. The crawler must be able to fetch the page to see it.
 
-```typescript
-// No robots.ts
-// Search engines may index admin pages, staging URLs, etc.
+Neither one protects data. Private pages need authentication.
+
+**Incorrect (the block hides the `noindex`, so the URL can still be listed):**
+
+```ts
+// app/robots.ts
+export default function robots(): MetadataRoute.Robots {
+  return { rules: { userAgent: '*', disallow: '/account/' } }
+}
+
+// app/account/page.tsx
+export const metadata: Metadata = {
+  robots: { index: false },
+}
 ```
 
-**Correct (robots.ts for global rules):**
+**Correct (`noindex` on a page that crawlers may fetch):**
 
-```typescript
+```ts
+// app/account/layout.tsx
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
+
 // app/robots.ts
 import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: ['/admin/', '/api/', '/dashboard/']
-      }
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`
+    // Only URLs that waste crawl time and have no page to index
+    rules: { userAgent: '*', disallow: ['/api/', '/search'] },
+    sitemap: 'https://example.com/sitemap.xml',
   }
 }
 ```
 
-**Per-page robots metadata:**
+To keep a preview or staging deployment out of search results, send `X-Robots-Tag: noindex` for all its paths from `headers()` in `next.config.ts`, or put it behind authentication.
 
-```typescript
-// app/dashboard/page.tsx
-import type { Metadata } from 'next'
-
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-    googleBot: {
-      index: false,
-      follow: false
-    }
-  }
-}
-
-export default function DashboardPage() {
-  // Private dashboard content
-}
-```
-
-**Common patterns:**
-- `index: false` - Don't show in search results
-- `follow: false` - Don't follow links on this page
-- `nocache` - Don't cache this page
-- `noarchive` - Don't show cached version in results
+Reference: [robots.txt](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots) · [Google: block indexing](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
