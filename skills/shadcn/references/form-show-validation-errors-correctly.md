@@ -1,58 +1,42 @@
 ---
 title: Show Validation Errors at Appropriate Times
-impact: HIGH
-impactDescription: improves user experience and reduces frustration
+impact: MEDIUM-HIGH
+impactDescription: no error while the user still types, and no error after the user corrected it
 tags: form, validation, errors, ux, timing
 ---
 
 ## Show Validation Errors at Appropriate Times
 
-Show validation errors on blur or submit, not on every keystroke. Immediate validation frustrates users typing valid input.
+Show the first error when the user submits or leaves the field, and remove it as soon as the value is correct. React Hook Form does this by default: `mode: "onSubmit"` validates on submit, and then `reValidateMode: "onChange"` validates on each change.
 
-**Incorrect (errors shown while typing):**
-
-```tsx
-const form = useForm<FormValues>({
-  resolver: zodResolver(schema),
-  mode: "onChange", // Validates on every keystroke
-})
-
-// User types "t" - sees "Email must be valid" immediately
-// User types "te" - still sees error
-// User types "test@" - still sees error
-// Frustrating experience during normal typing
-```
-
-**Correct (errors shown on blur or submit):**
+**Incorrect ("Invalid email" appears after the first letter):**
 
 ```tsx
 const form = useForm<FormValues>({
   resolver: zodResolver(schema),
-  mode: "onBlur", // Validates when field loses focus
-  reValidateMode: "onChange", // Re-validates on change after first error
+  mode: "onChange",
 })
-
-// User types entire email without interruption
-// Error only shown when they leave the field
-// Once error shown, it updates as they fix it
 ```
 
-**Alternative (validate on submit only):**
+**Correct (the default: validate on submit, then on each change):**
 
 ```tsx
 const form = useForm<FormValues>({
   resolver: zodResolver(schema),
-  mode: "onSubmit", // Only validates on form submission
 })
-
-// Good for short forms where user submits quickly
-// Shows all errors at once after submit attempt
 ```
 
-**Validation mode guidelines:**
-- `onBlur` - Recommended for most forms
-- `onChange` - Only for real-time feedback (passwords)
-- `onSubmit` - Short forms or wizards
-- `reValidateMode: "onChange"` - Always pair with onBlur for instant feedback during correction
+**Correct (long form: the first error when the user leaves the field):**
 
-Reference: [React Hook Form Validation](https://react-hook-form.com/docs/useform#mode)
+```tsx
+const form = useForm<FormValues>({
+  resolver: zodResolver(schema),
+  mode: "onTouched",
+})
+```
+
+Do not use `mode: "onBlur"` for this. Before the first submit it validates only on blur, so the error stays visible while the user corrects the value. `reValidateMode` does not help, because it applies only after a submit.
+
+Show the error next to the control: `data-invalid` on `Field`, `aria-invalid` on the control, and `FieldError` below it (see `form-use-react-hook-form-integration`).
+
+Reference: [React Hook Form mode](https://react-hook-form.com/docs/useform#mode)

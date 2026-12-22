@@ -1,64 +1,44 @@
 ---
 title: Maintain Focus Management in Modals
 impact: CRITICAL
-impactDescription: prevents 100% keyboard user navigation failure
+impactDescription: keeps keyboard users inside the open modal and returns them to where they were
 tags: ally, focus, modals, keyboard, dialog
 ---
 
 ## Maintain Focus Management in Modals
 
-Radix Dialog/Sheet components trap focus within the modal and return focus on close. Custom modal implementations must replicate this behavior for keyboard accessibility.
+`Dialog`, `AlertDialog`, `Sheet` and `Drawer` move the focus into the content, keep Tab inside it, close on Escape, and give the focus back when they close. A modal built from `div`s does none of this.
 
-**Incorrect (focus escapes modal):**
+**Incorrect (Tab reaches the page behind, Escape does nothing, the focus stays outside):**
 
 ```tsx
-function CustomModal({
-  open,
-  onClose,
-  children,
-}: {
-  open: boolean
-  onClose: () => void
-  children: React.ReactNode
-}) {
+function EditModal({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
   if (!open) return null
 
   return (
     <div className="fixed inset-0 bg-black/50" onClick={onClose}>
-      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-lg">
+      <div className="fixed top-1/2 left-1/2 -translate-1/2 rounded-lg bg-background p-6">
         <button onClick={onClose}>Close</button>
         {children}
-        {/* Tab key can focus elements behind modal */}
-        {/* Escape key doesn't close modal */}
-        {/* Focus not moved to modal on open */}
       </div>
     </div>
   )
 }
 ```
 
-**Correct (using shadcn/ui Dialog):**
+**Correct (the primitive manages the focus):**
 
 ```tsx
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-function CustomModal({
-  open,
-  onOpenChange,
-  title,
-  children,
-}: {
+interface EditModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   children: React.ReactNode
-}) {
+}
+
+function EditModal({ open, onOpenChange, title, children }: EditModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -66,19 +46,12 @@ function CustomModal({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {children}
-        {/* Focus trapped within DialogContent */}
-        {/* Escape key closes modal automatically */}
-        {/* Focus returns to trigger on close */}
       </DialogContent>
     </Dialog>
   )
 }
 ```
 
-**Focus management behaviors:**
-- Focus moves to first focusable element on open
-- Tab cycles through modal content only
-- Shift+Tab cycles backwards
-- Escape closes and returns focus to trigger
+The focus starts on the first focusable element and returns to the element that opened the modal, also without a `DialogTrigger`. To choose another element, use `initialFocus` and `finalFocus` on the Base UI content, or `onOpenAutoFocus` and `onCloseAutoFocus` on the Radix content.
 
-Reference: [WAI-ARIA Dialog Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+Reference: [WAI-ARIA dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)

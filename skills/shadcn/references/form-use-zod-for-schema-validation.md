@@ -1,118 +1,69 @@
 ---
 title: Use Zod for Schema Validation
 impact: HIGH
-impactDescription: eliminates runtime type errors with full TS inference
+impactDescription: one schema gives the validation, the messages and the TypeScript types
 tags: form, zod, validation, typescript, schema
 ---
 
 ## Use Zod for Schema Validation
 
-Define form schemas with Zod 4 for type-safe validation. Zod integrates with React Hook Form via `@hookform/resolvers` and provides TypeScript type inference. Render each field with `Controller` and shadcn's `Field` components so schema errors reach the UI.
+Define the form in a Zod schema and pass it to `zodResolver`. When the schema changes a type, for example `string` to `number`, the form holds the input type and `onSubmit` receives the output type.
 
-**Incorrect (manual validation without schema):**
+**Incorrect (no types, and the checks run only after a submit that React Hook Form considers valid):**
 
 ```tsx
 function RegistrationForm() {
   const form = useForm()
 
   const onSubmit = (data: any) => {
-    // Manual validation - no type safety
-    if (!data.email || !data.email.includes("@")) {
-      form.setError("email", { message: "Invalid email" })
-      return
-    }
-    if (!data.age || data.age < 18) {
-      form.setError("age", { message: "Must be 18 or older" })
-      return
-    }
-    // data is typed as 'any' - no autocomplete
+    if (!data.email?.includes("@")) form.setError("email", { message: "Invalid email" })
+    if (data.age < 18) form.setError("age", { message: "Must be 18 or older" })
   }
 
   return <form onSubmit={form.handleSubmit(onSubmit)}>{/* ... */}</form>
 }
 ```
 
-**Correct (Zod schema with type inference):**
+**Correct (schema, resolver, input and output types):**
 
 ```tsx
-import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 
 const registrationSchema = z.object({
-  // Top-level format validators: z.email(), z.url()
-  email: z.email({ error: "Please enter a valid email" }),
-  username: z
-    .string()
-    .min(3, { error: "Username must be at least 3 characters" })
-    .max(20, { error: "Username must be at most 20 characters" })
-    .regex(/^[a-zA-Z0-9_]+$/, { error: "Only letters, numbers, and underscores" }),
-  age: z.coerce
-    .number<string>({ error: "Enter your age" })
-    .min(18, { error: "You must be at least 18 years old" })
-    .max(120, { error: "Please enter a valid age" }),
-  website: z.url({ error: "Please enter a valid URL" }).optional().or(z.literal("")),
+  email: z.email({ error: "Enter a valid email address" }),
+  // An empty input is "", which coerces to 0 and fails min()
+  age: z.coerce.number<string>({ error: "Enter a number" }).min(18, { error: "You must be 18 or older" }),
+  website: z.url({ error: "Enter a full URL" }).or(z.literal("")),
 })
 
-type RegistrationInput = z.input<typeof registrationSchema>
-type RegistrationValues = z.output<typeof registrationSchema>
-// Output: { email: string; username: string; age: number; website?: string }
+type RegistrationInput = z.input<typeof registrationSchema> // age: string
+type RegistrationValues = z.output<typeof registrationSchema> // age: number
 
 function RegistrationForm() {
   const form = useForm<RegistrationInput, unknown, RegistrationValues>({
     resolver: zodResolver(registrationSchema),
-    defaultValues: {
-      email: "",
-      username: "",
-      age: "",
-      website: "",
-    },
+    defaultValues: { email: "", age: "", website: "" },
   })
 
-  const onSubmit = (data: RegistrationValues) => {
-    // data is fully typed with validation passed
-    console.log(data.age) // number, coerced from the input string
-  }
+  const onSubmit = (data: RegistrationValues) => registerUser(data)
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
-        <Controller
-          name="email"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-              <Input
-                {...field}
-                id={field.name}
-                type="email"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
         <Controller
           name="age"
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Age</FieldLabel>
-              <Input
-                {...field}
-                id={field.name}
-                type="number"
-                aria-invalid={fieldState.invalid}
-              />
+              <Input {...field} id={field.name} inputMode="numeric" aria-invalid={fieldState.invalid} />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}
         />
-        {/* username and website follow the same Controller + Field shape */}
+        {/* email and website follow the same shape */}
         <Button type="submit">Register</Button>
       </FieldGroup>
     </form>
@@ -120,10 +71,6 @@ function RegistrationForm() {
 }
 ```
 
-**Common Zod patterns:**
-- `z.coerce.number()` - Converts string input to number
-- `.optional().or(z.literal(""))` - Allow empty string for optional fields
-- `.refine(fn, { error: "..." })` - Custom validation logic
-- `.transform()` - Transform values after validation
+Validate again on the server with the same schema: a client check protects nobody.
 
-Reference: [Zod Documentation](https://zod.dev/)
+Reference: [shadcn/ui - React Hook Form](https://ui.shadcn.com/docs/forms/react-hook-form) · [Zod](https://zod.dev/api)

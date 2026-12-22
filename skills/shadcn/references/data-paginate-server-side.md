@@ -1,108 +1,78 @@
 ---
 title: Paginate Large Datasets Server-Side
 impact: MEDIUM-HIGH
-impactDescription: reduces initial payload for large datasets
+impactDescription: loads one page instead of the full collection
 tags: data, pagination, server-side, api, performance
 ---
 
 ## Paginate Large Datasets Server-Side
 
-Use server-side pagination when loading and rendering the full dataset would exceed the product's payload, latency, memory, or freshness budget. Small bounded datasets can remain client-side; do not use an arbitrary item-count threshold.
+When the full collection is too large to load, let the server return one page and the total row count. Set `manualPagination` so that TanStack Table does not slice the rows again, and put the page into the query key. A small, bounded collection can stay client-side.
 
-**Incorrect (client-side pagination):**
+**Incorrect (loads every product to show ten):**
 
 ```tsx
-function ProductTable() {
-  const { data: products } = useQuery({
-    queryKey: ['products'],
-    queryFn: () => fetch('/api/products').then((response) => response.json()),
-  })
-  // Fetches the full collection on mount.
+const features = tableFeatures({
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+})
 
-  const [page, setPage] = useState(0)
-  const pageSize = 10
-  const paginatedProducts = products?.slice(page * pageSize, (page + 1) * pageSize)
+function ProductTable({ columns }: { columns: ColumnDef<typeof features, Product>[] }) {
+  const { data = [] } = useQuery({ queryKey: ["products"], queryFn: fetchAllProducts })
+  const table = useTable({ features, data, columns })
 
-  return (
-    <>
-      <Table>{/* render paginatedProducts */}</Table>
-      <Pagination>{/* ... */}</Pagination>
-    </>
-  )
+  return <ProductRows rows={table.getRowModel().rows.map((row) => row.original)} />
 }
 ```
 
-**Correct (server-side pagination):**
+**Correct (one page per request, the server counts the rows):**
 
 ```tsx
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { rowPaginationFeature, tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table"
 
-function ProductTable() {
+const features = tableFeatures({ rowPaginationFeature })
+const noProducts: Product[] = [] // A stable reference while the first page loads
+
+function ProductTable({ columns }: { columns: ColumnDef<typeof features, Product>[] }) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
-  const { data } = useQuery({
-    queryKey: ['products', pagination],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/products?page=${pagination.pageIndex}&limit=${pagination.pageSize}`
-      )
-      if (!response.ok) throw new Error('Failed to load products')
-      return response.json()
-    },
-    placeholderData: keepPreviousData,
+  const { data, error } = useQuery({
+    queryKey: ["products", pagination],
+    queryFn: () => fetchProductPage(pagination), // { rows, rowCount }
+    placeholderData: keepPreviousData, // Keep the old page on screen until the next one arrives
   })
 
-  const table = useReactTable({
-    data: data?.products ?? [],
+  const table = useTable({
+    features,
     columns,
-    pageCount: data?.totalPages ?? -1,
+    data: data?.rows ?? noProducts,
+    rowCount: data?.rowCount ?? 0,
+    manualPagination: true,
     state: { pagination },
     onPaginationChange: setPagination,
-    manualPagination: true, // Tell TanStack Table pagination is server-side
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (
     <>
-      <Table>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <div className="flex items-center justify-between py-4">
-        <p className="text-sm text-muted-foreground">
-          Page {pagination.pageIndex + 1} of {data?.totalPages}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            Next
-          </Button>
-        </div>
+      {error && <p role="alert">The products could not be loaded.</p>}
+      <ProductRows rows={table.getRowModel().rows.map((row) => row.original)} />
+      <div className="flex items-center justify-end gap-2 py-4">
+        <span className="text-sm text-muted-foreground">
+          Page {pagination.pageIndex + 1} of {table.getPageCount()}
+        </span>
+        <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+          Previous
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+          Next
+        </Button>
       </div>
     </>
   )
 }
 ```
 
-Reference: [TanStack Table pagination](https://tanstack.com/table/v8/docs/guide/pagination)
+When the server pages, it must also sort and filter. Put both into the query key, and go back to the first page when they change.
+
+Reference: [TanStack Table pagination](https://tanstack.com/table/latest/docs/framework/react/guide/pagination)

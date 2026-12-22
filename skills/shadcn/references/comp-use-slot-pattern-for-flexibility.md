@@ -1,118 +1,54 @@
 ---
-title: Use Slot Pattern for Flexible Content Areas
+title: Let Your Components Render as Another Element
 impact: MEDIUM
-impactDescription: enables custom content injection without prop explosion
-tags: comp, slot, composition, flexibility, children
+impactDescription: one styled component for a span, a link or a button
+tags: comp, slot, asChild, render, composition
 ---
 
-## Use Slot Pattern for Flexible Content Areas
+## Let Your Components Render as Another Element
 
-For components with multiple content areas (header, footer, actions), use named slot patterns instead of render props or excessive boolean props.
+When callers need your component as a link or a button, do not add an `href` prop or a second component. Use the same mechanism as the project's shadcn/ui components: `Slot` with `asChild` for Radix, `useRender` with `render` for Base UI. Both merge the class names, props and refs into the caller's element.
 
-**Incorrect (render props and booleans):**
+**Incorrect (each new element needs a branch, and the props of the link are lost):**
 
 ```tsx
-interface NotificationProps {
-  title: string
-  message: string
-  showIcon?: boolean
-  icon?: React.ReactNode
-  showDismiss?: boolean
-  onDismiss?: () => void
-  showAction?: boolean
-  actionLabel?: string
-  onAction?: () => void
-  renderFooter?: () => React.ReactNode
-}
-
-function Notification({
-  title,
-  message,
-  showIcon,
-  icon,
-  showDismiss,
-  onDismiss,
-  showAction,
-  actionLabel,
-  onAction,
-  renderFooter,
-}: NotificationProps) {
-  // Props explosion - hard to extend, confusing API
-  return (
-    <div className="rounded-lg border p-4">
-      {showIcon && icon}
-      <div>
-        <h4>{title}</h4>
-        <p>{message}</p>
-      </div>
-      {showDismiss && <button onClick={onDismiss}>×</button>}
-      {showAction && <button onClick={onAction}>{actionLabel}</button>}
-      {renderFooter?.()}
-    </div>
-  )
+function Tag({ href, className, children }: { href?: string; className?: string; children: React.ReactNode }) {
+  const classes = cn("rounded-md bg-muted px-2 py-1 text-sm", className)
+  if (href) return <a href={href} className={classes}>{children}</a>
+  return <span className={classes}>{children}</span>
 }
 ```
 
-**Correct (slot-based composition):**
+**Correct (Base UI):**
 
 ```tsx
-interface NotificationProps {
-  children: React.ReactNode
-  className?: string
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+
+function Tag({ className, render, ...props }: useRender.ComponentProps<"span">) {
+  return useRender({
+    defaultTagName: "span",
+    props: mergeProps<"span">({ className: cn("rounded-md bg-muted px-2 py-1 text-sm", className) }, props),
+    render,
+  })
 }
 
-function Notification({ children, className }: NotificationProps) {
-  return (
-    <div className={cn("rounded-lg border p-4", className)}>
-      {children}
-    </div>
-  )
-}
-
-function NotificationIcon({ children }: { children: React.ReactNode }) {
-  return <div className="shrink-0">{children}</div>
-}
-
-function NotificationContent({ children }: { children: React.ReactNode }) {
-  return <div className="flex-1 ml-3">{children}</div>
-}
-
-function NotificationTitle({ children }: { children: React.ReactNode }) {
-  return <h4 className="font-medium">{children}</h4>
-}
-
-function NotificationDescription({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground mt-1">{children}</p>
-}
-
-function NotificationActions({ children }: { children: React.ReactNode }) {
-  return <div className="flex gap-2 mt-3">{children}</div>
-}
-
-function NotificationDismiss({ onDismiss }: { onDismiss: () => void }) {
-  return (
-    <Button variant="ghost" size="icon" onClick={onDismiss} className="absolute top-2 right-2">
-      <X className="h-4 w-4" />
-      <span className="sr-only">Dismiss</span>
-    </Button>
-  )
-}
-
-// Usage - compose exactly what you need
-<Notification className="relative">
-  <NotificationIcon>
-    <CheckCircle className="h-5 w-5 text-green-500" />
-  </NotificationIcon>
-  <NotificationContent>
-    <NotificationTitle>Success!</NotificationTitle>
-    <NotificationDescription>Your changes have been saved.</NotificationDescription>
-    <NotificationActions>
-      <Button size="sm">View</Button>
-      <Button size="sm" variant="outline">Undo</Button>
-    </NotificationActions>
-  </NotificationContent>
-  <NotificationDismiss onDismiss={() => setVisible(false)} />
-</Notification>
+<Tag render={<Link href="/tags/react" />}>React</Tag>
 ```
 
-Reference: [Composition vs Inheritance](https://react.dev/learn/passing-props-to-a-component)
+**Correct (Radix):**
+
+```tsx
+import { Slot } from "radix-ui"
+
+function Tag({ className, asChild = false, ...props }: React.ComponentProps<"span"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "span"
+  return <Comp className={cn("rounded-md bg-muted px-2 py-1 text-sm", className)} {...props} />
+}
+
+<Tag asChild>
+  <Link href="/tags/react">React</Link>
+</Tag>
+```
+
+Reference: [Base UI useRender](https://base-ui.com/react/utils/use-render) · [Radix Slot](https://www.radix-ui.com/primitives/docs/utilities/slot)

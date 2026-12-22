@@ -1,48 +1,52 @@
 ---
 title: Optimize Icon Imports from Lucide
-impact: MEDIUM
-impactDescription: keeps icon code tree-shakeable without losing type declarations
+impact: LOW-MEDIUM
+impactDescription: ships only the icons that the app uses
 tags: perf, icons, lucide, tree-shaking, imports
 ---
 
 ## Optimize Icon Imports from Lucide
 
-Import icons from the package entry and let the bundler tree-shake them. Lucide ships ESM modules with no side effects, and Next.js includes `lucide-react` in its default `optimizePackageImports` list, so a named import does not ship the whole icon set.
+Import icons by name from the package entry. `lucide-react` is side-effect free, so a production build keeps only the icons that you use, and Next.js rewrites the import by default, so the dev server does not load the whole set either.
 
-**Incorrect (deep path import):**
-
-```tsx
-import Check from "lucide-react/dist/esm/icons/check"
-// Bypasses the package's type declarations: under strict/noImplicitAny this
-// resolves to `any` unless you add a local declaration file.
-```
-
-**Correct (named import):**
+**Incorrect (ships every icon to look one up by name):**
 
 ```tsx
-import { Check, X, Menu, Settings, User, Bell } from "lucide-react"
-// The bundler keeps only the icons that are used.
-```
+import { icons } from "lucide-react"
 
-**If a bundler does not tree-shake the package entry:**
-
-```js
-// next.config.js — lucide-react is optimized by default; list other icon
-// libraries that need the same treatment.
-module.exports = {
-  experimental: {
-    optimizePackageImports: ["@icon-library/core"],
-  },
+function StatusIcon({ name }: { name: keyof typeof icons }) {
+  const Icon = icons[name]
+  return <Icon />
 }
 ```
 
-For Vite, named imports from an ESM package are tree-shaken by Rollup in production; `optimizeDeps.include` only pre-bundles dependencies for dev, so it is not a tree-shaking fix.
-
-**Optional wrapper for naming consistency:**
+**Correct (named imports, icon passed as a component):**
 
 ```tsx
-// components/icons.tsx
-export { Check as CheckIcon, X as XIcon } from "lucide-react"
+import { CheckIcon, type LucideIcon } from "lucide-react"
+
+function StatusIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <Icon />
+}
+
+<StatusIcon icon={CheckIcon} />
 ```
 
-Reference: [Vercel Package Import Optimization](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+**If the dev server is slow outside Next.js,** use the documented subpath: `import Check from "lucide-react/icons/check"`. The path `lucide-react/dist/esm/icons/check` is not in the package's `exports` and does not resolve.
+
+**Another icon library in Next.js** that is not in the default list:
+
+```ts
+// next.config.ts
+import type { NextConfig } from "next"
+
+const nextConfig: NextConfig = {
+  experimental: { optimizePackageImports: ["@acme/icons"] },
+}
+
+export default nextConfig
+```
+
+Use the icon library that the project configured: read `iconLibrary` from `npx shadcn@latest info`. Inside `Button`, set `data-icon="inline-start"` or `"inline-end"` on the icon and no size or margin classes, because the component sizes it.
+
+Reference: [Next.js optimizePackageImports](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports) · [shadcn/ui Button](https://ui.shadcn.com/docs/components/button)

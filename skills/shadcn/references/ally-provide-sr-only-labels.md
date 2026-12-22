@@ -1,75 +1,51 @@
 ---
 title: Provide Screen Reader Labels for Icon Buttons
 impact: CRITICAL
-impactDescription: enables navigation for visually impaired users
+impactDescription: gives icon-only buttons a name that assistive technology can announce
 tags: ally, sr-only, screen-readers, icons, labels
 ---
 
 ## Provide Screen Reader Labels for Icon Buttons
 
-Icon-only buttons must have accessible labels. Without them, screen readers announce "button" with no context about the action.
+An icon-only button has no text, so it has no accessible name: a screen reader says only "button", and voice control cannot target it. Add an `sr-only` text or an `aria-label` that names the action.
 
-**Incorrect (icon button without accessible name):**
-
-```tsx
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-
-  return (
-    <Button
-      variant="outline"
-      size="icon"
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-    >
-      <SunIcon className="h-4 w-4 dark:hidden" />
-      <MoonIcon className="h-4 w-4 hidden dark:block" />
-      {/* Screen reader announces: "button" - no context */}
-    </Button>
-  )
-}
-```
-
-**Correct (sr-only text provides context):**
+**Incorrect (icon button without an accessible name):**
 
 ```tsx
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+import { XIcon } from "lucide-react"
 
-  return (
-    <Button
-      variant="outline"
-      size="icon"
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-    >
-      <SunIcon className="h-4 w-4 dark:hidden" />
-      <MoonIcon className="h-4 w-4 hidden dark:block" />
-      <span className="sr-only">Toggle theme</span>
-      {/* Screen reader announces: "Toggle theme, button" */}
-    </Button>
-  )
-}
-```
-
-**Alternative (using aria-label):**
-
-```tsx
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={onClose}
-      aria-label="Close dialog"
-    >
-      <XIcon className="h-4 w-4" />
+    <Button variant="ghost" size="icon" onClick={onClose}>
+      <XIcon />
     </Button>
   )
 }
 ```
 
-**Use sr-only when:**
-- The label is longer or more descriptive
-- Multiple icons need different labels in the same context
-- You want visible fallback if CSS fails
+**Correct (visually hidden text):**
 
-Reference: [Tailwind Screen Reader](https://tailwindcss.com/docs/screen-readers)
+```tsx
+import { XIcon } from "lucide-react"
+
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" onClick={onClose}>
+      <XIcon />
+      <span className="sr-only">Close</span>
+    </Button>
+  )
+}
+```
+
+**Alternative (aria-label):**
+
+```tsx
+<Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+  <XIcon />
+</Button>
+```
+
+In a list, name the object too: `aria-label={`Remove ${item.name}`}`. A `Tooltip` does not replace the label.
+
+Reference: [WCAG 2.2 name, role, value](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html) · [Tailwind sr-only](https://tailwindcss.com/docs/display#screen-reader-only)

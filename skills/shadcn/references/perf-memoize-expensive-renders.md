@@ -1,90 +1,74 @@
 ---
 title: Memoize Expensive Component Renders
-impact: MEDIUM
-impactDescription: prevents unnecessary re-renders in lists and data displays
-tags: perf, memo, useMemo, useCallback, re-renders
+impact: LOW-MEDIUM
+impactDescription: skips rows whose props did not change
+tags: perf, memo, react-compiler, re-renders, lists
 ---
 
 ## Memoize Expensive Component Renders
 
-Use `React.memo` for list items and expensive components to prevent re-renders when parent state changes but props remain the same.
+Let React Compiler memoize: it caches components, values and callbacks at build time, and you write none of it by hand. Add `memo` yourself only when the project does not use the compiler and the Profiler shows that a list re-renders slowly.
 
-**Incorrect (re-renders all rows on any change):**
+**Incorrect (each selection renders every row again):**
 
 ```tsx
-function DataTable({ data, onRowSelect }: DataTableProps) {
+function UserPicker({ users }: { users: User[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   return (
-    <Table>
-      <TableBody>
-        {data.map((row) => (
-          <TableRow key={row.id} onClick={() => onRowSelect(row.id)}>
-            {/* All 100 rows re-render when selectedId changes */}
-            <TableCell>{row.name}</TableCell>
-            <TableCell>{row.email}</TableCell>
-            <TableCell>
-              <Badge variant={row.status === "active" ? "default" : "secondary"}>
-                {row.status}
-              </Badge>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <ul>
+      {users.map((user) => (
+        <UserRow key={user.id} user={user} isSelected={user.id === selectedId} onSelect={() => setSelectedId(user.id)} />
+      ))}
+    </ul>
   )
 }
 ```
 
-**Correct (memoized row component):**
+**Correct (React Compiler, for example in Next.js; the component stays as it is):**
 
 ```tsx
-const DataTableRow = memo(function DataTableRow({
-  row,
+// next.config.ts, after: npm install -D babel-plugin-react-compiler
+import type { NextConfig } from "next"
+
+const nextConfig: NextConfig = { reactCompiler: true }
+
+export default nextConfig
+```
+
+**Correct (no compiler, slow list: `memo` with stable props):**
+
+```tsx
+const MemoUserRow = memo(function MemoUserRow({
+  user,
+  isSelected,
   onSelect,
 }: {
-  row: DataRow
+  user: User
+  isSelected: boolean
   onSelect: (id: string) => void
 }) {
   return (
-    <TableRow onClick={() => onSelect(row.id)}>
-      <TableCell>{row.name}</TableCell>
-      <TableCell>{row.email}</TableCell>
-      <TableCell>
-        <Badge variant={row.status === "active" ? "default" : "secondary"}>
-          {row.status}
-        </Badge>
-      </TableCell>
-    </TableRow>
+    <li>
+      <Button variant={isSelected ? "secondary" : "ghost"} onClick={() => onSelect(user.id)}>
+        {user.name}
+      </Button>
+    </li>
   )
 })
 
-function DataTable({ data, onRowSelect }: DataTableProps) {
+function UserPicker({ users }: { users: User[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  // Stable callback reference
-  const handleSelect = useCallback((id: string) => {
-    setSelectedId(id)
-    onRowSelect(id)
-  }, [onRowSelect])
-
   return (
-    <Table>
-      <TableBody>
-        {data.map((row) => (
-          <DataTableRow key={row.id} row={row} onSelect={handleSelect} />
-          // Only rows with changed props re-render
-        ))}
-      </TableBody>
-    </Table>
+    <ul>
+      {/* setSelectedId is stable. An inline arrow here would defeat memo */}
+      {users.map((user) => (
+        <MemoUserRow key={user.id} user={user} isSelected={user.id === selectedId} onSelect={setSelectedId} />
+      ))}
+    </ul>
   )
 }
 ```
 
-**Memoization guidelines:**
-- Use `memo` for list items rendered 10+ times
-- Use `useCallback` for handlers passed to memoized children
-- Use `useMemo` for expensive computations
-- Don't memoize everything - measure first
-
-Reference: [React memo](https://react.dev/reference/react/memo)
+Reference: [React Compiler](https://react.dev/learn/react-compiler) · [React memo](https://react.dev/reference/react/memo)

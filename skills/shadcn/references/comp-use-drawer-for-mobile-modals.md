@@ -1,128 +1,65 @@
 ---
 title: Use Drawer for Mobile Modal Interactions
-impact: MEDIUM
-impactDescription: reduces touch distance by 40-60% on mobile
+impact: LOW-MEDIUM
+impactDescription: a tall form scrolls inside the drawer instead of leaving a phone screen
 tags: comp, drawer, mobile, responsive, modal
 ---
 
 ## Use Drawer for Mobile Modal Interactions
 
-On mobile devices, use Drawer (bottom sheet) instead of Dialog for better thumb reachability. Detect device type and render the appropriate component.
+For a form or a list of choices, show a `Dialog` on a wide screen and a `Drawer` on a phone. Keep the open state above both, and share the content component. A short confirmation stays an `AlertDialog` on every screen.
 
-**Incorrect (Dialog on all devices):**
+**Incorrect (on a phone a tall form is cut off: DialogContent is centered and does not scroll):**
 
 ```tsx
-function ConfirmDelete({ onConfirm }: { onConfirm: () => void }) {
+<Dialog>
+  <DialogTrigger>Edit profile</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Edit profile</DialogTitle>
+    <ProfileForm />
+  </DialogContent>
+</Dialog>
+```
+
+**Correct (one state, two containers):**
+
+```tsx
+import { useIsMobile } from "@/hooks/use-mobile" // npx shadcn@latest add use-mobile
+
+function EditProfile() {
+  const [open, setOpen] = useState(false)
+  const isMobile = useIsMobile()
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerTrigger>Edit profile</DrawerTrigger>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Edit profile</DrawerTitle>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            <ProfileForm onSaved={() => setOpen(false)} />
+          </div>
+        </DrawerContent>
+      </Drawer>
+    )
+  }
+
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="destructive">Delete</Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger>Edit profile</DialogTrigger>
       <DialogContent>
-        {/* Center-screen dialog is hard to reach on mobile */}
         <DialogHeader>
-          <DialogTitle>Are you sure?</DialogTitle>
-          <DialogDescription>This action cannot be undone.</DialogDescription>
+          <DialogTitle>Edit profile</DialogTitle>
         </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline">Cancel</Button>
-          <Button variant="destructive" onClick={onConfirm}>Delete</Button>
-        </DialogFooter>
+        <ProfileForm onSaved={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 ```
 
-**Correct (responsive Dialog/Drawer):**
+When the width crosses the breakpoint, React unmounts one container and mounts the other, and the form loses what the user typed. Keep the form state above the switch if that matters.
 
-```tsx
-import { useMediaQuery } from "@/hooks/use-media-query"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerTrigger,
-} from "@/components/ui/drawer"
-
-function ConfirmDelete({ onConfirm }: { onConfirm: () => void }) {
-  const [open, setOpen] = useState(false)
-  const isDesktop = useMediaQuery("(min-width: 768px)")
-
-  const content = (
-    <>
-      <p className="text-muted-foreground">This action cannot be undone.</p>
-      <div className="flex gap-2 mt-4">
-        <Button variant="outline" onClick={() => setOpen(false)} className="flex-1">
-          Cancel
-        </Button>
-        <Button variant="destructive" onClick={onConfirm} className="flex-1">
-          Delete
-        </Button>
-      </div>
-    </>
-  )
-
-  if (isDesktop) {
-    return (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button variant="destructive">Delete</Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Are you sure?</DialogTitle>
-          </DialogHeader>
-          {content}
-        </DialogContent>
-      </Dialog>
-    )
-  }
-
-  return (
-    <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        <Button variant="destructive">Delete</Button>
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader>
-          <DrawerTitle>Are you sure?</DrawerTitle>
-        </DrawerHeader>
-        <div className="px-4 pb-4">{content}</div>
-      </DrawerContent>
-    </Drawer>
-  )
-}
-```
-
-**useMediaQuery hook:**
-
-```tsx
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false)
-
-  useEffect(() => {
-    const media = window.matchMedia(query)
-    setMatches(media.matches)
-    const listener = (e: MediaQueryListEvent) => setMatches(e.matches)
-    media.addEventListener("change", listener)
-    return () => media.removeEventListener("change", listener)
-  }, [query])
-
-  return matches
-}
-```
-
-Reference: [shadcn/ui Drawer](https://ui.shadcn.com/docs/components/drawer)
+Reference: [shadcn/ui responsive drawer](https://ui.shadcn.com/docs/components/base/drawer#responsive)

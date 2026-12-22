@@ -1,41 +1,43 @@
 ---
 title: Use the Current CLI for Component Lifecycle
 impact: MEDIUM-HIGH
-impactDescription: dry-run installs, namespaced registries, and agent-friendly inspection
+impactDescription: installs the files and dependencies that match the project's base and style
 tags: shadcn, cli, registry, mcp, tooling
 ---
 
 ## Use the Current CLI for Component Lifecycle
 
-The shadcn CLI (v4) is the supported path for every component lifecycle action. It resolves namespaced registries, previews changes before they land, and exposes an MCP server so agents can search and install from any registry.
+Add, inspect and update components with the shadcn CLI (v4). It reads `components.json`, picks the files for the project's primitive library and style, installs the dependencies, and shows a diff before it writes.
 
-**Incorrect (hand-copying component code):**
-
-```bash
-# Pasting a Button source from a blog post into components/ui/
-# Skips dependency resolution, theme tokens, and registry updates;
-# drifts from the checked-in component contract immediately
-```
-
-**Correct (CLI with inspection flags):**
+**Incorrect (hand-copied source: wrong base or style, missing dependencies, no upstream diff):**
 
 ```bash
-# Search and view before installing
-npx shadcn@latest search "data table"
-npx shadcn@latest view dialog
-
-# Inspect what will change before it changes
-npx shadcn@latest add data-table --dry-run
-npx shadcn@latest add data-table --diff
-
-# Install
-npx shadcn@latest add data-table
+# Pasting a Button from a blog post into components/ui/
 ```
+
+**Correct (inspect, preview, then install):**
+
+```bash
+# The base (base, radix, aria or ui-sdk), aliases, icon library and installed components
+npx shadcn@latest info
+# Docs and example URLs for that base
+npx shadcn@latest docs dialog
+
+# Find and read an item. A registry name starts with @
+npx shadcn@latest search @shadcn -q "sidebar"
+npx shadcn@latest view sidebar
+
+# See what changes, then install
+npx shadcn@latest add sidebar --dry-run
+npx shadcn@latest add sidebar --diff
+npx shadcn@latest add sidebar
+```
+
+A data table is a guide, not a registry item: install `table` and see `data-use-tanstack-table-for-complex-tables`.
 
 **Namespaced registries (`@registry/name`):**
 
 ```bash
-# Community or private registries, configured in components.json
 npx shadcn@latest add @acme/button @internal/auth-system
 ```
 
@@ -52,10 +54,11 @@ npx shadcn@latest add @acme/button @internal/auth-system
 }
 ```
 
-**Agent workflows:** the built-in MCP server (`npx shadcn@latest mcp`) lets coding agents browse, search, and install components; `shadcn preset`/`apply` applies design-system presets, `shadcn eject` inlines registry components for full ownership, and `npx shadcn@latest create` scaffolds new apps.
-
 **Notes:**
 
-- New projects default to **Base UI** primitives (July 2026); Radix remains fully supported — inspect checked-in components before choosing composition APIs.
-- GitHub registries support private repositories; dynamic search lets large registries handle search server-side.
-- Run installs on a clean branch and review the diff — installed files and dependency changes are ordinary project code.
+- New projects use **Base UI**. `init --base radix`, `aria` or `ui-sdk` selects another library, and existing projects keep theirs.
+- `npx shadcn@latest mcp` starts an MCP server that lets an agent browse and install registry items.
+- `eject` copies `shadcn/tailwind.css` into your global stylesheet and removes the `shadcn` dependency. It does not touch components: they are already your code.
+- Installed files are ordinary project code. Never pass `--overwrite` to a component with local changes; merge the `--diff`.
+
+Reference: [shadcn CLI](https://ui.shadcn.com/docs/cli)

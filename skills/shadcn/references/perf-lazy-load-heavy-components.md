@@ -1,90 +1,68 @@
 ---
 title: Lazy Load Heavy Components
 impact: MEDIUM
-impactDescription: reduces initial bundle by 30-50%
+impactDescription: the first page load does not include code that the user may never open
 tags: perf, lazy-loading, dynamic-import, code-splitting, bundle
 ---
 
 ## Lazy Load Heavy Components
 
-Use dynamic imports for heavy components (charts, editors, modals with complex content) to reduce initial bundle size and improve Time to Interactive.
+Charts, editors and maps bring large libraries. Load them with a dynamic import when the user opens them, and show a `Skeleton` of the same size while they load. Check the bundle analyzer first: a small component does not need its own request.
 
-**Incorrect (all components in initial bundle):**
+**Incorrect (the editor is in the first bundle although it is closed):**
 
 ```tsx
-import { DataChart } from "@/components/data-chart" // 150KB
-import { RichTextEditor } from "@/components/rich-text-editor" // 200KB
-import { CodeEditor } from "@/components/code-editor" // 300KB
+import { RichTextEditor } from "@/components/rich-text-editor"
 
-function Dashboard() {
-  const [showChart, setShowChart] = useState(false)
-  const [showEditor, setShowEditor] = useState(false)
+function Notes() {
+  const [isEditing, setIsEditing] = useState(false)
 
-  return (
-    <div>
-      {/* All 650KB loaded even if never used */}
-      {showChart && <DataChart data={chartData} />}
-      {showEditor && <RichTextEditor />}
-    </div>
-  )
+  return isEditing ? <RichTextEditor /> : <Button onClick={() => setIsEditing(true)}>Edit</Button>
 }
 ```
 
-**Correct (lazy loaded with Suspense):**
+**Correct (Next.js):**
 
 ```tsx
+"use client"
+
 import dynamic from "next/dynamic"
 import { Skeleton } from "@/components/ui/skeleton"
 
-const DataChart = dynamic(() => import("@/components/data-chart"), {
-  loading: () => <Skeleton className="h-[400px] w-full" />,
-})
+const RichTextEditor = dynamic(
+  () => import("@/components/rich-text-editor").then((module) => module.RichTextEditor),
+  {
+    loading: () => <Skeleton className="h-75 w-full" />,
+    ssr: false, // For browser-only libraries. Allowed only in a Client Component
+  }
+)
 
-const RichTextEditor = dynamic(() => import("@/components/rich-text-editor"), {
-  loading: () => <Skeleton className="h-[300px] w-full" />,
-  ssr: false, // Disable SSR for browser-only components
-})
+function Notes() {
+  const [isEditing, setIsEditing] = useState(false)
 
-const CodeEditor = dynamic(() => import("@/components/code-editor"), {
-  loading: () => <Skeleton className="h-[400px] w-full" />,
-  ssr: false,
-})
-
-function Dashboard() {
-  const [showChart, setShowChart] = useState(false)
-  const [showEditor, setShowEditor] = useState(false)
-
-  return (
-    <div>
-      {/* Components loaded only when rendered */}
-      {showChart && <DataChart data={chartData} />}
-      {showEditor && <RichTextEditor />}
-    </div>
-  )
+  return isEditing ? <RichTextEditor /> : <Button onClick={() => setIsEditing(true)}>Edit</Button>
 }
 ```
 
-**For React without Next.js:**
+**Correct (React without Next.js; `lazy` needs a default export):**
 
 ```tsx
 import { lazy, Suspense } from "react"
-import { Skeleton } from "@/components/ui/skeleton"
 
-const DataChart = lazy(() => import("@/components/data-chart"))
+const RichTextEditor = lazy(async () => {
+  const { RichTextEditor } = await import("@/components/rich-text-editor")
+  return { default: RichTextEditor }
+})
 
-function Dashboard() {
+function NotesEditor() {
   return (
-    <Suspense fallback={<Skeleton className="h-[400px] w-full" />}>
-      <DataChart data={chartData} />
+    <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+      <RichTextEditor />
     </Suspense>
   )
 }
 ```
 
-**When to lazy load:**
-- Components over 50KB
-- Components not visible on initial render
-- Components behind user interaction (modals, tabs)
-- Heavy third-party integrations (charts, maps, editors)
+Do not lazy load what is visible on the first screen: the user then waits for an extra request.
 
-Reference: [Next.js Dynamic Imports](https://nextjs.org/docs/pages/building-your-application/optimizing/lazy-loading)
+Reference: [Next.js lazy loading](https://nextjs.org/docs/app/guides/lazy-loading) · [React lazy](https://react.dev/reference/react/lazy)

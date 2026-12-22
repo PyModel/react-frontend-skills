@@ -1,96 +1,73 @@
 ---
 title: Handle Async Validation with Debouncing
-impact: HIGH
-impactDescription: prevents excessive API calls during validation
+impact: MEDIUM-HIGH
+impactDescription: one request per pause instead of one per keystroke, and an error that does not disappear
 tags: form, async, validation, debounce, api
 ---
 
 ## Handle Async Validation with Debouncing
 
-When validating against an API (username availability, email uniqueness), debounce the validation to prevent excessive network requests. Surface the result through `form.setError` so the field's `FieldError` shows it. `handleSubmit` replaces `formState.errors` with the resolver result, so a manual error is cleared on submit: re-run the check inside `onSubmit` and set the error again there. The debounced check is early feedback only.
+A server check such as "is this username free" has two parts: early feedback while the user types, and the real check on submit. Debounce the first one and show its result with `form.setError`. Repeat the check inside `onSubmit`, because `handleSubmit` replaces the errors with the resolver result.
 
-**Incorrect (API call on every keystroke):**
+Keep the default `mode`. With `mode: "onBlur"` or `"onTouched"` the resolver runs when the user leaves the field, finds no schema error, and removes the error that you set.
+
+**Incorrect (one request per keystroke):**
 
 ```tsx
 const schema = z.object({
   username: z.string().min(3).refine(
-    async (username) => {
-      // Called on EVERY keystroke - floods server
-      const response = await fetch(`/api/check-username?u=${username}`)
-      return response.ok
-    },
+    async (username) => (await fetch(`/api/usernames/${username}`)).ok,
     { error: "Username already taken" }
   ),
 })
 
 function UsernameForm() {
-  const form = useForm({
-    resolver: zodResolver(schema),
-    mode: "onChange", // Triggers validation constantly
-  })
+  const form = useForm({ resolver: zodResolver(schema), mode: "onChange" })
 
   return <form onSubmit={form.handleSubmit(onSubmit)}>{/* ... */}</form>
 }
 ```
 
-**Correct (debounced async validation):**
+**Correct (debounced feedback, authoritative check on submit):**
 
 ```tsx
-import { useRef, useState } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { Controller, useForm } from "react-hook-form"
 import { useDebouncedCallback } from "use-debounce"
-import { Loader2 } from "lucide-react"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { z } from "zod"
 
-const baseSchema = z.object({
-  username: z.string().min(3, { error: "Username must be at least 3 characters" }),
+const schema = z.object({
+  username: z.string().min(3, { error: "Use at least 3 characters" }),
 })
+type FormValues = z.infer<typeof schema>
 
-type FormValues = z.infer<typeof baseSchema>
-
-async function isUsernameAvailable(username: string) {
-  const response = await fetch(`/api/check-username?u=${encodeURIComponent(username)}`)
-  return response.ok
-}
-
-const takenError = { type: "server", message: "Username already taken" } as const
+const takenError = { type: "server", message: "Username already taken" }
 
 function UsernameForm() {
   const [isChecking, setIsChecking] = useState(false)
-  const latest = useRef("")
+  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { username: "" } })
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(baseSchema),
-    defaultValues: { username: "" },
-    mode: "onBlur",
-  })
-
-  // Early feedback only: submit re-checks below.
   const checkUsername = useDebouncedCallback(async (username: string) => {
-    if (username.length < 3) return
-
+    if (!schema.shape.username.safeParse(username).success) return
     setIsChecking(true)
     try {
       const available = await isUsernameAvailable(username)
-      // Stale-response guard: ignore a result for a value no longer in the input.
-      if (username !== latest.current) return
-      if (available) form.clearErrors("username")
-      else form.setError("username", takenError)
+      // Ignore an answer for a value that is no longer in the input
+      if (!available && form.getValues("username") === username) form.setError("username", takenError)
+    } catch {
+      // Early feedback only: the submit checks again
     } finally {
       setIsChecking(false)
     }
-  }, 500) // 500ms debounce
+  }, 500)
 
   async function onSubmit(values: FormValues) {
-    // handleSubmit wipes manual errors, so check again here.
     if (!(await isUsernameAvailable(values.username))) {
       form.setError("username", takenError)
       return
     }
-    await fetch("/api/users", { method: "POST", body: JSON.stringify(values) })
+    await createAccount(values)
   }
 
   return (
@@ -101,21 +78,23 @@ function UsernameForm() {
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Username</FieldLabel>
-            <div className="relative">
-              <Input
+            <InputGroup>
+              <InputGroupInput
                 {...field}
                 id={field.name}
                 aria-invalid={fieldState.invalid}
-                onChange={(e) => {
-                  field.onChange(e)
-                  latest.current = e.target.value
-                  checkUsername(e.target.value)
+                onChange={(event) => {
+                  form.clearErrors("username")
+                  field.onChange(event)
+                  void checkUsername(event.target.value)
                 }}
               />
               {isChecking && (
-                <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin" />
+                <InputGroupAddon align="inline-end">
+                  <Spinner />
+                </InputGroupAddon>
               )}
-            </div>
+            </InputGroup>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
           </Field>
         )}
@@ -125,4 +104,6 @@ function UsernameForm() {
 }
 ```
 
-Reference: [use-debounce](https://github.com/xnimorz/use-debounce)
+The server must still enforce uniqueness: another user can take the name between the check and the insert.
+
+Reference: [setError](https://react-hook-form.com/docs/useform/seterror) · [use-debounce](https://github.com/xnimorz/use-debounce)

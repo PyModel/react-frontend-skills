@@ -1,62 +1,38 @@
 ---
 title: Use cn() for Safe Class Merging
-impact: CRITICAL
-impactDescription: prevents Tailwind class conflicts
+impact: HIGH
+impactDescription: lets a caller's className override the component's classes
 tags: arch, cn, tailwind-merge, className, utilities
 ---
 
 ## Use cn() for Safe Class Merging
 
-Always use the `cn()` utility (which wraps `clsx` and `tailwind-merge`) when combining classes. Direct string concatenation causes Tailwind class conflicts where later classes don't override earlier ones.
+Join classes with `cn()`. When two utilities set the same property, the order in the generated stylesheet decides, not the order in `className`. `cn()` removes the earlier of two conflicting utilities, so the last one wins.
 
-**Incorrect (string concatenation causes conflicts):**
+**Incorrect (`p-2` from the caller loses to `p-6`, and a missing className prints "undefined"):**
 
 ```tsx
-interface CardProps {
-  className?: string
-  variant?: "default" | "highlighted"
+function Panel({ className, ...props }: React.ComponentProps<"div">) {
+  return <div className={`rounded-lg border bg-card p-6 ${className}`} {...props} />
 }
 
-function Card({ className, variant }: CardProps) {
-  const baseClasses = "rounded-lg border bg-card p-6"
-  const variantClasses = variant === "highlighted" ? "bg-primary" : ""
-
-  return (
-    <div className={`${baseClasses} ${variantClasses} ${className}`}>
-      {/* bg-card and bg-primary both in class string - unpredictable result */}
-    </div>
-  )
-}
+<Panel className="p-2" />
 ```
 
-**Correct (cn() handles conflicts intelligently):**
+**Correct (the last conflicting class wins):**
 
 ```tsx
 import { cn } from "@/lib/utils"
 
-interface CardProps {
-  className?: string
-  variant?: "default" | "highlighted"
+function Panel({ className, ...props }: React.ComponentProps<"div">) {
+  return <div className={cn("rounded-lg border bg-card p-6", className)} {...props} />
 }
 
-function Card({ className, variant }: CardProps) {
-  return (
-    <div
-      className={cn(
-        "rounded-lg border bg-card p-6",
-        variant === "highlighted" && "bg-primary text-primary-foreground",
-        className
-      )}
-    >
-      {/* tailwind-merge ensures bg-primary overrides bg-card */}
-    </div>
-  )
-}
+<Panel className="p-2" /> // rounded-lg border bg-card p-2
 ```
 
-**How cn() works:**
-1. `clsx` handles conditional classes and arrays
-2. `tailwind-merge` resolves conflicts (last wins for same property)
-3. User's `className` prop always takes precedence (passed last)
+- Pass `className` last, so the caller wins.
+- Pass conditions as arguments: `cn("bg-card", isActive && "bg-primary text-primary-foreground")`.
+- `init` generates `lib/utils.ts` as a re-export of the `cn` package, and new registry components import `{ cn } from "cn"` directly. Both are the same function. Do not write a second helper from `clsx` and `tailwind-merge`.
 
-Reference: [shadcn/ui Utilities](https://ui.shadcn.com/docs/installation/manual)
+Reference: [cn](https://ui.shadcn.com/docs/changelog/2026-09-cn)

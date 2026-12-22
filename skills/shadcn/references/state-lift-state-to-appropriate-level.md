@@ -1,103 +1,69 @@
 ---
 title: Lift State to the Appropriate Level
 impact: LOW-MEDIUM
-impactDescription: prevents prop drilling and enables component communication
+impactDescription: siblings show the same value instead of their own copies
 tags: state, lifting, props, context, composition
 ---
 
 ## Lift State to the Appropriate Level
 
-Lift shared state to the lowest common ancestor of components that need it. Don't lift higher than necessary (causes unnecessary re-renders) or leave too low (causes prop drilling).
+When two components must agree on a value, move it to their closest common parent and pass it down. Do not lift it higher than that: every component between the state and its users then renders with each change.
 
-**Incorrect (state too low, prop drilling):**
+**Incorrect (the details cannot see which image is selected):**
 
 ```tsx
-function ProductPage() {
+function ProductPage({ images }: { images: ProductImage[] }) {
   return (
-    <div className="grid grid-cols-2 gap-8">
-      <ProductGallery />
-      <ProductDetails />
+    <div className="grid gap-8 md:grid-cols-2">
+      <Gallery images={images} />
+      <ImageDetails image={images[0]} />
     </div>
   )
 }
 
-function ProductGallery() {
-  const [selectedImage, setSelectedImage] = useState(0)
-  // selectedImage needed by ProductDetails for zoom feature
-  // but state is isolated in ProductGallery
-}
-
-function ProductDetails() {
-  // No way to access selectedImage without prop drilling
+function Gallery({ images }: { images: ProductImage[] }) {
+  const [selectedId, setSelectedId] = useState(images[0]?.id)
+  return <Thumbnails images={images} selectedId={selectedId} onSelect={setSelectedId} />
 }
 ```
 
-**Correct (state at common ancestor):**
+**Correct (the parent owns the selection):**
 
 ```tsx
-function ProductPage() {
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0)
+function ProductPage({ images }: { images: ProductImage[] }) {
+  const [selectedId, setSelectedId] = useState(images[0]?.id)
+  const selected = images.find((image) => image.id === selectedId)
 
   return (
-    <div className="grid grid-cols-2 gap-8">
-      <ProductGallery
-        selectedIndex={selectedImageIndex}
-        onSelectImage={setSelectedImageIndex}
-      />
-      <ProductDetails selectedImageIndex={selectedImageIndex} />
+    <div className="grid gap-8 md:grid-cols-2">
+      <Thumbnails images={images} selectedId={selectedId} onSelect={setSelectedId} />
+      <ImageDetails image={selected} />
     </div>
   )
 }
 
-function ProductGallery({
-  selectedIndex,
-  onSelectImage,
-}: {
-  selectedIndex: number
-  onSelectImage: (index: number) => void
+function Thumbnails({ images, selectedId, onSelect }: {
+  images: ProductImage[]
+  selectedId: string | undefined
+  onSelect: (id: string) => void
 }) {
   return (
-    <div className="space-y-4">
-      <div className="aspect-square">
-        <img src={images[selectedIndex].src} alt="" />
-      </div>
-      <div className="flex gap-2">
-        {images.map((image, index) => (
-          <Button
-            key={image.id}
-            variant={index === selectedIndex ? "default" : "outline"}
-            onClick={() => onSelectImage(index)}
-          >
-            <img src={image.thumbnail} alt="" className="h-12 w-12" />
-          </Button>
-        ))}
-      </div>
+    <div className="flex gap-2">
+      {images.map((image) => (
+        <Button
+          key={image.id}
+          variant={image.id === selectedId ? "secondary" : "ghost"}
+          aria-pressed={image.id === selectedId}
+          onClick={() => onSelect(image.id)}
+        >
+          <img src={image.thumbnail} alt={image.alt} className="size-12" />
+        </Button>
+      ))}
     </div>
   )
 }
 ```
 
-**When to use Context instead:**
+If many layers only pass the props on, first pass JSX as `children`. Use a context when that is not enough.
 
-```tsx
-// When prop drilling goes beyond 2-3 levels
-const SelectedImageContext = createContext<{
-  selectedIndex: number
-  setSelectedIndex: (index: number) => void
-} | null>(null)
-
-function ProductPage() {
-  const [selectedIndex, setSelectedIndex] = useState(0)
-
-  return (
-    <SelectedImageContext.Provider value={{ selectedIndex, setSelectedIndex }}>
-      <div className="grid grid-cols-2 gap-8">
-        <ProductGallery />
-        <ProductDetails />
-      </div>
-    </SelectedImageContext.Provider>
-  )
-}
-```
-
-Reference: [Lifting State Up](https://react.dev/learn/sharing-state-between-components)
+Reference: [React - sharing state between components](https://react.dev/learn/sharing-state-between-components) · [Before you use context](https://react.dev/learn/passing-data-deeply-with-context#before-you-use-context)

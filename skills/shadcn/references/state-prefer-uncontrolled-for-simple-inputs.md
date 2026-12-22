@@ -1,91 +1,54 @@
 ---
 title: Prefer Uncontrolled Components for Simple Inputs
 impact: LOW-MEDIUM
-impactDescription: reduces state management overhead for simple cases
+impactDescription: no state and no render per keystroke for a value that is read once
 tags: state, uncontrolled, controlled, forms, simplicity
 ---
 
 ## Prefer Uncontrolled Components for Simple Inputs
 
-For inputs that don't need real-time value access (search forms, quick filters), use uncontrolled components with refs or form data to reduce state overhead.
+When you need a value only on submit, let the DOM hold it. Give the input a `name` and read `FormData` in the submit handler.
 
-**Incorrect (controlled state for simple search):**
+**Incorrect (state and a render per keystroke for a value that is used once):**
 
 ```tsx
-function SimpleSearch({ onSearch }: { onSearch: (query: string) => void }) {
+function SearchForm({ onSearch }: { onSearch: (query: string) => void }) {
   const [query, setQuery] = useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    onSearch(query)
-  }
-
   return (
-    <form onSubmit={handleSubmit}>
-      <Input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search..."
-      />
-      {/* Re-renders component on every keystroke */}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSearch(query)
+      }}
+    >
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search" />
       <Button type="submit">Search</Button>
     </form>
   )
 }
 ```
 
-**Correct (uncontrolled with form data):**
+**Correct (the form holds the value):**
 
 ```tsx
-function SimpleSearch({ onSearch }: { onSearch: (query: string) => void }) {
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    const query = formData.get("query") as string
-    onSearch(query)
-  }
-
+function SearchForm({ onSearch }: { onSearch: (query: string) => void }) {
   return (
-    <form onSubmit={handleSubmit}>
-      <Input name="query" placeholder="Search..." />
-      {/* No re-renders during typing */}
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const query = new FormData(event.currentTarget).get("query")
+        onSearch(String(query ?? ""))
+      }}
+    >
+      <Input name="query" type="search" aria-label="Search" />
       <Button type="submit">Search</Button>
     </form>
   )
 }
 ```
 
-**Alternative (useRef for imperative access):**
+**Use a controlled input when** the value drives other UI while the user types, such as a counter, a preview or live results. For a form with validation, use React Hook Form (see `form-use-react-hook-form-integration`).
 
-```tsx
-function QuickFilter({ onFilter }: { onFilter: (value: string) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      onFilter(inputRef.current?.value ?? "")
-    }
-  }
-
-  return (
-    <Input
-      ref={inputRef}
-      placeholder="Filter..."
-      onKeyDown={handleKeyDown}
-    />
-  )
-}
-```
-
-**Use controlled state when:**
-- You need real-time validation feedback
-- The value is used elsewhere in the UI (character count, preview)
-- You need to programmatically change the value
-- Using React Hook Form (which handles this efficiently)
-
-**Use uncontrolled when:**
-- Value only needed on submit
-- Simple forms with no real-time requirements
-- Performance is critical in large forms
-
-Reference: [React Uncontrolled Components](https://react.dev/learn/sharing-state-between-components#controlled-and-uncontrolled-components)
+Reference: [React input](https://react.dev/reference/react-dom/components/input#reading-the-input-values-when-submitting-a-form)

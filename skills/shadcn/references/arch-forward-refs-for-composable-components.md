@@ -1,81 +1,56 @@
 ---
 title: Pass Refs Through Composable Components
-impact: CRITICAL
-impactDescription: enables integration with form libraries and focus management
+impact: HIGH
+impactDescription: focus, form libraries and custom triggers need the DOM element
 tags: arch, ref, refs, composition, forms
 ---
 
 ## Pass Refs Through Composable Components
 
-Custom components wrapping shadcn/ui primitives must let a ref reach the underlying element to enable form library integration, focus management, and imperative handles. `ref` is a regular prop in React 19 — accept it and pass it through; no wrapper function is needed.
+A component that wraps a shadcn/ui component must let `ref` reach the element. React Hook Form focuses the first invalid field through it, and a popover or menu positions itself on it. `ref` is a regular prop: accept the element's props and spread them.
 
-**Incorrect (ref not passed through):**
+**Incorrect (`ref` is not a prop of SearchInput, so the parent cannot focus the input):**
 
 ```tsx
-interface SearchInputProps {
-  onSearch: (query: string) => void
+function SearchInput({ onSearch }: { onSearch: (query: string) => void }) {
+  return <Input onKeyDown={(e) => e.key === "Enter" && onSearch(e.currentTarget.value)} />
 }
 
-function SearchInput({ onSearch }: SearchInputProps) {
-  const [query, setQuery] = useState("")
-
-  return (
-    <Input
-      value={query}
-      onChange={(e) => setQuery(e.target.value)}
-      onKeyDown={(e) => e.key === "Enter" && onSearch(query)}
-    />
-  )
-}
-
-// Parent cannot focus the input
 function SearchForm() {
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    inputRef.current?.focus() // null - ref never reaches <Input>
-  }, [])
-
-  return <SearchInput ref={inputRef} onSearch={handleSearch} />
+  return (
+    <>
+      <SearchInput ref={inputRef} onSearch={handleSearch} />
+      <Button onClick={() => inputRef.current?.focus()}>Search again</Button>
+    </>
+  )
 }
 ```
 
-**Correct (accept `ref` as a prop):**
+**Correct (element props, including `ref`, reach the Input):**
 
 ```tsx
-interface SearchInputProps {
+interface SearchInputProps extends React.ComponentProps<"input"> {
   onSearch: (query: string) => void
-  ref?: React.Ref<HTMLInputElement>
 }
 
-function SearchInput({ onSearch, ref }: SearchInputProps) {
-  const [query, setQuery] = useState("")
-
-  return (
-    <Input
-      ref={ref}
-      value={query}
-      onChange={(e) => setQuery(e.target.value)}
-      onKeyDown={(e) => e.key === "Enter" && onSearch(query)}
-    />
-  )
+function SearchInput({ onSearch, ...props }: SearchInputProps) {
+  return <Input {...props} onKeyDown={(e) => e.key === "Enter" && onSearch(e.currentTarget.value)} />
 }
 
-// Parent can now focus the input
 function SearchForm() {
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    inputRef.current?.focus() // Works - ref forwarded to Input
-  }, [])
-
-  return <SearchInput ref={inputRef} onSearch={handleSearch} />
+  return (
+    <>
+      <SearchInput ref={inputRef} onSearch={handleSearch} aria-label="Search" />
+      <Button onClick={() => inputRef.current?.focus()}>Search again</Button>
+    </>
+  )
 }
 ```
 
-**Always accept a ref prop when:**
-- Wrapping form inputs (Input, Select, Textarea)
-- Creating trigger components for modals/popovers
-- Building components used with React Hook Form
+Do this for every wrapper around an input, and for every component that you pass to `asChild` or `render`.
 
-Reference: [React 19 — ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop)
+Reference: [React - ref as a prop](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop)

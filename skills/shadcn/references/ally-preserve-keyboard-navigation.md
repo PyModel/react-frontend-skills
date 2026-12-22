@@ -1,54 +1,46 @@
 ---
 title: Preserve Keyboard Navigation Patterns
 impact: CRITICAL
-impactDescription: enables non-mouse users to navigate components
+impactDescription: lets users who do not use a mouse operate every component
 tags: ally, keyboard, navigation, radix, base-ui, arrow-keys
 ---
 
 ## Preserve Keyboard Navigation Patterns
 
-Radix and Base UI components implement WAI-ARIA keyboard navigation patterns. Custom styling or structure changes must not break these patterns.
+Tabs, menus and comboboxes have keyboard behavior that users expect. The primitives implement it. Do not rebuild them from `div`s, and do not stop key events or replace the trigger element with one that cannot take focus.
 
-**Incorrect (keyboard navigation broken):**
+**Incorrect (the tabs cannot take focus, so no key reaches them):**
 
 ```tsx
-function CustomTabs({ tabs }: { tabs: TabData[] }) {
-  const [activeTab, setActiveTab] = useState(0)
+function SettingsTabs({ tabs }: { tabs: TabEntry[] }) {
+  const [active, setActive] = useState(0)
 
   return (
     <div>
       <div className="flex gap-2">
         {tabs.map((tab, index) => (
-          <div
-            key={tab.id}
-            onClick={() => setActiveTab(index)}
-            className={activeTab === index ? "border-b-2" : ""}
-          >
-            {/* div is not focusable, arrow keys don't work */}
+          <div key={tab.id} onClick={() => setActive(index)} className={cn(active === index && "border-b-2")}>
             {tab.label}
           </div>
         ))}
       </div>
-      <div>{tabs[activeTab].content}</div>
+      <div>{tabs[active]?.content}</div>
     </div>
   )
 }
 ```
 
-**Correct (shadcn/ui Tabs with full keyboard support):**
+**Correct (shadcn/ui Tabs):**
 
 ```tsx
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-function CustomTabs({ tabs }: { tabs: TabData[] }) {
+function SettingsTabs({ tabs }: { tabs: TabEntry[] }) {
   return (
-    <Tabs defaultValue={tabs[0].id}>
+    <Tabs defaultValue={tabs[0]?.id}>
       <TabsList>
         {tabs.map((tab) => (
           <TabsTrigger key={tab.id} value={tab.id}>
-            {/* Left/Right arrows navigate tabs */}
-            {/* Home/End jump to first/last tab */}
-            {/* Enter/Space selects tab */}
             {tab.label}
           </TabsTrigger>
         ))}
@@ -63,10 +55,12 @@ function CustomTabs({ tabs }: { tabs: TabData[] }) {
 }
 ```
 
-**Keyboard patterns by component:**
-- **Tabs**: Left/Right arrows, Home/End
-- **Menu/Dropdown**: Up/Down arrows, Enter to select
-- **Accordion**: Up/Down arrows, Enter to toggle
-- **Combobox**: Up/Down arrows, Enter to select, Escape to close
+**What the keys do (write tests for the base that the project uses):**
 
-Reference: [WAI-ARIA Patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)
+| Component | Keys | Difference |
+|---|---|---|
+| Tabs | Left/Right, Home/End move the focus | Radix also selects the tab. Base UI selects on Enter or Space, unless `TabsList` has `activateOnFocus` |
+| Menu | Enter opens, Up/Down move, Escape closes and returns to the trigger | None |
+| Accordion | Enter or Space toggles | Radix also moves between the headers with Up/Down |
+
+Reference: [WAI-ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)

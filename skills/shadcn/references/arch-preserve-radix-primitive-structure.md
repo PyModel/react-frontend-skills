@@ -1,45 +1,40 @@
 ---
 title: Preserve the Primitive's Compound Structure
 impact: CRITICAL
-impactDescription: maintains keyboard navigation and focus management
+impactDescription: a part outside its parent throws or loses its keyboard and ARIA behavior
 tags: arch, radix, base-ui, primitives, compound-components, structure
 ---
 
 ## Preserve the Primitive's Compound Structure
 
-shadcn/ui components wrap Radix or Base UI primitives with specific parent-child relationships. Breaking this structure disables keyboard navigation, focus trapping, and ARIA attributes.
+The parts of a shadcn/ui component share state through React context. Render each part inside its parent, and let the root decide when the content is open.
 
-**Incorrect (broken primitive hierarchy):**
+**Incorrect (DialogContent outside Dialog throws when it renders):**
 
 ```tsx
-function CustomDialog({ children }: { children: React.ReactNode }) {
+function SettingsDialog({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
-      <button onClick={() => setOpen(true)}>Open</button>
-      {open && (
-        <div className="fixed inset-0 bg-black/50">
-          <DialogContent>
-            {/* DialogContent outside Dialog - focus trap broken */}
-            {children}
-          </DialogContent>
-        </div>
-      )}
+      <Button onClick={() => setOpen(true)}>Settings</Button>
+      {open && <DialogContent>{children}</DialogContent>}
     </>
   )
 }
 ```
 
-**Correct (preserved compound component structure):**
+**Correct (the root owns the open state, and the content has a title):**
 
 ```tsx
-function CustomDialog({ children }: { children: React.ReactNode }) {
+function SettingsDialog({ children }: { children: React.ReactNode }) {
   return (
     <Dialog>
-      <DialogTrigger>Open</DialogTrigger>
+      <DialogTrigger>Settings</DialogTrigger>
       <DialogContent>
-        {/* Proper hierarchy: Dialog > DialogContent */}
+        <DialogHeader>
+          <DialogTitle>Settings</DialogTitle>
+        </DialogHeader>
         {children}
       </DialogContent>
     </Dialog>
@@ -47,9 +42,10 @@ function CustomDialog({ children }: { children: React.ReactNode }) {
 }
 ```
 
-**Required hierarchies for common components:**
-- `Dialog` → `DialogTrigger` + `DialogContent` → `DialogHeader/Footer`
-- `DropdownMenu` → `DropdownMenuTrigger` + `DropdownMenuContent` → `DropdownMenuItem`
-- `Tabs` → `TabsList` → `TabsTrigger` + `TabsContent`
+**Required structure:**
 
-Reference: [shadcn/ui Dialog](https://ui.shadcn.com/docs/components/dialog)
+- `Dialog`, `Sheet`, `Drawer`: trigger and content inside the root, and always a `*Title` in the content. Add `className="sr-only"` to hide it.
+- `Tabs`: `TabsTrigger` inside `TabsList`. `TabsContent` is a sibling of `TabsList`.
+- `Select`, `DropdownMenu`, `ContextMenu`, `Command`: items and labels inside their `*Group`. In Base UI a `DropdownMenuLabel` outside `DropdownMenuGroup` throws.
+
+Reference: [shadcn/ui Dialog](https://ui.shadcn.com/docs/components/dialog) · [Component composition](https://ui.shadcn.com/docs/changelog/2026-04-component-composition)

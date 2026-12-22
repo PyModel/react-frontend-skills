@@ -1,108 +1,68 @@
 ---
-title: Nest Dialogs with Proper Focus Management
+title: Open Dialogs from Dialogs and Menus Correctly
 impact: MEDIUM
-impactDescription: maintains focus trap hierarchy in nested modals
-tags: comp, dialog, nesting, focus, modals
+impactDescription: Escape closes one layer, and the focus returns to the control that opened it
+tags: comp, dialog, nesting, focus, menu
 ---
 
-## Nest Dialogs with Proper Focus Management
+## Open Dialogs from Dialogs and Menus Correctly
 
-When opening a dialog from within another dialog (e.g., confirmation from settings), manage focus correctly to prevent trapping issues.
+Dialogs can nest in Radix and in Base UI. Render the inner dialog, with its own trigger, inside the content of the outer one. Use `AlertDialog` to confirm a destructive action.
 
-**Incorrect (nested Dialog loses focus context):**
+A menu is different: its content unmounts when an item is chosen, and a dialog inside it unmounts too. Render that dialog beside the menu and open it with state.
 
-```tsx
-function SettingsDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button>Settings</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          {/* Settings content */}
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="destructive">Delete Account</Button>
-            </DialogTrigger>
-            <DialogContent>
-              {/* Inner dialog - focus management may break */}
-              <DialogTitle>Confirm Delete</DialogTitle>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-```
-
-**Correct (AlertDialog for confirmations):**
+**Incorrect (the dialog is part of the menu content, so it never opens):**
 
 ```tsx
-function SettingsDialog() {
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-
-  return (
-    <>
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button>Settings</Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Settings</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            {/* Settings content */}
-            <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>
-              Delete Account
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Account?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. Your data will be permanently deleted.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  )
-}
-```
-
-**Alternative (DropdownMenu with modal={false}):**
-
-```tsx
-<DropdownMenu modal={false}>
-  {/* When modal={false}, dropdown won't steal focus from parent dialog */}
-  <DropdownMenuTrigger asChild>
-    <Button variant="outline">Options</Button>
-  </DropdownMenuTrigger>
+<DropdownMenu>
+  <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
   <DropdownMenuContent>
-    <DropdownMenuItem onSelect={() => setShowDeleteConfirm(true)}>
-      Delete
-    </DropdownMenuItem>
+    <DropdownMenuItem onClick={() => setRenameOpen(true)}>Rename</DropdownMenuItem>
+    <RenameDialog open={renameOpen} onOpenChange={setRenameOpen} />
   </DropdownMenuContent>
 </DropdownMenu>
 ```
 
-**Guidelines:**
-- Use AlertDialog for confirmations (designed for this pattern)
-- Set `modal={false}` on DropdownMenu inside Dialogs
-- Manage nested dialog state in parent component
+**Correct (from a menu: the dialog is beside the menu):**
 
-Reference: [shadcn/ui AlertDialog](https://ui.shadcn.com/docs/components/alert-dialog)
+```tsx
+<>
+  <DropdownMenu>
+    <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+    <DropdownMenuContent>
+      <DropdownMenuItem onClick={() => setRenameOpen(true)}>Rename</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+  <RenameDialog open={renameOpen} onOpenChange={setRenameOpen} />
+</>
+```
+
+**Correct (from a dialog: nested, with its own trigger):**
+
+```tsx
+<Dialog>
+  <DialogTrigger>Settings</DialogTrigger>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Settings</DialogTitle>
+    </DialogHeader>
+    <AlertDialog>
+      <AlertDialogTrigger>Delete account</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete account?</AlertDialogTitle>
+          <AlertDialogDescription>You cannot undo this.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={deleteAccount}>Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </DialogContent>
+</Dialog>
+```
+
+Do not move the confirmation outside the open dialog. In Radix the focus then does not return to the button that opened it.
+
+Reference: [shadcn/ui Alert Dialog](https://ui.shadcn.com/docs/components/alert-dialog) · [Dialog](https://ui.shadcn.com/docs/components/dialog)
