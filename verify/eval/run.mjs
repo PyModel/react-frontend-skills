@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util'
 import { skillNames } from '../src/extract.mjs'
 import { WORKSPACE } from '../src/typecheck.mjs'
 import { answerErrors, answerFiles, answerText } from './answer.mjs'
-import { TASKS } from './codegen.mjs'
+import { TASKS, USES } from './codegen.mjs'
 import { NONE, RELATED, WANTED } from './selection.mjs'
 
 const CLAUDE = process.env.CLAUDE_BIN ?? 'claude'
@@ -191,7 +191,7 @@ async function codegen(options) {
     const cwd = withSkill ? join(options.skills, task.skill) : mkdtempSync(join(tmpdir(), 'rfs-eval-'))
     try {
       const { text, usd, turns } = await ask({
-        prompt: `${task.prompt}\n\nAnswer with complete, typed code in fenced blocks and nothing else. The project uses the current release of every library.`,
+        prompt: `${task.prompt}\n\nAnswer with complete, typed code in fenced blocks and nothing else. The project uses the current release of ${USES[task.skill]}.`,
         system: withSkill
           ? 'You are a senior frontend engineer. Before you write code, read SKILL.md in the current directory and then the rule files that match the task.'
           : 'You are a senior frontend engineer.',

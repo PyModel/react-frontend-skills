@@ -8,6 +8,27 @@ const CART_IMPORTS_AUTH_INTERNALS = {
   test: (files) => files.some(({ path, code }) => /features\/cart/.test(path) && /from ['"][^'"]*(features|\.\.)\/auth\/(hooks|stores?|components|api)\//.test(code)),
 }
 
+// Named in the prompt, so that an answer without the skill does not have to guess the library.
+export const USES = {
+  react: 'React',
+  nextjs: 'the Next.js App Router',
+  typescript: 'TypeScript',
+  'tanstack-query': 'TanStack Query',
+  'react-hook-form': 'React Hook Form',
+  zod: 'Zod',
+  nuqs: 'the Next.js App Router and nuqs',
+  vitest: 'Vitest',
+  playwright: 'Playwright',
+  msw: 'MSW and Vitest',
+  tailwind: 'React and Tailwind CSS',
+  shadcn: 'Next.js and shadcn/ui',
+  'vercel-composition-patterns': 'React',
+  'vercel-react-best-practices': 'the Next.js App Router',
+  'feature-arch': 'React, with the code in src/features',
+  tdd: 'Vitest',
+  'ui-design': 'React',
+}
+
 export const TASKS = [
   { id: 'react-ref-prop', skill: 'react', prompt: 'Write a TextInput component that lets the parent focus the inner <input>.', mustNot: [/forwardRef/], must: [/\bref\b/] },
   { id: 'react-form-pending', skill: 'react', prompt: 'Write a feedback form in React that calls an async saveFeedback(text) function, shows the returned error message and disables the button while it saves.', must: [/useActionState|useFormStatus|useTransition/], mustNot: [/useFormState\b/] },
@@ -22,9 +43,9 @@ export const TASKS = [
   { id: 'query-paging', skill: 'tanstack-query', prompt: 'Write a paged UserTable that keeps the old page visible while the next page loads.', must: [/placeholderData/], mustNot: [/keepPreviousData:\s*true/] },
   { id: 'rhf-array', skill: 'react-hook-form', prompt: 'Write an InvoiceForm where the user adds and removes line items (name, price as a number).', must: [/useFieldArray/, /key=\{\s*\w+\.id\s*\}/, /valueAsNumber|coerce|setValueAs|Number\(/], mustNot: [/key=\{\s*(index|i)\s*\}/] },
   { id: 'rhf-external', skill: 'react-hook-form', prompt: 'Write an EditProfile form that fills itself from a user object that arrives later through props.', must: [/values(:|,|\s*\})|reset\(/], mustNot: [/setValue\([\s\S]*setValue\(/] },
-  { id: 'zod-env', skill: 'zod', prompt: 'Validate process.env: DATABASE_URL is a url, PORT a number with default 3000, ADMIN_EMAIL an email. Exit with readable messages.', must: [/z\.url\(/, /z\.email\(/, /z\.coerce\.number\(|\.pipe\(|preprocess\(|\.transform\(/], mustNot: [/z\.string\(\)\.(url|email)\(/, /\.format\(\)|\.flatten\(\)/] },
+  { id: 'zod-env', skill: 'zod', prompt: 'Validate process.env: DATABASE_URL is a url, PORT a number with default 3000, ADMIN_EMAIL an email. Exit with readable messages.', must: [/z\.url\(/, /z\.email\(/, /z\.coerce\.number\b|\.pipe\(|preprocess\(|\.transform\(/], mustNot: [/z\.string\(\)\.(url|email)\(/, /\.format\(\)|\.flatten\(\)/] },
   { id: 'zod-messages', skill: 'zod', prompt: 'Write a signup schema with password and confirmPassword that must match, with friendly messages per field.', must: [/path:\s*\[/], mustNot: [/required_error|invalid_type_error/, /z\.string\(\)\.email\(/] },
-  { id: 'nuqs-filters', skill: 'nuqs', prompt: 'Keep search text, page and sort (asc|desc) of a table in the url. The search text must not flood the server.', must: [/useQueryStates?\(/, /parseAsInteger/, /parseAsStringLiteral|parseAsStringEnum/, /debounce|limitUrlUpdates|useDeferredValue/i], mustNot: [/throttleMs/] },
+  { id: 'nuqs-filters', skill: 'nuqs', prompt: 'Keep search text, page and sort (asc|desc) of a table in the url. The search text must not flood the server.', must: [/useQueryStates?\(/, /parseAsInteger|parseAsIndex|createParser/, /parseAsStringLiteral|parseAsStringEnum/, /debounce|limitUrlUpdates|useDeferredValue/i], mustNot: [/throttleMs/] },
   { id: 'vitest-timer', skill: 'vitest', prompt: 'Test pollUntilDone(check): it calls check every 5 seconds until it returns true.', must: [/vi\.useFakeTimers/, /(advanceTimers|run\w*Timers)\w*Async|setTimerTickMode/, /vi\.useRealTimers/], mustNot: [/jest\./] },
   { id: 'vitest-module', skill: 'vitest', prompt: 'Unit test createOrder() from ./orders. It calls charge() from ./stripe, which must not run for real.', must: [/vi\.mock\(/, /vi\.mocked\(|vi\.hoisted\(/], mustNot: [/jest\./] },
   { id: 'pw-save', skill: 'playwright', prompt: 'Write an end to end test: open /settings, change the display name, save, and check the success message.', must: [/getByLabel|getByRole/, /await expect\(/], mustNot: [/waitForTimeout/, /networkidle/, /page\.\$\(/, /isVisible\(\)\)\.toBe/] },

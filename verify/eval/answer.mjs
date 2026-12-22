@@ -6,7 +6,7 @@ import { setupFile } from '../src/exports.mjs'
 import { runTsc, WORKSPACE } from '../src/typecheck.mjs'
 
 const PATH = String.raw`((?:[\w@()[\].-]+/)*[\w@()[\].-]+\.(?:tsx?|jsx?|mts|mjs|css|json))`
-const PATH_COMMENT = new RegExp(String.raw`^\s*(?://|/\*+|\{/\*|#|<!--)\s*(?:file(?:name)?:\s*)?${PATH}(?=$|[\s:*,(–—-])`, 'i')
+const PATH_COMMENT = new RegExp(String.raw`^\s*(?://|/\*+|\{/\*|#|<!--)\s*(?:file(?:name)?:\s*)?${PATH}(?=\s*(?:$|[:*,(–—-]))`, 'i')
 const PATH_BEFORE_FENCE = new RegExp(String.raw`(?:^|[\s\x60*#])${PATH}[\x60*:]*\s*$`)
 const CHECKED = { ts: 'ts', typescript: 'ts', tsx: 'tsx', js: 'ts', javascript: 'ts', jsx: 'tsx' }
 const LINKED = /\.(ts|tsx|mts)$/

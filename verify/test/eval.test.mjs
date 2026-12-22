@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import test from 'node:test'
-import { TASKS } from '../eval/codegen.mjs'
+import { TASKS, USES } from '../eval/codegen.mjs'
 import { answerErrors, answerFiles, answerText } from '../eval/answer.mjs'
 import { gradeCode, gradeSelection, selectionCases } from '../eval/run.mjs'
 import { RELATED, WANTED } from '../eval/selection.mjs'
@@ -66,6 +66,7 @@ test('files take their path from a comment or the line before the fence, and sta
   const paths = (answer) => answerFiles(answer).map(({ path }) => path)
   assert.deepEqual(paths(fence("'use client'\n// app/page.tsx: the page\nexport {}\n\n// app/lib.ts\nexport {}", 'tsx')), ['app/page.tsx', 'app/lib.ts'])
   assert.deepEqual(paths(`**\`proxy.ts\`**\n\n${fence('export {}')}\n${fence('// ../../../x.ts\nexport {}')}`), ['proxy.ts', 'block-2.ts'])
+  assert.deepEqual(paths(fence('// a.test.ts\n// a.ts and b.ts were not found\n1')), ['a.test.ts'])
   assert.deepEqual(paths(`${fence('// a.ts\n1')}\n${fence('// a.ts\n2')}`), ['a.ts', 'again-1/a.ts'])
 })
 
@@ -75,6 +76,10 @@ test('patterns match code and paths, not comments, and see through line breaks',
   assert.doesNotMatch(text, /middleware|forwardRef/)
   assert.match(text, /https:\/\/x\.test/)
   assert.match(text, /z\.coerce\.number\(/)
+})
+
+test('every task names the library that its skill is about', () => {
+  for (const { id, skill } of TASKS) assert.ok(USES[skill], id)
 })
 
 test('no paid call happens without --yes and a budget', () => {
