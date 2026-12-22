@@ -1,83 +1,52 @@
 ---
-title: Use Specific Matchers Over Generic Ones
+title: Use Specific Matchers Over Booleans
 impact: MEDIUM
-impactDescription: Provides clearer failure messages and catches more specific bugs
-tags: assert, matchers, specificity, error-messages
+impactDescription: "expected false to be true" does not say what the value was
+tags: assert, matchers, specificity, error-messages, toThrow
 ---
 
-## Use Specific Matchers Over Generic Ones
+## Use Specific Matchers Over Booleans
 
-Generic matchers like `toBe(true)` or `toEqual([])` produce vague failure messages. Specific matchers like `toBeEmpty()` or `toContain()` describe intent better and give actionable error messages.
+A comparison inside `expect()` reduces the result to true or false, and the failure message loses the value. Pass the value itself, and let the matcher compare.
 
-**Incorrect (generic matchers):**
+**Incorrect (fails with "expected false to be true"):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('UserService', () => {
-  it('should find users', () => {
-    const users = service.findAll()
-
-    // Failure: "expected false to be true"
-    expect(users.length > 0).toBe(true)
-
-    // Failure: "expected [] to equal ['Alice']"
-    expect(users.map(u => u.name)).toEqual(['Alice'])
-
-    // Failure: "expected null to be false"
-    expect(users[0].active === true).toBe(true)
-  })
+it('finds the active users', () => {
+  const users = findActiveUsers()
+  expect(users.length === 2).toBe(true)
+  expect(users.some((user) => user.name === 'Alice')).toBe(true)
 })
 ```
 
-**Correct (specific matchers):**
+**Correct (the message shows the received value):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('UserService', () => {
-  it('should find users', () => {
-    const users = service.findAll()
-
-    // Failure: "expected [] not to be empty"
-    expect(users).not.toHaveLength(0)
-
-    // Failure: "expected [] to contain 'Alice'"
-    expect(users.map(u => u.name)).toContain('Alice')
-
-    // Failure: "expected { active: false } to have property active: true"
-    expect(users[0]).toHaveProperty('active', true)
-  })
+it('finds the active users', () => {
+  const users = findActiveUsers()
+  expect(users).toHaveLength(2)
+  expect(users).toContainEqual(expect.objectContaining({ name: 'Alice' }))
 })
 ```
 
-**Common matcher upgrades:**
+| Instead of | Use |
+|------------|-----|
+| `expect(list.includes(x)).toBe(true)` | `expect(list).toContain(x)` |
+| `expect(text.includes('x')).toBe(true)` | `expect(text).toContain('x')` |
+| `expect(typeof x === 'string').toBe(true)` | `expect(x).toBeTypeOf('string')` |
+| `expect(a > b).toBe(true)` | `expect(a).toBeGreaterThan(b)` |
+| `expect(value).toBeTruthy()` for a boolean | `expect(value).toBe(true)` |
+| `expect(result).toBeDefined()` | `expect(result).toMatchObject({ … })` |
 
-| Generic | Specific |
-|---------|----------|
-| `toBe(true)` | `toBeTruthy()` or specific condition |
-| `toBe(false)` | `toBeFalsy()` or `not.toX()` |
-| `toBe(null)` | `toBeNull()` |
-| `toBe(undefined)` | `toBeUndefined()` |
-| `toEqual([])` | `toHaveLength(0)` |
-| `expect(arr.includes(x)).toBe(true)` | `toContain(x)` |
-| `expect(str.includes(x)).toBe(true)` | `toContain(x)` |
-| `expect(obj.x).toBe(val)` | `toHaveProperty('x', val)` |
-| `expect(typeof x).toBe('string')` | `expect(x).toBeTypeOf('string')` |
-
-**Error messages:**
-
-`toThrow('')` passes for any thrown error: an empty string is a substring of every message. Assert what you actually mean:
+**Errors:** `toThrow('')` passes for every error, because every message contains the empty string.
 
 ```typescript
-expect(() => parse('')).toThrow()                   // throws anything
-expect(() => parse('')).toThrow('Input is empty')   // message contains this
-expect(() => parse('')).toThrow(/^$/)               // message is exactly empty
+expect(() => parse('')).toThrow('Input is empty') // message contains this
+expect(() => parse('')).toThrow(ValidationError) // instance of the class
 ```
 
-**Benefits:**
-- Clearer test intent
-- More helpful failure messages
-- Faster debugging
-
-Reference: [Vitest Expect Matchers](https://vitest.dev/api/expect)
+Reference: [Vitest expect](https://vitest.dev/api/expect)

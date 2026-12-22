@@ -1,7 +1,7 @@
 ---
 title: Write Benchmarks with the bench Test Fixture
 impact: MEDIUM
-impactDescription: Using bench outside a test context throws; the fixture also enables comparison and regression assertions
+impactDescription: bench is not an export of vitest, and its test fixture throws outside a benchmark file
 tags: perf, bench, benchmark, performance-regression
 ---
 
@@ -9,13 +9,15 @@ tags: perf, bench, benchmark, performance-regression
 
 `bench` is a test-context fixture, not an export of `vitest`. Benchmarks live in `*.bench.ts` (or `*.benchmark.ts`) files, run with `vitest bench`, and are skipped by `vitest run`. Using the fixture in a regular test file throws.
 
-**Incorrect (fixture used outside a test):**
+**Incorrect (vitest has no bench export):**
 
 ```typescript
 // sort.bench.ts
-import { bench } from 'vitest' // bench is not exported from vitest
+import { bench } from 'vitest'
 
-bench('toSorted', () => { input.toSorted((a, b) => a - b) }) // no test context: throws
+bench('toSorted', () => {
+  input.toSorted((a, b) => a - b)
+})
 ```
 
 **Correct (fixture, compare, assert):**
@@ -46,7 +48,7 @@ npx vitest bench --run   # runs only *.bench.ts files
 **Notes:**
 - Result statistics live under `.throughput` and `.latency`, e.g. `result.get('Set.has').throughput.mean`. There is no top-level `.mean`.
 - The options argument goes between the name and the function: `bench(name, options, fn)`.
-- For machine-readable output, use `--reporter=json`; it replaces `--outputJson`.
+- For machine-readable output, use `--reporter=json`.
 
 **When NOT to use this pattern:**
 - Micro-optimizations without a real hot path; profile the app first

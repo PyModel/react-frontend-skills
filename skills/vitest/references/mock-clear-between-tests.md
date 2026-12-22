@@ -1,86 +1,52 @@
 ---
-title: Clear Mock State Between Tests
-impact: MEDIUM
-impactDescription: Prevents call count and argument contamination between tests
-tags: mock, clearAllMocks, mock-state, test-isolation
+title: Reset Mock Implementations Between Tests
+impact: HIGH
+impactDescription: Vitest clears the calls of a mock before each test, but a return value set in one test stays for the next
+tags: mock, mockReset, resetAllMocks, clearMocks, restoreMocks, test-isolation
 ---
 
-## Clear Mock State Between Tests
+## Reset Mock Implementations Between Tests
 
-Mocks track call history (how many times called, with what arguments). Vitest defaults `clearMocks` to `true`, so history is cleared before every test. The leak below only happens when a config sets `clearMocks: false`, or for calls recorded outside a test (setup files, module scope, `beforeAll`).
+`clearMocks` is on by default, so every test starts with an empty call history. Implementations are not cleared. Set `mockReset: true` to put each mock back to its initial implementation before every test.
 
-**Incorrect (mock state leaks):**
+**Incorrect (the second test still sees an admin):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-const logger = {
-  log: vi.fn(),
-}
+const isAdmin = vi.fn(() => false)
 
-describe('NotificationService', () => {
-  it('should log on success', () => {
-    notificationService.send('Hello')
-    expect(logger.log).toHaveBeenCalledOnce()
-  })
+it('allows admins', () => {
+  isAdmin.mockReturnValue(true)
+  expect(isAdmin()).toBe(true)
+})
 
-  it('should log on failure', () => {
-    notificationService.sendFailing('World')
-    // FAILS with clearMocks: false - logger.log has 2 calls
-    expect(logger.log).toHaveBeenCalledOnce()
-  })
+it('blocks everyone else', () => {
+  expect(isAdmin()).toBe(false)
 })
 ```
 
-**Correct (clear mock state):**
-
-```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-const logger = {
-  log: vi.fn(),
-}
-
-describe('NotificationService', () => {
-  beforeEach(() => {
-    vi.clearAllMocks() // Clears call history, keeps implementation
-  })
-
-  it('should log on success', () => {
-    notificationService.send('Hello')
-    expect(logger.log).toHaveBeenCalledOnce()
-  })
-
-  it('should log on failure', () => {
-    notificationService.sendFailing('World')
-    // Works - mock state was cleared
-    expect(logger.log).toHaveBeenCalledOnce()
-  })
-})
-```
-
-**Mock state methods comparison:**
-
-| Method | Clears Calls | Clears Implementation | Restores Original |
-|--------|-------------|----------------------|-------------------|
-| `vi.clearAllMocks()` | Yes | No | No |
-| `vi.resetAllMocks()` | Yes | Yes | No |
-| `vi.restoreAllMocks()` | No | No | Yes (`vi.spyOn` spies only) |
-
-**Configuration option:**
+**Correct (reset before every test):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
   test: {
-    clearMocks: true, // Default; clears call history before every test
+    mockReset: true, // vi.fn and automocks: back to the initial implementation
+    restoreMocks: true, // vi.spyOn: back to the real method
   },
 })
 ```
 
-**Benefits:**
-- Accurate call count assertions
-- Tests are independent
-- No mysterious test order dependencies
+| Method | Config option | Clears calls | Resets implementation | Restores the real method |
+|--------|---------------|--------------|-----------------------|--------------------------|
+| `vi.clearAllMocks()` | `clearMocks` (default) | Yes | No | No |
+| `vi.resetAllMocks()` | `mockReset` | Yes | Yes, `vi.fn(impl)` goes back to `impl` | No |
+| `vi.restoreAllMocks()` | `restoreMocks` | No | No | Yes, `vi.spyOn` only |
 
-Reference: [Vitest vi.clearAllMocks](https://vitest.dev/api/vi.html#vi-clearallmocks)
+- Calls recorded in a setup file, at module level or in `beforeAll` are cleared before the first test. Assert them where they happen.
+- Set return values in the test or in `beforeEach`. With `mockReset`, a `mockReturnValue()` at module level is gone when the test runs.
+
+Reference: [vi.resetAllMocks](https://vitest.dev/api/vi#vi-resetallmocks), [mockReset](https://vitest.dev/config/mockreset)

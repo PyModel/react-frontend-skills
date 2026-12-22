@@ -1,96 +1,55 @@
 ---
 title: Use MSW for Network Request Mocking
 impact: HIGH
-impactDescription: Provides realistic request/response mocking at the network level
+impactDescription: a stubbed fetch accepts any URL, method and body, so a broken request still passes
 tags: mock, msw, network, api-mocking, http, fetch
 ---
 
 ## Use MSW for Network Request Mocking
 
-Mocking fetch or axios directly means you're not testing the actual HTTP layer. MSW (Mock Service Worker) intercepts real network requests, providing realistic mocking that catches integration issues.
+MSW answers requests below `fetch`. The URL, method, headers and body are really built, and your response handling runs on a real `Response`.
 
-**Incorrect (mocking fetch directly):**
+**Incorrect (passes when getUser() calls the wrong URL):**
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-describe('UserAPI', () => {
-  beforeEach(() => {
-    // Mocks the fetch function, not the network behavior
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ id: 1, name: 'Alice' }),
-    })
-  })
-
-  it('should fetch user', async () => {
-    const user = await api.getUser(1)
-    expect(user.name).toBe('Alice')
-    // Doesn't test: request headers, URL construction, error status codes
-  })
+it('fetches the user', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ id: 1, name: 'Alice' }),
+  }))
+  expect((await api.getUser(1)).name).toBe('Alice')
 })
 ```
 
-**Correct (MSW for network mocking):**
-
-```typescript
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
-import { setupServer } from 'msw/node'
-import { http, HttpResponse } from 'msw/http'
-
-const server = setupServer(
-  http.get('*/api/users/:id', ({ params }) => {
-    return HttpResponse.json({ id: params.id, name: 'Alice' })
-  }),
-
-  http.post('*/api/users', async ({ request }) => {
-    const body = await request.json()
-    return HttpResponse.json({ id: 1, ...body }, { status: 201 })
-  }),
-)
-
-beforeAll(() => server.listen())
-afterEach(() => server.resetHandlers())
-afterAll(() => server.close())
-
-describe('UserAPI', () => {
-  it('should fetch user', async () => {
-    const user = await api.getUser(1)
-    expect(user.name).toBe('Alice')
-  })
-
-  it('should handle 404', async () => {
-    server.use(
-      http.get('*/api/users/:id', () => {
-        return new HttpResponse(null, { status: 404 })
-      }),
-    )
-
-    await expect(api.getUser(999)).rejects.toThrow('User not found')
-  })
-
-  it('should create user', async () => {
-    const user = await api.createUser({ name: 'Bob' })
-    expect(user.id).toBe(1)
-  })
-})
-```
-
-**Setup file for global MSW:**
+**Correct (one server for all tests, in the setup file):**
 
 ```typescript
 // vitest.setup.ts
-import { beforeAll, afterAll, afterEach } from 'vitest'
-import { server } from './mocks/server'
+import { afterAll, afterEach, beforeAll } from 'vitest'
+import { server } from './mocks/node'
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
 
-**Benefits:**
-- Tests real HTTP behavior (headers, status codes, body parsing)
-- Catches URL construction bugs
-- Same mock handlers work in tests and development
+**Correct (override one response in a test):**
 
-Reference: [MSW Documentation](https://mswjs.io/docs/)
+```typescript
+import { http, HttpResponse } from 'msw/http'
+import { expect, it } from 'vitest'
+import { server } from './mocks/node'
+
+it('reports a missing user', async () => {
+  server.use(
+    http.get('*/api/users/:id', () => new HttpResponse(null, { status: 404 })),
+  )
+  await expect(api.getUser(999)).rejects.toThrow('User not found')
+})
+```
+
+For handlers, setup and debugging, use the `msw` skill.
+
+Reference: [Vitest: mocking requests](https://vitest.dev/guide/mocking/requests), [MSW](https://mswjs.io/docs/)

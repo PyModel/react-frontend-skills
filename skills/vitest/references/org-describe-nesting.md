@@ -1,85 +1,44 @@
 ---
-title: Use Describe Blocks for Logical Grouping
+title: Group Tests with describe
 impact: LOW
-impactDescription: Improves test output readability and enables scoped setup/teardown
+impactDescription: the failure message shows the path, such as "UserService > create > rejects a short password"
 tags: org, describe, nesting, grouping, test-structure
 ---
 
-## Use Describe Blocks for Logical Grouping
+## Group Tests with describe
 
-Flat test files with many `it()` blocks are hard to scan. Use `describe()` blocks to group related tests, enabling scoped setup and clearer failure messages.
+Use one `describe` per function or feature when a file covers several. A hook inside it applies only to its tests. Keep one or two levels. A deeper tree usually means that the module does too much, so split the file.
 
-**Incorrect (flat structure):**
+**Incorrect (which function rejects the invalid email?):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { it } from 'vitest'
 
-it('should create user with valid data', () => {})
-it('should fail to create user with invalid email', () => {})
-it('should fail to create user with short password', () => {})
-it('should update user name', () => {})
-it('should update user email', () => {})
-it('should fail to update with invalid email', () => {})
-it('should delete user', () => {})
-it('should fail to delete non-existent user', () => {})
-// Hard to see the structure
+it('works with valid data', () => {})
+it('rejects an invalid email', () => {})
+it('rejects an invalid email 2', () => {})
 ```
 
-**Correct (logical grouping):**
+**Correct (one group per function):**
 
 ```typescript
-import { describe, it, expect, beforeEach } from 'vitest'
+import { beforeEach, describe, it } from 'vitest'
 
-describe('UserService', () => {
-  describe('create', () => {
-    it('should create user with valid data', () => {})
+describe('createUser', () => {
+  it('saves a valid user', () => {})
+  it('rejects an invalid email', () => {})
+})
 
-    describe('validation', () => {
-      it('should reject invalid email', () => {})
-      it('should reject short password', () => {})
-    })
+describe('updateUser', () => {
+  beforeEach(() => {
+    // only for the update tests
   })
 
-  describe('update', () => {
-    beforeEach(() => {
-      // Setup specific to update tests
-    })
-
-    it('should update user name', () => {})
-    it('should update user email', () => {})
-    it('should reject invalid email', () => {})
-  })
-
-  describe('delete', () => {
-    it('should delete existing user', () => {})
-    it('should throw for non-existent user', () => {})
-  })
+  it('changes the email', () => {})
+  it('rejects an invalid email', () => {})
 })
 ```
 
-**Test output comparison:**
+Run one group with `npx vitest run users.test.ts -t 'updateUser > rejects'`. An argument without `-t` filters file paths, not test names.
 
-```
-# Flat structure output
-✓ should create user with valid data
-✓ should fail to create user with invalid email
-✗ should fail to create user with short password
-# Which feature is failing?
-
-# Grouped structure output
-✓ UserService > create > should create user with valid data
-✓ UserService > create > validation > should reject invalid email
-✗ UserService > create > validation > should reject short password
-# Clear: create validation is failing
-```
-
-**Nesting limits:**
-- Keep nesting to 2-3 levels max
-- If deeper, consider splitting into separate files
-
-**Benefits:**
-- Clearer test output
-- Scoped beforeEach/afterEach
-- Easy to run subsets (`vitest UserService.create`)
-
-Reference: [Vitest describe](https://vitest.dev/api/#describe)
+Reference: [Grouping with describe](https://vitest.dev/guide/learn/testing-in-practice#grouping-with-describe), [Test filtering](https://vitest.dev/guide/filtering)

@@ -1,95 +1,73 @@
 ---
-title: Understand vi.mock Hoisting Behavior
+title: Understand vi.mock Hoisting
 impact: HIGH
-impactDescription: Prevents "module not mocked" errors and unexpected real implementations
-tags: mock, vi.mock, hoisting, module-mocking, imports
+impactDescription: a factory that reads a const of the test file fails before any test runs
+tags: mock, vi.mock, vi.hoisted, vi.doMock, hoisting, module-mocking
 ---
 
-## Understand vi.mock Hoisting Behavior
+## Understand vi.mock Hoisting
 
-`vi.mock()` calls are hoisted to the top of the file, executing before any imports. This means you can't use variables defined outside the mock factory, and the mock applies even to imports that appear earlier in the file.
+Vitest moves `vi.mock` above all imports. The factory runs when the module is first imported, before the rest of the file, so a `const` of the file has no value yet.
 
-**Incorrect (using external variable in mock):**
-
-```typescript
-import { describe, it, expect, vi } from 'vitest'
-import { fetchUser } from './api'
-
-const mockResponse = { id: 1, name: 'Alice' }
-
-// ERROR: mockResponse is not defined when this runs
-vi.mock('./api', () => ({
-  fetchUser: vi.fn().mockResolvedValue(mockResponse),
-}))
-
-describe('UserService', () => {
-  it('should return user', async () => {
-    const user = await fetchUser(1)
-    expect(user).toEqual(mockResponse)
-  })
-})
-```
-
-**Correct (inline mock value):**
+**Incorrect (Cannot access 'user' before initialization):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
-import { fetchUser } from './api'
+import { vi } from 'vitest'
+
+const user = { id: 1, name: 'Alice', email: 'alice@test.com' }
 
 vi.mock('./api', () => ({
-  fetchUser: vi.fn().mockResolvedValue({ id: 1, name: 'Alice' }),
+  fetchUser: vi.fn().mockResolvedValue(user),
 }))
-
-describe('UserService', () => {
-  it('should return user', async () => {
-    const user = await fetchUser(1)
-    expect(user).toEqual({ id: 1, name: 'Alice' })
-  })
-})
 ```
 
-**Alternative (vi.hoisted for shared variables):**
+**Correct (vi.hoisted runs before the mocks):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
-import { fetchUser } from './api'
+import { expect, it, vi } from 'vitest'
 
-// vi.hoisted runs at hoisting time, before imports
-const { mockFetchUser } = vi.hoisted(() => ({
-  mockFetchUser: vi.fn(),
+const { user } = vi.hoisted(() => ({
+  user: { id: 1, name: 'Alice', email: 'alice@test.com' },
 }))
 
 vi.mock('./api', () => ({
-  fetchUser: mockFetchUser,
+  fetchUser: vi.fn().mockResolvedValue(user),
 }))
 
-describe('UserService', () => {
-  it('should return user', async () => {
-    mockFetchUser.mockResolvedValue({ id: 1, name: 'Alice' })
-    const user = await fetchUser(1)
-    expect(user).toEqual({ id: 1, name: 'Alice' })
-  })
+it('loads the user', async () => {
+  expect(await fetchUser(1)).toEqual(user)
 })
 ```
 
-**Top level only:**
-
-`vi.mock`, `vi.unmock` and `vi.hoisted` must sit at module top level. A call inside `describe`, `it` or a hook fails the whole file at transform time with "was defined outside of the module's top level scope". To mock a module for a single test, use `vi.doMock`, which is not hoisted, then import the module dynamically:
+**Correct (set the value in the test instead):**
 
 ```typescript
-import { it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
+
+vi.mock('./api')
+
+it('loads the user', async () => {
+  const user = { id: 1, name: 'Alice', email: 'alice@test.com' }
+  vi.mocked(fetchUser).mockResolvedValue(user)
+  expect(await fetchUser(1)).toEqual(user)
+})
+```
+
+**A mock for one test only:** call `vi.doMock`, which is not hoisted, and import the module after it.
+
+```typescript
+import { expect, it, vi } from 'vitest'
 
 it('uses the fallback user', async () => {
+  vi.resetModules()
   vi.doMock('./api', () => ({ fetchUser: vi.fn().mockResolvedValue(null) }))
-  const { loadProfile } = await import('./profile') // imported after doMock
+  const { loadProfile } = await import('./profile')
+
   expect(await loadProfile(1)).toEqual({ name: 'Guest' })
   vi.doUnmock('./api')
 })
 ```
 
-**Benefits:**
-- Mocks work as expected
-- Variables are available at mock definition time
-- Clear control over mock behavior per test
+`vi.mock`, `vi.unmock` and `vi.hoisted` must be at the top level of the module. Inside `describe`, `it` or a hook they fail the whole file.
 
-Reference: [Vitest vi.mock](https://vitest.dev/api/vi.html#vi-mock)
+Reference: [vi.mock](https://vitest.dev/api/vi#vi-mock)

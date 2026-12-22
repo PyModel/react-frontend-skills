@@ -23,7 +23,7 @@ Reference these guidelines when:
 | 1 | Async Patterns | CRITICAL | `async-` |
 | 2 | Test Setup & Isolation | CRITICAL | `setup-` |
 | 3 | Mocking Patterns | HIGH | `mock-` |
-| 4 | Performance | HIGH | `perf-` |
+| 4 | Performance | MEDIUM | `perf-` |
 | 5 | Snapshot Testing | MEDIUM | `snap-` |
 | 6 | Environment | MEDIUM | `env-` |
 | 7 | Assertions | LOW-MEDIUM | `assert-` |
@@ -33,74 +33,74 @@ Reference these guidelines when:
 
 ### 1. Async Patterns (CRITICAL)
 
-- `async-await-assertions` - Await async assertions
-- `async-return-promises` - Return promises from test functions
-- `async-fake-timers` - Use fake timers for time-dependent code
-- `async-waitfor-polling` - Use vi.waitFor for async conditions
+- `async-await-assertions` - Await async assertions (rejects, resolves, expect.poll)
+- `async-return-promises` - Await every promise a test starts
+- `async-fake-timers` - Use fake timers for time-dependent code, also with Testing Library
+- `async-waitfor-polling` - Wait for conditions, not for time
 - `async-concurrent-expect` - Use test context expect in concurrent tests
-- `async-act-wrapper` - Await user events to avoid act warnings
-- `async-error-handling` - Test async error handling properly
+- `async-act-wrapper` - Await user events
+- `async-error-handling` - Assert rejections with rejects
 
 ### 2. Test Setup & Isolation (CRITICAL)
 
-- `setup-beforeeach-cleanup` - Clean up state in afterEach hooks
-- `setup-restore-mocks` - Restore mocks after each test
+- `setup-beforeeach-cleanup` - Clean up in afterEach hooks
+- `setup-restore-mocks` - Restore spies after each test
 - `setup-avoid-shared-state` - Avoid shared mutable state between tests
 - `setup-beforeall-expensive` - Use beforeAll for expensive one-time setup
 - `setup-reset-modules` - Reset modules when testing module state
 - `setup-test-factories` - Use test factories for complex test data
-- `setup-vitest5-semantics` - Vitest 5 runtime semantics: concurrency, text matchers, worker ids, entry points, vite peer
+- `setup-vitest5-semantics` - Vitest 5 runtime semantics: concurrency, text matchers, worker ids, entry points, vite peer, config lookup
 
 ### 3. Mocking Patterns (HIGH)
 
-- `mock-vi-mock-hoisting` - Understand vi.mock hoisting behavior
-- `mock-spyon-vs-mock` - Choose vi.spyOn vs vi.mock appropriately
-- `mock-implementation-not-value` - Use mockImplementation for dynamic mocks
+- `mock-vi-mock-hoisting` - Understand vi.mock hoisting
+- `mock-spyon-vs-mock` - Choose vi.spyOn or vi.mock
+- `mock-implementation-not-value` - Match mock answers to their arguments with vi.when
 - `mock-msw-network` - Use MSW for network request mocking
-- `mock-avoid-overmocking` - Avoid over-mocking
-- `mock-type-safety` - Maintain type safety in mocks
-- `mock-clear-between-tests` - Clear mock state between tests
+- `mock-avoid-overmocking` - Mock the boundary, not your own modules
+- `mock-type-safety` - Type mocks with vi.mocked
+- `mock-clear-between-tests` - Reset mock implementations between tests
 
-### 4. Performance (HIGH)
+### 4. Performance (MEDIUM)
 
-- `perf-pool-selection` - Choose the right pool for performance
+- `perf-pool-selection` - Measure with vitest doctor before you change the pool
 - `perf-disable-isolation` - Disable test isolation when safe
 - `perf-happy-dom` - Use happy-dom over jsdom when possible
 - `perf-sharding` - Use sharding for CI parallelization
-- `perf-run-mode-ci` - Use run mode in CI environments
+- `perf-run-mode-ci` - Use vitest run in scripts and hooks; reporters in CI
 - `perf-bail-fast-fail` - Use bail for fast failure in CI
-- `perf-since-last-run` - Rerun only affected or failed tests locally (5.1)
-- `perf-bench-test-context` - Write Vitest 5 benchmarks with the bench fixture
+- `perf-since-last-run` - Rerun only affected or failed tests locally
+- `perf-bench-test-context` - Write benchmarks with the bench fixture
 
 ### 5. Snapshot Testing (MEDIUM)
 
 - `snap-inline-over-file` - Prefer inline snapshots for small values
 - `snap-avoid-large` - Avoid large snapshots
-- `snap-stable-serialization` - Ensure stable snapshot serialization
-- `snap-review-updates` - Review snapshot updates before committing (interactive review in 5.1)
+- `snap-stable-serialization` - Keep changing values out of snapshots
+- `snap-review-updates` - Review snapshot updates before committing
 - `snap-describe-intent` - Name snapshot tests descriptively
 
 ### 6. Environment (MEDIUM)
 
-- `env-per-file-override` - Override environment per file when needed
-- `env-setup-files` - Use setup files for global configuration
-- `env-globals-config` - Configure globals consistently
-- `env-browser-api-mocking` - Mock browser APIs not available in test environment
+- `env-per-file-override` - Give each test the environment it needs
+- `env-setup-files` - Use setup files for shared configuration
+- `env-globals-config` - Choose imports or globals once
+- `env-browser-api-mocking` - Stub browser APIs missing in jsdom
 
 ### 7. Assertions (LOW-MEDIUM)
 
-- `assert-specific-matchers` - Use specific matchers over generic ones
+- `assert-specific-matchers` - Use specific matchers over booleans
 - `assert-edge-cases` - Test edge cases and boundaries
-- `assert-one-assertion-concept` - Test one concept per test
-- `assert-expect-assertions` - Use expect.assertions for async tests
-- `assert-toequal-vs-tobe` - Choose toBe vs toEqual correctly
+- `assert-one-assertion-concept` - Test one behavior per test
+- `assert-expect-assertions` - Use expect.assertions for callbacks
+- `assert-toequal-vs-tobe` - Choose toBe, toEqual or toStrictEqual
 
 ### 8. Test Organization (LOW)
 
 - `org-file-colocation` - Colocate test files with source files
-- `org-describe-nesting` - Use describe blocks for logical grouping
-- `org-test-naming` - Write descriptive test names
-- `org-test-skip-only` - Use skip and only appropriately
+- `org-describe-nesting` - Group tests with describe
+- `org-test-naming` - Name the behavior, not the function
+- `org-test-skip-only` - Keep only and skip out of commits
 
 ## How to Use
 

@@ -1,75 +1,51 @@
 ---
-title: Use skip and only Appropriately
+title: Keep only and skip Out of Commits
 impact: LOW
-impactDescription: Prevents accidentally committing focused or skipped tests
-tags: org, skip, only, debugging, ci
+impactDescription: a committed only skips the other tests of its file on every local run
+tags: org, skip, only, todo, fails, ci, lint
 ---
 
-## Use skip and only Appropriately
+## Keep only and skip Out of Commits
 
-`test.only` and `test.skip` are useful during development but dangerous when committed. CI should catch these to prevent accidentally running incomplete test suites.
+Vitest fails a run with `.only` when `CI` is set. Without that variable, for example in a git hook, the rest of the file is skipped and the run is green. A skipped test never fails, so nobody notices it.
 
-**During development (acceptable):**
+**Incorrect (hides a broken test):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('FeatureUnderDevelopment', () => {
-  // Focus on the test you're writing
-  it.only('should handle the new case', () => {
-    expect(newFeature()).toBe(true)
-  })
+it.only('formats prices', () => {
+  expect(formatPrice(10, 'USD')).toBe('$10.00')
+})
 
-  it('other test that would slow you down', () => {
-    // This won't run while you focus on the above
-  })
+it.skip('formats negative prices', () => {
+  expect(formatPrice(-5.5, 'USD')).toBe('-$5.50')
 })
 ```
 
-**In committed code (problematic):**
+**Correct (the state of each test is visible):**
 
 ```typescript
-// DON'T commit this!
-it.only('should work', () => {}) // Only this test runs, all others skipped
+import { expect, it } from 'vitest'
 
-// Also problematic
-it.skip('broken test we ignore', () => {}) // Technical debt accumulating
+// A known bug: fails as soon as the bug is fixed, so the marker must go
+it.fails('formats negative prices (#1234)', () => {
+  expect(formatPrice(-5.5, 'USD')).toBe('-$5.50')
+})
+
+// Runs where it can
+it.skipIf(process.platform === 'win32')('reads the unix socket', () => {})
+
+// Not written yet; listed in the report
+it.todo('formats prices in JPY')
 ```
 
-**CI protection with eslint:**
-
-```javascript
-// .eslintrc.js
-module.exports = {
-  rules: {
-    'vitest/no-focused-tests': 'error',  // Fails on .only
-    'vitest/no-disabled-tests': 'warn',  // Warns on .skip
-  },
-}
-```
-
-**Vitest CLI protection:**
+**Check it locally too:**
 
 ```bash
-# Fail if .only tests are found
-vitest run --allowOnly=false
+npx vitest run --allowOnly=false
 ```
 
-**Proper skip usage with reason:**
+In the editor, the rules `vitest/no-focused-tests` and `vitest/no-disabled-tests` of `@vitest/eslint-plugin` report both.
 
-```typescript
-// If you must skip, document why
-it.skip('should integrate with legacy API', () => {
-  // Tracked by JIRA-1234; remove the skip when that issue closes.
-})
-
-// Or use todo for planned tests
-it.todo('should handle rate limiting')
-```
-
-**Benefits:**
-- Full test suite always runs in CI
-- Skipped tests don't accumulate silently
-- Clear tracking of incomplete tests
-
-Reference: [Vitest Only and Skip](https://vitest.dev/api/#test-only)
+Reference: [allowOnly](https://vitest.dev/config/allowonly), [test.fails](https://vitest.dev/api/test#test-fails)

@@ -1,78 +1,40 @@
 ---
 title: Name Snapshot Tests Descriptively
 impact: LOW
-impactDescription: Improves snapshot file organization and failure debugging
+impactDescription: the test name is the only label of an entry in the .snap file
 tags: snap, naming, organization, debugging
 ---
 
 ## Name Snapshot Tests Descriptively
 
-Snapshot names are derived from test names. Generic names like "should work" or "renders correctly" make it hard to find and understand snapshots. Descriptive names document what the snapshot represents.
+Vitest stores a snapshot under the test name plus a counter. The name must say what state the output shows, because a reviewer sees it without the test. Pass a hint when one test takes several snapshots.
 
-**Incorrect (generic names):**
-
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('Button', () => {
-  it('should render', () => {
-    expect(render(<Button>Click</Button>)).toMatchSnapshot()
-  })
-
-  it('should render 2', () => {
-    expect(render(<Button disabled>Click</Button>)).toMatchSnapshot()
-  })
-
-  it('works', () => {
-    expect(render(<Button variant="primary">Click</Button>)).toMatchSnapshot()
-  })
-})
-
-// __snapshots__/Button.test.ts.snap contains:
-// - "Button should render 1"
-// - "Button should render 2 1"
-// - "Button works 1"
-// Which is which?
-```
-
-**Correct (descriptive names):**
+**Incorrect (which entry is the disabled button?):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { render } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-describe('Button', () => {
-  it('renders with default props', () => {
-    expect(render(<Button>Click</Button>)).toMatchSnapshot()
-  })
-
-  it('renders in disabled state', () => {
-    expect(render(<Button disabled>Click</Button>)).toMatchSnapshot()
-  })
-
-  it('renders with primary variant', () => {
-    expect(render(<Button variant="primary">Click</Button>)).toMatchSnapshot()
-  })
-})
-
-// __snapshots__/Button.test.ts.snap contains:
-// - "Button renders with default props 1"
-// - "Button renders in disabled state 1"
-// - "Button renders with primary variant 1"
-// Clear what each represents
-```
-
-**Custom snapshot names:**
-
-```typescript
-it('renders button states', () => {
-  expect(render(<Button>Click</Button>)).toMatchSnapshot('default state')
-  expect(render(<Button disabled>Click</Button>)).toMatchSnapshot('disabled state')
+// exports[`works 1`], exports[`works 2`]
+it('works', () => {
+  expect(render(<Button>Save</Button>).container).toMatchSnapshot()
+  expect(render(<Button disabled>Save</Button>).container).toMatchSnapshot()
 })
 ```
 
-**Benefits:**
-- Easy to find specific snapshots
-- Clear failure messages
-- Self-documenting test files
+**Correct (the name and the hint identify the entry):**
 
-Reference: [Vitest Snapshot Guide](https://vitest.dev/guide/snapshot)
+```typescript
+import { render } from '@testing-library/react'
+import { expect, it } from 'vitest'
+
+// exports[`Button markup > default 1`], exports[`Button markup > disabled 1`]
+it('Button markup', () => {
+  expect(render(<Button>Save</Button>).container).toMatchSnapshot('default')
+  expect(render(<Button disabled>Save</Button>).container).toMatchSnapshot('disabled')
+})
+```
+
+Snapshot `container` or a query result. The object that `render()` returns also contains all query functions, and they end up in the snapshot.
+
+Reference: [Vitest toMatchSnapshot](https://vitest.dev/api/expect#tomatchsnapshot)

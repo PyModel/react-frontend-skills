@@ -1,26 +1,13 @@
 ---
 title: Use Sharding for CI Parallelization
-impact: HIGH
-impactDescription: Linear speedup with additional CI nodes (3 nodes = ~3× faster)
+impact: MEDIUM
+impactDescription: splits the test files over several machines when one machine has no free cores left
 tags: perf, sharding, ci, parallel, github-actions
 ---
 
 ## Use Sharding for CI Parallelization
 
-Sharding splits your test suite across multiple CI machines. Each machine runs a subset of tests in parallel, providing near-linear speedup with additional nodes.
-
-**Without sharding (single node):**
-
-```yaml
-# .github/workflows/test.yml
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci
-      - run: npx vitest run
-```
+`--shard=1/3` runs one third of the test files on this machine. Every shard repeats checkout and install, so first use all cores of one machine (see [perf-pool-selection](perf-pool-selection.md)). Then merge the reports in a last job.
 
 **Incorrect (blobs and coverage never reach the merge job):**
 
@@ -36,7 +23,7 @@ jobs:
   merge:
     needs: test
     steps:
-      - uses: actions/download-artifact@v4                       # nothing was uploaded
+      - uses: actions/download-artifact@v8                       # nothing was uploaded
       - run: npx vitest --merge-reports --coverage
       # Fails with ENOENT on .vitest/blob. With blobs but without --coverage
       # on the shards, it reports "Unknown% (0/0)" and still exits 0.
@@ -53,12 +40,12 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci
       - run: npx vitest run --reporter=blob --coverage --shard=${{ matrix.shard }}/3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: vitest-results-${{ matrix.shard }}  # unique per shard
@@ -71,11 +58,11 @@ jobs:
     needs: [test]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: .vitest
           merge-multiple: true  # blob file names include the shard, so they don't collide
@@ -84,18 +71,6 @@ jobs:
 
 Pass `--coverage` both on every shard and on the merge. Blobs carry the coverage data; the merge only combines it.
 
-**Optimal shard count:**
+Vitest splits files, not tests. Split one very slow file by hand, because no shard can be faster than its slowest file.
 
-| Test Suite Size | Recommended Shards |
-|-----------------|-------------------|
-| < 100 tests | 1-2 |
-| 100-500 tests | 2-4 |
-| 500-1000 tests | 4-6 |
-| > 1000 tests | 6-10 |
-
-**Benefits:**
-- Near-linear speedup with additional nodes
-- Merged coverage and reports
-- Works with any CI system
-
-Reference: [Vitest Test Sharding](https://vitest.dev/guide/improving-performance#sharding) · [actions/upload-artifact](https://github.com/actions/upload-artifact)
+Reference: [Vitest sharding](https://vitest.dev/guide/improving-performance#sharding), [actions/upload-artifact](https://github.com/actions/upload-artifact)

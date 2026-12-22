@@ -1,85 +1,50 @@
 ---
-title: Configure Globals Consistently
+title: Choose Imports or Globals Once
 impact: LOW
-impactDescription: Determines whether imports are required for test APIs
-tags: env, globals, configuration, imports, describe, it, expect
+impactDescription: without globals, libraries that hook into afterEach by themselves do nothing
+tags: env, globals, configuration, imports, testing-library, types
 ---
 
-## Configure Globals Consistently
+## Choose Imports or Globals Once
 
-Vitest can inject test APIs (`describe`, `it`, `expect`) globally or require explicit imports. Both approaches work, but mixing them causes confusion. Choose one and apply consistently.
+By default `describe`, `it`, `expect` and `vi` must be imported. Keep that in new projects: every file shows where its functions come from. Two libraries behave differently without globals, so configure them in the setup file.
 
-**Option 1: Explicit imports (default, recommended):**
+**Incorrect (without `globals: true`, the first line throws "expect is not defined"):**
+
+```typescript
+// vitest.setup.ts
+import '@testing-library/jest-dom'
+```
+
+**Correct (explicit imports):**
+
+```typescript
+// vitest.setup.ts
+import '@testing-library/jest-dom/vitest'
+import { cleanup } from '@testing-library/react'
+import { afterEach } from 'vitest'
+
+// Testing Library registers this itself only when afterEach is a global
+afterEach(cleanup)
+```
+
+**Alternative (globals, for a project that already uses them):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
-  test: {
-    globals: false, // Default
-  },
+  test: { globals: true },
 })
 ```
 
-```typescript
-// Tests require imports - explicit dependencies
-import { describe, it, expect, vi } from 'vitest'
-
-describe('Calculator', () => {
-  it('should add numbers', () => {
-    expect(add(1, 2)).toBe(3)
-  })
-})
-```
-
-**Option 2: Global injection:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    globals: true,
-  },
-})
-```
-
-```typescript
-// vitest.d.ts (for TypeScript)
-/// <reference types="vitest/globals" />
-```
-
-If `describe is not defined` appears only when running Vitest from a subfolder, the config was not loaded: config files are not looked up in parent directories. Run from the config's directory, or pass `--config`.
-
-```typescript
-// Tests use globals - no imports needed
-describe('Calculator', () => {
-  it('should add numbers', () => {
-    expect(add(1, 2)).toBe(3)
-  })
-})
-```
-
-**Pros and cons:**
-
-| Approach | Pros | Cons |
-|----------|------|------|
-| Explicit imports | Clear dependencies, better IDE support, tree-shakeable | More boilerplate |
-| Globals | Less boilerplate, Jest-like | Implicit dependencies, needs type reference |
-
-**ESLint configuration for globals:**
-
-```javascript
-// .eslintrc.js
-module.exports = {
-  env: {
-    'vitest-globals/env': true,
-  },
-  plugins: ['vitest-globals'],
+```json
+{
+  "compilerOptions": { "types": ["vitest/globals"] }
 }
 ```
 
-**Benefits:**
-- Consistent codebase
-- No confusion about where APIs come from
-- Proper TypeScript support either way
+If `describe is not defined` appears only when you run Vitest from a subfolder, the config was not loaded. Vitest does not look for it in parent directories; pass `--config`.
 
-Reference: [Vitest Globals](https://vitest.dev/config/#globals)
+Reference: [Vitest globals](https://vitest.dev/config/globals)

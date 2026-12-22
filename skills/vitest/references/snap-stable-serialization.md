@@ -1,97 +1,68 @@
 ---
-title: Ensure Stable Snapshot Serialization
+title: Keep Changing Values Out of Snapshots
 impact: MEDIUM
-impactDescription: Eliminates false snapshot failures from non-deterministic data
-tags: snap, serialization, deterministic, dates, uuids
+impactDescription: a date or random id in a snapshot fails the next run without a code change
+tags: snap, serialization, deterministic, dates, uuids, property-matchers
 ---
 
-## Ensure Stable Snapshot Serialization
+## Keep Changing Values Out of Snapshots
 
-Snapshots containing dates, random IDs, or other non-deterministic values change on every run. This forces constant snapshot updates and makes tests useless for detecting actual changes.
+Replace dates and ids with a property matcher, or fix the clock and the generator.
 
-**Incorrect (unstable data):**
+**Incorrect (fails on the next run):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('OrderSerializer', () => {
-  it('should serialize order', () => {
-    const order = createOrder({ item: 'Widget' })
-    // Snapshot changes every run due to timestamp and ID
-    expect(order).toMatchInlineSnapshot(`
-      {
-        "id": "abc123-def456-...",
-        "createdAt": "2024-01-15T10:30:00.000Z",
-        "item": "Widget"
-      }
-    `)
-  })
+it('creates an order', () => {
+  expect(createOrder({ item: 'Widget' })).toMatchInlineSnapshot(`
+    {
+      "createdAt": 2026-01-15T10:30:00.000Z,
+      "id": "0b9c4c0e-9d55-4a58-8d9f-0f6a3a3f4c11",
+      "item": "Widget",
+    }
+  `)
 })
 ```
 
-**Correct (stable serialization):**
+**Correct (match the type of the changing fields):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('OrderSerializer', () => {
-  it('should serialize order', () => {
-    // Fix the date
-    vi.setSystemTime(new Date('2024-01-01T00:00:00Z'))
-
-    // Mock ID generation
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('test-uuid-1234')
-
-    const order = createOrder({ item: 'Widget' })
-    expect(order).toMatchInlineSnapshot(`
-      {
-        "id": "test-uuid-1234",
-        "createdAt": "2024-01-01T00:00:00.000Z",
-        "item": "Widget"
-      }
-    `)
-  })
-})
-```
-
-**Using property matchers:**
-
-```typescript
-describe('OrderSerializer', () => {
-  it('should serialize order with dynamic fields', () => {
-    const order = createOrder({ item: 'Widget' })
-
-    expect(order).toMatchInlineSnapshot(
-      {
-        id: expect.any(String),
-        createdAt: expect.any(Date),
-      },
-      `
-      {
-        "id": Any<String>,
-        "createdAt": Any<Date>,
-        "item": "Widget"
-      }
+it('creates an order', () => {
+  expect(createOrder({ item: 'Widget' })).toMatchInlineSnapshot(
+    { id: expect.any(String), createdAt: expect.any(Date) },
     `
-    )
+    {
+      "createdAt": Any<Date>,
+      "id": Any<String>,
+      "item": "Widget",
+    }
+  `,
+  )
+})
+```
+
+**Correct (fix the values, when the test is about them):**
+
+```typescript
+import { afterEach, expect, it, vi } from 'vitest'
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+it('stamps the order', () => {
+  vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000000')
+
+  expect(createOrder({ item: 'Widget' })).toMatchObject({
+    id: '00000000-0000-4000-8000-000000000000',
+    createdAt: new Date('2026-01-01T00:00:00Z'),
   })
 })
 ```
 
-**Custom serializers for complex types:**
-
-```typescript
-// vitest.config.ts
-export default defineConfig({
-  test: {
-    snapshotSerializers: ['./test/serializers/date-serializer.ts'],
-  },
-})
-```
-
-**Benefits:**
-- Snapshots only change when behavior changes
-- No false positives from timestamps
-- Reliable CI builds
-
-Reference: [Vitest Snapshot Serializers](https://vitest.dev/guide/snapshot#custom-serializers)
+Reference: [toMatchInlineSnapshot](https://vitest.dev/api/expect#tomatchinlinesnapshot)

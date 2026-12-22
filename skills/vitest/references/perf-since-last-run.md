@@ -7,21 +7,18 @@ tags: perf, since-last-run, last-failed, affected-tests, cache, local-dev
 
 ## Rerun Only Affected or Failed Tests Locally
 
-> **Vitest 5.1+.** Both flags read the Vitest cache, so keep the cache enabled. `vitest run --clearCache` deletes the records and the next run is a full run.
+Vitest records which files each test loaded, and can select tests from that record. It does not need git, so it also works right after a commit, in a new worktree or outside a repository.
 
-Re-running the whole suite after every small edit wastes time. Vitest 5.1 can select tests from what it recorded on the previous run, with no git history required (it works in a fresh container, a worktree or a non-repository directory).
-
-**Incorrect (full suite after every edit, or hand-picked file paths):**
+**Incorrect (hand-picked files miss a test that depends on the change):**
 
 ```bash
-npx vitest run
-npx vitest run src/cart/cart.test.ts src/cart/totals.test.ts # easy to miss a dependent test
+npx vitest run src/cart/cart.test.ts src/cart/totals.test.ts
 ```
 
 **Correct (rerun what the last edit could affect):**
 
 ```bash
-# First run executes everything and records the files each test loaded.
+# The first run executes everything and records the loaded files.
 # Later runs execute only tests whose recorded files changed or were deleted.
 npx vitest run --since-last-run
 ```
@@ -39,7 +36,8 @@ npx vitest run --last-failed -t login
 
 **Notes:**
 
+- Both flags read the Vitest cache. `vitest run --clearCache` deletes the records, and the next run is a full run.
 - Use these for local feedback loops. Keep `vitest run` (full suite) in CI so a changed dependency outside the recorded files cannot hide a failure; see [perf-run-mode-ci](perf-run-mode-ci.md).
-- `--since-last-run` is for local dev; `--changed` (git-based) remains the option when you need "changed since a commit".
+- To test what a branch changed, use `vitest run --changed origin/main`, which compares with git.
 
-Reference: [Vitest 5.1 announcement](https://vitest.dev/blog/vitest-5-1) · [Running only affected tests](https://vitest.dev/guide/recipes/affected-tests) · [CLI](https://vitest.dev/guide/cli)
+Reference: [Running only affected tests](https://vitest.dev/guide/recipes/affected-tests), [CLI](https://vitest.dev/guide/cli)

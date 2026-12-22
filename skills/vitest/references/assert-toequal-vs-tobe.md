@@ -1,91 +1,45 @@
 ---
-title: Choose toBe vs toEqual Correctly
+title: Choose toBe, toEqual or toStrictEqual
 impact: LOW
-impactDescription: Prevents false positives from reference vs value comparison
-tags: assert, toBe, toEqual, reference-equality, value-equality
+impactDescription: toBe compares objects by reference, and toEqual ignores undefined properties
+tags: assert, toBe, toEqual, toStrictEqual, toMatchObject, toBeCloseTo
 ---
 
-## Choose toBe vs toEqual Correctly
+## Choose toBe, toEqual or toStrictEqual
 
-`toBe` uses `Object.is()` for strict reference equality. `toEqual` performs deep value comparison. Using the wrong one causes confusing failures or false positives.
+`toBe` uses `Object.is`. Two objects with the same content are not the same object. `toEqual` compares the content.
 
-**Incorrect (wrong equality type):**
+**Incorrect (fails, because the arrays are two objects):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('Equality', () => {
-  it('should compare objects', () => {
-    const a = { name: 'Alice' }
-    const b = { name: 'Alice' }
-
-    // FAILS - different object references
-    expect(a).toBe(b)
-  })
-
-  it('should compare arrays', () => {
-    const arr = [1, 2, 3]
-
-    // FAILS - different array references
-    expect(arr).toBe([1, 2, 3])
-  })
+it('sorts the numbers', () => {
+  expect([3, 1, 2].toSorted()).toBe([1, 2, 3])
 })
 ```
 
-**Correct (appropriate equality):**
+**Correct (compare the content):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('Equality', () => {
-  it('should compare object values', () => {
-    const a = { name: 'Alice' }
-    const b = { name: 'Alice' }
-
-    // PASSES - same values
-    expect(a).toEqual(b)
-  })
-
-  it('should compare array values', () => {
-    const arr = [1, 2, 3]
-
-    // PASSES - same values
-    expect(arr).toEqual([1, 2, 3])
-  })
-
-  it('should verify same reference', () => {
-    const obj = { name: 'Alice' }
-    const ref = obj
-
-    // PASSES - same reference
-    expect(ref).toBe(obj)
-  })
+it('sorts the numbers', () => {
+  expect([3, 1, 2].toSorted()).toEqual([1, 2, 3])
 })
 ```
 
-**Matcher selection guide:**
-
-| Scenario | Use |
-|----------|-----|
-| Primitives (string, number, boolean) | `toBe` |
-| Same object reference | `toBe` |
-| Object/array value comparison | `toEqual` |
-| Object with subset of properties | `toMatchObject` |
-| Strict equality with undefined | `toStrictEqual` |
-
-**toStrictEqual vs toEqual:**
+| Compare | Matcher |
+|---------|---------|
+| Strings, integers, booleans, the same object | `toBe` |
+| Decimal results (`0.1 + 0.2`) | `toBeCloseTo` |
+| Objects and arrays | `toEqual` |
+| Objects, where a key with `undefined` or another class matters | `toStrictEqual` |
+| Some properties of an object | `toMatchObject` |
 
 ```typescript
-// toEqual ignores undefined properties
-expect({ a: 1 }).toEqual({ a: 1, b: undefined }) // PASSES
-
-// toStrictEqual is stricter
-expect({ a: 1 }).toStrictEqual({ a: 1, b: undefined }) // FAILS
+expect({ a: 1 }).toEqual({ a: 1, b: undefined }) // passes
+expect({ a: 1 }).not.toStrictEqual({ a: 1, b: undefined }) // passes
 ```
 
-**Benefits:**
-- Correct comparison semantics
-- Clear test intentions
-- No mysterious failures
-
-Reference: [Vitest toBe vs toEqual](https://vitest.dev/api/expect#tobe)
+Reference: [toBe](https://vitest.dev/api/expect#tobe), [toStrictEqual](https://vitest.dev/api/expect#tostrictequal)

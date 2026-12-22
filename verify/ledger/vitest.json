@@ -1,0 +1,372 @@
+{
+  "assert-edge-cases": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page tells you to test the boundaries and error paths, and only the inputs that a real caller can trigger. The it.each titles in the rule were executed and print as expected.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#testing-edge-cases",
+    "refuted": "Its Correct block passed null to a number parameter, which TypeScript rejects. The claim that \"most bugs hide\" in edge cases had no source.",
+    "hash": "1c1ad525625f",
+    "against": "vitest@5.1.2"
+  },
+  "assert-expect-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a callback assertion that never runs passes, and expect.assertions(1) fails it with \"to be 1, but got 0\". requireAssertions is documented in config/expect.",
+    "source": "probes/vitest/assertions.test.ts",
+    "refuted": "The Incorrect and Correct tests emitted the event themselves, so the assertion always ran and neither showed the problem. The rule was presented as an async rule; the problem is callbacks.",
+    "hash": "6ca52d23e1ca",
+    "against": "vitest@5.1.2"
+  },
+  "assert-one-assertion-concept": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a test stops at the first failed expect, and expect.soft reports both failures. The guide says one behavior per test and names \"and\" in a title as the sign.",
+    "source": "probes/vitest/assertions.test.ts",
+    "refuted": "The threshold \"more than 5-7 assertions\" had no source and is about the wrong thing; several assertions about one result are fine.",
+    "hash": "00d15e9545de",
+    "against": "vitest@5.1.2"
+  },
+  "assert-specific-matchers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a boolean comparison fails with \"expected false to be true\", toHaveLength() prints the received length, and toThrow(\"\") passes for any message.",
+    "source": "probes/vitest/assertions.test.ts",
+    "refuted": "Recommended toBeTruthy() instead of toBe(true) and toBeFalsy() instead of toBe(false), which accept more values and are weaker. It also named toBeEmpty(), which Vitest does not have, and printed failure messages that Vitest does not produce.",
+    "hash": "82082876807d",
+    "against": "vitest@5.1.2"
+  },
+  "assert-toequal-vs-tobe": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: toBe fails for equal arrays, toEqual ignores an undefined key and toStrictEqual does not, 0.1 + 0.2 needs toBeCloseTo.",
+    "source": "probes/vitest/assertions.test.ts",
+    "hash": "a99c44c4db6f",
+    "against": "vitest@5.1.2"
+  },
+  "async-act-wrapper": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: without await, getByText(\"Count: 1\") fails because the click is not dispatched yet; with await it passes. console.error stays empty in both cases, because React Testing Library wraps user-event in act().",
+    "source": "probes/vitest/async.test.ts",
+    "refuted": "Claimed that a missing await gives \"not wrapped in act(...)\" warnings and intermittent failures. No warning appears and the failure is deterministic. The impact text and the title now name the real harm.",
+    "hash": "27da21685013",
+    "against": "vitest@5.1.2"
+  },
+  "async-await-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a test with an unawaited rejects assertion that would pass is failed with \"Promise returned by ... was not awaited\". The migration guide lists resolves, rejects and toMatchFileSnapshot.",
+    "source": "probes/vitest/async.test.ts",
+    "refuted": "The impact line promised to prevent tests that pass despite failing assertions; Vitest 5 fails the unawaited assertion itself, as the rule body already said. Impact lowered to HIGH.",
+    "hash": "174fdd778cf8",
+    "against": "vitest@5.1.2"
+  },
+  "async-concurrent-expect": {
+    "verdict": "PROVEN",
+    "evidence": "Executed with it.concurrent: the global expect throws \"toMatchSnapshot cannot be used without test context\" after an await and expect.assertions(1) counts 4 assertions; the context expect passes in both cases.",
+    "source": "probes/vitest/async.test.ts",
+    "refuted": "Said snapshots \"may collide\". Vitest 5 throws instead, and the counted assertions are what mixes. The Incorrect block formatted synchronous values and passes; it now awaits.",
+    "hash": "9fe0f6bf8b4e",
+    "against": "vitest@5.1.2"
+  },
+  "async-error-handling": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a try/catch test passes when nothing is thrown; expect(promise).rejects fails with \"promise resolved instead of rejecting\". toThrow and toMatchObject on rejects type-check.",
+    "source": "probes/vitest/async.test.ts",
+    "hash": "038dea00c801",
+    "against": "vitest@5.1.2"
+  },
+  "async-fake-timers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: user.click() never settles under vi.useFakeTimers(), also with advanceTimers; it passes with shouldAdvanceTime. runAllTimers() with an interval aborts after 10000 timers. setSystemTime() alone mocks Date and useRealTimers() restores it.",
+    "source": "probes/vitest/async.test.ts",
+    "refuted": "Claimed a 100x shorter test duration without a source, and the Incorrect block used vi without an import. It did not say that Testing Library hangs on a stopped clock, which is the usual failure in this stack.",
+    "hash": "f0038a3f853a",
+    "against": "vitest@5.1.2"
+  },
+  "async-return-promises": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the test with the unreturned promise passes; the run reports an Unhandled Rejection and exit code 1 when the promise settles early, and exits 0 when it settles after the worker stopped.",
+    "source": "probes/vitest/async.test.ts",
+    "hash": "247f4e1f38bd",
+    "against": "vitest@5.1.2"
+  },
+  "async-waitfor-polling": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: expect.poll fails with \"function did not resolve in time\" for a late result. vi docs: waitFor default timeout 1000 and interval 50, message option in 5.1. Snippets type-check.",
+    "source": "probes/vitest/async.test.ts",
+    "refuted": "Called fixed timeouts \"the #1 cause of flaky tests\" without a source, and showed vi.waitFor on a DOM element, which Testing Library covers with findBy and act(). Both removed.",
+    "hash": "ed202d8462cf",
+    "against": "vitest@5.1.2"
+  },
+  "env-browser-api-mocking": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in jsdom 31.3.0: ResizeObserver, IntersectionObserver and scrollIntoView are missing; matchMedia, localStorage, scrollTo and crypto.randomUUID exist. A mock with an arrow implementation throws with new. unstubGlobals removes a stub made in a setup file.",
+    "source": "probes/vitest/environment.test.ts",
+    "refuted": "Its ResizeObserver and IntersectionObserver mocks used arrow functions, so new throws in Vitest 5. It listed matchMedia as missing and replaced localStorage, fetch and the whole crypto object with stubs that return undefined, which breaks working code.",
+    "hash": "f7806cf7a3ae",
+    "against": "vitest@5.1.2"
+  },
+  "env-globals-config": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: without globals, @testing-library/jest-dom throws \"expect is not defined\", its /vitest entry works, and Testing Library leaves the DOM in place. The globals page confirms the cleanup dependency and the tsconfig types entry.",
+    "source": "probes/vitest/environment.test.ts",
+    "refuted": "Showed an ESLint config in the .eslintrc format with the unmaintained vitest-globals plugin, and claimed explicit imports are \"tree-shakeable\", which has no meaning for tests. It did not mention the two libraries that need globals.",
+    "hash": "f97b03820c38",
+    "against": "vitest@5.1.2"
+  },
+  "env-per-file-override": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The environment guide documents the control comment and node as the default; the migration guide documents that inline projects inherit the root options and that arrays are merged. The configs type-check.",
+    "source": "https://vitest.dev/guide/environment",
+    "refuted": "Named a jsdom project \"e2e\". jsdom is not an end-to-end environment; that needs Playwright or Browser Mode. Removed.",
+    "hash": "2c259cdabda0",
+    "against": "vitest@5.1.2"
+  },
+  "env-setup-files": {
+    "verdict": "PROVEN",
+    "evidence": "The setupFiles page says they run before each test file in the same process, and globalSetup once in the main thread. Executed: the jest-dom entry without /vitest fails without globals. The vi.mock docs state that modules imported by a setup file are not mocked.",
+    "source": "probes/vitest/environment.test.ts",
+    "refuted": "Said that setup files \"run once before tests\"; they run before every test file. The Correct file called expect.extend(matchers) and vi.mock without importing matchers or vi, and imported the jest-dom entry that needs globals.",
+    "hash": "36e8ebc9aa2b",
+    "against": "vitest@5.1.2"
+  },
+  "mock-avoid-overmocking": {
+    "verdict": "JUDGEMENT",
+    "evidence": "\"When to Mock\" on this page: only reach for mocks when the real thing is slow, flaky, or has side effects; prefer real implementations; use MSW for HTTP. The AI guide says that tests which mock every dependency and assert calls test implementation details. Snippets type-check.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice",
+    "refuted": "The Correct block spread an untyped body (TS2698), started a new MSW server in beforeEach and closed it in afterEach, and its table always mocked the database and the file system.",
+    "hash": "82c6af008eaf",
+    "against": "vitest@5.1.2"
+  },
+  "mock-clear-between-tests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: with the defaults the call history is empty in the next test, but mockReturnValue() leaks; mockReset stops it. vi.resetAllMocks() returns vi.fn(impl) to impl; vi.restoreAllMocks() keeps history and implementation.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "Taught vi.clearAllMocks() in beforeEach, which Vitest 5 already does by default, and its Incorrect block passes in Vitest 5. The state that really leaks is the implementation. Rewritten around mockReset; the table now gives the initial implementation.",
+    "hash": "62931e06c5d7",
+    "against": "vitest@5.1.2"
+  },
+  "mock-implementation-not-value": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: vi.when() answers per argument, falls back for others, and onUnmatched \"throw\" fails with \"no behavior defined\"; an arrow implementation called with new fails with \"is not a constructor\".",
+    "source": "probes/vitest/mocks.test.ts",
+    "refuted": "Both blocks only tested the mock itself, and conditional answers were hand-written with mockImplementation. Vitest 5.0 has vi.when() for this. Extended with the feature.",
+    "hash": "fd67c2e060e7",
+    "against": "vitest@5.1.2"
+  },
+  "mock-msw-network": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page recommends MSW for requests and shows the same three hooks with onUnhandledRequest/onUnhandledFrame error. The behavior of the server hooks is executed in the msw probes. Snippets type-check.",
+    "source": "https://vitest.dev/guide/mocking/requests",
+    "refuted": "The Correct handler spread an untyped body (TS2698) and server.listen() had no onUnhandledFrame, so a missing mock went to the network. The rule also repeated the msw skill; it now keeps only the Vitest wiring.",
+    "hash": "dd302606edfb",
+    "against": "vitest@5.1.2"
+  },
+  "mock-spyon-vs-mock": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a spied export is seen by importing modules but not by calls inside its own module; a factory without an export fails with No \"getUser\" export is defined; spy: true keeps implementations. The vi.spyOn docs exclude Browser Mode.",
+    "source": "probes/vitest/mocks.test.ts",
+    "refuted": "Its Correct test set a spy and then asserted the value returned by that same spy, so it tested nothing. The partial-mock example lacked types and importOriginal. Both rewritten.",
+    "hash": "2f1f4f95bc20",
+    "against": "vitest@5.1.2"
+  },
+  "mock-type-safety": {
+    "verdict": "PROVEN",
+    "evidence": "The snippets type-check against a User with three fields; vi.mocked(fn, { partial: true }) accepts a subset and is documented with the same example.",
+    "source": "node_modules/vitest/dist/index.d.ts",
+    "refuted": "The main Correct block cast the import with \"as MockedFunction<typeof fn>\". A cast is not checked against the import; vi.mocked() does the same without a cast and is the documented helper.",
+    "hash": "879ffd828a66",
+    "against": "vitest@5.1.2"
+  },
+  "mock-vi-mock-hoisting": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a factory that reads a const eagerly fails with \"Cannot access before initialization\", vi.hoisted works, doMock before a dynamic import works, and a nested vi.mock fails the file at transform time.",
+    "source": "probes/vitest/mocks.test.ts",
+    "refuted": "Said that no variable outside the factory can be used and that the error is \"not defined\". A variable that is read later, inside a mock function, works (executed). The text now names initialization order.",
+    "hash": "399a8adc7573",
+    "against": "vitest@5.1.2"
+  },
+  "org-describe-nesting": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: -t \"UserService > create\" selects by the joined path. The guide recommends one or two levels. The filtering page states that a positional argument filters file paths.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "Said that \"vitest UserService.create\" runs a subset by test name. A positional argument matches file paths only. The nesting limit of 2-3 levels is one to two in the documentation.",
+    "hash": "40c2601b63ca",
+    "against": "vitest@5.1.2"
+  },
+  "org-file-colocation": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page recommends a test next to its source file, accepts a test folder, and puts consistency first; the default include pattern matches both.",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#file-layout",
+    "refuted": "Its build exclusion set rollupOptions.external to a test file pattern. Test files are not imported by the app, so they are not in the bundle, and external would not exclude them. Replaced by the tsconfig exclude that libraries need.",
+    "hash": "8ccf2788f694",
+    "against": "vitest@5.1.2"
+  },
+  "org-test-naming": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page rejects names like \"works correctly\" and \"handles edge case\" and prefers the specific behavior; the AI guide prefers short names over \"should correctly return ...\".",
+    "source": "https://vitest.dev/guide/learn/testing-in-practice#naming-tests",
+    "refuted": "Prescribed \"should [verb] [outcome]\" as the first pattern. Vitest recommends short names without it.",
+    "hash": "eacca0d03f69",
+    "against": "vitest@5.1.2"
+  },
+  "org-test-skip-only": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: .only skips only the rest of its file and passes locally, fails the run with CI set or --allowOnly=false; it.fails fails once the bug is fixed; todo is listed.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "Said that only the focused test runs and all others are skipped, and that CI needs a flag. .only works per file, and Vitest already rejects it in CI. The lint example used the .eslintrc format.",
+    "hash": "bc385b9d44be",
+    "against": "vitest@5.1.2"
+  },
+  "perf-bail-fast-fail": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The bail page describes the option for CI runs. The test context page says that tests running in parallel are aborted when bail is reached. Retries are part of one test result.",
+    "source": "https://vitest.dev/config/bail",
+    "refuted": "The numbers (10 minutes against 30 seconds) were invented, and \"bail: 3\" was labelled flaky detection, which bail does not do. Impact lowered to LOW.",
+    "hash": "bc151dcac98f",
+    "against": "vitest@5.1.2"
+  },
+  "perf-bench-test-context": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in a scratch project with Vitest 5.1.2: vitest bench runs the comparison, vitest run ignores *.bench files, and the fixture in a *.test file throws. vitest has no bench export (probe). BenchResult has throughput and latency.",
+    "source": "probes/vitest/entry-points.test.ts",
+    "hash": "ec1da75a17f5",
+    "against": "vitest@5.1.2"
+  },
+  "perf-disable-isolation": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The recipe lists what needs isolation (module state, stubs, prototypes, listeners, vi.mock factories). vitest doctor 5.1.2 was run in scratch and measured isolate: false. isolate has no effect on vm pools.",
+    "source": "https://vitest.dev/guide/recipes/disable-isolation",
+    "refuted": "\"30-50% faster\" and \"reduced memory usage\" had no source, and \"--reporter=verbose\" was presented as a check for tests that depend on isolation, which it is not. vitest doctor does that check.",
+    "hash": "858c5759f41a",
+    "against": "vitest@5.1.2"
+  },
+  "perf-happy-dom": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: jsdom 31.3.0 lacks ResizeObserver, IntersectionObserver and scrollIntoView; happy-dom 21 has them (scratch). improving-performance.md states that happy-dom is cheaper to create in every setup.",
+    "source": "probes/vitest/environment.test.ts",
+    "refuted": "\"2-3x faster DOM operations\" had no source; Vitest documents a lower creation cost, not faster operations. \"Same API as jsdom\" is wrong: the two miss different APIs. Impact lowered to MEDIUM.",
+    "hash": "d12e30933a2b",
+    "against": "vitest@5.1.2"
+  },
+  "perf-pool-selection": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The pool page lists the limits of threads, the memory leaks and vmMemoryLimit of the vm pools. vitest doctor was run in scratch with 5.1.2 and printed measured candidates and a recommendation.",
+    "source": "https://vitest.dev/config/pool",
+    "refuted": "The table recommended vmThreads for \"memory-constrained\" projects, but the documentation says that vm pools leak memory. \"2-5x performance difference\" had no source.",
+    "hash": "e591bde5c2de",
+    "against": "vitest@5.1.2"
+  },
+  "perf-run-mode-ci": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The watch default is !CI && stdin.isTTY; a run without a TTY ended by itself (scratch). configDefaults.reporters includes github-actions when GITHUB_ACTIONS is true, and --reporter=github-actions alone printed nothing for a green run.",
+    "source": "https://vitest.dev/config/watch",
+    "refuted": "Claimed that npx vitest in GitHub Actions starts watch mode and hangs. It runs once there. It also recommended --reporter=github-actions, which replaces the default reporter. The real trap is a script started from a terminal.",
+    "hash": "d42997bc9b49",
+    "against": "vitest@5.1.2"
+  },
+  "perf-sharding": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in scratch with 3 shards and v8 coverage: no blobs gives ENOENT, blobs without --coverage give Unknown% (0/0) and exit 0, blobs with --coverage merge correctly. Action inputs were read from the action.yml of the current majors. No probe, because coverage-v8 is not in this workspace.",
+    "source": "https://vitest.dev/guide/improving-performance#sharding",
+    "refuted": "\"Linear speedup\" and the table of shard counts per suite size had no source. The workflow used actions two to four majors old.",
+    "hash": "704e604dcd68",
+    "against": "vitest@5.1.2"
+  },
+  "perf-since-last-run": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The recipe documents what is recorded, that failed files run again, the cache and the choice against --changed. Both flags exist in the 5.1.2 CLI help.",
+    "source": "https://vitest.dev/guide/recipes/affected-tests",
+    "hash": "eee2bded598d",
+    "against": "vitest@5.1.2"
+  },
+  "setup-avoid-shared-state": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: base.extend() gives each test a fresh fixture value. improving-performance.md states that isolation is per test file. sequence.shuffle is documented and reorders tests.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "Said the dependent test \"may have 1 or 2 users depending on test order\"; Vitest runs tests in definition order, so it fails only alone, shuffled or concurrent. Also used Math.random() for ids.",
+    "hash": "657bcaa1cf0e",
+    "against": "vitest@5.1.2"
+  },
+  "setup-beforeall-expensive": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The hooks page documents once per suite and aroundEach; the recipe says truncating between tests is slow and shows the rollback pattern. Executed in isolation.test.ts: code after runTest() also runs when the test fails; VITEST_POOL_ID stays within maxWorkers.",
+    "source": "https://vitest.dev/guide/recipes/db-transaction",
+    "refuted": "The numbers (50-90% less suite time, 500 ms per connection) had no source. Removed.",
+    "hash": "adaba6c3d174",
+    "against": "vitest@5.1.2"
+  },
+  "setup-beforeeach-cleanup": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: without globals the DOM of the first render is still there in the next test, and vi.stubEnv and vi.spyOn leak; with globals, restoreMocks and unstubEnvs they do not. onTestFinished runs after a failed test.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "Recommended document.body.innerHTML = \"\" as DOM cleanup, which leaves React roots mounted, and vi.resetModules() in every afterEach. Testing Library cleanup() is the documented tool, and it is not automatic without globals.",
+    "hash": "59dbdd1869c0",
+    "against": "vitest@5.1.2"
+  },
+  "setup-reset-modules": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a static import keeps the first env value, a dynamic import after resetModules() reads the stub; doMock registrations survive a reset; classes from two instances are different.",
+    "source": "probes/vitest/isolation.test.ts",
+    "refuted": "The env example never called vi.unstubAllEnvs(), so the stub leaked into later tests (executed), and it was labelled \"Alternative with vi.doMock\" although it used no doMock.",
+    "hash": "8b29c4f84580",
+    "against": "vitest@5.1.2"
+  },
+  "setup-restore-mocks": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a spy leaks into the next test and restoreMocks stops it; --restoreMocks is an unknown CLI option; a using spy is restored at the end of its block; restoreAllMocks leaves vi.fn() untouched. The concurrency warning is in the restoreMocks docs.",
+    "source": "probes/vitest/isolation.test.ts",
+    "hash": "f6a21ee49fe4",
+    "against": "vitest@5.1.2"
+  },
+  "setup-test-factories": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The page documents fixtures for shared test data. A factory with overrides is the plain-function form of that. The factories type-check against the Order type, and TypeScript reports a missing required field.",
+    "source": "https://vitest.dev/guide/test-context",
+    "refuted": "\"Reduces test setup boilerplate by 60%\" had no source, and the reference was labelled \"Test Data Builders Pattern\" but opens the test context page. Both fixed.",
+    "hash": "670bf5d302ad",
+    "against": "vitest@5.1.2"
+  },
+  "setup-vitest5-semantics": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: no sequential modifier on test or describe, the listed entry points and TestRunner exist, vite is a peer dependency, ids start at 1. Matcher behavior is in the migration guide and the block type-checks.",
+    "source": "probes/vitest/entry-points.test.ts",
+    "refuted": "Said VITEST_WORKER_ID ranges from 1 to the worker count and used it to name a database. Executed: it rises with every file (1, 2, 3 with one worker). VITEST_POOL_ID is the bounded one. The migration guide has the same mistake.",
+    "hash": "9a4fa83df5d8",
+    "against": "vitest@5.1.2"
+  },
+  "snap-avoid-large": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The snapshot guide says that snapshots must be reviewed with the code, and offers ARIA snapshots as asserting structure and meaning. Executed: toMatchAriaInlineSnapshot is not available on expect() in jsdom, so the rule limits it to Browser Mode. Snippets type-check.",
+    "source": "https://vitest.dev/guide/snapshot",
+    "refuted": "\"Over 50-100 lines\" had no source. The Correct inline snapshot of HTML was compared with an element and could not match as written.",
+    "hash": "8dbb3dbefcae",
+    "against": "vitest@5.1.2"
+  },
+  "snap-describe-intent": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: entries are stored as \"hints > default 1\", and a snapshot of the render() result contains [Function] for every query.",
+    "source": "probes/vitest/snapshots.test.ts",
+    "refuted": "Every example, also the Correct ones, snapshotted the object that render() returns. That stores about 50 query functions with the markup. The examples now use container.",
+    "hash": "57158ff640f7",
+    "against": "vitest@5.1.2"
+  },
+  "snap-inline-over-file": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a hand-written JSON-style snapshot without trailing commas fails; the pretty-format form passes. toMatchFileSnapshot is documented and must be awaited.",
+    "source": "probes/vitest/snapshots.test.ts",
+    "refuted": "The Correct inline snapshot had no trailing comma after the last entry, so it fails in Vitest 5.1.2. The line limits (10-15) had no source.",
+    "hash": "7ff966061113",
+    "against": "vitest@5.1.2"
+  },
+  "snap-review-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: with CI set, a missing snapshot fails the run. The key handler for i (interactively review snapshot fails) and u is in the 5.1.2 CLI source. The guide documents the CI behavior.",
+    "source": "probes/vitest/snapshots.test.ts",
+    "refuted": "The Correct workflow ran git diff before the update, when no snapshot has changed yet, and git diff --cached before git add, which shows nothing. Reordered. It also used vitest -u, which stays in watch mode in a terminal.",
+    "hash": "46a9767c7c62",
+    "against": "vitest@5.1.2"
+  },
+  "snap-stable-serialization": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: property matchers in an inline snapshot, setSystemTime() with a mocked crypto.randomUUID(), and the printed form of dates and matchers. The mock value type-checks as a UUID template type.",
+    "source": "probes/vitest/snapshots.test.ts",
+    "refuted": "Both Correct snapshots fail in 5.1.2: keys are sorted, dates are not quoted, and every entry ends with a comma. mockReturnValue(\"test-uuid-1234\") does not compile (TS2345). The clock was never restored.",
+    "hash": "a99df4a86422",
+    "against": "vitest@5.1.2"
+  }
+}

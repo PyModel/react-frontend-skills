@@ -1,88 +1,63 @@
 ---
-title: Restore Mocks After Each Test
+title: Restore Spies After Each Test
 impact: CRITICAL
-impactDescription: Prevents mock leakage where mocked behavior persists into unrelated tests
+impactDescription: a method replaced with vi.spyOn stays replaced for every later test in the file
 tags: setup, mocks, restoreAllMocks, vi.restoreAllMocks, isolation
 ---
 
-## Restore Mocks After Each Test
+## Restore Spies After Each Test
 
-Spies created with `vi.spyOn` keep replacing the real method across tests until they are restored. A spy set up in one test can then break later tests, causing mysterious failures or false positives. Restoring (`vi.restoreAllMocks()` or `restoreMocks: true`) only undoes `vi.spyOn` spies. It does not touch `vi.fn()` mocks or automocks. Their call history is already cleared before each test by the default `clearMocks: true`; resetting their implementations needs `mockReset()` or `vi.resetAllMocks()`.
+`vi.spyOn` replaces the real method until it is restored. `restoreMocks: true` or `vi.restoreAllMocks()` restores every spy. Neither touches `vi.fn()` mocks or automocks (see [mock-clear-between-tests](mock-clear-between-tests.md)).
 
-**Incorrect (mocks not restored):**
+**Incorrect (the second test still gets the rejection):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
-import * as api from './api'
+import { expect, it, vi } from 'vitest'
+import * as users from './users'
 
-describe('UserService', () => {
-  it('should handle API errors', () => {
-    vi.spyOn(api, 'fetchUser').mockRejectedValue(new Error('Network error'))
+it('handles API errors', async () => {
+  vi.spyOn(users, 'fetchUser').mockRejectedValue(new Error('Network error'))
+  await expect(users.fetchUser(1)).rejects.toThrow('Network error')
+})
 
-    // Test error handling...
-  })
-
-  it('should fetch user data', async () => {
-    // FAILS - fetchUser is still mocked from previous test!
-    const user = await api.fetchUser(1)
-    expect(user.name).toBe('Alice')
-  })
+it('fetches user data', async () => {
+  expect((await users.fetchUser(1)).name).toBe('Alice')
 })
 ```
 
-**Correct (mocks restored):**
-
-```typescript
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import * as api from './api'
-
-describe('UserService', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('should handle API errors', () => {
-    vi.spyOn(api, 'fetchUser').mockRejectedValue(new Error('Network error'))
-    // Test error handling...
-  })
-
-  it('should fetch user data', async () => {
-    // Works - mock was restored
-    const user = await api.fetchUser(1)
-    expect(user.name).toBe('Alice')
-  })
-})
-```
-
-**Configuration option (recommended):**
+**Correct (in the config, for every file):**
 
 ```typescript
 // vitest.config.ts
+import { defineConfig } from 'vitest/config'
+
 export default defineConfig({
   test: {
-    restoreMocks: true,  // Restores vi.spyOn spies before each test
+    restoreMocks: true, // before each test
   },
 })
 ```
 
-`restoreMocks` is a config option only; there is no `--restoreMocks` CLI flag. It restores spies globally, so it can undo a spy another concurrent test still relies on. In suites that use `test.concurrent`, restore inside each test instead.
-
-**Mock restoration methods:**
+**Correct (in one file):**
 
 ```typescript
-// Restore original implementations of vi.spyOn spies (keeps call history)
-vi.restoreAllMocks()
+import { afterEach, vi } from 'vitest'
 
-// Clear call history and reset each mock's implementation
-vi.resetAllMocks()
-
-// Clear mock call history only
-vi.clearAllMocks()
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 ```
 
-**Benefits:**
-- Tests don't affect each other
-- Predictable mock behavior
-- Easier to reason about test isolation
+**Correct (for one block; restores at the end of the scope):**
 
-Reference: [Vitest Mock Functions](https://vitest.dev/api/vi.html#vi-restoreallmocks)
+```typescript
+it('logs a warning', () => {
+  using warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  parse('')
+  expect(warn).toHaveBeenCalledOnce()
+})
+```
+
+There is no `--restoreMocks` CLI flag. The option restores spies globally, so it can undo a spy that another concurrent test still uses. In suites with `test.concurrent`, use `using` instead.
+
+Reference: [vi.restoreAllMocks](https://vitest.dev/api/vi#vi-restoreallmocks), [restoreMocks](https://vitest.dev/config/restoremocks)

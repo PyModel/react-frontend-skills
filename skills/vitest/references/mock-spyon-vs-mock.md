@@ -1,85 +1,52 @@
 ---
-title: Choose vi.spyOn vs vi.mock Appropriately
+title: Choose vi.spyOn or vi.mock
 impact: HIGH
-impactDescription: Prevents over-mocking and ensures tests exercise real code paths
-tags: mock, vi.spyOn, vi.mock, partial-mocking, testing-strategy
+impactDescription: a module mock without the real exports turns the rest of the module into undefined
+tags: mock, vi.spyOn, vi.mock, importOriginal, partial-mocking
 ---
 
-## Choose vi.spyOn vs vi.mock Appropriately
+## Choose vi.spyOn or vi.mock
 
-`vi.mock` replaces entire modules, while `vi.spyOn` wraps individual functions. Using `vi.mock` when you only need to mock one function leads to over-mocking - your tests stop exercising real code.
+Use `vi.spyOn` to replace one function for one test. Use `vi.mock` when the module must not run at all, or in Browser Mode, where exports cannot be spied on. In a `vi.mock` factory, spread the original exports.
 
-**Incorrect (over-mocking with vi.mock):**
+**Incorrect (the module now has only one export):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
-import { formatDate, parseDate, validateDate } from './dateUtils'
+import { vi } from 'vitest'
 
-// Mocks ALL exports - tests won't use real formatDate or parseDate
+// Code that imports formatDate from './dateUtils' fails:
+// No "formatDate" export is defined on the "./dateUtils" mock
 vi.mock('./dateUtils', () => ({
-  formatDate: vi.fn(),
-  parseDate: vi.fn(),
-  validateDate: vi.fn().mockReturnValue(true),
+  getToday: () => '2026-01-01',
 }))
-
-describe('DatePicker', () => {
-  it('should validate selected date', () => {
-    // Only testing that validateDate is called, not that it works
-    expect(validateDate('2024-01-01')).toBe(true)
-  })
-})
 ```
 
-**Correct (targeted mocking with vi.spyOn):**
+**Correct (one function, one test):**
 
 ```typescript
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { getAgeLabel } from './ageLabel' // imports getToday from './dateUtils'
 import * as dateUtils from './dateUtils'
 
-describe('DatePicker', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('should format valid dates', () => {
-    // Uses real formatDate implementation
-    expect(dateUtils.formatDate(new Date('2024-01-01'))).toBe('Jan 1, 2024')
-  })
-
-  it('should handle validation errors gracefully', () => {
-    // Only mock validateDate for this specific test
-    vi.spyOn(dateUtils, 'validateDate').mockReturnValue(false)
-
-    const result = dateUtils.validateDate('invalid')
-    expect(result).toBe(false)
-  })
+it('computes the age', () => {
+  using getToday = vi.spyOn(dateUtils, 'getToday').mockReturnValue('2026-01-01')
+  expect(getAgeLabel('2000-01-01')).toBe('26 years')
+  expect(getToday).toHaveBeenCalled()
 })
 ```
 
-**When to use each:**
-
-| Approach | Use When |
-|----------|----------|
-| `vi.mock` | Mocking external dependencies (APIs, databases), entire modules |
-| `vi.spyOn` | Mocking specific functions, preserving other behavior |
-| `vi.spyOn` with `mockImplementation` | Temporarily changing behavior for one test |
-
-**Partial mocking pattern:**
+**Correct (part of a module, whole file):**
 
 ```typescript
-vi.mock('./api', async () => {
-  const actual = await vi.importActual('./api')
-  return {
-    ...actual,
-    // Only mock fetchUser, keep other exports real
-    fetchUser: vi.fn(),
-  }
-})
+import { vi } from 'vitest'
+
+vi.mock(import('./dateUtils'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getToday: () => '2026-01-01',
+}))
 ```
 
-**Benefits:**
-- Tests exercise more real code
-- Easier to identify what's actually being tested
-- Less brittle when module internals change
+- `vi.mock('./file', { spy: true })` keeps every implementation and records the calls.
+- Neither changes calls inside the mocked module itself. If `getAge()` and `getToday()` are in the same file, `getAge()` calls the real `getToday()`.
 
-Reference: [Vitest Mocking](https://vitest.dev/guide/mocking)
+Reference: [Vitest: mocking modules](https://vitest.dev/guide/mocking/modules)

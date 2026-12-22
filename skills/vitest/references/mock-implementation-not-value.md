@@ -1,81 +1,53 @@
 ---
-title: Use mockImplementation for Dynamic Mocks
-impact: HIGH
-impactDescription: Enables context-aware mocks that respond differently based on input
-tags: mock, mockImplementation, dynamic-mocks, conditional-behavior
+title: Match Mock Answers to Their Arguments
+impact: MEDIUM
+impactDescription: a mock with one fixed answer hides a call with the wrong argument
+tags: mock, vi.when, mockImplementation, calledWith, mockResolvedValueOnce
 ---
 
-## Use mockImplementation for Dynamic Mocks
+## Match Mock Answers to Their Arguments
 
-`mockReturnValue` returns the same value every call. When tests need different responses based on input or call order, use `mockImplementation` for full control over mock behavior.
+`mockReturnValue` gives the same answer to every call. Use `vi.when()` to define the answer per argument, and throw for calls that the test does not expect.
 
-**Incorrect (static mock for dynamic needs):**
+**Incorrect (passes also when the code asks for the wrong id):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-describe('UserCache', () => {
-  it('should return cached user if exists', async () => {
-    const cache = {
-      get: vi.fn().mockReturnValue(null), // Always returns null
-    }
-
-    // How do we test cache hit vs cache miss with same mock?
-    const cachedUser = await cache.get('user-1')
-    expect(cachedUser).toBeNull() // Can only test one scenario
-  })
+it('shows the owner', async () => {
+  const getUser = vi.fn().mockResolvedValue({ id: 1, name: 'Alice' })
+  expect(await loadOwnerName(getUser, { ownerId: 1 })).toBe('Alice')
 })
 ```
 
-**Correct (dynamic mock implementation):**
+**Correct (an unexpected argument throws):**
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-describe('UserCache', () => {
-  it('should return cached user if exists, null otherwise', async () => {
-    const cachedUsers = new Map([
-      ['user-1', { id: 1, name: 'Alice' }],
-    ])
+it('shows the owner', async () => {
+  const getUser = vi.fn<(id: number) => Promise<{ id: number; name: string }>>()
+  vi.when(getUser, { onUnmatched: 'throw' })
+    .calledWith(1)
+    .thenResolve({ id: 1, name: 'Alice' })
 
-    const cache = {
-      get: vi.fn().mockImplementation((key: string) => {
-        return cachedUsers.get(key) ?? null
-      }),
-    }
-
-    // Test cache hit
-    expect(cache.get('user-1')).toEqual({ id: 1, name: 'Alice' })
-
-    // Test cache miss
-    expect(cache.get('user-999')).toBeNull()
-  })
+  expect(await loadOwnerName(getUser, { ownerId: 1 })).toBe('Alice')
 })
 ```
 
-**Sequential responses with mockImplementationOnce:**
+**Correct (a sequence of answers, for a retry):**
 
 ```typescript
-describe('RetryService', () => {
-  it('should retry on failure then succeed', async () => {
-    const api = {
-      fetch: vi.fn()
-        .mockImplementationOnce(() => { throw new Error('Network error') })
-        .mockImplementationOnce(() => { throw new Error('Network error') })
-        .mockImplementationOnce(() => ({ data: 'success' })),
-    }
+const load = vi
+  .fn<() => Promise<string>>()
+  .mockRejectedValueOnce(new Error('Network error'))
+  .mockResolvedValueOnce('success')
 
-    const result = await retryService.fetchWithRetry(api.fetch, 3)
-
-    expect(result).toEqual({ data: 'success' })
-    expect(api.fetch).toHaveBeenCalledTimes(3)
-  })
-})
+await expect(withRetry(load)).resolves.toBe('success')
+expect(load).toHaveBeenCalledTimes(2)
 ```
 
-**Benefits:**
-- Mocks behave like real implementations
-- Test multiple scenarios in one test
-- Full control over timing and conditions
+- Use `mockImplementation(fn)` when the answer must be computed.
+- A mock that is called with `new` needs a `class` or a `function`. An arrow function fails with "is not a constructor".
 
-Reference: [Vitest Mock Functions](https://vitest.dev/api/mock.html#mockimplementation)
+Reference: [vi.when](https://vitest.dev/api/vi#vi-when), [Mock functions](https://vitest.dev/api/mock)

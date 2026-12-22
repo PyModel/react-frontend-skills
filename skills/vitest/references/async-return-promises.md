@@ -1,60 +1,37 @@
 ---
-title: Return Promises from Test Functions
+title: Await Every Promise a Test Starts
 impact: CRITICAL
-impactDescription: Prevents tests from completing before async operations finish
-tags: async, promises, test-completion, race-conditions
+impactDescription: a failed assertion in a forgotten promise leaves the test green
+tags: async, promises, await, test-completion, unhandled-rejection
 ---
 
-## Return Promises from Test Functions
+## Await Every Promise a Test Starts
 
-When a test function returns a promise, Vitest waits for it to resolve before marking the test complete. Forgetting to return the promise causes the test to finish prematurely, potentially hiding failures.
+Vitest ends a test when its function returns. An assertion in a promise that nobody awaits runs later. If it fails while the worker still runs, Vitest reports an unhandled rejection that is not tied to the test. If the worker has already stopped, nobody sees it and the run passes.
 
-**Incorrect (promise not returned):**
-
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('API', () => {
-  it('should fetch user data', () => {
-    // Promise is created but not returned - test completes immediately
-    fetchUser(1).then(user => {
-      expect(user.name).toBe('Alice')
-    })
-  })
-})
-```
-
-**Correct (promise returned):**
+**Incorrect (the test passes before the assertion runs):**
 
 ```typescript
-import { describe, it, expect } from 'vitest'
+import { expect, it } from 'vitest'
 
-describe('API', () => {
-  it('should fetch user data', () => {
-    // Returning the promise ensures Vitest waits for completion
-    return fetchUser(1).then(user => {
-      expect(user.name).toBe('Alice')
-    })
-  })
-})
-```
-
-**Alternative (async/await - preferred):**
-
-```typescript
-import { describe, it, expect } from 'vitest'
-
-describe('API', () => {
-  it('should fetch user data', async () => {
-    const user = await fetchUser(1)
+it('fetches user data', () => {
+  fetchUser(1).then((user) => {
     expect(user.name).toBe('Alice')
   })
 })
 ```
 
-**Benefits:**
-- Test runner waits for all assertions
-- Failed promises cause test failures
-- Clearer async flow with async/await
+**Correct (async test function):**
 
-Reference: [Vitest Test API](https://vitest.dev/api/)
+```typescript
+import { expect, it } from 'vitest'
+
+it('fetches user data', async () => {
+  const user = await fetchUser(1)
+  expect(user.name).toBe('Alice')
+})
+```
+
+`forEach(async …)` drops its promises too. Use `for … of` with `await`, or `await Promise.all(items.map(async …))`. The type-aware lint rules `@typescript-eslint/no-floating-promises` and `no-misused-promises` find both mistakes.
+
+Reference: [Vitest async tests](https://vitest.dev/guide/learn/async)
