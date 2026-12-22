@@ -1,65 +1,42 @@
 ---
-title: Limit Type Recursion Depth
-impact: CRITICAL
-impactDescription: prevents exponential type expansion
-tags: type, recursion, generics, depth, performance
+title: Make Recursive Conditional Types Tail-Recursive
+impact: MEDIUM
+impactDescription: a tail call recurses to 1000 levels, a nested call stops at about 50
+tags: type, recursion, conditional-types, depth, tail-recursion
 ---
 
-## Limit Type Recursion Depth
+## Make Recursive Conditional Types Tail-Recursive
 
-Recursive types without depth limits can cause exponential type expansion, leading to compilation hangs or out-of-memory errors. Add explicit depth counters or use tail-recursive patterns.
+A recursive conditional type that puts the recursive call inside a tuple or template must hold every level open, and the compiler stops with "excessively deep" or "infinitely circular" after about 50 levels. Pass the result in an accumulator parameter, so that each branch is the recursive call itself; the limit is then 1000.
 
-**Incorrect (unbounded recursion):**
+**Incorrect (recursive call nested in a tuple, fails at 50 characters):**
 
 ```typescript
+type Chars<S extends string> =
+  S extends `${infer First}${infer Rest}` ? [First, ...Chars<Rest>] : []
+
+type Slug = Chars<'a-slug-that-is-a-little-longer-than-fifty-characters'>
+```
+
+**Correct (accumulator, the branch is the recursive call):**
+
+```typescript
+type Chars<S extends string, Acc extends string[] = []> =
+  S extends `${infer First}${infer Rest}` ? Chars<Rest, [...Acc, First]> : Acc
+
+type Slug = Chars<'a-slug-that-is-a-little-longer-than-fifty-characters'>
+```
+
+**Recursive object types need no depth counter.** The compiler expands their properties only on demand:
+
+```typescript
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+
 type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P]
+  [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K]
 }
-// No depth limit - deeply nested objects cause exponential expansion
-
-type JSONValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JSONValue[]
-  | { [key: string]: JSONValue }
-// Infinite recursion potential
 ```
 
-**Correct (bounded recursion with depth counter):**
+If a type needs more than 1000 levels, compute the value at runtime and validate it.
 
-```typescript
-type DeepPartial<T, Depth extends number[] = []> = Depth['length'] extends 5
-  ? T  // Stop at depth 5
-  : {
-      [P in keyof T]?: T[P] extends object
-        ? DeepPartial<T[P], [...Depth, 1]>
-        : T[P]
-    }
-
-type JSONValue<Depth extends number[] = []> = Depth['length'] extends 10
-  ? unknown
-  : | string
-    | number
-    | boolean
-    | null
-    | JSONValue<[...Depth, 1]>[]
-    | { [key: string]: JSONValue<[...Depth, 1]> }
-```
-
-**Alternative (use built-in utilities):**
-
-```typescript
-// For simple cases, prefer built-in Partial over custom DeepPartial
-type Config = Partial<AppConfig>
-
-// Use libraries like ts-toolbelt for complex recursive types
-// They implement optimized depth-limited versions
-```
-
-**When unbounded recursion is acceptable:**
-- Types with guaranteed shallow depth (max 2-3 levels)
-- Internal types not exposed in public APIs
-
-Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance)
+Reference: [Tail-recursion elimination on conditional types](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-5.html#tail-recursion-elimination-on-conditional-types) · [Recursive type aliases](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html#more-recursive-type-aliases)

@@ -1,84 +1,52 @@
 ---
 title: Use WeakMap for Object Metadata
 impact: MEDIUM
-impactDescription: prevents memory leaks, enables automatic cleanup
-tags: mem, weakmap, metadata, garbage-collection, memory-leaks
+impactDescription: the entry disappears with its key, no manual cleanup
+tags: mem, weakmap, metadata, garbage-collection, caching
 ---
 
 ## Use WeakMap for Object Metadata
 
-WeakMap allows garbage collection of keys when no other references exist. Use it for associating metadata with objects without preventing their cleanup.
+A `Map` keeps its keys alive. A `WeakMap` does not: when nothing else refers to the key object, the key and its value can be collected. Use it to attach data to objects that you do not own.
 
-**Incorrect (Map retains object references):**
+**Incorrect (each element stays in memory after it leaves the page):**
 
 ```typescript
-const userMetadata = new Map<User, UserMetadata>()
+const panelState = new Map<HTMLElement, { isOpen: boolean }>()
 
-function trackUser(user: User): void {
-  userMetadata.set(user, {
-    lastSeen: Date.now(),
-    pageViews: 0
-  })
+export function registerPanel(element: HTMLElement): void {
+  panelState.set(element, { isOpen: false })
+  // Every code path that removes a panel must also call panelState.delete(element)
 }
-
-function removeUser(user: User): void {
-  // Even after user is "removed" from app state,
-  // Map still holds reference, preventing GC
-  userMetadata.delete(user)  // Must manually clean up
-}
-
-// If delete is forgotten, user objects leak forever
 ```
 
-**Correct (WeakMap allows GC):**
+**Correct (the state goes away with the element):**
 
 ```typescript
-const userMetadata = new WeakMap<User, UserMetadata>()
+const panelState = new WeakMap<HTMLElement, { isOpen: boolean }>()
 
-function trackUser(user: User): void {
-  userMetadata.set(user, {
-    lastSeen: Date.now(),
-    pageViews: 0
-  })
+export function registerPanel(element: HTMLElement): void {
+  panelState.set(element, { isOpen: false })
 }
+```
 
-// No cleanup needed - when user object is GC'd,
-// WeakMap entry is automatically removed
-function processUsers(users: User[]): void {
-  for (const user of users) {
-    trackUser(user)
+**For a value computed from an object:**
+
+```typescript
+const totals = new WeakMap<Order, number>()
+
+export function orderTotal(order: Order): number {
+  let total = totals.get(order)
+  if (total === undefined) {
+    total = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    totals.set(order, total)
   }
-  // When users array is cleared, all metadata is cleaned up automatically
+  return total
 }
 ```
 
-**Common use cases:**
+This works only when the object is never mutated, and when callers pass the same object. For string or number keys, use a bounded cache (see `mem-avoid-global-state`).
 
-```typescript
-// DOM element metadata
-const elementState = new WeakMap<HTMLElement, ElementState>()
-
-function attachState(element: HTMLElement): void {
-  elementState.set(element, { isExpanded: false })
-  // When element is removed from DOM and GC'd, state is cleaned up
-}
-
-// Caching computed values
-const computedCache = new WeakMap<Config, ComputedConfig>()
-
-function getComputedConfig(config: Config): ComputedConfig {
-  let computed = computedCache.get(config)
-  if (!computed) {
-    computed = expensiveComputation(config)
-    computedCache.set(config, computed)
-  }
-  return computed
-}
-```
-
-**Limitations of WeakMap:**
-- Keys must be objects (not primitives)
-- Not iterable (no `.keys()`, `.values()`, `.entries()`)
-- No `.size` property
+**Limits:** keys must be objects or non-registered symbols, and a `WeakMap` has no `size` and cannot be iterated.
 
 Reference: [MDN WeakMap](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap)

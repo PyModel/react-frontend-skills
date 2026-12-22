@@ -1,60 +1,34 @@
 ---
 title: Use Project References for Large Codebases
-impact: CRITICAL
-impactDescription: 60-80% faster incremental builds
+impact: MEDIUM
+impactDescription: rebuilds only the changed project and its dependents, in parallel
 tags: tscfg, project-references, monorepo, tsconfig, compilation
 ---
 
 ## Use Project References for Large Codebases
 
-Project references split a codebase into independent compilation units. Each project compiles separately, enabling parallel builds and preventing the compiler from loading the entire codebase at once.
+Project references split a codebase into projects that compile separately. A project loads the `.d.ts` output of its dependencies instead of their sources, and `tsc --build` skips every project that is up to date. Use them when one program is too large for the editor or the build, not for a small app.
 
-**Incorrect (monolithic tsconfig):**
-
-```text
-my-app/
-├── tsconfig.json        # Single config for entire app
-├── packages/
-│   ├── api/src/
-│   ├── web/src/
-│   └── shared/src/
-```
+**Incorrect (one program for every package):**
 
 ```json
 {
   "compilerOptions": { "outDir": "dist" },
-  "include": ["packages/*/src/**/*"]
+  "include": ["packages/*/src"]
 }
 ```
 
-```bash
-# Loads ALL files into memory for every change
-# Change in api/ triggers full recompile
-```
-
-**Correct (project references):**
-
-```text
-my-app/
-├── tsconfig.json              # Root config with references
-├── packages/
-│   ├── api/
-│   │   └── tsconfig.json      # References shared
-│   ├── web/
-│   │   └── tsconfig.json      # References shared
-│   └── shared/
-│       └── tsconfig.json      # No references (leaf)
-```
+**Correct (one project per package):**
 
 ```json
 // packages/shared/tsconfig.json
 {
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
+    "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src/**/*"]
+  "include": ["src"]
 }
 ```
 
@@ -63,35 +37,32 @@ my-app/
 {
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
+    "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [
-    { "path": "../shared" }
-  ],
-  "include": ["src/**/*"]
+  "include": ["src"],
+  "references": [{ "path": "../shared" }]
 }
 ```
 
 ```json
-// tsconfig.json (root)
+// tsconfig.json (root): only references
 {
   "files": [],
   "references": [
     { "path": "packages/shared" },
-    { "path": "packages/api" },
-    { "path": "packages/web" }
+    { "path": "packages/api" }
   ]
 }
 ```
 
 ```bash
-tsc --build  # Builds only changed projects
+npx tsc --build            # builds out-of-date projects in dependency order
+npx tsc --build --verbose  # says why each project is or is not rebuilt
 ```
 
-**Benefits:**
-- Parallel compilation of independent projects
-- Change in `shared/` only rebuilds dependents
-- Declaration files used as API boundaries
+- `composite` turns on `incremental` and `declaration`.
+- Set `rootDir`: a composite project defaults it to the config folder, and the output becomes `dist/src/index.js`.
+- Add `declarationMap: true` so that "Go to Definition" opens the source instead of the `.d.ts` file.
 
-Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#using-project-references)
+Reference: [Project References](https://www.typescriptlang.org/docs/handbook/project-references.html) · [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#using-project-references)

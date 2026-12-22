@@ -1,0 +1,338 @@
+{
+  "advanced-branded-types": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two brands on a unique symbol key are not assignable to each other or from a plain string (TS2322), and a branded string is still a string. 19.99 * 100 is executed too.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "toCents multiplied by 100 without rounding and returned a fractional number of cents for prices such as 19.99. The reference pointed to a handbook page without branded types; it now points to the Playground example \"Nominal Typing\", which I opened in the TypeScript-Website repository.",
+    "hash": "62eb7cd0c35e",
+    "against": "typescript@7.1.2"
+  },
+  "advanced-satisfies-operator": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an unknown key compiles on an annotated Record and is TS2339 with satisfies; `satisfies N[]` widens path to string (TS2322 against the literal union), `as const satisfies readonly N[]` keeps it.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The rule claimed `[...] satisfies Route[]` keeps literal paths (\"/\" | \"/users\"). The probe shows string; `as const` is required. JSX.Element is not a global in React 19 types, and \"100% autocomplete\" was invented.",
+    "hash": "8ada82bde7bd",
+    "against": "typescript@7.1.2"
+  },
+  "advanced-template-literal-types": {
+    "verdict": "PROVEN",
+    "evidence": "The checker verifies the @ts-expect-error on the misspelled route and the mapped handler names. Probe: `/api/${string}` accepts \"/api/\", `${number}px` accepts \"1e3px\" and rejects \"100\".",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "\"Prevents 100% of string format errors\" is false: the check covers only strings the compiler sees, and the placeholders are loose. Limits added.",
+    "hash": "ec6c86fe90cd",
+    "against": "typescript@7.1.2"
+  },
+  "async-avoid-loop-await": {
+    "verdict": "PROVEN",
+    "evidence": "Probe runs the mapWithLimit helper of the rule: results keep the input order and at most `limit` tasks are active (peak 3 of 7). The ESLint no-await-in-loop page states the sequential-loop cost and the same exceptions.",
+    "source": "probes/typescript/async-module-rules.test.ts",
+    "refuted": "The rate-limit example used fixed batches, where every batch waits for its slowest item. Replaced with a worker pool that starts the next item as soon as one ends.",
+    "hash": "7cf1cbb4e633",
+    "against": "typescript@7.1.2"
+  },
+  "async-defer-await": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a promise that rejects while another await is pending raises unhandledRejection, the same pair in Promise.all does not. The first half (await in the branch that uses the value) is plain control flow; the snippets type-check with real Order and rates types.",
+    "source": "probes/typescript/async-module-rules.test.ts",
+    "refuted": "The old Correct block started one request and then awaited it at once, and its comment said the inventory check \"could have started earlier\" although it needs order.items. It also taught starting promises early and awaiting them later, which crashes Node on rejection (probe).",
+    "hash": "566ee84a3e3a",
+    "against": "typescript@7.1.2"
+  },
+  "async-explicit-return-types": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an async function that returns null or response.json() is Promise<any>, so any property chain type-checks; with Promise<string[] | null> the unchecked access is TS2531. The Correct block type-checks with parseOrders(data: unknown): Order[] from the reader file.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The Result example cast the body with `as Order[]` and the error with `as Error`, against the rule's own text. SKILL.md claimed the annotation \"prevents runtime errors\"; it checks nothing at runtime.",
+    "hash": "3c2346d5a2dc",
+    "against": "typescript@7.1.2"
+  },
+  "async-parallel-promises": {
+    "verdict": "PROVEN",
+    "evidence": "MDN Promise.all: rejects when any input rejects, and the other operations continue; Promise.allSettled never rejects. Both blocks type-check, including the narrowing on status.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+    "refuted": "\"2-10x improvement\" and the millisecond figures had no source. The allSettled example turned every failure into null or an empty list without a report.",
+    "hash": "a7f714789a88",
+    "against": "typescript@7.1.2"
+  },
+  "async-return-await": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: `return fail()` inside try rejects past the catch, `return await fail()` returns the fallback. In an async function `return await p` settles in fewer microtask turns than `return p` (2 against 3 on Node) and keeps the function name in the error stack.",
+    "source": "probes/typescript/async-module-rules.test.ts",
+    "refuted": "Replaces async-avoid-unnecessary-async, which called `return await` wasteful (\"extra Promise + microtask for no benefit\") and rewrote await as .then(). The probe shows the opposite, ESLint deprecated no-return-await for that reason, and the V8 post the rule cited recommends async functions over hand-written promise code.",
+    "hash": "d4e6d9525859",
+    "against": "typescript@7.1.2"
+  },
+  "mem-avoid-closure-leaks": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with WeakRef and forced GC on Node 24: a kept closure that reads rows.length holds the array, a closure over the number does not, and a sibling closure that uses rows holds it again.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "The old Correct block still captured the whole record list in the returned function, so it leaked like the Incorrect one. A second section repeated the listener advice of mem-cleanup-event-listeners. Rewritten around extracting the value.",
+    "hash": "b3624d34d481",
+    "against": "typescript@7.1.2"
+  },
+  "mem-avoid-global-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: lru-cache 11.6.4 with max 2 evicts the oldest entry and ttl expires the rest. The AsyncLocalStorage example type-checks and is the documented Node.js class for per-request stores.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "The hand-written LRU did not compile (keys().next().value is K | undefined) and never refreshed recency on get. Replaced with lru-cache.",
+    "hash": "c49020d3bfd8",
+    "against": "typescript@7.1.2"
+  },
+  "mem-cleanup-event-listeners": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a listener on a live EventTarget keeps the captured object, an aborted signal releases it, and a listener on a discarded target does not hold it. MDN addEventListener documents the signal option.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "The rule said listeners on a WebSocket that is closed and dropped leak. The target and its listeners are collected together; the leak needs a long-lived target, so the examples now use window.",
+    "hash": "c0c0c48911d4",
+    "against": "typescript@7.1.2"
+  },
+  "mem-clear-timers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: an active interval keeps the captured object, clearInterval releases it, a fired timeout releases it by itself. useEffectEvent is exported by @types/react 19 and the hook type-checks.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "The rule treated a one-shot setTimeout as an endless leak, and its polling hook listed the callback as a dependency, which restarts the interval on every render with an inline function.",
+    "hash": "3c8aa5221075",
+    "against": "typescript@7.1.2"
+  },
+  "mem-use-weakmap-for-metadata": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a Map keeps its key object, a WeakMap releases it even when the value refers to the key; a symbol is a valid key and a registered symbol throws TypeError.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "\"Keys must be objects\" is incomplete: non-registered symbols are allowed since ES2023.",
+    "hash": "6f1757b43592",
+    "against": "typescript@7.1.2"
+  },
+  "module-avoid-barrel-imports": {
+    "verdict": "PROVEN",
+    "evidence": "Probe builds both imports with Vite 8.4.5: through the barrel all three utils modules are transformed and the one with top-level work stays in the bundle; the direct import transforms one module. next/dist/server/config.js:1036 holds the default optimizePackageImports list with lucide-react, date-fns, lodash-es and @mui/material.",
+    "source": "probes/typescript/async-module-rules.test.ts",
+    "refuted": "\"200-800ms import cost, 30-50% larger bundles\" and \"50KB\" were stated as general facts; the Vercel post gives 200-800 ms for \"many popular React packages\", not for app barrels, and nothing supports 30-50%. The config example listed packages Next.js already optimizes, plus CommonJS lodash. The Vite optimizeDeps example does not address barrels.",
+    "hash": "7fa9e31d6fa7",
+    "against": "typescript@7.1.2"
+  },
+  "module-avoid-circular-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Probe runs the two modules of the Incorrect block in Node: loading api first throws \"Cannot access 'API_URL' before initialization\", loading config first throws for DEFAULT_TIMEOUT. madge 8 with --extensions ts reported the cycle in a scratch fixture.",
+    "source": "probes/typescript/async-module-rules.test.ts",
+    "refuted": "The Incorrect example was a cycle between interfaces only, which is erased and harmless, and claimed createUser \"might be undefined\" in a file that never imports it. \"Slow compilation as the checker resolves cycles repeatedly\" had no source. Replaced with a cycle that does throw.",
+    "hash": "5d1362a5108a",
+    "against": "typescript@7.1.2"
+  },
+  "module-control-types-inclusion": {
+    "verdict": "PROVEN",
+    "evidence": "Probe (tscfg-typescript-7): with no `types` option `describe` is TS2593 although @types packages are installed. The TypeScript 7.0 post lists `types` defaults to [] and [\"*\"] as the old behaviour.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The rule said TypeScript loads all @types packages by default, which is false since TypeScript 6 and contradicted tscfg-typescript-7. It listed react (imported, no entry needed) and Jest in a Vitest pack.",
+    "hash": "f11f7f713d9f",
+    "against": "typescript@7.1.2"
+  },
+  "module-dynamic-imports": {
+    "verdict": "PROVEN",
+    "evidence": "The blocks type-check against exceljs 4.4.0 and chart.js 4.6.3 (default ExcelJS.Workbook, chart.js/auto). Next.js bundled docs, app/guides/lazy-loading.md:118: ssr: false is not supported in Server Components.",
+    "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
+    "refuted": "The examples used exports that do not exist: PDFGenerator from pdfkit, ExcelExporter from exceljs, ChartLibrary from chart.js. \"30-70%\" and the kB figures had no source. The next/dynamic example used ssr: false without a Client Component.",
+    "hash": "4df1ebce72f8",
+    "against": "typescript@7.1.2"
+  },
+  "module-use-type-imports": {
+    "verdict": "PROVEN",
+    "evidence": "Probe compiles both forms with verbatimModuleSyntax: `import { type Config }` leaves an import of ./db in the output, `import type` leaves none. A type imported without `type` is TS1484 under the flag.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule said a plain import of an interface loads the module at runtime; without verbatimModuleSyntax tsc removes it. It also recommended inline `type` imports without the exception, and that form does keep the module load. The .eslintrc example was removed.",
+    "hash": "3253651f0848",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-avoid-object-spread-in-loops": {
+    "verdict": "PROVEN",
+    "evidence": "Probe counts the copied entries: a reduce with an accumulator spread over n items copies n(n-1)/2. Biome noAccumulatingSpread states O(n^2) against O(n).",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "The first example replaced one spread per item with a hand-written property list. Both allocate one object per item, and the list drops fields that are added later. The rule now covers only the accumulator.",
+    "hash": "ec2954ab36ff",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-cache-property-access": {
+    "verdict": "PROVEN",
+    "evidence": "MDN Number.toLocaleString: each call searches a large localization database, so a reused Intl.NumberFormat is better for many numbers. Own measurement, 2000 values on Node 24: 41-45 ms with a formatter per call, 1.6 ms reused. Probe: both forms print the same text.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toLocaleString",
+    "refuted": "The rule taught caching array.length and nested property reads in variables for \"N× fewer lookups\" without evidence. Engines optimize those reads. The rule now covers expensive loop-invariant objects.",
+    "hash": "6f7ef42cfda5",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-prefer-array-methods": {
+    "verdict": "PROVEN",
+    "evidence": "Vite 8 builds of a one-line page in a scratch project: `import _` and `import { uniq }` from lodash 4.18 both give about 70 kB, lodash/uniq 8 kB. Probe: structuredClone throws on functions and drops the prototype, Object.groupBy works.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "\"Native methods are faster\" had no source and is not the reason; the bundle and the types are. JSON.parse(JSON.stringify()) and a reduce-based groupBy were replaced with structuredClone and Object.groupBy.",
+    "hash": "05580fa0fa92",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-use-for-of-for-iteration": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: forEach with an async callback returns before any item is sent, for...of waits for each; for...in on an array visits \"0\" and the extra property \"extra\".",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "\"30-50% faster than forEach\" had no source. The comments of the for...in example described keys that the code does not produce.",
+    "hash": "e40e5ce2f022",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-use-set-for-lookups": {
+    "verdict": "PROVEN",
+    "evidence": "MDN Set, section Performance: has() is on average quicker than includes() for an equal size, and the specification requires sublinear access. The snippets type-check.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+    "refuted": "The Incorrect example was a list of four roles, which the same rule told readers to keep as an array (\"<10 items\"). Replaced with a lookup inside a loop. The invented timings are gone.",
+    "hash": "c41255a4b4e2",
+    "against": "typescript@7.1.2"
+  },
+  "runtime-use-string-methods": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: (\"000000\" + 1234567).slice(-6) is \"234567\", padStart(6, \"0\") keeps 1234567 and pads 42 to 000042.",
+    "source": "probes/typescript/mem-runtime-rules.test.ts",
+    "refuted": "\"2-5× faster than regex\" had no source. A chain of replaceAll was presented as sanitizing HTML, which is unsafe, and a correct file-extension regex was marked as wrong.",
+    "hash": "29178b1d8601",
+    "against": "typescript@7.1.2"
+  },
+  "safety-assertion-functions": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a function declaration with `asserts x is string` narrows the caller; the same signature on an unannotated const arrow is TS2775. The snippets type-check with real Order types.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "\"Reduces validation boilerplate by 50-70%\" had no source. The TS2775 trap was missing.",
+    "hash": "e8d1c327046a",
+    "against": "typescript@7.1.2"
+  },
+  "safety-const-assertions": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: `const p = [0, 0]` is TS2345 for a tuple parameter, `as const` fixes it, and `moveTo([0, 0])` compiles without an assertion; `{ m: \"GET\" }.m` widens to string.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The rule said `setCoordinates([10, 20])` fails with \"number[] not assignable to [number, number]\". It compiles: the parameter type guides the literal. The failing case is an array in a variable.",
+    "hash": "3cac6cc821ee",
+    "against": "typescript@7.1.2"
+  },
+  "safety-exhaustive-checks": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with return type string a missing case is TS2366; with void or an inferred return type it compiles; the never helper reports TS2345.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The Incorrect block claimed \"no compile error, returns undefined at runtime\" for a function with return type string. Under strict that is TS2366. Replaced with a side-effect switch that does compile. \"Prevents 100%\" removed.",
+    "hash": "6703c1daf374",
+    "against": "typescript@7.1.2"
+  },
+  "safety-prefer-unknown-over-any": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: any property chain on JSON.parse() type-checks, on an unknown variable it is TS18046; a (id: string) => void function satisfies (...args: any[]) => unknown but not (...args: unknown[]) => unknown.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The rule listed \"third-party workarounds with @ts-expect-error\" and \"truly dynamic code\" as reasons for any, and cited a page anchor that does not exist. Replaced with the one case the compiler needs it for.",
+    "hash": "1cd83f47d112",
+    "against": "typescript@7.1.2"
+  },
+  "safety-strict-null-checks": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on tsc 7.1.2: under strict, items[0].length and byId.a.x compile and only Map.get().length is TS2532; with noUncheckedIndexedAccess all three are errors. `tsc --init` writes noUncheckedIndexedAccess and exactOptionalPropertyTypes.",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The rule taught turning on strictNullChecks, which is on by default in TypeScript 7, and did not say that strict leaves indexed access unchecked.",
+    "hash": "05c9fb0356fa",
+    "against": "typescript@7.1.2"
+  },
+  "safety-use-type-guards": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a literal tag narrows a union without a guard, filter((x) => x !== undefined) infers number[], and a guard with an incomplete body compiles (the compiler trusts it).",
+    "source": "probes/typescript/safety-advanced-rules.test.ts",
+    "refuted": "The rule wrote an isSuccess() guard for a discriminated union, which TypeScript narrows by itself, and returned [] for a malformed response, which hides the error.",
+    "hash": "e8a8c57ca6c2",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-enable-incremental": {
+    "verdict": "PROVEN",
+    "evidence": "Probe runs tsc 7.1.2: with rootDir/outDir and no tsBuildInfoFile the build info lands beside the tsconfig, and a second tsc after deleting dist emits nothing; with tsBuildInfoFile in dist it emits again. `tsc --help --all` states the default \"false, unless composite is set\".",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule was CRITICAL and its Incorrect block was only the missing flag. The real failure (stale build info outside outDir skips emit) was not mentioned; it is now the Incorrect case. Impact MEDIUM.",
+    "hash": "a03f4096c038",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-exclude-properly": {
+    "verdict": "PROVEN",
+    "evidence": "Probe lists program files with tsc --listFilesOnly: include **/* without exclude skips node_modules, outDir and dot folders but takes coverage; an own exclude re-adds outDir; a config that extends a base with exclude **/*.test.ts finds no tests; the tsconfig.json + tsconfig.build.json pair checks tests and does not emit them.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule said include **/* \"scans node_modules, dist, .git\", with invented 5+ s and <1 s timings; the probe shows all three are skipped by default. Its tsconfig.test.json example inherited the base exclude and checked zero test files. Both replaced.",
+    "hash": "e523eddd84d2",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-isolate-modules": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on tsc 7.1.2: isolatedModules reports TS1205 for the type re-export and TS2748 for the ambient const enum; verbatimModuleSyntax alone reports the same two; erasableSyntaxOnly reports TS1294 for enum and parameter properties. `tsc --init` writes both flags.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule called verbatimModuleSyntax fully separate from isolatedModules; it includes the same checks. erasableSyntaxOnly for Node type stripping was missing.",
+    "hash": "fce5ab749877",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-project-references": {
+    "verdict": "PROVEN",
+    "evidence": "tsc --build --verbose on a two-package fixture built both projects once and reported both up to date on the second run. The probe shows a composite project without rootDir emits dist/src/a.js and dist/src/a.d.ts although declaration was not set.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "\"60-80% faster incremental builds\" had no source. The example set no rootDir, so its output went to dist/src/ instead of dist/. Both fixed.",
+    "hash": "aacc2237bd72",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-skip-lib-check": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a hand-written .d.ts with an unresolved type name gives no error under skipLibCheck, and row.total.anything type-checks as any; --skipLibCheck false reports TS2304. `tsc --init` in 7.1.2 writes \"skipLibCheck\": true.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule showed the identical config as Incorrect and Correct and told the reader to measure first, while tsc --init recommends the flag. Rewritten around the harm it does cause: your own .d.ts files are skipped too.",
+    "hash": "1901b6a9cb41",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-strict-function-types": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: assigning a MouseEvent handler to a method-syntax member compiles under strict, to a function property it is TS2322, and with strictFunctionTypes false it compiles again.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The rule taught turning on a flag that is on by default in TypeScript 7. The remaining hole (method syntax stays bivariant) was only a footnote; it is now the rule.",
+    "hash": "7e91ab2850dc",
+    "against": "typescript@7.1.2"
+  },
+  "tscfg-typescript-7": {
+    "verdict": "PROVEN",
+    "evidence": "Probes: every listed removed option is an error, emit from src without rootDir is TS5011, types defaults to [], an unresolved side-effect import is TS2882, and the package root exports only version fields. The alias package.json was installed in a scratch folder: tsc 7.1.2, tsc6 6.0.3, require(\"typescript\").createProgram is a function, and typescript-eslint 8.77.0 type-aware linting ran. The typescript/sync snippet type-checks against 7.1.2.",
+    "source": "probes/typescript/tsconfig.test.ts",
+    "refuted": "The rule said TypeScript 7 exposes no compiler API; 7.1 ships typescript/sync, /async, /ast and /fs. outFile was missing from the removed options, and the es2026 default target was not stated.",
+    "hash": "eca00c4bf3bc",
+    "against": "typescript@7.1.2"
+  },
+  "type-avoid-large-unions": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The wiki section \"Preferring Base Types Over Unions\" says members are compared pairwise when a union is reduced, that more than a dozen elements can cause real problems, and recommends subtypes of a base type. The TS2590 limit for template literal unions is executed in probes/typescript/type-rules.test.ts (10^4 members pass, 10^6 fail).",
+    "source": "https://github.com/microsoft/TypeScript/wiki/Performance#preferring-base-types-over-unions",
+    "refuted": "The Incorrect example was a union of 35 number literals with \"1000+ pairwise comparisons\". Measured with tsc 7.1.2 --extendedDiagnostics: 1000 assignments to a 1000-member string literal union cost the same check time as the empty baseline. Example replaced with object types, literal unions listed as fine.",
+    "hash": "c298fc5df405",
+    "against": "typescript@7.1.2"
+  },
+  "type-explicit-return-types": {
+    "verdict": "PROVEN",
+    "evidence": "Performance wiki \"Using Type Annotations\" states named types are more compact in declaration files than inferred anonymous ones. The probe shows isolatedDeclarations reports TS9013 on an unannotated export and nothing once it is annotated (tsc 7.1.2).",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The rule was CRITICAL and listed \"faster incremental compilation when the function body changes\" as a fact with no source. Lowered to MEDIUM, claim removed.",
+    "hash": "863a6744cc3f",
+    "against": "typescript@7.1.2"
+  },
+  "type-extract-conditional-types": {
+    "verdict": "PROVEN",
+    "evidence": "Measured with tsc 7.1.2 --extendedDiagnostics --singleThreaded on 400 interfaces of 8 properties: the inline mapped conditional needed 114137 instantiations, the version with a named alias 62573 (baseline without either: 34524). The probe shows T[K] does not distribute over Date | null while the alias does.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The rule claimed an inline conditional return type is re-evaluated on every call and an alias avoids it. 400 calls gave 40131 instantiations inline and 40550 named, so no saving. The Correct block also redefined the built-in Awaited and returned response.data from an unconstrained T (TS2339). Rule now teaches the mapped-type case, where the saving is real.",
+    "hash": "2a4755a3d374",
+    "against": "typescript@7.1.2"
+  },
+  "type-interfaces-over-intersections": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: conflicting members give TS2320 on `interface C extends A, B` and a silent never on `A & B`; an interface can extend a function type, but not a union or a primitive (TS2312). The caching reason is from the Performance wiki.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "\"2-5x faster type resolution\" had no source, and \"interfaces cannot extend function types\" is false (probe compiles it). Both removed.",
+    "hash": "76726ed226dd",
+    "against": "typescript@7.1.2"
+  },
+  "type-limit-recursion-depth": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on tsc 7.1.2: Chars<S> with the recursive call inside a tuple works at 45 characters and fails at 50 (TS5114); the accumulator version works at 999 and fails at 1001 (TS2589). Recursive Json and DeepPartial aliases compile without a depth counter.",
+    "source": "probes/typescript/type-rules.test.ts",
+    "refuted": "The rule marked the plain recursive JSONValue and DeepPartial types Incorrect (\"infinite recursion potential\") and taught depth counters that turn values below level 10 into unknown. Object types expand lazily and compile fine. Rewritten to the real limit: recursive conditional types.",
+    "hash": "70eb78ee4ab5",
+    "against": "typescript@7.1.2"
+  }
+}

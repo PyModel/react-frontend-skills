@@ -1,105 +1,54 @@
 ---
 title: Use Template Literal Types for String Patterns
 impact: LOW
-impactDescription: prevents 100% of string format errors at compile time
-tags: advanced, template-literals, string-types, patterns, validation
+impactDescription: reports a malformed string literal at compile time
+tags: advanced, template-literal-types, strings, patterns, mapped-types
 ---
 
 ## Use Template Literal Types for String Patterns
 
-Template literal types allow defining string patterns at the type level. TypeScript validates that strings match the expected format at compile time.
+A template literal type describes the format of a string, such as `/api/${string}` or `${number}px`. The compiler then rejects a literal that does not match.
 
-**Incorrect (plain string allows any value):**
+**Incorrect (every string is accepted, the typo fails at runtime):**
 
 ```typescript
-type EventHandler = {
-  event: string
-  handler: () => void
-}
+declare function request(route: string): Promise<Response>
 
-const handler: EventHandler = {
-  event: 'click',  // OK
-  handler: () => {}
-}
-
-const badHandler: EventHandler = {
-  event: 'clck',  // Typo - no error
-  handler: () => {}
-}
-
-function addEventListener(event: string, handler: () => void): void { }
-addEventListener('onlcick', () => {})  // Typo compiles fine
+request('/api/v1/ordres')
 ```
 
-**Correct (template literal type validates pattern):**
+**Correct (the route is checked):**
 
 ```typescript
-type DOMEvent = 'click' | 'focus' | 'blur' | 'submit' | 'change'
-type EventHandlerName = `on${Capitalize<DOMEvent>}`
+type Version = 'v1' | 'v2'
+type Resource = 'users' | 'orders'
+type ApiRoute = `/api/${Version}/${Resource}` | `/api/${Version}/${Resource}/${string}`
 
-type EventHandler = {
-  event: EventHandlerName
-  handler: () => void
+declare function request(route: ApiRoute): Promise<Response>
+
+request('/api/v1/orders')
+request(`/api/v1/orders/${crypto.randomUUID()}`)
+// @ts-expect-error 'ordres' is not a resource
+request('/api/v1/ordres')
+```
+
+**Derive names from keys:**
+
+```typescript
+type ChangeHandlers<T> = {
+  [K in keyof T & string as `on${Capitalize<K>}Change`]?: (value: T[K]) => void
 }
 
-const handler: EventHandler = {
-  event: 'onClick',  // OK
-  handler: () => {}
-}
+interface Filters { query: string; page: number }
 
-const badHandler: EventHandler = {
-  event: 'onClck',  // Error: Type '"onClck"' is not assignable to type 'EventHandlerName'
-  handler: () => {}
+const handlers: ChangeHandlers<Filters> = {
+  onPageChange: (page) => console.log(page.toFixed(0)),
 }
 ```
 
-**For CSS-like patterns:**
+**Limits:**
+- The check covers strings that the compiler can see. Validate input that arrives at runtime.
+- `${string}` accepts anything, also an empty string, and `${number}` accepts `1e3`.
+- Unions in placeholders multiply: keep them small (see `type-avoid-large-unions`).
 
-```typescript
-type CSSUnit = 'px' | 'em' | 'rem' | '%' | 'vh' | 'vw'
-type CSSValue = `${number}${CSSUnit}`
-
-function setWidth(element: HTMLElement, width: CSSValue): void {
-  element.style.width = width
-}
-
-setWidth(div, '100px')   // OK
-setWidth(div, '2.5rem')  // OK
-setWidth(div, '100')     // Error: Type '"100"' is not assignable to type 'CSSValue'
-setWidth(div, '100pixels')  // Error
-```
-
-**For API route patterns:**
-
-```typescript
-type APIVersion = 'v1' | 'v2'
-type Resource = 'users' | 'orders' | 'products'
-type APIRoute = `/api/${APIVersion}/${Resource}`
-
-function fetchResource(route: APIRoute): Promise<Response> {
-  return fetch(route)
-}
-
-fetchResource('/api/v1/users')    // OK
-fetchResource('/api/v2/orders')   // OK
-fetchResource('/api/v3/users')    // Error: 'v3' not in APIVersion
-fetchResource('/users')           // Error: doesn't match pattern
-```
-
-**Combining with mapped types:**
-
-```typescript
-type Getters<T> = {
-  [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K]
-}
-
-interface User {
-  name: string
-  age: number
-}
-
-type UserGetters = Getters<User>
-// { getName: () => string; getAge: () => number }
-```
-
-Reference: [TypeScript 4.1 Template Literal Types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
+Reference: [Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)

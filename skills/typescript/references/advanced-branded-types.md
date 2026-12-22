@@ -1,83 +1,60 @@
 ---
 title: Use Branded Types for Type-Safe IDs
 impact: LOW
-impactDescription: prevents mixing incompatible ID types
-tags: advanced, branded-types, nominal-types, type-safety, ids
+impactDescription: prevents mixing IDs and units that share a primitive type
+tags: advanced, branded-types, nominal-typing, ids, units
 ---
 
 ## Use Branded Types for Type-Safe IDs
 
-TypeScript uses structural typing, so `string` types are interchangeable even when they represent different concepts. Branded types add a unique marker to prevent mixing incompatible values.
+Type aliases of `string` are interchangeable, so an order ID fits where a user ID is expected. A brand adds a property that exists only in the type, and the compiler then rejects a plain string and any other brand.
 
-**Incorrect (structural typing allows mixing):**
+**Incorrect (compiles, and loads the wrong record):**
 
 ```typescript
 type UserId = string
 type OrderId = string
-type ProductId = string
 
-function fetchUser(id: UserId): Promise<User> { /* ... */ }
-function fetchOrder(id: OrderId): Promise<Order> { /* ... */ }
+declare function loadUser(id: UserId): Promise<User>
 
-const userId: UserId = 'user-123'
 const orderId: OrderId = 'order-456'
-
-// No error - all strings are interchangeable
-fetchUser(orderId)  // Bug: passed OrderId to UserId parameter
-fetchOrder(userId)  // Bug: passed UserId to OrderId parameter
+loadUser(orderId)
 ```
 
-**Correct (branded types prevent mixing):**
+**Correct (each ID has its own type):**
 
 ```typescript
-type Brand<K, T> = K & { __brand: T }
+declare const brand: unique symbol
+type Brand<T, Name extends string> = T & { readonly [brand]: Name }
 
 type UserId = Brand<string, 'UserId'>
 type OrderId = Brand<string, 'OrderId'>
-type ProductId = Brand<string, 'ProductId'>
 
-function createUserId(id: string): UserId {
-  return id as UserId
+declare function loadUser(id: UserId): Promise<User>
+
+// The only place with an assertion: validate, then brand
+function toOrderId(value: string): OrderId {
+  if (!value.startsWith('order-')) throw new Error(`Not an order ID: ${value}`)
+  return value as OrderId
 }
 
-function createOrderId(id: string): OrderId {
-  return id as OrderId
-}
-
-function fetchUser(id: UserId): Promise<User> { /* ... */ }
-function fetchOrder(id: OrderId): Promise<Order> { /* ... */ }
-
-const userId = createUserId('user-123')
-const orderId = createOrderId('order-456')
-
-fetchUser(orderId)  // Error: Argument of type 'OrderId' is not assignable to 'UserId'
-fetchOrder(userId)  // Error: Argument of type 'UserId' is not assignable to 'OrderId'
-fetchUser(userId)   // OK
+const orderId = toOrderId('order-456')
+// @ts-expect-error an OrderId is not a UserId
+loadUser(orderId)
 ```
 
-**For numeric types:**
+The `unique symbol` key keeps the brand out of autocomplete, and nobody can read a `__brand` property that does not exist at runtime.
+
+**For units:**
 
 ```typescript
-type Cents = Brand<number, 'Cents'>
-type Dollars = Brand<number, 'Dollars'>
+declare const brand: unique symbol
+type Cents = number & { readonly [brand]: 'Cents' }
 
-function toCents(dollars: Dollars): Cents {
-  return (dollars * 100) as Cents
-}
-
-function formatPrice(cents: Cents): string {
-  return `$${(cents / 100).toFixed(2)}`
-}
-
-const price = 29.99 as Dollars
-formatPrice(price)  // Error: Dollars not assignable to Cents
-formatPrice(toCents(price))  // OK: '$29.99'
+// 19.99 * 100 is 1998.9999999999998, so round
+const toCents = (dollars: number) => Math.round(dollars * 100) as Cents
 ```
 
-**When to use branded types:**
-- Entity IDs that shouldn't be mixed
-- Currency/unit conversions
-- Validated strings (email, URL, slug)
-- Sensitive data that needs tracking
+If the value comes from outside, let the parser add the brand: see `type-branded-types` in the `zod` skill.
 
-Reference: [TypeScript Handbook - Branded Types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+Reference: [TypeScript Playground: Nominal Typing](https://www.typescriptlang.org/play/?#example/nominal-typing)

@@ -1,63 +1,44 @@
 ---
-title: Choose skipLibCheck Deliberately
-impact: CRITICAL
-impactDescription: trades declaration-file checking for faster builds and must be measured
-tags: tscfg, skipLibCheck, tsconfig, declaration-files, performance
+title: Keep Your Own Types Out of .d.ts Files Under skipLibCheck
+impact: MEDIUM
+impactDescription: skipLibCheck also skips your hand-written declaration files, and broken names in them become any
+tags: tscfg, skipLibCheck, tsconfig, declaration-files, any
 ---
 
-## Choose skipLibCheck Deliberately
+## Keep Your Own Types Out of .d.ts Files Under skipLibCheck
 
-`skipLibCheck` skips type checking of all declaration files. It can reduce compile time, but it also hides inconsistencies between dependencies or between a library declaration and the current compiler. It does not mean declarations were "pre-verified" for your exact dependency graph.
+`skipLibCheck: true` is a sensible default for applications, and `tsc --init` writes it: you cannot fix the declaration files of your dependencies, and checking them costs time. But it skips every `.d.ts` file, including yours. A wrong name in a skipped file is not reported; it silently becomes `any`.
 
-**Incorrect (enable it on the assumption that declarations are already safe):**
+**Incorrect (typo in a hand-written declaration file, no error anywhere):**
 
-```json
-{
-  "compilerOptions": {
-    "skipLibCheck": true
-  }
+```typescript
+// types/order.d.ts, not checked under skipLibCheck
+export interface OrderRow {
+  id: string
+  total: Mony // unresolved name: `total` is `any` wherever OrderRow is used
 }
 ```
 
-**Correct (measure first, then document the accepted trade-off):**
+**Correct (application types live in `.ts` files, which are always checked):**
 
-Measure before enabling it:
+```typescript
+// types/order.ts
+export interface Money { amount: number; currency: string }
+
+export interface OrderRow {
+  id: string
+  total: Money
+}
+```
+
+Use `.d.ts` files only for ambient declarations, such as `declare module '*.svg'`.
+
+**When you publish a library,** check the declarations that your users will load:
 
 ```bash
-tsc --noEmit --extendedDiagnostics
+npx tsc --noEmit --skipLibCheck false
 ```
 
-If declaration checking is a demonstrated bottleneck and the project accepts the reduced coverage:
+Do the same to investigate duplicate or conflicting `@types` versions, which `skipLibCheck` can hide.
 
-```json
-{
-  "compilerOptions": {
-    "strict": true,
-    "skipLibCheck": true
-  }
-}
-```
-
-Prefer fixing duplicate or conflicting dependency versions when possible. Keep full declaration checking when publishing a library, validating generated declarations, investigating dependency type conflicts, or when the time saving is negligible.
-
-`skipDefaultLibCheck` is narrower: it skips TypeScript's default library declaration files but still checks third-party declarations.
-
-```json
-{
-  "compilerOptions": {
-    "skipDefaultLibCheck": true
-  }
-}
-```
-
-Keep a repeatable comparison when build time is the reason for the setting:
-
-```bash
-tsc --noEmit --extendedDiagnostics
-```
-
-Document the choice in shared compiler configuration so editors, local checks, and CI do not silently use different policies.
-
-References:
-- [TypeScript skipLibCheck option](https://www.typescriptlang.org/tsconfig/skipLibCheck.html)
-- [TypeScript performance wiki](https://github.com/microsoft/TypeScript/wiki/Performance#skipping-d-ts-checking)
+Reference: [skipLibCheck](https://www.typescriptlang.org/tsconfig/#skipLibCheck) · [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#skipping-dts-checking)

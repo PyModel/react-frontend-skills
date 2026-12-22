@@ -1,41 +1,43 @@
 ---
 title: Prefer Interfaces Over Type Intersections
-impact: CRITICAL
-impactDescription: 2-5× faster type resolution
+impact: MEDIUM
+impactDescription: property conflicts are errors instead of silent never, and relationships are cached
 tags: type, interfaces, intersections, compilation, performance
 ---
 
 ## Prefer Interfaces Over Type Intersections
 
-Interfaces create a single flat object type that detects property conflicts at declaration. Intersections recursively merge properties on every use, forcing the compiler to recompute the combined type repeatedly.
+`interface X extends A, B` creates one flat object type and reports conflicting properties where you declare it. An intersection merges the members without an error, and a conflict becomes `never` at the place of use. The compiler also caches relationships between interfaces, but not those of an intersection as a whole.
 
-**Incorrect (recursive intersection merging):**
+**Incorrect (the conflict on `id` becomes a silent `never`):**
 
 ```typescript
-type UserWithPermissions = User & Permissions & AuditInfo
-// Compiler merges all properties on every reference
+interface Entity { id: string }
+interface LegacyRow { id: number; row: number }
 
-type ExtendedOrder = Order & {
-  metadata: OrderMetadata
-} & Timestamps
-// Each intersection adds another layer of computation
+type ImportedUser = Entity & LegacyRow & { name: string }
+
+declare const user: ImportedUser
+const id: never = user.id
 ```
 
-**Correct (single flat interface):**
+**Correct (the conflict is reported at the declaration):**
 
 ```typescript
-interface UserWithPermissions extends User, Permissions, AuditInfo {}
-// Single flat type, computed once
+interface Entity { id: string }
+interface LegacyRow { id: number; row: number }
 
-interface ExtendedOrder extends Order, Timestamps {
-  metadata: OrderMetadata
+// @ts-expect-error TS2320: 'id' has different types in Entity and LegacyRow
+interface BrokenUser extends Entity, LegacyRow {}
+
+interface ImportedUser extends Entity, Omit<LegacyRow, 'id'> {
+  name: string
 }
-// Extends create efficient inheritance chain
 ```
 
-**When to use intersections:**
-- Combining function types or primitives (interfaces cannot extend these)
-- Creating mapped or conditional types
-- One-off type combinations not reused elsewhere
+**Use an intersection when:**
+- One side is a union or a type parameter: an interface cannot extend those
+- You brand a primitive (`string & { ... }`)
+- It is a one-off combination
 
 Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#preferring-interfaces-over-intersections)

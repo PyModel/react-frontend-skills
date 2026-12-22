@@ -1,67 +1,46 @@
 ---
-title: Enable strictFunctionTypes for Sound Function Assignments
-impact: CRITICAL
-impactDescription: rejects unsafe function-parameter assignments and enables variance-based checking
-tags: tscfg, strict, strictFunctionTypes, variance, performance
+title: Declare Callbacks as Function Properties, Not Methods
+impact: MEDIUM-HIGH
+impactDescription: strictFunctionTypes checks function types soundly but leaves method syntax bivariant
+tags: tscfg, strict, strictFunctionTypes, variance, callbacks
 ---
 
-## Enable strictFunctionTypes for Sound Function Assignments
+## Declare Callbacks as Function Properties, Not Methods
 
-`strictFunctionTypes` checks function-typed properties contravariantly instead of permitting unsafe bivariance. Enable it through `strict` for correctness. Variance information can also help compiler performance for well-structured types, but do not present the flag as a standalone speed switch.
+`strict` is on by default and includes `strictFunctionTypes`: a callback must accept every value that the caller can pass. The check applies to function types, not to parameters declared with method syntax. A callback member written as a method is still checked bivariantly and accepts an unsafe handler. Do not turn `strict` or `strictFunctionTypes` off.
 
-**Incorrect (unsafe bivariant assignment):**
-
-```json
-{
-  "compilerOptions": {
-    "strict": false,
-    "strictFunctionTypes": false
-  }
-}
-```
+**Incorrect (method syntax accepts a handler that cannot handle every event):**
 
 ```typescript
-type Handler<T> = (event: T) => void
+interface Listener {
+  onEvent(event: Event): void
+}
 
-// Unsafe: a callback that only accepts MouseEvent may be called with any Event.
-const handler: Handler<Event> = (e: MouseEvent) => { } // Allowed without strict checking
-```
-
-**Correct (sound contravariant checking):**
-
-```json
-{
-  "compilerOptions": {
-    "strict": true
-  }
+const listener: Listener = {
+  // Compiles, but a keyboard event has no clientX
+  onEvent: (event: MouseEvent) => console.log(event.clientX.toFixed(0)),
 }
 ```
+
+**Correct (function property, the unsafe handler is rejected):**
 
 ```typescript
-type Handler<T> = (event: T) => void
-
-// Rejected: the assigned callback cannot handle every Event.
-const handler: Handler<Event> = (e: MouseEvent) => { } // Error
-```
-
-TypeScript can use cached variance information for generic types instead of repeating some structural comparisons, which may improve checking performance. The exact effect depends on the type graph; correctness remains the reason to enable the flag.
-
-**Note:** The `strict` flag enables `strictFunctionTypes` along with other strict options. Enable `strict` for all new projects.
-
-**When bivariance is needed:**
-
-```typescript
-// Use method syntax for intentional bivariance
-interface EventEmitter<T> {
-  emit(event: T): void  // Method syntax = bivariant
+interface Listener {
+  onEvent: (event: Event) => void
 }
 
-// vs property syntax for contravariance
-interface StrictEmitter<T> {
-  emit: (event: T) => void  // Property syntax = contravariant
+const unsafe: Listener = {
+  // @ts-expect-error a MouseEvent handler cannot accept every Event
+  onEvent: (event: MouseEvent) => console.log(event.clientX),
+}
+
+const listener: Listener = {
+  onEvent: (event) => {
+    if (event instanceof MouseEvent) console.log(event.clientX)
+  },
 }
 ```
 
-References:
-- [TypeScript strictFunctionTypes](https://www.typescriptlang.org/tsconfig/strictFunctionTypes.html)
-- [TypeScript performance wiki](https://github.com/microsoft/TypeScript/wiki/Performance#using-faster-variance-checks)
+React prop types follow the same rule: write `onSelect: (item: Item) => void`, not `onSelect(item: Item): void`.
+
+Reference: [strictFunctionTypes](https://www.typescriptlang.org/tsconfig/#strictFunctionTypes) · [typescript-eslint method-signature-style](https://typescript-eslint.io/rules/method-signature-style/)

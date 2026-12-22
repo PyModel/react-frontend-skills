@@ -1,79 +1,58 @@
 ---
-title: Annotate Async Function Return Types
-impact: HIGH
-impactDescription: prevents runtime errors, improves inference
-tags: async, return-types, promises, type-safety, inference
+title: Annotate Public Async Function Contracts
+impact: MEDIUM-HIGH
+impactDescription: stops the any from response.json() at the function boundary
+tags: async, return-types, promise, any, api-boundary
 ---
 
 ## Annotate Public Async Function Contracts
 
-Use explicit `Promise<...>` return types for exported APIs, callbacks implementing an interface, and declaration-emitting package boundaries. They catch implementation mismatches at the boundary. Prefer inference for small local async functions; do not add annotations solely as an unmeasured IDE optimization.
+`response.json()` returns `Promise<any>`, and `any` absorbs every other type: a function that returns `null` or `response.json()` has the inferred type `Promise<any>`. Give exported async functions an explicit `Promise<...>` type, and parse the body before you return it. Leave small local functions to inference.
 
-**Incorrect (inferred Promise type):**
+**Incorrect (inferred as `Promise<any>`, the `null` case disappears):**
 
 ```typescript
 async function fetchUserOrders(userId: string) {
   const response = await fetch(`/api/users/${userId}/orders`)
-  if (!response.ok) {
-    return null  // Implicit: Promise<Order[] | null>
-  }
-  return response.json()  // Implicit: Promise<any>
+  if (!response.ok) return null
+  return response.json()
 }
 
-// Caller has unclear type: Promise<any>
 const orders = await fetchUserOrders('123')
-orders.map(o => o.id)  // No type error even if orders is null
+orders.map((order) => order.id) // no type error, throws when orders is null
 ```
 
-**Correct (explicit Promise type):**
+**Correct (explicit contract, validated body):**
 
 ```typescript
-interface Order {
-  id: string
-  total: number
-  status: OrderStatus
-}
-
 async function fetchUserOrders(userId: string): Promise<Order[] | null> {
   const response = await fetch(`/api/users/${userId}/orders`)
-  if (!response.ok) {
-    return null
-  }
-  const data: unknown = await response.json()
-  return parseOrders(data) // Runtime validation returns Order[]
+  if (!response.ok) return null
+
+  const body: unknown = await response.json()
+  return parseOrders(body)
 }
 
-// Caller knows the exact type
 const orders = await fetchUserOrders('123')
-if (orders) {
-  orders.map(o => o.id)  // Type-safe access
-}
+orders?.map((order) => order.id)
 ```
 
-**For functions that might throw:**
+The annotation alone checks nothing at runtime: `return response.json()` also satisfies `Promise<Order[]>`. The `unknown` variable makes the compiler require the parse step.
+
+**When callers must handle the failure,** return it as a value:
 
 ```typescript
-type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E }
+type Result<T> = { ok: true; value: T } | { ok: false; error: Error }
 
-async function fetchUserOrders(userId: string): Promise<Result<Order[]>> {
+async function loadOrders(userId: string): Promise<Result<Order[]>> {
   try {
     const response = await fetch(`/api/users/${userId}/orders`)
-    if (!response.ok) {
-      return { ok: false, error: new Error(`HTTP ${response.status}`) }
-    }
-    const orders = await response.json() as Order[]
-    return { ok: true, value: orders }
+    if (!response.ok) return { ok: false, error: new Error(`HTTP ${response.status}`) }
+    return { ok: true, value: parseOrders(await response.json()) }
   } catch (error) {
-    return { ok: false, error: error as Error }
+    return { ok: false, error: error instanceof Error ? error : new Error(String(error)) }
   }
 }
 ```
 
-**Benefits at a public boundary:**
-- Return-shape drift is reported in the implementation
-- Consumers receive a stable contract
-- Declaration emit can name the result instead of expanding a large inferred type
-
-A return annotation does not validate JSON at runtime. Parse untrusted responses before returning a typed value.
-
-Reference: [TypeScript Handbook - Async Functions](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-7.html)
+Reference: [TypeScript Performance Wiki](https://github.com/microsoft/TypeScript/wiki/Performance#using-type-annotations) · [typescript-eslint no-unsafe-return](https://typescript-eslint.io/rules/no-unsafe-return/)

@@ -1,83 +1,69 @@
 ---
 title: Use Exhaustive Checks for Union Types
-impact: MEDIUM-HIGH
-impactDescription: prevents 100% of missing case errors at compile time
-tags: safety, exhaustive, never, discriminated-unions, switch
+impact: HIGH
+impactDescription: a new union member becomes a compile error at every place that must handle it
+tags: safety, exhaustive, never, switch, discriminated-unions
 ---
 
 ## Use Exhaustive Checks for Union Types
 
-Exhaustive checks ensure all union members are handled. When a new member is added, TypeScript errors on unhandled cases rather than falling through silently at runtime.
+When a union gets a new member, every `switch` over it should fail to compile until it handles the member. TypeScript reports a missing case only when the function has a declared return type without `undefined`. A `switch` that performs side effects, or a function with an inferred return type, falls through in silence.
 
-**Incorrect (missing case compiles but fails at runtime):**
+**Incorrect (compiles, and a cancelled order is ignored at runtime):**
 
 ```typescript
-type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered'
+type OrderEvent = { type: 'paid'; amount: number } | { type: 'shipped' } | { type: 'cancelled' }
 
-function getStatusMessage(status: OrderStatus): string {
-  switch (status) {
-    case 'pending':
-      return 'Order received'
-    case 'processing':
-      return 'Preparing your order'
+function applyEvent(event: OrderEvent): void {
+  switch (event.type) {
+    case 'paid':
+      recordPayment(event.amount)
+      break
     case 'shipped':
-      return 'On the way'
-    // 'delivered' case missing - no compile error
-    // Returns undefined at runtime
+      notifyCustomer('Your order is on the way')
+      break
   }
 }
-
-// Later, someone adds 'cancelled' to OrderStatus
-// This function silently returns undefined for 'cancelled' and 'delivered'
 ```
 
-**Correct (exhaustive check with never):**
+**Correct (`never` in the default branch rejects the missing case):**
 
 ```typescript
-type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered'
+type OrderEvent = { type: 'paid'; amount: number } | { type: 'shipped' } | { type: 'cancelled' }
 
 function assertNever(value: never): never {
-  throw new Error(`Unhandled value: ${value}`)
+  throw new Error(`Unhandled value: ${JSON.stringify(value)}`)
 }
 
-function getStatusMessage(status: OrderStatus): string {
-  switch (status) {
-    case 'pending':
-      return 'Order received'
-    case 'processing':
-      return 'Preparing your order'
+function applyEvent(event: OrderEvent): void {
+  switch (event.type) {
+    case 'paid':
+      recordPayment(event.amount)
+      break
     case 'shipped':
-      return 'On the way'
-    case 'delivered':
-      return 'Order complete'
+      notifyCustomer('Your order is on the way')
+      break
+    case 'cancelled':
+      notifyCustomer('Your order was cancelled')
+      break
     default:
-      return assertNever(status)  // Compile error if case missed
+      assertNever(event) // compile error when a case is missing
   }
 }
-
-// Adding 'cancelled' to OrderStatus now causes compile error:
-// Argument of type 'string' is not assignable to parameter of type 'never'
 ```
 
-**For object mapping (alternative pattern):**
+The `throw` also covers values that the types do not know, for example from a newer server.
+
+**For a value per member,** a `Record` is shorter and equally strict:
 
 ```typescript
-const statusMessages: Record<OrderStatus, string> = {
-  pending: 'Order received',
-  processing: 'Preparing your order',
-  shipped: 'On the way',
-  delivered: 'Order complete',
-  // Missing key causes: Property 'cancelled' is missing in type
-}
+type OrderStatus = 'pending' | 'shipped' | 'cancelled'
 
-function getStatusMessage(status: OrderStatus): string {
-  return statusMessages[status]
+const statusLabels: Record<OrderStatus, string> = {
+  pending: 'Order received',
+  shipped: 'On the way',
+  cancelled: 'Cancelled',
 }
 ```
 
-**Benefits:**
-- Compile-time error when union expands
-- Self-documenting: all cases explicitly handled
-- Runtime safety via assertNever fallback
-
-Reference: [TypeScript Handbook - Exhaustiveness Checking](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking)
+Reference: [Exhaustiveness checking](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking) · [switch-exhaustiveness-check](https://typescript-eslint.io/rules/switch-exhaustiveness-check/)

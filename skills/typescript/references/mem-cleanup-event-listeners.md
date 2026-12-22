@@ -1,111 +1,76 @@
 ---
 title: Clean Up Event Listeners
 impact: MEDIUM
-impactDescription: prevents unbounded memory growth
-tags: mem, event-listeners, cleanup, memory-leaks, lifecycle
+impactDescription: a listener on window or another long-lived target keeps its owner alive
+tags: mem, event-listeners, abort-controller, cleanup, useEffect
 ---
 
 ## Clean Up Event Listeners
 
-Event listeners hold references to their callback functions and bound objects. Failing to remove them when components unmount causes memory to grow with each mount/unmount cycle.
+A listener on a long-lived target (`window`, `document`, a shared emitter) keeps its callback, and everything the callback uses, alive until you remove it. Each new instance adds one more. Pass an `AbortSignal` when you add the listeners, and abort it once to remove them all.
 
-**Incorrect (listeners never removed):**
+**Incorrect (every dashboard ever created stays on `window`):**
 
 ```typescript
-class WebSocketManager {
-  private socket: WebSocket
+class Dashboard {
+  #cache = new Map<string, ReportData>()
 
-  connect(url: string): void {
-    this.socket = new WebSocket(url)
-
-    this.socket.addEventListener('message', (event) => {
-      this.handleMessage(event.data)
-    })
-
-    this.socket.addEventListener('error', (event) => {
-      this.handleError(event)
-    })
-    // Listeners keep 'this' alive even after disconnect
+  open(): void {
+    window.addEventListener('resize', () => this.layout())
+    window.addEventListener('offline', () => this.pause())
   }
 
-  disconnect(): void {
-    this.socket.close()
-    // Listeners still attached, WebSocketManager can't be GC'd
-  }
+  layout(): void { /* ... */ }
+  pause(): void { /* ... */ }
 }
 ```
 
-**Correct (listeners removed on cleanup):**
+**Correct (one signal removes every listener):**
 
 ```typescript
-class WebSocketManager {
-  private socket: WebSocket
-  private messageHandler: (event: MessageEvent) => void
-  private errorHandler: (event: Event) => void
+class Dashboard {
+  #cache = new Map<string, ReportData>()
+  #listeners?: AbortController
 
-  connect(url: string): void {
-    this.socket = new WebSocket(url)
+  open(): void {
+    this.close()
+    this.#listeners = new AbortController()
+    const { signal } = this.#listeners
 
-    this.messageHandler = (event) => this.handleMessage(event.data)
-    this.errorHandler = (event) => this.handleError(event)
-
-    this.socket.addEventListener('message', this.messageHandler)
-    this.socket.addEventListener('error', this.errorHandler)
+    window.addEventListener('resize', () => this.layout(), { signal })
+    window.addEventListener('offline', () => this.pause(), { signal })
   }
 
-  disconnect(): void {
-    this.socket.removeEventListener('message', this.messageHandler)
-    this.socket.removeEventListener('error', this.errorHandler)
-    this.socket.close()
+  close(): void {
+    this.#listeners?.abort()
   }
+
+  layout(): void { /* ... */ }
+  pause(): void { /* ... */ }
 }
 ```
 
-**Using AbortController (modern pattern):**
+**In a React effect,** the cleanup function aborts. To read a browser value such as `navigator.onLine`, use `useSyncExternalStore` instead of an effect.
 
 ```typescript
-class WebSocketManager {
-  private socket: WebSocket
-  private abortController: AbortController
+import { useEffect, useEffectEvent } from 'react'
 
-  connect(url: string): void {
-    this.abortController = new AbortController()
-    const { signal } = this.abortController
-
-    this.socket = new WebSocket(url)
-
-    this.socket.addEventListener('message', (e) => this.handleMessage(e.data), { signal })
-    this.socket.addEventListener('error', (e) => this.handleError(e), { signal })
-    // All listeners automatically removed when signal is aborted
-  }
-
-  disconnect(): void {
-    this.abortController.abort()  // Removes all listeners at once
-    this.socket.close()
-  }
-}
-```
-
-**React useEffect pattern:**
-
-```typescript
-function useWebSocket(url: string): Data | null {
-  const [data, setData] = useState<Data | null>(null)
+function useDismiss(onDismiss: () => void): void {
+  const dismiss = useEffectEvent(onDismiss)
 
   useEffect(() => {
-    const socket = new WebSocket(url)
-    const handler = (event: MessageEvent) => setData(JSON.parse(event.data))
+    const controller = new AbortController()
+    const { signal } = controller
 
-    socket.addEventListener('message', handler)
-
-    return () => {
-      socket.removeEventListener('message', handler)
-      socket.close()
-    }
-  }, [url])
-
-  return data
+    window.addEventListener('blur', () => dismiss(), { signal })
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') dismiss()
+    }, { signal })
+    return () => controller.abort()
+  }, [])
 }
 ```
 
-Reference: [MDN AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+A listener on an object that you discard together with it, such as a removed button or a closed `WebSocket`, needs no removal: both are collected together. Close the connection itself.
+
+Reference: [MDN addEventListener: signal](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#signal)

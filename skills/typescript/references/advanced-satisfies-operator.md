@@ -1,94 +1,58 @@
 ---
 title: Use satisfies for Type Validation with Inference
-impact: LOW
-impactDescription: prevents property access errors, enables 100% autocomplete accuracy
-tags: advanced, satisfies, inference, validation, type-checking
+impact: MEDIUM
+impactDescription: checks the value against a type and keeps the exact inferred keys
+tags: advanced, satisfies, inference, as-const, configuration
 ---
 
 ## Use satisfies for Type Validation with Inference
 
-The `satisfies` operator validates that a value conforms to a type while preserving the narrower inferred type. This gives you both type safety and precise autocomplete.
+A type annotation replaces the inferred type with the annotated one. `satisfies` checks the value against the type and keeps what the compiler inferred, so known keys stay known and unknown keys are errors.
 
-**Incorrect (type annotation loses literal types):**
+**Incorrect (the annotation forgets the keys):**
 
 ```typescript
-type ColorConfig = Record<string, [number, number, number]>
+type Palette = Record<string, readonly [number, number, number]>
 
-const colors: ColorConfig = {
+const colors: Palette = {
   red: [255, 0, 0],
   green: [0, 255, 0],
-  blue: [0, 0, 255],
-  // Can't access colors.red - it's just string keys
 }
 
-// TypeScript doesn't know 'red' is a valid key
-const redValue = colors.red    // Type: [number, number, number]
-const pinkValue = colors.pink  // No error! Type: [number, number, number]
+const [r] = colors.pink // compiles, throws at runtime
 ```
 
-**Correct (satisfies preserves literal types):**
+**Correct (values are checked, keys are kept):**
 
 ```typescript
-type ColorConfig = Record<string, [number, number, number]>
+type Palette = Record<string, readonly [number, number, number]>
 
 const colors = {
   red: [255, 0, 0],
   green: [0, 255, 0],
-  blue: [0, 0, 255],
-} satisfies ColorConfig
+} satisfies Palette
 
-// TypeScript knows exact keys
-const redValue = colors.red    // Type: [number, number, number]
-const pinkValue = colors.pink  // Error: Property 'pink' does not exist
+const [r] = colors.red
+// @ts-expect-error 'pink' does not exist
+colors.pink
 ```
 
-**For configuration objects:**
+**Add `as const` when you need literal values.** `satisfies` alone keeps the keys but widens a `string` property to `string`:
 
 ```typescript
-interface Route {
-  path: string
-  component: () => JSX.Element
-  auth?: boolean
-}
+interface NavItem { path: string; label: string }
 
-// Without satisfies - loses literal path types
-const routes: Route[] = [
-  { path: '/', component: Home },
-  { path: '/users', component: Users },
-]
-// routes[0].path is just 'string'
+const navigation = [
+  { path: '/', label: 'Home' },
+  { path: '/orders', label: 'Orders' },
+] as const satisfies readonly NavItem[]
 
-// With satisfies - preserves literal paths
-const routes = [
-  { path: '/', component: Home },
-  { path: '/users', component: Users },
-] satisfies Route[]
-// routes[0].path is '/'
-
-type RoutePath = typeof routes[number]['path']  // '/' | '/users'
+type NavPath = (typeof navigation)[number]['path'] // '/' | '/orders'
 ```
 
-**Combining with as const:**
+**Which one to use:**
+- `const x: T = ...` when the variable will hold other values of `T`
+- `satisfies T` for a constant whose keys matter
+- `as const satisfies T` for a constant whose literal values matter too
 
-```typescript
-const config = {
-  apiUrl: 'https://api.example.com',
-  timeout: 5000,
-  retries: 3,
-} as const satisfies {
-  apiUrl: string
-  timeout: number
-  retries: number
-}
-
-// Both validated AND readonly with literal types
-config.apiUrl  // Type: 'https://api.example.com' (not just string)
-config.timeout = 3000  // Error: Cannot assign to 'timeout' (readonly)
-```
-
-**When to use satisfies vs type annotation:**
-- Use `satisfies` when you want validation but need literal types
-- Use type annotation (`:`) when you want the variable to be exactly that type
-- Use `as const satisfies` for readonly config with validation
-
-Reference: [TypeScript 4.9 satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)
+Reference: [The satisfies operator](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)

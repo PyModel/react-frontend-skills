@@ -1,64 +1,41 @@
 ---
-title: Use Set/Map for O(1) Lookups
+title: Use Set and Map for Repeated Lookups
 impact: LOW-MEDIUM
-impactDescription: O(n) to O(1) per lookup
-tags: runtime, set, map, lookup, performance
+impactDescription: O(1) per lookup instead of O(n)
+tags: runtime, set, map, lookup, complexity
 ---
 
-## Use Set/Map for O(1) Lookups
+## Use Set and Map for Repeated Lookups
 
-Array methods like `.includes()` and `.find()` are O(n) operations. For frequent lookups, convert arrays to Set or Map for O(1) access.
+`includes()` and `find()` scan the array on each call. Inside a loop over another list, the total is O(n × m). Build a `Set` or `Map` once, then look up in O(1).
 
-**Incorrect (O(n) per lookup):**
+**Incorrect (scans all orders for every user):**
 
 ```typescript
-const allowedRoles = ['admin', 'editor', 'viewer', 'moderator']
-
-function hasPermission(userRole: string): boolean {
-  return allowedRoles.includes(userRole)  // O(n) every call
-}
-
-// In a loop, this becomes O(n × m)
-function filterAuthorizedUsers(users: User[]): User[] {
-  return users.filter(user => allowedRoles.includes(user.role))
-  // 1000 users × 4 roles = 4000 comparisons
+function usersWithOrders(users: User[], orders: Order[]): User[] {
+  return users.filter((user) => orders.some((order) => order.customerId === user.id))
 }
 ```
 
-**Correct (O(1) per lookup):**
+**Correct (one pass over each list):**
 
 ```typescript
-const allowedRoles = new Set(['admin', 'editor', 'viewer', 'moderator'])
-
-function hasPermission(userRole: string): boolean {
-  return allowedRoles.has(userRole)  // O(1) every call
-}
-
-function filterAuthorizedUsers(users: User[]): User[] {
-  return users.filter(user => allowedRoles.has(user.role))
-  // 1000 users × O(1) = 1000 operations
+function usersWithOrders(users: User[], orders: Order[]): User[] {
+  const customerIds = new Set(orders.map((order) => order.customerId))
+  return users.filter((user) => customerIds.has(user.id))
 }
 ```
 
-**For object lookups by key:**
+**When you need the object, not only the answer:**
 
 ```typescript
-// Incorrect - O(n) search
-const users: User[] = [/* ... */]
-function findUserById(id: string): User | undefined {
-  return users.find(u => u.id === id)  // Scans entire array
-}
+const userById = new Map(users.map((user) => [user.id, user]))
 
-// Correct - O(1) lookup
-const userById = new Map<string, User>(users.map(u => [u.id, u]))
-function findUserById(id: string): User | undefined {
-  return userById.get(id)
-}
+const customers = orders.map((order) => userById.get(order.customerId))
 ```
 
-**When to stick with arrays:**
-- Small collections (< 10 items)
-- One-time lookups where conversion cost exceeds benefit
-- When you need array methods like `.map()`, `.filter()`, `.slice()`
+**Keep the array when:**
+- It is a short fixed list, such as four roles
+- You look up once: building the `Set` already scans the list
 
-Reference: [MDN Set](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set)
+Reference: [MDN Set](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#performance)

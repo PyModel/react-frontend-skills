@@ -1,92 +1,56 @@
 ---
 title: Avoid Circular Dependencies
 impact: HIGH
-impactDescription: prevents runtime undefined errors and slow compilation
-tags: module, circular, dependencies, architecture, compilation
+impactDescription: prevents "Cannot access before initialization" errors that depend on import order
+tags: module, circular, imports, initialization, architecture
 ---
 
 ## Avoid Circular Dependencies
 
-Circular dependencies cause undefined values at runtime (due to incomplete module initialization) and slow TypeScript compilation as the checker resolves cycles repeatedly.
+When two modules import values from each other, one of them runs before the other has finished. If it reads the import at the top level, an ES module throws `ReferenceError: Cannot access 'x' before initialization`, and a CommonJS module sees `undefined`. Whether it fails depends on which file is loaded first, so an unrelated import can break the app.
 
-**Incorrect (circular dependency):**
-
-```typescript
-// user.ts
-import { Order } from './order'
-
-export interface User {
-  id: string
-  orders: Order[]
-}
-
-export function createUser(): User { /* ... */ }
-
-// order.ts
-import { User } from './user'  // Circular!
-
-export interface Order {
-  id: string
-  user: User
-}
-
-export function createOrder(user: User): Order {
-  // 'createUser' might be undefined if order.ts loads first
-}
-```
-
-**Correct (extract shared types):**
+**Incorrect (each file needs a value from the other at load time):**
 
 ```typescript
-// types.ts (no dependencies)
-export interface User {
-  id: string
-  orders: Order[]
-}
+// api.ts
+import { DEFAULT_TIMEOUT } from './config'
 
-export interface Order {
-  id: string
-  user: User
-}
+export const API_URL = '/api'
+export const client = { url: API_URL, timeout: DEFAULT_TIMEOUT }
 
-// user.ts
-import { User, Order } from './types'
+// config.ts
+import { API_URL } from './api'
 
-export function createUser(): User { /* ... */ }
-
-// order.ts
-import { User, Order } from './types'
-
-export function createOrder(user: User): Order { /* ... */ }
+export const DEFAULT_TIMEOUT = 5000
+export const healthCheck = { url: `${API_URL}/health` } // throws when api.ts is loaded first
 ```
 
-**Alternative (interface segregation):**
+**Correct (shared values move to a module that imports neither):**
 
 ```typescript
-// user-types.ts
-export interface UserBase {
-  id: string
-  name: string
-}
+// constants.ts
+export const API_URL = '/api'
+export const DEFAULT_TIMEOUT = 5000
 
-// order.ts
-import { UserBase } from './user-types'
+// api.ts
+import { API_URL, DEFAULT_TIMEOUT } from './constants'
 
-export interface Order {
-  id: string
-  user: UserBase  // Only needs base interface, not full User
-}
+export const client = { url: API_URL, timeout: DEFAULT_TIMEOUT }
+
+// config.ts
+import { API_URL } from './constants'
+
+export const healthCheck = { url: `${API_URL}/health` }
 ```
 
-**Detection tools:**
+**Cycles between types are harmless at runtime.** `import type` is erased, so two interfaces in different files can refer to each other.
+
+**Detect cycles:**
 
 ```bash
-# Madge - visualize circular dependencies
-npx madge --circular --extensions ts ./src
-
-# ESLint plugin
-npm install eslint-plugin-import
-# Rule: import/no-cycle
+npx madge --circular --extensions ts,tsx src
 ```
 
-Reference: [Node.js Cycles Documentation](https://nodejs.org/api/modules.html#cycles)
+In ESLint, use `import-x/no-cycle` from `eslint-plugin-import-x`.
+
+Reference: [MDN: Cyclic imports](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules/Module_graph#cyclic_imports) · [Node.js: Cycles](https://nodejs.org/api/modules.html#cycles)

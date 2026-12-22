@@ -1,78 +1,64 @@
 ---
 title: Avoid await Inside Loops
 impact: HIGH
-impactDescription: scales linearly with the number of iterations
-tags: async, loops, batching, waterfalls, performance
+impactDescription: independent iterations overlap instead of waiting for each other
+tags: async, await, loops, concurrency, waterfalls
 ---
 
 ## Avoid await Inside Loops
 
-`await` inside a loop serializes iterations. When iterations are independent and the downstream service can handle the concurrency, collect promises and await them together. Otherwise preserve order or use an explicit concurrency limit; unbounded `Promise.all()` can overload services and memory.
+`await` inside a loop makes each iteration wait for the previous one. When iterations are independent, start them together and await them with `Promise.all()`. When the list can be long, limit the concurrency: an unbounded `Promise.all()` can overload the service and hold every result in memory.
 
-**Incorrect (N sequential requests):**
+**Incorrect (each user waits for the previous user's requests):**
 
 ```typescript
 async function enrichUsers(userIds: string[]): Promise<EnrichedUser[]> {
   const enrichedUsers: EnrichedUser[] = []
 
   for (const userId of userIds) {
-    const user = await fetchUser(userId)  // Waits for each request
+    const user = await fetchUser(userId)
     const profile = await fetchProfile(userId)
     enrichedUsers.push({ ...user, profile })
   }
-  // Every user waits for the previous user's requests.
 
   return enrichedUsers
 }
 ```
 
-**Correct (parallel execution):**
+**Correct (a short list of independent requests):**
 
 ```typescript
-async function enrichUsers(userIds: string[]): Promise<EnrichedUser[]> {
-  const enrichedUsers = await Promise.all(
-    userIds.map(async (userId) => {
-      const [user, profile] = await Promise.all([
-        fetchUser(userId),
-        fetchProfile(userId),
-      ])
-      return { ...user, profile }
-    })
-  )
-  // Independent users can progress concurrently.
+async function enrichUser(userId: string): Promise<EnrichedUser> {
+  const [user, profile] = await Promise.all([fetchUser(userId), fetchProfile(userId)])
+  return { ...user, profile }
+}
 
-  return enrichedUsers
+async function enrichUsers(userIds: string[]): Promise<EnrichedUser[]> {
+  return Promise.all(userIds.map(enrichUser))
 }
 ```
 
-**For rate-limited APIs (chunked batching):**
+**Correct (a long list, at most `limit` users at a time):**
 
 ```typescript
-async function enrichUsers(userIds: string[]): Promise<EnrichedUser[]> {
-  const BATCH_SIZE = 5
-  const results: EnrichedUser[] = []
+async function mapWithLimit<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  const queue = items.entries()
 
-  for (let i = 0; i < userIds.length; i += BATCH_SIZE) {
-    const batch = userIds.slice(i, i + BATCH_SIZE)
-    const batchResults = await Promise.all(
-      batch.map(async (userId) => {
-        const [user, profile] = await Promise.all([
-          fetchUser(userId),
-          fetchProfile(userId),
-        ])
-        return { ...user, profile }
-      })
-    )
-    results.push(...batchResults)
+  // Each worker takes the next item as soon as it is free
+  const worker = async () => {
+    for (const [index, item] of queue) results[index] = await run(item)
   }
 
+  await Promise.all(Array.from({ length: limit }, worker))
   return results
 }
+
+const enrichedUsers = await mapWithLimit(userIds, 5, enrichUser)
 ```
 
-**When sequential loop await is acceptable:**
-- Each iteration depends on the previous result
-- API strictly requires sequential calls
-- Processing order affects correctness
+**Keep the sequential loop when:**
+- An iteration needs the previous result (pagination cursors, retries)
+- The order of the side effects matters
 
-Reference: [ESLint no-await-in-loop](https://eslint.org/docs/rules/no-await-in-loop)
+Reference: [ESLint no-await-in-loop](https://eslint.org/docs/latest/rules/no-await-in-loop)

@@ -1,22 +1,20 @@
 ---
 title: Configure tsconfig for TypeScript 7
 impact: CRITICAL
-impactDescription: sets explicit module, resolution, rootDir, and types for the native compiler
-tags: tscfg, typescript-7, tsconfig, compiler
+impactDescription: explicit rootDir and types, supported module settings, and the right package for tools that load the compiler
+tags: tscfg, typescript-7, tsconfig, compiler, compiler-api
 ---
 
 ## Configure tsconfig for TypeScript 7
 
-TypeScript 7 is the native compiler. Its defaults are strict and explicit, so declare module resolution, `rootDir`, and global types yourself.
+TypeScript 7 is the native compiler. Set `rootDir` and `types` yourself, choose `module` by who loads the output, and know which package your tools import.
 
 Defaults to know:
 
-- `strict: true`
-- `module: "esnext"`
-- `noUncheckedSideEffectImports: true`
-- `stableTypeOrdering: true` (cannot be disabled)
-- `rootDir: "./"`
-- `types: []` (list required global type packages explicitly)
+- `strict: true`, `module: "esnext"`, `target: "es2026"` (the newest stable ECMAScript version)
+- `rootDir: "./"`: with sources in `src`, an emitting build fails with TS5011 until you set it
+- `types: []`: no `@types` package is global until you list it
+- `noUncheckedSideEffectImports: true`: an unresolved `import './styles.css'` is an error
 
 **Correct (bundler application):**
 
@@ -33,13 +31,12 @@ Defaults to know:
 }
 ```
 
-**Correct (Node application):**
+**Correct (Node.js application):**
 
 ```json
 {
   "compilerOptions": {
     "module": "nodenext",
-    "moduleResolution": "nodenext",
     "rootDir": "./src",
     "outDir": "./dist",
     "types": ["node"]
@@ -48,46 +45,47 @@ Defaults to know:
 }
 ```
 
-Use `bundler` only when a bundler resolves imports; Node applications use `nodenext`.
+Removed options, never set them: `target: "es5"`, `moduleResolution: "node"`/`"node10"`/`"classic"`, `module` `amd`/`umd`/`system`/`none`, `baseUrl`, `outFile`, `downlevelIteration`, and `esModuleInterop`, `allowSyntheticDefaultImports` or `alwaysStrict` set to `false`. Write `paths` entries relative to the tsconfig.
 
-Options TypeScript 7 does not support, so never set them: `target: "es5"`, `moduleResolution: "node"`/`"node10"`/`"classic"`, `baseUrl`, `module` values AMD/UMD/SystemJS/`none`, `downlevelIteration`, and `esModuleInterop`, `allowSyntheticDefaultImports`, or `alwaysStrict` set to `false`. Map aliases with `paths` relative to the tsconfig.
+### Tools that load the compiler
 
-### JavaScript and JSDoc
-
-Checked JavaScript follows TypeScript rules: values in type positions need `typeof`, function types use `(value: string) => void`, and standalone `?`, postfix `!`, and special `@enum` or `@class` handling are not supported.
-
-### Tooling that needs the compiler API
-
-TypeScript 7 (native, `tsgo`) does not expose the JavaScript compiler API that ESLint/typescript-eslint and some framework plugins load by importing `typescript`. For those tools, install the TypeScript 6 compatibility package under the `typescript` name and TypeScript 7 under a second alias:
+`import ts from 'typescript'` gives only the version number in TypeScript 7. A tool that still calls `ts.createProgram`, such as typescript-eslint in its default setup, `vue-tsc`, `@astrojs/check` or an older framework plugin, needs the TypeScript 6 API under the `typescript` name. Install both:
 
 ```json
 {
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7.0.2",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
 ```
 
-This provides TypeScript 7's `tsc` and TypeScript 6's `tsc6` plus the compiler API. Verify ESLint, framework plugins, build tools, editor support, and declaration output. Vue, MDX, Astro, Svelte, Angular template tooling, and other TypeScript-embedding workflows load the `typescript` alias.
+`npx tsc` is then TypeScript 7, `npx tsc6` is TypeScript 6, and `import 'typescript'` is the TypeScript 6 API. Run `npx tsc --version` once to confirm it. Without such tools, install `typescript` alone.
 
-### Parallelism controls
+### Your own compiler scripts
 
-TypeScript 7 uses four checker workers by default. The experimental `--checkers` and `--builders` flags trade memory for parallel type checking and project-reference builds; their effects multiply under `--build`. Benchmark on representative developer and CI machines instead of maximizing both:
+Write new scripts against the TypeScript 7 API: `typescript/sync` (or `typescript/async`) for programs and the checker, `typescript/ast` for nodes, `typescript/fs` for in-memory files. The compiler runs in a separate process, so release every handle with `using`.
 
-```bash
-npx tsc --noEmit --checkers 4
-npx tsc --build --checkers 2 --builders 2
-npx tsc --noEmit --singleThreaded
+```typescript
+import { API, formatDiagnosticsWithColorAndContext } from 'typescript/sync'
+
+using api = new API()
+const { fileNames, options } = api.parseCommandLine(['src/index.ts', '--noEmit'])
+using program = api.createProgram(fileNames, options)
+
+const diagnostics = [
+  ...program.getSyntacticDiagnostics(),
+  ...program.getSemanticDiagnostics(),
+]
+console.log(formatDiagnosticsWithColorAndContext(diagnostics, api))
 ```
 
-Verify with:
+### Vue, Svelte, Astro and MDX files
 
-```bash
-npx tsc --version
-npx tsc --noEmit
-npx tsc6 --noEmit
-```
+TypeScript 7.1 checks embedded files through a content mapper package, listed in the top-level `contentMappers` array of the tsconfig. Mappers are external code, so the command line needs `npx tsc --noEmit --runExternalCode`. Several mappers are still pre-releases; keep the framework's own checker until its documentation says otherwise.
 
-References:
-- [TypeScript 7.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
+### Parallelism
+
+Four type checkers run by default. Raise `--checkers` for a large program on a machine with free cores and memory, and lower it on a small CI runner. `--builders` sets how many referenced projects `tsc --build` builds at once, and the two numbers multiply. Use one fixed `--checkers` value in every environment, because a different value can rarely change the reported errors.
+
+Reference: [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)

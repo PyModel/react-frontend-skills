@@ -1,73 +1,41 @@
 ---
-title: Prefer Native Array Methods Over Lodash
+title: Prefer Native Methods Over Lodash
 impact: LOW-MEDIUM
-impactDescription: eliminates library overhead, enables tree-shaking
-tags: runtime, arrays, lodash, native-methods, bundling
+impactDescription: no dependency, no bundle weight, exact types
+tags: runtime, lodash, arrays, bundle, structuredClone
 ---
 
-## Prefer Native Array Methods Over Lodash
+## Prefer Native Methods Over Lodash
 
-Modern JavaScript includes most common array operations. Native methods are faster (no function call overhead) and don't add bundle weight. Use native methods when they provide equivalent functionality.
+The language covers most of what Lodash was used for. Native methods add nothing to the bundle and keep precise types. `import _ from 'lodash'` and `import { uniq } from 'lodash'` both ship the complete CommonJS library.
 
-**Incorrect (lodash for native operations):**
-
-```typescript
-import _ from 'lodash'  // Imports entire library
-
-const activeUsers = _.filter(users, u => u.isActive)
-const userNames = _.map(activeUsers, u => u.name)
-const firstAdmin = _.find(users, u => u.role === 'admin')
-const hasAdmin = _.some(users, u => u.role === 'admin')
-const allActive = _.every(users, u => u.isActive)
-const userIds = _.uniq(users.map(u => u.id))
-```
-
-**Correct (native methods):**
+**Incorrect (the whole library for built-in operations):**
 
 ```typescript
-const activeUsers = users.filter(u => u.isActive)
-const userNames = activeUsers.map(u => u.name)
-const firstAdmin = users.find(u => u.role === 'admin')
-const hasAdmin = users.some(u => u.role === 'admin')
-const allActive = users.every(u => u.isActive)
-const userIds = [...new Set(users.map(u => u.id))]
+import _ from 'lodash'
+
+const activeUsers = _.filter(users, (user) => user.isActive)
+const roles = _.uniq(_.map(users, 'role'))
+const byRole = _.groupBy(users, 'role')
+const newestFirst = _.orderBy(orders, 'createdAt', 'desc')
+const copy = _.cloneDeep(settings)
 ```
 
-**Native replacements for common Lodash functions:**
+**Correct (native):**
 
 ```typescript
-// _.flatten / _.flattenDeep
-const flat = nestedArrays.flat(Infinity)
-
-// _.chunk (still useful from lodash)
-function chunk<T>(array: T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  )
-}
-
-// _.groupBy
-function groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
-  return array.reduce((groups, item) => {
-    const group = String(item[key])
-    groups[group] = groups[group] ?? []
-    groups[group].push(item)
-    return groups
-  }, {} as Record<string, T[]>)
-}
-
-// Object.groupBy (ES2024)
-const grouped = Object.groupBy(users, user => user.role)
-
-// _.pick / _.omit
-const { password, ...userWithoutPassword } = user  // omit
-const { id, name } = user  // pick
+const activeUsers = users.filter((user) => user.isActive)
+const roles = [...new Set(users.map((user) => user.role))]
+const byRole = Object.groupBy(users, (user) => user.role)
+const newestFirst = orders.toSorted((a, b) => b.createdAt - a.createdAt)
+const copy = structuredClone(settings)
 ```
 
-**When Lodash is still valuable:**
-- `_.debounce`, `_.throttle` - complex timing logic
-- `_.cloneDeep` - deep object cloning
-- `_.merge` - deep object merging
-- `_.get` with default values (but optional chaining often suffices)
+**Differences to handle:**
+- Lodash accepts `null` and `undefined` as an empty list; native methods throw. Write `(users ?? []).filter(...)`.
+- `Object.groupBy` types each group as possibly missing, which is correct. Use `Map.groupBy` for keys that are not strings.
+- `structuredClone` throws on functions and drops class prototypes.
 
-Reference: [You Don't Need Lodash](https://github.com/you-dont-need/You-Dont-Need-Lodash-Underscore)
+**Lodash is still useful for** `debounce` and `throttle`, `isEqual`, and `merge`. Import one function: `import debounce from 'lodash/debounce'`.
+
+Reference: [MDN Object.groupBy](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/groupBy) · [MDN structuredClone](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone)

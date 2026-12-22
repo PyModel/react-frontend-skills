@@ -1,72 +1,51 @@
 ---
-title: Enable strictNullChecks
-impact: MEDIUM-HIGH
-impactDescription: prevents null/undefined runtime errors
-tags: safety, strictNullChecks, null, undefined, strict
+title: Check Indexed Access With noUncheckedIndexedAccess
+impact: HIGH
+impactDescription: strict does not report a missing array element or record key
+tags: safety, strict, strictNullChecks, noUncheckedIndexedAccess, undefined
 ---
 
-## Enable strictNullChecks
+## Check Indexed Access With noUncheckedIndexedAccess
 
-With `strictNullChecks`, TypeScript distinguishes between `T`, `T | null`, and `T | undefined`. This catches null pointer exceptions at compile time instead of runtime.
+`strict` is on by default in TypeScript 7 and includes `strictNullChecks`, so `Map.get()` and `Array.find()` return `T | undefined`. `strict` does not cover indexed access: `items[0]` and `byId[id]` have the type `T` although the element can be missing. Turn on `noUncheckedIndexedAccess` as well. `tsc --init` writes it, together with `exactOptionalPropertyTypes`.
 
-**Incorrect (strictNullChecks disabled):**
+**Incorrect (`strict` alone, throws for an empty list or an unknown id):**
 
-```typescript
-// tsconfig.json: { "strictNullChecks": false }
-
-function getUser(id: string): User {
-  return userMap.get(id)  // Returns User | undefined, but typed as User
+```json
+{
+  "compilerOptions": { "strict": true }
 }
-
-const user = getUser('123')
-console.log(user.email)  // No error, but crashes if user is undefined
 ```
 
-**Correct (strictNullChecks enabled):**
-
 ```typescript
-// tsconfig.json: { "strict": true } (includes strictNullChecks)
-
-function getUser(id: string): User | undefined {
-  return userMap.get(id)  // Correctly typed as User | undefined
+function firstItemPrice(order: Order): number {
+  return order.items[0].price
 }
 
-const user = getUser('123')
-console.log(user.email)  // Error: 'user' is possibly 'undefined'
-
-// Must handle the undefined case
-if (user) {
-  console.log(user.email)  // Type narrowed to User
+function emailOf(users: Record<string, User>, id: string): string {
+  return users[id].email
 }
-
-// Or use optional chaining
-console.log(user?.email)  // string | undefined
-
-// Or assert when you're certain
-const confirmedUser = getUser('123')!  // Non-null assertion (use sparingly)
 ```
 
-**Common patterns with strictNullChecks:**
+**Correct (the compiler asks for the missing case):**
 
-```typescript
-// Default values
-function greet(name: string | undefined): string {
-  return `Hello, ${name ?? 'Guest'}`
+```json
+{
+  "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true }
 }
-
-// Guard clauses
-function processOrder(order: Order | null): void {
-  if (!order) {
-    throw new Error('Order is required')
-  }
-  // order is narrowed to Order
-  ship(order)
-}
-
-// Optional chaining with nullish coalescing
-const street = user?.address?.street ?? 'Unknown'
 ```
 
-**Note:** Always enable `strict: true` which includes `strictNullChecks` along with other safety checks.
+```typescript
+function firstItemPrice(order: Order): number {
+  return order.items[0]?.price ?? 0
+}
 
-Reference: [TypeScript Handbook - Strict Null Checks](https://www.typescriptlang.org/tsconfig#strictNullChecks)
+function emailOf(users: Record<string, User>, id: string): string | undefined {
+  return users[id]?.email
+}
+```
+
+- Prefer `for...of`, `map` and `find` over index arithmetic: they need no check.
+- Do not silence the error with `!`. If the value must exist, throw a clear error (see `safety-assertion-functions`).
+
+Reference: [noUncheckedIndexedAccess](https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess) · [strictNullChecks](https://www.typescriptlang.org/tsconfig/#strictNullChecks)

@@ -1,79 +1,40 @@
 ---
-title: Avoid Object Spread in Hot Loops
-impact: LOW-MEDIUM
-impactDescription: reduces object allocations by N×
-tags: runtime, object-spread, loops, allocation, performance
+title: Avoid Spreading the Accumulator in a Loop
+impact: MEDIUM
+impactDescription: O(n) instead of O(n²) copies
+tags: runtime, spread, reduce, accumulator, complexity
 ---
 
-## Avoid Object Spread in Hot Loops
+## Avoid Spreading the Accumulator in a Loop
 
-Object spread (`...`) creates a new object on each use. In loops, this causes N object allocations and copies. Mutate objects directly when creating new instances isn't required.
+`{ ...acc, [key]: value }` in a `reduce` copies all previous entries for each new item, so the work grows with the square of the list length. The accumulator is local: build it with `Object.fromEntries`, or change it in place.
 
-**Incorrect (N object allocations):**
+**Incorrect (copies the whole object once per item):**
 
 ```typescript
-function enrichOrders(orders: Order[]): EnrichedOrder[] {
-  return orders.map(order => ({
-    ...order,  // Creates new object
-    ...calculateTotals(order),  // Spreads another object
-    processedAt: new Date()
-  }))
-}
-// 10,000 orders = 10,000 object spreads = significant GC pressure
+const priceById = items.reduce<Record<string, number>>(
+  (acc, item) => ({ ...acc, [item.productId]: item.price }),
+  {},
+)
 ```
 
-**Correct (direct assignment):**
+**Correct (one object):**
 
 ```typescript
-interface EnrichedOrder extends Order {
-  tax: number
-  shipping: number
-  total: number
-  processedAt: Date
-}
+const priceById = Object.fromEntries(items.map((item) => [item.productId, item.price]))
+```
 
-function enrichOrders(orders: Order[]): EnrichedOrder[] {
-  return orders.map(order => {
-    const totals = calculateTotals(order)
+**Correct (when each step needs logic):**
 
-    return {
-      id: order.id,
-      customerId: order.customerId,
-      items: order.items,
-      subtotal: order.subtotal,
-      tax: totals.tax,
-      shipping: totals.shipping,
-      total: totals.total,
-      processedAt: new Date()
-    }
-  })
+```typescript
+const quantityById: Record<string, number> = {}
+for (const item of items) {
+  quantityById[item.productId] = (quantityById[item.productId] ?? 0) + item.quantity
 }
 ```
 
-**Note:** For immutable object creation, explicit property listing is the only spread-free option. This trades verbosity for performance in hot paths. If immutability isn't required, mutating the original object is faster still.
+The same applies to arrays: `[...acc, item]` and `acc.concat(item)` in a loop are also O(n²). Use `push`, `map`, `filter` or `flatMap`.
 
-**For accumulation patterns:**
+One spread per item is fine: `orders.map((order) => ({ ...order, tax }))` copies each order once. Do not replace it with a hand-written list of properties, which silently drops fields that you add later.
 
-```typescript
-// Incorrect - spreads on every iteration
-const result = items.reduce((acc, item) => ({
-  ...acc,
-  [item.id]: item.value
-}), {})
-// O(n²) - each spread copies growing object
-
-// Correct - mutate accumulator
-const result = items.reduce((acc, item) => {
-  acc[item.id] = item.value
-  return acc
-}, {} as Record<string, number>)
-// O(n) - direct property assignment
-```
-
-**When spread is acceptable:**
-- Outside hot paths
-- Small objects (< 10 properties)
-- When immutability is required for state management
-- When readability significantly improves
-
-Reference: [V8 Object Shapes](https://mathiasbynens.be/notes/shapes-ics)
+Reference: [Biome noAccumulatingSpread](https://biomejs.dev/linter/rules/no-accumulating-spread/)
