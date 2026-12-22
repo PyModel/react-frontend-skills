@@ -1,7 +1,7 @@
 ---
 title: Define Happy Path Handlers as Baseline
-impact: CRITICAL
-impactDescription: Establishes reliable baseline; enables clean runtime overrides
+impact: HIGH
+impactDescription: gives every test the same successful API, so an error state is always an explicit override
 tags: handler, structure, happy-path, baseline, organization
 ---
 
@@ -9,16 +9,16 @@ tags: handler, structure, happy-path, baseline, organization
 
 Define success-state handlers in a central `handlers.ts` file as your baseline. This establishes a reliable foundation that runtime overrides can modify for error scenarios, keeping test-specific edge cases separate from normal behavior.
 
-**Incorrect (mixing success and error states):**
+**Incorrect (only the first handler ever answers):**
 
 ```typescript
-// mocks/handlers.ts - cluttered with all scenarios
+// mocks/handlers.ts
 export const handlers = [
   http.get('/user', () => HttpResponse.json({ name: 'John' })),
   http.get('/user', () => new HttpResponse(null, { status: 401 })),
   http.get('/user', () => new HttpResponse(null, { status: 500 })),
   http.get('/user', () => HttpResponse.error()),
-  // Confusing: which handler runs? Last one wins but intent unclear
+  // The first match wins, so the error handlers below it are dead code
 ]
 ```
 
@@ -32,7 +32,7 @@ export const handlers = [
   http.get('/api/user', () => {
     return HttpResponse.json({ id: '1', name: 'John Maverick' })
   }),
-  http.post('/api/login', async ({ request }) => {
+  http.post<never, { email: string }>('/api/login', async ({ request }) => {
     const { email } = await request.json()
     return HttpResponse.json({ token: 'mock-jwt-token', email })
   }),
@@ -44,17 +44,17 @@ export const handlers = [
 import { http, HttpResponse } from 'msw/http'
 import { server } from '../mocks/node'
 
-it('handles authentication error', () => {
+it('asks the user to sign in when the session has expired', async () => {
   server.use(
     http.get('/api/user', () => {
       return new HttpResponse(null, { status: 401 })
     })
   )
-  // Test error handling...
+  render(<UserProfile />)
+  expect(await screen.findByText('Please sign in')).toBeInTheDocument()
 })
 ```
 
-**When NOT to use this pattern:**
-- Single-use test utilities that will never need runtime overrides
+An override lasts until `server.resetHandlers()` (see [test-reset-handlers](test-reset-handlers.md)).
 
-Reference: [Structuring Handlers](https://mswjs.io/docs/best-practices/structuring-handlers)
+Reference: [Structuring Handlers](https://mswjs.io/guides/best-practices/structuring-handlers)

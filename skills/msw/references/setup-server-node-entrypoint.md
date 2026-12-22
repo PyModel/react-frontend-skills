@@ -1,45 +1,42 @@
 ---
 title: Use Correct Entrypoint for Node.js
-impact: CRITICAL
-impactDescription: Zero mocking if wrong entrypoint; 100% test failures
+impact: HIGH
+impactDescription: the setup functions exist only in msw/node and msw/browser; any other import fails
 tags: setup, entrypoint, node, server, msw-node
 ---
 
 ## Use Correct Entrypoint for Node.js
 
-MSW separates browser and Node.js entrypoints. Using the wrong import causes complete mocking failure with no interception occurring. `graphql` comes from its own entrypoint (see [setup-v3-handler-entrypoints](setup-v3-handler-entrypoints.md)).
+`setupServer` is exported only from `msw/node` and `setupWorker` only from `msw/browser`. The root entrypoint exports neither, and Node.js cannot resolve `msw/browser` at all (`ERR_PACKAGE_PATH_NOT_EXPORTED`). Handler imports are covered in [setup-v3-handler-entrypoints](setup-v3-handler-entrypoints.md).
 
-**Incorrect (importing from wrong path):**
+**Incorrect (the root does not export the setup functions):**
 
 ```typescript
-// This imports browser code into Node.js - mocking silently fails
 import { setupServer } from 'msw'
-import { setupWorker } from 'msw'
 
 const server = setupServer(...handlers)
 ```
 
-**Correct (using msw/node entrypoint):**
+**Correct (msw/node for tests, SSR and any other Node.js process):**
 
 ```typescript
-// Node.js environments (tests, SSR) use msw/node
+// mocks/node.ts
 import { setupServer } from 'msw/node'
 import { handlers } from './handlers'
 
 export const server = setupServer(...handlers)
 ```
 
-**Browser environments use msw/browser:**
+**Correct (msw/browser for code that runs in a page):**
 
 ```typescript
-// Browser environments use msw/browser
+// mocks/browser.ts
 import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
 
 export const worker = setupWorker(...handlers)
 ```
 
-**When NOT to use this pattern:**
-- Never deviate from this pattern; entrypoint selection is binary based on environment
+Keep the two calls in separate files, and import the shared `handlers` into both. A file that imports both entrypoints fails in Node.js.
 
-Reference: [MSW Node.js Integration](https://mswjs.io/docs/integrations/node)
+Reference: [MSW Node.js integration](https://mswjs.io/guides/integrations/node)

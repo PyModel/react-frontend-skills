@@ -1,7 +1,7 @@
 ---
 title: Avoid Direct Request Assertions
 impact: HIGH
-impactDescription: Tests implementation details; breaks on refactors that preserve behavior
+impactDescription: asserts what the user sees, so a refactor that keeps the behavior keeps the test green
 tags: test, assertions, anti-pattern, implementation-details, behavior
 ---
 
@@ -9,7 +9,7 @@ tags: test, assertions, anti-pattern, implementation-details, behavior
 
 Do not assert that specific requests were made with specific parameters. This tests implementation details rather than behavior. Instead, assert on your application's reaction to responses.
 
-**Incorrect (asserting request details):**
+**Incorrect (breaks when the payload gains a field, passes when the UI ignores the response):**
 
 ```typescript
 it('sends correct data when creating user', async () => {
@@ -24,7 +24,6 @@ it('sends correct data when creating user', async () => {
 
   await createUser({ name: 'John', email: 'john@example.com' })
 
-  // Testing implementation details - what if we add a field?
   expect(requestSpy).toHaveBeenCalledWith({
     name: 'John',
     email: 'john@example.com',
@@ -32,14 +31,14 @@ it('sends correct data when creating user', async () => {
 })
 ```
 
-**Correct (assert behavior through responses):**
+**Correct (the handler rejects a bad request, the test asserts the UI):**
 
 ```typescript
 it('creates user and shows success message', async () => {
+  const user = userEvent.setup()
   server.use(
-    http.post('/api/user', async ({ request }) => {
+    http.post<never, { name?: string; email?: string }>('/api/user', async ({ request }) => {
       const body = await request.json()
-      // Validate in handler - returns error if invalid
       if (!body.email) {
         return HttpResponse.json(
           { error: 'Email required' },
@@ -51,11 +50,10 @@ it('creates user and shows success message', async () => {
   )
 
   render(<CreateUserForm />)
-  await userEvent.type(screen.getByLabelText('Name'), 'John')
-  await userEvent.type(screen.getByLabelText('Email'), 'john@example.com')
-  await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+  await user.type(screen.getByLabelText('Name'), 'John')
+  await user.type(screen.getByLabelText('Email'), 'john@example.com')
+  await user.click(screen.getByRole('button', { name: 'Create' }))
 
-  // Assert application behavior, not request details
   expect(await screen.findByText('User created!')).toBeInTheDocument()
 })
 ```
@@ -63,25 +61,20 @@ it('creates user and shows success message', async () => {
 **For one-way requests (analytics, logging):**
 
 ```typescript
-import { server } from './mocks/node'
+// Listeners survive resetHandlers(); remove them so they do not pile up
+afterEach(() => server.events.removeAllListeners())
 
 it('tracks page view', async () => {
-  const trackingPromise = new Promise<void>((resolve) => {
-    server.events.on('request:end', ({ request }) => {
-      if (request.url.includes('/analytics')) {
-        resolve()
-      }
-    })
+  const onRequest = vi.fn()
+  server.events.on('request:start', ({ request }) => {
+    onRequest(new URL(request.url).pathname)
   })
 
   render(<HomePage />)
 
-  // Verify the request was made without asserting payload
-  await expect(trackingPromise).resolves.toBeUndefined()
+  // Nothing in the UI shows this request, so observe it directly
+  await waitFor(() => expect(onRequest).toHaveBeenCalledWith('/analytics'))
 })
 ```
 
-**When NOT to use this pattern:**
-- Analytics/telemetry testing may require request payload verification via lifecycle events
-
-Reference: [Avoid Request Assertions](https://mswjs.io/docs/best-practices/avoid-request-assertions/)
+Reference: [Avoid Request Assertions](https://mswjs.io/guides/best-practices/avoid-request-assertions)

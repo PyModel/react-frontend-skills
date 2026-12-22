@@ -1,28 +1,19 @@
 ---
 title: Use HttpResponse Static Methods
-impact: HIGH
-impactDescription: Automatic Content-Type headers; cleaner syntax; type safety
+impact: MEDIUM
+impactDescription: the helpers set the content type, status text and body type that a manual Response leaves to you
 tags: response, HttpResponse, json, text, xml, helpers
 ---
 
 ## Use HttpResponse Static Methods
 
-Use `HttpResponse.json()`, `HttpResponse.text()`, and other static methods instead of manually constructing responses. These methods automatically set correct Content-Type headers and provide cleaner, more readable code.
+Use `HttpResponse.json()`, `HttpResponse.text()` and the other static methods instead of building responses by hand. They set `Content-Type`, and `HttpResponse` can mock `Set-Cookie` in the browser, where the native `Response` drops it.
 
-**Incorrect (manual response construction):**
+**Incorrect (served as text/plain, because no Content-Type is set):**
 
 ```typescript
 http.get('/api/user', () => {
-  // Verbose, easy to forget Content-Type header
-  return new Response(
-    JSON.stringify({ name: 'John' }),
-    {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }
-  )
+  return new Response(JSON.stringify({ name: 'John' }))
 })
 ```
 
@@ -50,7 +41,7 @@ export const handlers = [
     return HttpResponse.text('Hello, World!')
   }),
 
-  // XML - sets Content-Type: application/xml
+  // XML - sets Content-Type: text/xml
   http.get('/api/xml', () => {
     return HttpResponse.xml('<user><name>John</name></user>')
   }),
@@ -60,11 +51,10 @@ export const handlers = [
     return HttpResponse.html('<html><body><h1>Hello</h1></body></html>')
   }),
 
-  // ArrayBuffer for binary data
-  http.get('/api/file', () => {
-    const buffer = new ArrayBuffer(8)
-    return HttpResponse.arrayBuffer(buffer, {
-      headers: { 'Content-Type': 'application/octet-stream' },
+  // Binary - sets Content-Type: application/octet-stream unless you pass one
+  http.get('/api/logo', () => {
+    return HttpResponse.arrayBuffer(new ArrayBuffer(8), {
+      headers: { 'Content-Type': 'image/png' },
     })
   }),
 
@@ -77,7 +67,6 @@ export const handlers = [
 ]
 ```
 
-**When NOT to use this pattern:**
-- Custom Content-Types not covered by helpers may need manual `new Response()`
+An explicit `Content-Type` in `headers` wins over the helper's default. For a body without a helper, use `new HttpResponse(body, { headers })`.
 
-Reference: [MSW HttpResponse API](https://mswjs.io/docs/api/http-response)
+Reference: [MSW HttpResponse API](https://mswjs.io/api/http-response)

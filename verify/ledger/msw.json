@@ -1,0 +1,396 @@
+{
+  "advanced-bypass-requests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a real server: a plain fetch inside its own handler re-enters it (5 calls, 0 real hits), bypass() reaches the server and the response can be patched, passthrough() lets the original request through once. passthrough.ts documents that it stops the lookup.",
+    "source": "probes/msw/debug-lifecycle-events.test.ts",
+    "refuted": "The \"conditional passthrough\" example made a second request with fetch(bypass(request)) and its comment did not match its condition. passthrough() is the documented tool; the example now uses it.",
+    "hash": "8ced81b6cd59",
+    "against": "msw@3.0.13"
+  },
+  "advanced-cookies-auth": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in jsdom: after a mocked Set-Cookie, document.cookie is empty and the next handler gets no cookies; document.cookie is ignored; only a Cookie header fills cookies. In Chromium (scratch run) an HttpOnly session cookie reached the next handler. cookie-store.ts is null in a Node process. The 3.0.0 release notes state that Node cookies are no longer managed.",
+    "source": "probes/msw/advanced-cookies-auth.test.ts",
+    "refuted": "Presented a login, session-cookie and logout flow as working everywhere. In Node and jsdom, where most tests run, the cookie never arrives and the protected handler always answers 401. The rule now separates the two environments.",
+    "hash": "32fd64b115ef",
+    "against": "msw@3.0.13"
+  },
+  "advanced-dynamic-scenarios": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide declares scenarios as handler lists, reads the scenario name from window.location.search before setupWorker(), and spreads the scenario handlers first. Overrides being undone by resetHandlers() was executed in responses.test.ts.",
+    "source": "https://mswjs.io/guides/best-practices/dynamic-mock-scenarios",
+    "refuted": "Read the scenario from the intercepted request URL while telling the reader to open /dashboard?_scenario=error; the page query is not part of the API request, so it never applied. It also used a module-level flag that resetHandlers() does not undo.",
+    "hash": "2e6d9ca8b34f",
+    "against": "msw@3.0.13"
+  },
+  "advanced-file-uploads": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in the node environment: name, size and type of a File arrive. In scratch installs jsdom 30.1.3 failed with a content-length mismatch, jsdom 31.3.0 throws a Vitest TypeError, and happy-dom 21 worked. In Chromium an upload handled by the worker fired no progress events.",
+    "source": "probes/msw/advanced-file-uploads.test.ts",
+    "refuted": "Claimed to test upload progress indicators, which MSW lists as a limitation, and cast entries with \"as File\", so a string field passed as a file. It gave no warning that uploads break in the Vitest jsdom environment.",
+    "hash": "7574266b116a",
+    "against": "msw@3.0.13"
+  },
+  "advanced-playwright-integration": {
+    "verdict": "PROVEN",
+    "evidence": "fixture.ts of @msw/playwright 0.7.0: context.route and routeWebSocket, default onUnhandledFrame bypass, skipAssetRequests default true, responses fulfilled from arrayBuffer(), WebSocket base URL from the latest page. The combined fixture and test type-check against @playwright/test 1.66.1.",
+    "source": "node_modules/@msw/playwright/src/fixture.ts",
+    "refuted": "Linked a repository path that returns 404 and stated a limitation (\"no request bodies for some redirects\") that neither the README nor the source mentions. Replaced with limits read from the source.",
+    "hash": "9c38fcecb283",
+    "against": "msw@3.0.13"
+  },
+  "advanced-vitest-browser": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in Chromium with Vitest 5.1.2 browser mode (scratch config): the test-scoped fixture fails in the second test with \"the worker is already started\"; the file-scoped fixture with onCleanup and test.afterEach passes across two files, and overrides are reset. setup-worker.ts has the invariant. The config block type-checks.",
+    "source": "node_modules/msw/src/browser/setup-worker.ts",
+    "refuted": "Recommended a test-scoped fixture that calls worker.start(), as the MSW guide still does. MSW 3 throws from the second test on. The config used browser.name and provider: \"playwright\", which Vitest 5 does not accept (TS2769).",
+    "hash": "bc75f3e5b560",
+    "against": "msw@3.0.13"
+  },
+  "advanced-websocket-mocking": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a real ws server: server.connect() alone forwards both directions; adding send() listeners delivers every message twice; preventDefault() plus client.send() replaces a message; onUnhandledFrame error rejects an unhandled connection. npm shows @mswjs/socket.io-binding 0.2.0 with peer msw ^2.10.2; its repository has unreleased MSW 3 work (PR 21).",
+    "source": "probes/msw/advanced-websocket-mocking.test.ts",
+    "refuted": "The forwarding example called server.send() and client.send() after server.connect(), which duplicates every message. The Socket.IO example used a binding that cannot be installed with MSW 3. Both replaced.",
+    "hash": "5aad2c7270d1",
+    "against": "msw@3.0.13"
+  },
+  "debug-common-issues": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The runbook lists unset variables in handler paths, stale caches, awaiting UI state and queueMicrotask. Each table row links to a rule with its own evidence.",
+    "source": "https://mswjs.io/docs/runbook",
+    "refuted": "Showed swr cache.clear() (no such export, TS2339) and listed \"fetch is not defined\" with a Node version fix that does not apply to supported versions. The main example repeated handler-absolute-urls. Replaced by an index of symptoms.",
+    "hash": "f8227cdb2f9f",
+    "against": "msw@3.0.13"
+  },
+  "debug-lifecycle-events": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: event order and names for mocked, unhandled and throwing requests; listeners survive resetHandlers() and pile up; removeAllListeners() removes them. Event payloads type-check.",
+    "source": "probes/msw/debug-lifecycle-events.test.ts",
+    "hash": "3aadb255ab9d",
+    "against": "msw@3.0.13"
+  },
+  "debug-request-logging": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a real server: with http.all(\"*\") that returns nothing in front, an unmocked request reaches the server although onUnhandledFrame is error; an event listener does not have this effect; reading the body without a clone gives a 500.",
+    "source": "probes/msw/debug-request-logging.test.ts",
+    "refuted": "Recommended a catch-all logging handler as the first handler. That marks every request as handled and switches off onUnhandledFrame. It also said onUnhandledFrame: \"warn\" enables detailed logging; it is only the default for unhandled requests.",
+    "hash": "f2085298a3a4",
+    "against": "msw@3.0.13"
+  },
+  "debug-verify-interception": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The steps follow the runbook: request:start, then the handler, then the response, then the app. The events per step were executed in debug-lifecycle-events.test.ts, including a resolver that returns nothing (matched, then a real request).",
+    "source": "https://mswjs.io/docs/runbook",
+    "refuted": "Its smoke test fetched /api/health, which has no handler, and passed because request:start also fires for unhandled requests, so it proved nothing about handlers. Replaced by a trace of all three steps.",
+    "hash": "4c11320dd48a",
+    "against": "msw@3.0.13"
+  },
+  "graphql-batched-queries": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: named handlers do not match an array body; the batch handler with getResponse() answers both operations, and a single operation falls through to the normal handlers.",
+    "source": "probes/msw/graphql.test.ts",
+    "hash": "2be2ddb28d82",
+    "against": "msw@3.0.13"
+  },
+  "graphql-error-responses": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Section 7.1 of the September 2025 edition: a field error must carry a path that is a response path, a request error result has no data, extensions is free-form. The MSW error page shows the errors array with status 200.",
+    "source": "https://spec.graphql.org/September2025/#sec-Errors",
+    "refuted": "Gave the paths createUser/email and createUser/name. path is a response position, and email is an input field. It also returned data: null for a request that was rejected before execution. The paths and shapes are fixed.",
+    "hash": "17b8d84ebcc6",
+    "against": "msw@3.0.13"
+  },
+  "graphql-operation-handlers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a link answers only its own endpoint, so same-named operations stay apart, and variables reach the resolver. The graphql API page documents link-first mocking.",
+    "source": "probes/msw/graphql.test.ts",
+    "hash": "df94c4a3ebdb",
+    "against": "msw@3.0.13"
+  },
+  "graphql-schema-first": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: operation() resolves a query against buildSchema(), an invalid field returns GraphQL errors, and a named handler placed first wins. graphql.ts states that operation() also matches subscriptions.",
+    "source": "probes/msw/graphql.test.ts",
+    "hash": "7476b1b35251",
+    "against": "msw@3.0.13"
+  },
+  "graphql-subscriptions": {
+    "verdict": "PROVEN",
+    "evidence": "Executed over a graphql-transport-ws session: publish(), from(), error() and complete() send next, error and complete messages. graphql-subscription.ts matches only connections that request that subprotocol.",
+    "source": "probes/msw/graphql-subscriptions.test.ts",
+    "refuted": "Passed the generator function to subscription.from(), as the MSW docs do. from() needs an iterable: 3.0.13 rejects with \"source is not async iterable\" and the subscription stays silent. It also did not say that from() never completes the subscription.",
+    "hash": "1858c561dead",
+    "against": "msw@3.0.13"
+  },
+  "graphql-variables-access": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: variables hold only what the client sent, not defaults declared in the operation. The <Query, Variables> generics type the response body: a wrong data shape fails to compile (tsc 7.1.2 in scratch).",
+    "source": "probes/msw/graphql-variables.test.ts",
+    "hash": "37ad2669b5ff",
+    "against": "msw@3.0.13"
+  },
+  "handler-absolute-urls": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in the node environment: a relative handler does not match http://localhost:3999/api/user, an absolute path and */api/user do. In jsdom a relative handler and a relative fetch both resolve against location. get-absolute-url.ts has the rule.",
+    "source": "probes/msw/handler-absolute-urls.test.ts",
+    "hash": "8ec29455ad38",
+    "against": "msw@3.0.13"
+  },
+  "handler-domain-grouping": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide recommends splitting handlers by domain, composing them in an index file, and applying a subset per test with server.use(...userHandlers). Snippets type-check with the body type argument.",
+    "source": "https://mswjs.io/guides/best-practices/structuring-handlers",
+    "refuted": "Destructured untyped request.json() results (TS2339) and justified the rule with \"N×M complexity\", \"500+ lines\" and a 10-endpoint threshold that no source states. Types added, numbers removed, impact lowered from CRITICAL to MEDIUM.",
+    "hash": "4e4fe814069e",
+    "against": "msw@3.0.13"
+  },
+  "handler-happy-path-first": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: of two handlers for one path in a list the first answers, and use() prepends, so an override wins. The guide recommends success states in handlers and errors through overrides.",
+    "source": "probes/msw/match-handlers.test.ts",
+    "refuted": "A comment said \"Last one wins\" for duplicate handlers. The first match wins and the later ones are dead code. The untyped login body also failed to type-check.",
+    "hash": "f7b66b4d29c1",
+    "against": "msw@3.0.13"
+  },
+  "handler-request-body-parsing": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: request.body is a ReadableStream, spreading it adds no fields, and a second read of the body fails with a 500. The typed body snippet passes the checker.",
+    "source": "probes/msw/handler-resolvers.test.ts",
+    "refuted": "The Correct block spread an untyped request.json() (TS2698 under strict) and tested instanceof File, which belongs to the upload rule. Replaced by typed bodies.",
+    "hash": "072732159f27",
+    "against": "msw@3.0.13"
+  },
+  "handler-resolver-argument": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the resolver receives one argument with exactly request, requestId, params, cookies and finalize. Reading query fails tsc. finalize semantics are in request-handler.ts and the finalize API page.",
+    "source": "probes/msw/handler-resolvers.test.ts",
+    "hash": "37cb1c3eb16e",
+    "against": "msw@3.0.13"
+  },
+  "handler-reusability-environments": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The quick start and browser guide both build setupServer and setupWorker from one handlers file and await worker.start() before the first render in development. The sse() constraint in Node was executed in probes/msw/responses.test.ts.",
+    "source": "https://mswjs.io/guides/integrations/browser",
+    "hash": "07b6f2590c99",
+    "against": "msw@3.0.13"
+  },
+  "handler-shared-resolvers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the generic withAuth wrapper answers 401 without a token and runs the resolver with one; it type-checks for differently typed handlers. The recipe page recommends higher-order resolvers for shared logic.",
+    "source": "probes/msw/handler-resolvers.test.ts",
+    "refuted": "withAuth was typed with bare HttpResponseResolver, which drops the handler types, and rebuilt the info object with rest spread, which triggers the lazy finalize getter that sse.ts warns about. Now generic and passes info through. The user factory example duplicated tdd/data-use-factories and was removed.",
+    "hash": "6e14d28b40c7",
+    "against": "msw@3.0.13"
+  },
+  "handler-v2-response-syntax": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a real server with onUnhandledFrame error: a resolver without a return falls to the next handler, and with no later handler the real network answers while request:unhandled is not emitted. A thrown HttpResponse answers the request.",
+    "source": "probes/msw/handler-v2-response-syntax.test.ts",
+    "refuted": "Claimed such a request \"goes unhandled\". MSW treats it as matched, so onUnhandledFrame error does not report it and the real request goes out.",
+    "hash": "e1864b45df4f",
+    "against": "msw@3.0.13"
+  },
+  "match-custom-predicate": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: an async predicate on the body matches or falls through, { matches, params } fills params, and a predicate that reads the body without a clone breaks the resolver (500). http-handler.ts passes only request and cookies.",
+    "source": "probes/msw/match-handlers.test.ts",
+    "refuted": "Three of four \"predicate\" examples were branches inside a resolver, and the body example parsed request.clone().json() with untyped access (TS2339). They did not show matching at all. Rewritten with real predicates.",
+    "hash": "4db72e4a52b4",
+    "against": "msw@3.0.13"
+  },
+  "match-handler-order": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a wildcard above a specific path answers first, a handler without a response does not stop the lookup, and use() prepends. The defaults page documents left-to-right order.",
+    "source": "probes/msw/match-handlers.test.ts",
+    "refuted": "The Correct list ended with an /api/* handler that answers 404, and used a global delay as its middleware example. The first hides missing mocks from onUnhandledFrame error, the second contradicts response-delay-realistic. Both removed.",
+    "hash": "46ea877a70bb",
+    "against": "msw@3.0.13"
+  },
+  "match-http-methods": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: http.all answers any method and http.get does not match POST. In Chromium no OPTIONS preflight reached a handler for a cross-origin request with a custom header; happy-dom 21 sent one (both in scratch).",
+    "source": "probes/msw/match-handlers.test.ts",
+    "refuted": "Presented an http.options handler as \"CORS preflight\" support. In the browser preflights never reach the worker. Untyped bodies were spread (TS2698). Also dropped a catch-all 404 example that hides missing mocks.",
+    "hash": "31c11815c53e",
+    "against": "msw@3.0.13"
+  },
+  "match-query-params": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a handler for /api/users?page=2 warns about redundant query parameters and then matches ?page=1; params stays empty and searchParams.getAll returns repeated values.",
+    "source": "probes/msw/match-handlers.test.ts",
+    "hash": "a6b59e4b7fe7",
+    "against": "msw@3.0.13"
+  },
+  "match-url-patterns": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: single, multiple, optional, repeated and RegExp parameters. A repeated segment gives the string a/b/c in 3.0.13, although the docs page shows an array.",
+    "source": "probes/msw/match-handlers.test.ts",
+    "refuted": "Said an optional parameter needs two handlers. :name? is supported and documented; the rule now uses it.",
+    "hash": "7e71dd408afc",
+    "against": "msw@3.0.13"
+  },
+  "response-custom-headers": {
+    "verdict": "PROVEN",
+    "evidence": "Chromium run (Vitest browser mode, scratch): a cross-origin GET with a custom header got the mocked JSON without CORS headers and no OPTIONS reached a handler. The HttpResponse page states that Set-Cookie needs HttpResponse. Header snippets type-check.",
+    "source": "https://mswjs.io/api/http-response",
+    "refuted": "Said mocks need CORS headers \"to work as expected\" and that a mocked login without Set-Cookie breaks authentication. The browser does not check a worker response for CORS, and Node keeps no cookies at all. The rate-limit reset was in milliseconds. Narrowed to headers that the code reads.",
+    "hash": "e18e579ec701",
+    "against": "msw@3.0.13"
+  },
+  "response-delay-realistic": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: delay() and delay(\"real\") set a 5 ms timer in Node, delay(\"infinite\") sets 2147483647 ms. src/utils/delay.ts gives 100 to 400 ms in the browser and unrefs the infinite timer in Node. Handlers run in order, so a global delay slows every request (recipe page).",
+    "source": "probes/msw/responses.test.ts",
+    "hash": "2f4f870a8c13",
+    "against": "msw@3.0.13"
+  },
+  "response-error-simulation": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a 500 resolves with ok false, HttpResponse.error() rejects fetch with a TypeError, and new HttpResponse(body) without a status is 200.",
+    "source": "probes/msw/responses.test.ts",
+    "hash": "2923309596b5",
+    "against": "msw@3.0.13"
+  },
+  "response-http-response-helpers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: json, text, xml, html and arrayBuffer give application/json, text/plain, text/xml, text/html and application/octet-stream; a string body without a type is text/plain. http-response.ts keeps an explicit Content-Type.",
+    "source": "probes/msw/responses.test.ts",
+    "refuted": "Said HttpResponse.xml() sets application/xml. It sets text/xml in 3.0.13; the docs page has the same error. The Incorrect block was a correct response, so it now shows the missing Content-Type.",
+    "hash": "b8a171da6a9a",
+    "against": "msw@3.0.13"
+  },
+  "response-one-time-handlers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: once handlers answer one request each in list order and then the next handler answers; a generator yields one response per request and repeats the returned one; resetHandlers() restarts it. The polling page recommends generators.",
+    "source": "probes/msw/responses.test.ts",
+    "refuted": "The \"sequential state changes\" block labelled an instant response a \"slow response\" and ended without an assertion. Replaced by the documented generator form.",
+    "hash": "82c15612a746",
+    "against": "msw@3.0.13"
+  },
+  "response-streaming": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a ReadableStream response arrives as separate chunks in Node; sse() throws in Node and jsdom because EventSource is missing. In Chromium (scratch run) an sse() handler delivered typed data and the event id to an EventSource. sse.ts matches only Accept: text/event-stream.",
+    "source": "probes/msw/responses.test.ts",
+    "refuted": "Taught a hand-encoded SSE stream for EventSource and set Transfer-Encoding and Connection headers, which have no effect on a mocked response. MSW documents sse() for this and lists the drawbacks of the manual form.",
+    "hash": "3555979cf290",
+    "against": "msw@3.0.13"
+  },
+  "setup-lifecycle-hooks": {
+    "verdict": "PROVEN",
+    "evidence": "Probes start, reset and close the server with this pattern: use() overrides disappear after resetHandlers(), and a second listen() throws \"already listening\". setup-server-common.ts shows listen() is synchronous and defaults onUnhandledFrame to warn. The hook trio matches the live Node.js integration page.",
+    "source": "probes/msw/setup-unhandled-requests.test.ts",
+    "refuted": "The Correct block called listen() without options, which contradicts setup-unhandled-requests (default warn lets requests out), and said a server that never listens \"fails silently\"; it performs the real request. Fixed both and dropped the duplicate Jest block.",
+    "hash": "09649da018ba",
+    "against": "msw@3.0.13"
+  },
+  "setup-node-version": {
+    "verdict": "PROVEN",
+    "evidence": "msw 3.0.13 package.json engines.node is >=22.12.0. The mswjs/msw ci.yml matrix is 22.23.2, 24 and 26 (read with gh api on 2026-12-21). The runbook says issues on versions below 22 are not looked into.",
+    "source": "node_modules/msw/package.json",
+    "hash": "64111af0d6ec",
+    "against": "msw@3.0.13"
+  },
+  "setup-server-node-entrypoint": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: import(\"msw\") has no setupServer or setupWorker, and Node rejects import(\"msw/browser\") with ERR_PACKAGE_PATH_NOT_EXPORTED. The Incorrect block fails tsc with TS2305.",
+    "source": "probes/msw/entrypoints.test.ts",
+    "refuted": "Claimed that a root import of setupServer \"imports browser code into Node.js\" and mocking \"silently fails\" (and \"100% test failures\"). The root has no such export, so the import itself fails loudly. Reason and numbers replaced.",
+    "hash": "72bdeab63246",
+    "against": "msw@3.0.13"
+  },
+  "setup-typescript-config": {
+    "verdict": "PROVEN",
+    "evidence": "Ran tsc 7.1.2 on an msw/http import with 13 option sets: module ESNext without moduleResolution compiles, node10 and classic are removed (TS5108), module node16 in a CommonJS package gives TS1479. The checker rejects the untyped body (TS2339) and accepts the typed handlers. Peer range typescript >=5.9.x is in package.json.",
+    "source": "https://mswjs.io/guides/best-practices/typescript",
+    "refuted": "Claimed that a tsconfig with module ESNext and no moduleResolution cannot find msw/http. TypeScript 7.1.2 resolves it. The rule now teaches the handler generics, which are what fails under strict.",
+    "hash": "4293fe4ac3d8",
+    "against": "msw@3.0.13"
+  },
+  "setup-unhandled-requests": {
+    "verdict": "PROVEN",
+    "evidence": "Executed against a real local server: default warns and performs the request; error rejects in Node except for common assets; defaults.error() in a callback only prints and the request still lands; a passthrough() handler exempts one URL. In Chromium (Vitest browser mode, scratch run) error gives a 500 response instead of a rejection.",
+    "source": "probes/msw/setup-unhandled-requests.test.ts",
+    "refuted": "The custom callback called defaults.error() to \"Error on all other unhandled requests\"; it only prints and the request reaches the network. It also narrowed with frame.protocol, which leaves frame.data unknown (TS18046). Replaced by a passthrough() exemption and instanceof HttpNetworkFrame. The default was labelled \"silent\" although it warns.",
+    "hash": "afc06887994b",
+    "against": "msw@3.0.13"
+  },
+  "setup-v3-handler-entrypoints": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the root has http, HttpResponse, ws, sse, delay, bypass, passthrough and getResponse but no graphql; every dedicated entrypoint exports its namespace. src/graphql/graphql-handler.ts imports from the graphql package. The 2.x to 3.x guide lists the dedicated entrypoints for all namespaces.",
+    "source": "probes/msw/entrypoints.test.ts",
+    "refuted": "Said http, ws, sse and utilities import from the root \"as normal\", while the other rules and the official guide use the dedicated entrypoints. Rule now teaches the dedicated entrypoints.",
+    "hash": "761cc4dfe0f5",
+    "against": "msw@3.0.13"
+  },
+  "setup-vite-plugin": {
+    "verdict": "PROVEN",
+    "evidence": "Executed vite builds: with an import.meta.env.DEV guard the output is one chunk without a worker; without the guard the bundle contains the network and mockServiceWorker.js; worker-only mode always emits the worker. generateBundle() in the plugin source shows the same conditions.",
+    "source": "probes/msw/setup-vite-plugin.test.ts",
+    "refuted": "Claimed the plugin \"does nothing in production builds\" and that a production demo needs msw init. An unguarded virtual:msw import ships MSW and the worker. The live docs page repeats the old claim; the installed source and the builds disagree with it.",
+    "hash": "9f3d75c70b4a",
+    "against": "msw@3.0.13"
+  },
+  "setup-worker-script-commit": {
+    "verdict": "PROVEN",
+    "evidence": "cli/init.js: init <dir> --save records msw.workerDirectory, and init without arguments copies the script to every recorded directory. The package has no postinstall script, so an upgrade does not refresh the copy. get-worker-instance.ts holds the quoted registration error. The guide recommends committing the script.",
+    "source": "node_modules/msw/cli/init.js",
+    "refuted": "Quoted an error message that MSW does not have (\"Cannot find mockServiceWorker.js\") and linked a page that returns 404. Replaced with the real message and the moved page.",
+    "hash": "7a5a1f1cd901",
+    "against": "msw@3.0.13"
+  },
+  "test-async-utilities": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Testing Library documents findBy* as getBy* plus waitFor. The MSW runbook tells you to await UI state with findBy or waitFor and warns against setTimeout sleeps in tests. test-client-caches.test.tsx renders mocked data with findByText.",
+    "source": "https://testing-library.com/docs/dom-testing-library/api-async/",
+    "hash": "83b115bbd645",
+    "against": "msw@3.0.13"
+  },
+  "test-avoid-request-assertions": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide \"strongly discourages\" request assertions, recommends returning an error response for an invalid body, and allows lifecycle events for one-way requests. request:start listeners were executed in debug-lifecycle-events.test.ts. Snippets type-check with the typed body.",
+    "source": "https://mswjs.io/guides/best-practices/avoid-request-assertions",
+    "refuted": "The Correct block read fields of an untyped body (TS18049/TS2339), the one-way example leaked its server.events listener into later tests, and the reference returned 404. All fixed.",
+    "hash": "f46850a9a219",
+    "against": "msw@3.0.13"
+  },
+  "test-clear-request-cache": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: swr 2.5.1 has no cache export; a second render keeps showing the cached John after an override; a provider per render shows Jane. TanStack testing guide recommends a client per test with retry false. Apollo snippet type-checks against 4.3.12.",
+    "source": "probes/msw/test-client-caches.test.tsx",
+    "refuted": "Told readers to import { cache } from \"swr\" and call cache.clear(). SWR 2 does not export it (TS2724); the MSW runbook still shows it. Now a cache provider per render. The gcTime: 0 option was also dropped: a fresh client makes it unnecessary, and the TanStack guide does not recommend it.",
+    "hash": "c09b33effd9d",
+    "against": "msw@3.0.13"
+  },
+  "test-concurrent-boundary": {
+    "verdict": "PROVEN",
+    "evidence": "Executed with it.concurrent: with server.boundary() a 500 override stays in its own test; with aroundEach the same holds for every test; without a boundary the neighbour test sees the 500.",
+    "source": "probes/msw/test-concurrent-boundary.test.ts",
+    "hash": "61226fa6f471",
+    "against": "msw@3.0.13"
+  },
+  "test-fake-timers-config": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: vi.useFakeTimers() leaves queueMicrotask real and a POST body parses; faking queueMicrotask hangs the request; delay(5000) settles only after advanceTimersByTimeAsync(5000), 20 repeats; findBy hangs on a stopped clock and works with shouldAdvanceTime. Jest 30.5.2 in a scratch install hung by default and resolved with doNotFake.",
+    "source": "probes/msw/test-fake-timers-config.test.ts",
+    "refuted": "Claimed that vi.useFakeTimers() fakes queueMicrotask by default and hangs request.json(). In Vitest 5.1.2 it stays real; only Jest fakes it. The rule now shows the setups that really hang.",
+    "hash": "0699c494d108",
+    "against": "msw@3.0.13"
+  },
+  "test-jsdom-environment": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in a scratch install (jest 30.5.2, jest-fixed-jsdom 0.0.11, msw 3.0.13, Node 24.22.2): plain Jest cannot load the ESM package; jsdom fails with TextEncoder is not defined; jest-fixed-jsdom alone fails with setImmediate is not defined and fetch never settles; the subclass in the rule passes. No probe file, because Jest is not in this workspace.",
+    "source": "https://github.com/mswjs/jest-fixed-jsdom",
+    "refuted": "Recommended testEnvironment jest-fixed-jsdom as sufficient. With MSW 3.0.13 the mocked response never arrives because setImmediate is missing, and Jest cannot load MSW without ESM support. Both are now in the Correct setup.",
+    "hash": "38e658bc2d69",
+    "against": "msw@3.0.13"
+  },
+  "test-reset-handlers": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: resetHandlers() removes use() overrides and restarts generators. handlers-controller.ts reset() keeps the initial list and replaces it when arguments are given. The guide shows the afterEach hook.",
+    "source": "probes/msw/responses.test.ts",
+    "refuted": "The Correct tests asserted with getBy* right after render, before any response can arrive, which contradicts test-async-utilities. They now await findBy*.",
+    "hash": "76205c0c6d4b",
+    "against": "msw@3.0.13"
+  }
+}

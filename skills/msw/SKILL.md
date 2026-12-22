@@ -5,7 +5,7 @@ description: MSW 3 API mocking for tests.
 
 # MSW Best Practices
 
-Comprehensive API mocking guide for MSW 3 applications (current: MSW 3.0.8), designed for AI agents and LLMs. Contains 51 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Comprehensive API mocking guide for MSW 3 applications (current: MSW 3.0.13), designed for AI agents and LLMs. Contains 51 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## Version
 
@@ -28,7 +28,7 @@ Reference these guidelines when:
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
 | 1 | Setup & Initialization | CRITICAL | `setup-` |
-| 2 | Handler Architecture | CRITICAL | `handler-` |
+| 2 | Handler Architecture | HIGH | `handler-` |
 | 3 | Test Integration | HIGH | `test-` |
 | 4 | Response Patterns | HIGH | `response-` |
 | 5 | Request Matching | MEDIUM-HIGH | `match-` |
@@ -41,15 +41,15 @@ Reference these guidelines when:
 ### 1. Setup & Initialization (CRITICAL)
 
 - `setup-server-node-entrypoint` - Use the correct entrypoint for Node.js (msw/node)
-- `setup-v3-handler-entrypoints` - Import graphql from msw/graphql; http, HttpResponse, ws, sse and utilities come from msw
+- `setup-v3-handler-entrypoints` - Import http, graphql, ws, sse and utilities from their own entrypoints
 - `setup-lifecycle-hooks` - Configure server lifecycle in test setup
-- `setup-worker-script-commit` - Commit worker script to version control
+- `setup-worker-script-commit` - Commit the worker script, or let the Vite plugin serve it
 - `setup-vite-plugin` - Serve the worker and enable mocking with the msw/vite plugin
 - `setup-node-version` - Require Node.js 22+
 - `setup-unhandled-requests` - Configure unhandled request behavior with onUnhandledFrame
-- `setup-typescript-config` - Configure TypeScript for MSW
+- `setup-typescript-config` - Type handlers with generics
 
-### 2. Handler Architecture (CRITICAL)
+### 2. Handler Architecture (HIGH)
 
 - `handler-happy-path-first` - Define happy path handlers as baseline
 - `handler-domain-grouping` - Group handlers by domain
@@ -64,26 +64,26 @@ Reference these guidelines when:
 
 - `test-reset-handlers` - Reset handlers after each test
 - `test-avoid-request-assertions` - Avoid direct request assertions
-- `test-concurrent-boundary` - Use server.boundary() for concurrent tests
-- `test-fake-timers-config` - Configure fake timers to preserve queueMicrotask
+- `test-concurrent-boundary` - Isolate overrides with server.boundary() in concurrent tests
+- `test-fake-timers-config` - Keep queueMicrotask real and advance the clock under fake timers
 - `test-async-utilities` - Use async testing utilities for mock responses
-- `test-clear-request-cache` - Clear request library caches between tests
-- `test-jsdom-environment` - Use correct JSDOM environment for Jest
+- `test-clear-request-cache` - Give each test a fresh client cache
+- `test-jsdom-environment` - Give Jest an environment MSW can run in
 
 ### 4. Response Patterns (HIGH)
 
 - `response-http-response-helpers` - Use HttpResponse static methods
 - `response-delay-realistic` - Add delays only for timing behavior under test
 - `response-error-simulation` - Simulate error responses correctly
-- `response-one-time-handlers` - Use one-time handlers for sequential scenarios
-- `response-custom-headers` - Set response headers correctly
-- `response-streaming` - Mock streaming responses with ReadableStream
+- `response-one-time-handlers` - Use one-time handlers and generators for sequential responses
+- `response-custom-headers` - Mock the headers your code reads
+- `response-streaming` - Mock streams with ReadableStream and sse()
 
 ### 5. Request Matching (MEDIUM-HIGH)
 
 - `match-url-patterns` - Use URL path parameters correctly
 - `match-query-params` - Access query parameters from request URL
-- `match-custom-predicate` - Use custom predicates for complex matching
+- `match-custom-predicate` - Use a predicate function to match on headers or the body
 - `match-http-methods` - Match HTTP methods explicitly
 - `match-handler-order` - Order handlers from specific to general
 
@@ -92,15 +92,15 @@ Reference these guidelines when:
 - `graphql-operation-handlers` - Define operations on a graphql.link() by operation name
 - `graphql-error-responses` - Return GraphQL errors in correct format
 - `graphql-batched-queries` - Handle batched GraphQL queries
-- `graphql-variables-access` - Access GraphQL variables correctly
+- `graphql-variables-access` - Answer from typed GraphQL variables
 - `graphql-schema-first` - Resolve operations against a GraphQL schema
 - `graphql-subscriptions` - Mock GraphQL subscriptions with link.subscription()
 
 ### 7. Advanced Patterns (MEDIUM)
 
-- `advanced-bypass-requests` - Use bypass() for passthrough requests
-- `advanced-cookies-auth` - Handle cookies and authentication
-- `advanced-dynamic-scenarios` - Implement dynamic mock scenarios
+- `advanced-bypass-requests` - Use bypass() and passthrough() for real requests
+- `advanced-cookies-auth` - Mock authentication; Node.js tests have no cookie jar
+- `advanced-dynamic-scenarios` - Switch scenarios with handler overrides
 - `advanced-vitest-browser` - Configure MSW for Vitest browser mode
 - `advanced-file-uploads` - Mock file upload endpoints
 - `advanced-websocket-mocking` - Mock WebSocket connections with ws.link
@@ -108,10 +108,10 @@ Reference these guidelines when:
 
 ### 8. Debugging & Performance (LOW)
 
-- `debug-lifecycle-events` - Use lifecycle events for debugging
-- `debug-verify-interception` - Verify request interception is working
+- `debug-lifecycle-events` - Observe requests with lifecycle events
+- `debug-verify-interception` - Find the failing step before changing a handler
 - `debug-common-issues` - Know common MSW issues and fixes
-- `debug-request-logging` - Log request details for debugging
+- `debug-request-logging` - Log requests with events, not a catch-all handler
 
 ## How to Use
 

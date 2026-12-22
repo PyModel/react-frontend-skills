@@ -1,99 +1,56 @@
 ---
-title: Use Custom Predicates for Complex Matching
-impact: MEDIUM-HIGH
-impactDescription: Enables header-based, body-based, and conditional request matching
-tags: match, predicate, custom, conditional, advanced
+title: Use a Predicate Function for Complex Matching
+impact: MEDIUM
+impactDescription: a request that fails the predicate still reaches the next handler, which a branch inside a resolver does not give you
+tags: match, predicate, custom, conditional, body
 ---
 
-## Use Custom Predicates for Complex Matching
+## Use a Predicate Function for Complex Matching
 
-Use a predicate function instead of a URL string for complex matching logic. This enables matching based on headers, request body, cookies, or any combination of request properties.
+Pass a function instead of a URL to match on headers, cookies or the body. It receives `{ request, cookies }` and returns a boolean, or `{ matches, params }` to fill `params`. The function replaces URL matching, so check the URL in it too.
 
-**Incorrect (multiple handlers for same URL):**
+**Incorrect (the first handler answers every POST, so the second is dead code):**
 
 ```typescript
-// Awkward - two handlers for same URL with different behavior
-http.get('/api/data', () => {
-  return HttpResponse.json({ public: true })
-})
-
-// How to handle authenticated vs unauthenticated?
+export const handlers = [
+  http.post('/api/action', () => HttpResponse.json({ created: true })),
+  http.post('/api/action', () => new HttpResponse(null, { status: 204 })),
+]
 ```
 
-**Correct (predicate-based matching):**
+**Correct (match on the body, let other actions fall through):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 
 export const handlers = [
-  // Match based on header presence
-  http.get('/api/data', ({ request }) => {
-    const authHeader = request.headers.get('Authorization')
-
-    if (authHeader?.startsWith('Bearer ')) {
-      return HttpResponse.json({ data: 'authenticated content' })
-    }
-
-    return HttpResponse.json(
-      { error: 'Unauthorized' },
-      { status: 401 }
-    )
-  }),
+  http.post(
+    async ({ request }) => {
+      if (new URL(request.url).pathname !== '/api/action') return false
+      // Clone: the resolver must still be able to read the body
+      const body = await request.clone().json()
+      return body.action === 'create'
+    },
+    () => HttpResponse.json({ created: true }, { status: 201 }),
+  ),
+  http.post('/api/action', () => new HttpResponse(null, { status: 204 })),
 ]
 ```
 
-**Predicate function syntax:**
+**Correct (match on a header and provide params):**
 
 ```typescript
-// Match by custom criteria
-http.all(
+http.get(
   ({ request }) => {
-    // Return true to match this request
-    return request.url.includes('/api/') &&
-           request.headers.get('X-Custom-Header') === 'special'
+    const tenant = request.headers.get('X-Tenant')
+    return { matches: tenant !== null, params: { tenant: tenant ?? '' } }
   },
-  () => {
-    return HttpResponse.json({ matched: true })
-  }
+  ({ params }) => HttpResponse.json({ tenant: params.tenant }),
 )
-```
-
-**Match by request body content:**
-
-```typescript
-http.post(
-  '/api/action',
-  async ({ request }) => {
-    const body = await request.clone().json()
-
-    // Different response based on action type
-    if (body.action === 'create') {
-      return HttpResponse.json({ id: '1', created: true })
-    }
-    if (body.action === 'delete') {
-      return new HttpResponse(null, { status: 204 })
-    }
-
-    return HttpResponse.json(
-      { error: 'Unknown action' },
-      { status: 400 }
-    )
-  }
-)
-```
-
-**Match by cookie value:**
-
-```typescript
-http.get('/api/user', ({ cookies }) => {
-  if (cookies.role === 'admin') {
-    return HttpResponse.json({ permissions: ['read', 'write', 'delete'] })
-  }
-  return HttpResponse.json({ permissions: ['read'] })
-})
 ```
 
 **When NOT to use this pattern:**
-- Simple URL-based matching is clearer when sufficient
+- One endpoint that answers differently per header or body: branch inside its resolver
+- A path or path parameter: use a URL pattern (see [match-url-patterns](match-url-patterns.md))
 
-Reference: [MSW Custom Request Predicate](https://mswjs.io/docs/best-practices/custom-request-predicate)
+Reference: [http API](https://mswjs.io/api/http)

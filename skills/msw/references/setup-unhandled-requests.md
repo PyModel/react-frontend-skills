@@ -1,77 +1,65 @@
 ---
 title: Configure Unhandled Request Behavior
 impact: CRITICAL
-impactDescription: Catches missing handlers immediately; prevents silent test failures
+impactDescription: a request without a handler fails the test instead of reaching the real network with a warning
 tags: setup, unhandled, error, configuration, onUnhandledFrame
 ---
 
 ## Configure Unhandled Request Behavior
 
-Configure `onUnhandledFrame: 'error'` to fail tests when requests or WebSocket connections lack handlers. This catches missing mocks immediately instead of allowing silent network calls or undefined behavior.
+By default MSW prints a warning for a request or WebSocket connection that no handler matches, and then performs it. Set `onUnhandledFrame: 'error'` in tests, so a missing mock fails instead of calling a real API.
 
-**Incorrect (default silent behavior):**
-
-```typescript
-// mocks/node.ts
-import { setupServer } from 'msw/node'
-import { handlers } from './handlers'
-
-// Default behavior: warns but doesn't fail
-// Unhandled requests may hit real APIs or return undefined
-export const server = setupServer(...handlers)
-```
+**Incorrect (default 'warn' performs the request for real):**
 
 ```typescript
-// Test passes despite missing handler - false positive!
-it('submits form', async () => {
-  await submitForm({ email: 'test@example.com' })
-  // POST /submit has no handler but test doesn't fail
-  expect(screen.getByText('Success')).toBeInTheDocument()
-})
+beforeAll(() => server.listen())
 ```
 
-**Correct (strict unhandled request handling):**
+**Correct (unhandled frames fail):**
 
 ```typescript
 // vitest.setup.ts
 import { server } from './mocks/node'
 
-beforeAll(() => {
-  server.listen({
-    onUnhandledFrame: 'error', // Fail on any unhandled request or WebSocket connection
-  })
-})
-
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
 
-**Custom handling for specific URLs:**
+**Correct (exempt one URL with a handler, keep 'error' for the rest):**
 
 ```typescript
-beforeAll(() => {
-  server.listen({
-    onUnhandledFrame({ frame, defaults }) {
-      // frame.protocol is 'http' or 'ws'; narrow before reading frame.data
-      if (
-        frame.protocol === 'http' &&
-        frame.data.request.url.includes('/static/')
-      ) {
-        return // Perform as-is, no warning (e.g., static assets)
-      }
-      // Error on all other unhandled requests and connections
-      defaults.error()
-    },
-  })
+import { http } from 'msw/http'
+import { passthrough } from 'msw/utils/passthrough'
+
+export const handlers = [
+  http.get('*/static/*', () => passthrough()),
+]
+```
+
+**Custom callback:**
+
+```typescript
+import { HttpNetworkFrame } from 'msw/experimental'
+import { isCommonAssetRequest } from 'msw/utils/is-common-asset-request'
+
+server.listen({
+  onUnhandledFrame({ frame, defaults }) {
+    // Requests and WebSocket connections both arrive here; narrow before reading frame.data
+    if (frame instanceof HttpNetworkFrame && isCommonAssetRequest(frame.data.request)) {
+      return // performed as-is, no message
+    }
+    defaults.warn()
+  },
 })
 ```
 
-- Strategies: `'warn'` (default), `'error'`, `'bypass'`. `defaults` only has `warn()` and `error()`; return without calling either to let the frame through silently.
-- A custom callback opts out of MSW's default ignoring of static asset requests; call `isCommonAssetRequest(frame.data.request)` from `'msw/utils/is-common-asset-request'` to keep it.
-- WebSocket frames expose the connection under `frame.data.connection`.
+- Strategies: `'warn'` (default), `'error'`, `'bypass'`. All three ignore common asset requests (`.js`, `.css`, images, fonts); a callback does not, so call `isCommonAssetRequest()` yourself.
+- In a callback, `defaults.warn()` and `defaults.error()` only print. The request still reaches the network. Use the `'error'` strategy to block it.
+- With `'error'`, `fetch` rejects in Node.js. In the browser it resolves with a 500 response.
+- A handler that matches but returns nothing is not unhandled, so `'error'` does not report it (see [handler-v2-response-syntax](handler-v2-response-syntax.md)).
 
 **When NOT to use this pattern:**
-- Development environments may prefer `'warn'` for less disruptive feedback
-- Integration tests that intentionally hit real endpoints
+- Local development in the browser, where `'warn'` is less disruptive
 
 Reference: [MSW listen() - onUnhandledFrame](https://mswjs.io/api/setup-server/listen#onunhandledframe)

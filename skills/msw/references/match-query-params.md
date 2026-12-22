@@ -1,21 +1,19 @@
 ---
 title: Access Query Parameters from Request URL
 impact: MEDIUM-HIGH
-impactDescription: Enables filtering, pagination, and search mocking
+impactDescription: MSW ignores a query string in the handler path, so the handler matches every query
 tags: match, query, search-params, url, filtering
 ---
 
 ## Access Query Parameters from Request URL
 
-Parse query parameters from `request.url` using the `URL` constructor. MSW does not automatically parse query strings, so you must extract them manually.
+Match the path only, and read query parameters from `new URL(request.url).searchParams`. MSW removes a query string from the handler path (with a warning), and `params` holds path parameters only.
 
-**Incorrect (assuming params includes query string):**
+**Incorrect (matches every page, and `params.page` is undefined):**
 
 ```typescript
-http.get('/api/users', ({ params }) => {
-  // params does NOT contain query parameters!
-  const page = params.page  // undefined
-  return HttpResponse.json([])
+http.get('/api/users?page=2', ({ params }) => {
+  return HttpResponse.json({ page: params.page, users: [] })
 })
 ```
 
@@ -27,21 +25,12 @@ import { http, HttpResponse } from 'msw/http'
 export const handlers = [
   http.get('/api/users', ({ request }) => {
     const url = new URL(request.url)
-    const page = url.searchParams.get('page') || '1'
-    const limit = url.searchParams.get('limit') || '10'
-    const search = url.searchParams.get('search')
-
-    // Mock paginated response
-    const pageNum = parseInt(page, 10)
-    const limitNum = parseInt(limit, 10)
+    const page = Number(url.searchParams.get('page') ?? 1)
+    const limit = Number(url.searchParams.get('limit') ?? 10)
 
     return HttpResponse.json({
-      data: mockUsers.slice((pageNum - 1) * limitNum, pageNum * limitNum),
-      meta: {
-        page: pageNum,
-        limit: limitNum,
-        total: mockUsers.length,
-      },
+      data: mockUsers.slice((page - 1) * limit, page * limit),
+      meta: { page, limit, total: mockUsers.length },
     })
   }),
 
@@ -49,22 +38,10 @@ export const handlers = [
   http.get('/api/products', ({ request }) => {
     const url = new URL(request.url)
     const category = url.searchParams.get('category')
-    const minPrice = url.searchParams.get('minPrice')
-    const maxPrice = url.searchParams.get('maxPrice')
 
-    let products = [...mockProducts]
-
-    if (category) {
-      products = products.filter((p) => p.category === category)
-    }
-    if (minPrice) {
-      products = products.filter((p) => p.price >= Number(minPrice))
-    }
-    if (maxPrice) {
-      products = products.filter((p) => p.price <= Number(maxPrice))
-    }
-
-    return HttpResponse.json(products)
+    return HttpResponse.json(
+      category ? mockProducts.filter((p) => p.category === category) : mockProducts
+    )
   }),
 ]
 ```
@@ -82,8 +59,5 @@ http.get('/api/items', ({ request }) => {
   )
 })
 ```
-
-**When NOT to use this pattern:**
-- Endpoints that don't use query parameters
 
 Reference: [MSW query parameters](https://mswjs.io/docs/http/intercepting-requests/query-parameters)

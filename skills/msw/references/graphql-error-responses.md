@@ -1,18 +1,17 @@
 ---
 title: Return GraphQL Errors in Correct Format
 impact: MEDIUM
-impactDescription: Ensures GraphQL clients parse errors correctly; tests error handling
+impactDescription: a client reads GraphQL errors from the errors array, not from a custom field or the HTTP status
 tags: graphql, errors, format, validation, response
 ---
 
 ## Return GraphQL Errors in Correct Format
 
-Return GraphQL errors in the standard `errors` array format. GraphQL errors are different from HTTP errors - they use status 200 with an `errors` field in the response body.
+Return an `errors` array next to `data`, as the server does. An error from a resolver comes with status 200, `data` that is `null` or partial, and a `path` to the field that failed.
 
-**Incorrect (HTTP-style error response):**
+**Incorrect (the client reports a network error instead of a GraphQL error):**
 
 ```typescript
-// GraphQL clients won't recognize this as a GraphQL error
 api.query('GetUser', () => {
   return HttpResponse.json(
     { error: 'User not found' },
@@ -30,93 +29,54 @@ import { graphql } from 'msw/graphql'
 const api = graphql.link('/graphql')
 
 export const handlers = [
-  // Single error
+  // The field failed: data is null for it
   api.query('GetUser', () => {
     return HttpResponse.json({
-      data: null,
+      data: { user: null },
       errors: [
         {
           message: 'User not found',
-          extensions: {
-            code: 'NOT_FOUND',
-          },
+          path: ['user'],
+          extensions: { code: 'NOT_FOUND' },
         },
       ],
     })
   }),
 
-  // Validation errors with paths
+  // Validation error: the path is the response field, the input field goes in extensions
   api.mutation('CreateUser', () => {
     return HttpResponse.json({
-      data: null,
+      data: { createUser: null },
       errors: [
         {
           message: 'Invalid email format',
-          path: ['createUser', 'email'],
-          extensions: {
-            code: 'VALIDATION_ERROR',
-            field: 'email',
-          },
-        },
-        {
-          message: 'Name is required',
-          path: ['createUser', 'name'],
-          extensions: {
-            code: 'VALIDATION_ERROR',
-            field: 'name',
-          },
+          path: ['createUser'],
+          extensions: { code: 'BAD_USER_INPUT', field: 'email' },
         },
       ],
     })
   }),
 
-  // Partial success with errors
+  // Partial data: one item of the list failed
   api.query('GetUsers', () => {
     return HttpResponse.json({
-      data: {
-        users: [
-          { id: '1', name: 'John' },
-          null,  // This user failed to load
-          { id: '3', name: 'Jane' },
-        ],
-      },
-      errors: [
-        {
-          message: 'Failed to load user',
-          path: ['users', 1],
-          extensions: { code: 'INTERNAL_ERROR' },
-        },
-      ],
+      data: { users: [{ id: '1', name: 'John' }, null] },
+      errors: [{ message: 'Failed to load user', path: ['users', 1] }],
     })
   }),
 
-  // Authentication error
+  // The request itself was rejected: no data key
   api.query('GetPrivateData', () => {
     return HttpResponse.json({
-      data: null,
-      errors: [
-        {
-          message: 'Not authenticated',
-          extensions: {
-            code: 'UNAUTHENTICATED',
-          },
-        },
-      ],
+      errors: [{ message: 'Not authenticated', extensions: { code: 'UNAUTHENTICATED' } }],
     })
   }),
 ]
 ```
 
-**Network-level errors (rare):**
-
-```typescript
-// For complete request failures, use HTTP error
-api.query('GetUser', () => {
-  return HttpResponse.error()  // Network failure
-})
-```
+`extensions` is free-form. Use the codes that your server sends.
 
 **When NOT to use this pattern:**
-- True network failures (DNS, connection) use `HttpResponse.error()`
+- The server cannot be reached: return `HttpResponse.error()` (see [response-error-simulation](response-error-simulation.md))
 
-Reference: [GraphQL Spec - Errors](https://spec.graphql.org/October2021/#sec-Errors)
+Reference: [MSW GraphQL errors](https://mswjs.io/docs/graphql/mocking-responses/errors), [GraphQL specification: Errors](https://spec.graphql.org/September2025/#sec-Errors)

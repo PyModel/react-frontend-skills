@@ -1,114 +1,70 @@
 ---
-title: Mock Streaming Responses with ReadableStream
+title: Mock Streams with ReadableStream and sse()
 impact: HIGH
-impactDescription: Tests streaming UIs, chat interfaces, and progressive loading
-tags: response, streaming, ReadableStream, sse, progressive
+impactDescription: exercises the code that renders partial data, which a complete response skips
+tags: response, streaming, ReadableStream, sse, EventSource, chat
 ---
 
-## Mock Streaming Responses with ReadableStream
+## Mock Streams with ReadableStream and sse()
 
-Use `ReadableStream` to mock streaming responses for Server-Sent Events (SSE), chunked transfers, or streaming APIs. This enables testing of real-time features and progressive UI updates.
+For code that reads a `fetch` body in chunks, such as an AI chat, respond with a `ReadableStream`. For code that uses `EventSource`, use the `sse()` handler. It formats the events and types them.
 
-**Incorrect (returning complete response immediately):**
+**Incorrect (one complete chunk never shows the partial state):**
 
 ```typescript
-// Chat response arrives all at once - doesn't test streaming UI
 http.post('/api/chat', () => {
-  return HttpResponse.json({
-    message: 'Here is the complete response all at once',
-  })
+  return HttpResponse.text('Hello world!')
 })
 ```
 
-**Correct (streaming response):**
+**Correct (chunks for a fetch reader):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 
-// Text streaming (like AI chat)
 http.post('/api/chat', () => {
-  const encoder = new TextEncoder()
-  const chunks = ['Hello', ' ', 'world', '!']
-
   const stream = new ReadableStream({
     async start(controller) {
-      for (const chunk of chunks) {
+      const encoder = new TextEncoder()
+      for (const chunk of ['Hello', ' ', 'world', '!']) {
         controller.enqueue(encoder.encode(chunk))
-        await new Promise((resolve) => setTimeout(resolve, 100))
+        await delay(50)
       }
       controller.close()
     },
   })
 
   return new HttpResponse(stream, {
-    headers: {
-      'Content-Type': 'text/plain',
-      'Transfer-Encoding': 'chunked',
-    },
+    headers: { 'Content-Type': 'text/plain' },
   })
 })
 ```
 
-**Server-Sent Events (SSE):**
+For newline-delimited JSON, enqueue `JSON.stringify(item) + '\n'` and set `Content-Type: application/x-ndjson`.
+
+**Correct (events for an EventSource, browser only):**
 
 ```typescript
-http.get('/api/events', () => {
-  const encoder = new TextEncoder()
-  const events = [
-    { id: '1', data: { message: 'First event' } },
-    { id: '2', data: { message: 'Second event' } },
-    { id: '3', data: { message: 'Third event' } },
-  ]
+// mocks/browser-handlers.ts
+import { sse } from 'msw/sse'
 
-  const stream = new ReadableStream({
-    async start(controller) {
-      for (const event of events) {
-        const sseMessage = `id: ${event.id}\ndata: ${JSON.stringify(event.data)}\n\n`
-        controller.enqueue(encoder.encode(sseMessage))
-        await new Promise((resolve) => setTimeout(resolve, 200))
-      }
-      controller.close()
+export const browserHandlers = [
+  sse<{ message: { text: string }; done: { total: number } }>(
+    '/api/events',
+    ({ client, finalize }) => {
+      let id = 0
+      const interval = setInterval(() => {
+        client.send({ id: String(++id), data: { text: 'tick' } })
+      }, 250)
+      finalize(() => clearInterval(interval))
     },
-  })
-
-  return new HttpResponse(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-    },
-  })
-})
+  ),
+]
 ```
 
-**JSON streaming (newline-delimited):**
+- `sse()` throws when `EventSource` does not exist, so it fails in Node.js and jsdom. Do not add it to a `handlers` list that `setupServer` also imports.
+- `sse()` matches only requests with `Accept: text/event-stream`, which `EventSource` sends. For a `fetch`-based SSE client, use the `ReadableStream` form with `Content-Type: text/event-stream` and `data: …\n\n` chunks.
+- Send a named event with `client.send({ event: 'done', data: { total: 3 } })`, and end the stream with `client.close()`.
 
-```typescript
-http.get('/api/stream-json', () => {
-  const encoder = new TextEncoder()
-  const items = [
-    { id: 1, name: 'Item 1' },
-    { id: 2, name: 'Item 2' },
-    { id: 3, name: 'Item 3' },
-  ]
-
-  const stream = new ReadableStream({
-    async start(controller) {
-      for (const item of items) {
-        controller.enqueue(encoder.encode(JSON.stringify(item) + '\n'))
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-      controller.close()
-    },
-  })
-
-  return new HttpResponse(stream, {
-    headers: { 'Content-Type': 'application/x-ndjson' },
-  })
-})
-```
-
-**When NOT to use this pattern:**
-- APIs that return complete responses don't need streaming mocks
-
-Reference: [MSW HttpResponse](https://mswjs.io/docs/api/http-response)
+Reference: [Streaming](https://mswjs.io/docs/http/mocking-responses/streaming), [sse API](https://mswjs.io/api/sse)

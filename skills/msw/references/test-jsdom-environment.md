@@ -1,53 +1,51 @@
 ---
-title: Use Correct JSDOM Environment for Jest
+title: Give Jest an Environment MSW Can Run In
 impact: HIGH
-impactDescription: Prevents Node.js global conflicts; ensures proper fetch availability
-tags: test, jest, jsdom, environment, configuration
+impactDescription: jest-environment-jsdom removes the Node.js globals that MSW needs, and Jest cannot load ESM by default
+tags: test, jest, jsdom, environment, esm, configuration
 ---
 
-## Use Correct JSDOM Environment for Jest
+## Give Jest an Environment MSW Can Run In
 
-Use `jest-fixed-jsdom` instead of `jest-environment-jsdom` when testing with MSW in Jest. Standard JSDOM uses browser export conditions but runs in Node.js, causing conflicts with MSW's entrypoints.
+Vitest needs none of this; prefer it for new projects. In an existing Jest 30 project, MSW 3 needs three things: ESM support (MSW is ESM-only), the Node.js Fetch globals that `jest-environment-jsdom` removes, and `setImmediate`, which Jest's jsdom environment also removes.
 
-**Incorrect (standard jsdom environment):**
+**Incorrect (fails with `ReferenceError: TextEncoder is not defined`):**
 
 ```javascript
 // jest.config.js
 module.exports = {
-  testEnvironment: 'jsdom',  // Uses browser exports incorrectly
+  testEnvironment: 'jsdom',
 }
 ```
 
-```typescript
-// Tests fail with cryptic errors
-// TypeError: Cannot read properties of undefined
-// or: fetch is not defined
+**Correct (jest-fixed-jsdom plus setImmediate):**
+
+```javascript
+// jest-environment.js
+const FixedJSDOMEnvironment = require('jest-fixed-jsdom')
+
+module.exports = class extends FixedJSDOMEnvironment {
+  constructor(...args) {
+    super(...args)
+    // Without these, a mocked response never reaches fetch()
+    this.global.setImmediate = setImmediate
+    this.global.clearImmediate = clearImmediate
+  }
+}
 ```
 
-**Correct (use jest-fixed-jsdom):**
+```javascript
+// jest.config.js
+module.exports = {
+  testEnvironment: './jest-environment.js',
+}
+```
 
 ```bash
-npm install -D jest-fixed-jsdom
+npm install -D jest-fixed-jsdom jest-environment-jsdom
+NODE_OPTIONS=--experimental-vm-modules npx jest
 ```
 
-```javascript
-// jest.config.js
-module.exports = {
-  testEnvironment: 'jest-fixed-jsdom',
-}
-```
+Tests without a DOM use `testEnvironment: 'node'` with the same `NODE_OPTIONS`.
 
-**Why this matters:**
-
-JSDOM uses browser export conditions by default, causing packages like MSW to use browser-specific code in a Node.js context. This leads to:
-- Missing Node.js globals
-- Incorrect module resolution
-- Silent failures or cryptic errors
-
-`jest-fixed-jsdom` handles the Node.js/browser boundary correctly. MSW is ESM-only, so the Jest setup must also be able to load ESM packages.
-
-**When NOT to use this pattern:**
-- Vitest users don't need this; Vitest handles environments correctly
-- Node-only tests (no DOM) should use `testEnvironment: 'node'`
-
-Reference: [MSW Node.js integration](https://mswjs.io/docs/integrations/node)
+Reference: [jest-fixed-jsdom](https://github.com/mswjs/jest-fixed-jsdom), [MSW debugging runbook](https://mswjs.io/docs/runbook)

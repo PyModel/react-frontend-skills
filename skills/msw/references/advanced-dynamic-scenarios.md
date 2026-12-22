@@ -1,114 +1,64 @@
 ---
-title: Implement Dynamic Mock Scenarios
+title: Switch Scenarios with Handler Overrides
 impact: MEDIUM
-impactDescription: Enables runtime mock state changes; supports complex test flows
+impactDescription: shows an error or premium state in development from the page URL, without editing handlers
 tags: advanced, dynamic, scenarios, state, runtime
 ---
 
-## Implement Dynamic Mock Scenarios
+## Switch Scenarios with Handler Overrides
 
-Use module-level state or scenario flags to switch between different mock behaviors at runtime. This enables testing different application states without restarting tests.
+Describe each scenario as a list of handlers that goes in front of the baseline. In development, pick one from the page's query string. In tests, apply the same list with `server.use()`, which `resetHandlers()` undoes.
 
-**Incorrect (static handlers for all scenarios):**
-
-```typescript
-// Can't test different user states without test setup changes
-http.get('/api/user', () => {
-  return HttpResponse.json({ name: 'John', plan: 'free' })
-})
-```
-
-**Correct (dynamic scenario switching):**
+**Incorrect (a module-level flag survives resetHandlers() and leaks into the next test):**
 
 ```typescript
-import { http, HttpResponse } from 'msw/http'
-
-// Scenario state
-type Scenario = 'default' | 'premium' | 'expired' | 'error'
-let currentScenario: Scenario = 'default'
-
-// Export function to change scenario
-export function setScenario(scenario: Scenario) {
-  currentScenario = scenario
+let currentScenario: 'default' | 'error' = 'default'
+export const setScenario = (next: typeof currentScenario) => {
+  currentScenario = next
 }
 
 export const handlers = [
   http.get('/api/user', () => {
-    switch (currentScenario) {
-      case 'premium':
-        return HttpResponse.json({
-          name: 'John',
-          plan: 'premium',
-          features: ['feature1', 'feature2', 'feature3'],
-        })
-
-      case 'expired':
-        return HttpResponse.json({
-          name: 'John',
-          plan: 'expired',
-          features: [],
-          message: 'Please renew your subscription',
-        })
-
-      case 'error':
-        return HttpResponse.json(
-          { error: 'Service unavailable' },
-          { status: 503 }
-        )
-
-      default:
-        return HttpResponse.json({
-          name: 'John',
-          plan: 'free',
-          features: ['feature1'],
-        })
-    }
+    if (currentScenario === 'error') return new HttpResponse(null, { status: 503 })
+    return HttpResponse.json({ name: 'John', plan: 'free' })
   }),
 ]
 ```
 
-**Usage in tests:**
+**Correct (scenarios are handler lists, chosen at worker setup):**
 
 ```typescript
-import { setScenario } from '../mocks/handlers'
+// mocks/scenarios.ts
+import type { RequestHandler } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 
-describe('Subscription', () => {
-  afterEach(() => {
-    setScenario('default')  // Reset after each test
-  })
+export const scenarios: Record<string, RequestHandler[]> = {
+  premium: [http.get('/api/user', () => HttpResponse.json({ name: 'John', plan: 'premium' }))],
+  error: [http.get('/api/user', () => new HttpResponse(null, { status: 503 }))],
+}
 
-  it('shows premium features for premium users', async () => {
-    setScenario('premium')
-    render(<Dashboard />)
-    expect(await screen.findByText('Premium Features')).toBeInTheDocument()
-  })
+// mocks/browser.ts - open /dashboard?scenario=error
+import { setupWorker } from 'msw/browser'
+import { handlers } from './handlers'
 
-  it('shows renewal prompt for expired users', async () => {
-    setScenario('expired')
-    render(<Dashboard />)
-    expect(await screen.findByText('Please renew')).toBeInTheDocument()
-  })
-})
+const scenario = new URLSearchParams(window.location.search).get('scenario') ?? ''
+
+export const worker = setupWorker(...(scenarios[scenario] ?? []), ...handlers)
 ```
 
-**URL-based scenarios (for development):**
+**Correct (the same list in a test):**
 
 ```typescript
-http.get('/api/user', ({ request }) => {
-  const url = new URL(request.url)
-  const scenario = url.searchParams.get('_scenario')
+import { scenarios } from '../mocks/scenarios'
 
-  if (scenario === 'error') {
-    return new HttpResponse(null, { status: 500 })
-  }
-
-  return HttpResponse.json({ name: 'John' })
+it('offers premium features to premium users', async () => {
+  server.use(...scenarios.premium)
+  render(<Dashboard />)
+  expect(await screen.findByText('Premium features')).toBeInTheDocument()
 })
-
-// In browser: /dashboard?_scenario=error
 ```
 
 **When NOT to use this pattern:**
-- Simple tests with single states don't need scenario complexity
+- A state that one test needs: write the override in that test
 
-Reference: [Dynamic Mock Scenarios](https://mswjs.io/docs/best-practices/dynamic-mock-scenarios)
+Reference: [Dynamic mock scenarios](https://mswjs.io/guides/best-practices/dynamic-mock-scenarios)

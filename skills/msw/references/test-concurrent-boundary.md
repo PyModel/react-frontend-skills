@@ -1,20 +1,18 @@
 ---
 title: Use server.boundary() for Concurrent Tests
 impact: HIGH
-impactDescription: Enables parallel test execution; prevents cross-test handler pollution
+impactDescription: keeps a server.use() override inside the concurrent test that made it
 tags: test, concurrent, boundary, isolation, parallel
 ---
 
 ## Use server.boundary() for Concurrent Tests
 
-Wrap concurrent tests in `server.boundary()` to isolate handler overrides. Without boundaries, concurrent tests share handlers, causing race conditions and unpredictable failures.
+Concurrent tests in one file share the server, so an override from one test answers requests in the others. `server.boundary()` scopes `server.use()` to one callback with `AsyncLocalStorage`. It exists only on `setupServer`.
 
-**Incorrect (concurrent tests without boundaries):**
+**Incorrect (one test's override answers the other test's request):**
 
 ```typescript
-// Tests run in parallel - handlers leak between them
 it.concurrent('fetches user', async () => {
-  // Uses initial handlers
   const response = await fetch('https://api.example.com/user')
   expect(response.ok).toBe(true)
 })
@@ -25,7 +23,6 @@ it.concurrent('handles error', async () => {
       return new HttpResponse(null, { status: 500 })
     })
   )
-  // This override might affect the other concurrent test!
   const response = await fetch('https://api.example.com/user')
   expect(response.status).toBe(500)
 })
@@ -58,7 +55,7 @@ it.concurrent(
 it.concurrent(
   'handles server error',
   server.boundary(async () => {
-    // Override is scoped to this boundary only
+    // Scoped to this boundary
     server.use(
       http.get('https://api.example.com/user', () => {
         return new HttpResponse(null, { status: 500 })
@@ -69,20 +66,18 @@ it.concurrent(
   })
 )
 
-it.concurrent(
-  'handles network error',
-  server.boundary(async () => {
-    server.use(
-      http.get('https://api.example.com/user', () => {
-        return HttpResponse.error()
-      })
-    )
-    await expect(fetch('https://api.example.com/user')).rejects.toThrow()
-  })
-)
+```
+
+**Correct (Vitest: one hook wraps every test in the file):**
+
+```typescript
+import { aroundEach } from 'vitest'
+import { server } from './mocks/node'
+
+aroundEach((runTest) => server.boundary(runTest)())
 ```
 
 **When NOT to use this pattern:**
-- Sequential tests (non-concurrent) can use standard `afterEach` reset pattern
+- Sequential tests, where `afterEach(() => server.resetHandlers())` is enough. Test files already run in separate workers.
 
-Reference: [server.boundary() API](https://mswjs.io/docs/api/setup-server/boundary)
+Reference: [server.boundary() API](https://mswjs.io/api/setup-server/boundary)

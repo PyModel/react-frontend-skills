@@ -1,15 +1,15 @@
 ---
-title: Use Absolute URLs in Handlers
+title: Use Absolute URLs in Node Handlers
 impact: CRITICAL
 impactDescription: prevents unhandled requests in Node.js tests, where relative paths do not resolve to an origin
 tags: handler, url, absolute, node, matching
 ---
 
-## Use Absolute URLs in Handlers
+## Use Absolute URLs in Node Handlers
 
 In a pure Node.js environment there is no `location`, so MSW preserves a relative handler path as-is and it does not match an absolute request URL. Use an absolute URL to pin an origin, or `*/path` to match any origin. Relative paths work in the browser and in jsdom/happy-dom because they resolve against `location.href`, but not under `@vitest-environment node` or a plain Node script.
 
-**Incorrect (relative handler in a Node test):**
+**Incorrect (relative handler in a Node test never matches):**
 
 ```typescript
 // mocks/handlers.ts
@@ -46,14 +46,13 @@ export const handlers = [
 
 **Browser and jsdom:** a relative handler is resolved against `location.href`, so `http.get('/api/user', ...)` works there. Do not copy that form into a Node-environment test.
 
-**Environment variable pitfall:**
+**Incorrect (an unset environment variable becomes part of the path):**
 
 ```typescript
-// AVOID: the variable is undefined in tests
 const API_URL = process.env.API_URL
 
 http.get(`${API_URL}/user`, () => { /* ... */ })
-// Results in http.get('undefined/user', ...), which never matches
+// Unset in tests: http.get('undefined/user', ...) never matches
 ```
 
-Reference: [MSW Request Matching](https://mswjs.io/docs/http/intercepting-requests)
+Reference: [Intercepting HTTP requests](https://mswjs.io/docs/http/intercepting-requests/)

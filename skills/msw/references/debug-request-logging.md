@@ -1,111 +1,39 @@
 ---
-title: Log Request Details for Debugging
+title: Log Requests with Events, Not a Catch-All Handler
 impact: LOW
-impactDescription: Provides detailed request inspection; identifies payload issues
-tags: debug, logging, request, inspection, development
+impactDescription: a catch-all handler that only logs turns off onUnhandledFrame, so missing mocks reach the real network
+tags: debug, logging, request, body, development, onUnhandledFrame
 ---
 
-## Log Request Details for Debugging
+## Log Requests with Events, Not a Catch-All Handler
 
-Create a debugging middleware handler to log full request details. This helps identify issues with request payloads, headers, and authentication.
+A handler that returns nothing lets the next handler answer, but MSW counts the request as handled. With `http.all('*')` in front, `onUnhandledFrame: 'error'` never fires. Log from the `request:start` event instead. Read a clone, because a body can be read only once.
 
-**Incorrect (no request visibility):**
+**Incorrect (a request without a mock now goes to the real network, without an error):**
 
 ```typescript
-// Can't see what's being sent to handlers
-http.post('/api/user', async ({ request }) => {
-  const body = await request.json()
-  // body is unexpected - but why?
-  return HttpResponse.json({ error: 'Invalid data' }, { status: 400 })
-})
+server.use(
+  http.all('*', ({ request }) => {
+    console.log(request.method, request.url)
+  })
+)
 ```
 
-**Correct (detailed request logging):**
+**Correct (the event does not take part in matching):**
 
 ```typescript
-import { http, HttpResponse } from 'msw/http'
-
-// Debug middleware - add as first handler
-const debugHandler = http.all('*', async ({ request }) => {
-  const url = new URL(request.url)
-  const clone = request.clone()
-
-  console.group(`[MSW] ${request.method} ${url.pathname}`)
-  console.log('Full URL:', request.url)
-  console.log('Headers:', Object.fromEntries(request.headers.entries()))
-
-  // Log body for non-GET requests
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    const contentType = request.headers.get('Content-Type')
-
-    if (contentType?.includes('application/json')) {
-      console.log('Body (JSON):', await clone.json())
-    } else if (contentType?.includes('multipart/form-data')) {
-      const formData = await clone.formData()
-      console.log('Body (FormData):', Object.fromEntries(formData.entries()))
-    } else {
-      console.log('Body (Text):', await clone.text())
-    }
-  }
-
-  console.groupEnd()
-
-  // Don't return - let next handler process the request
-})
-
-export const handlers = [
-  debugHandler,  // Must be first
-  // ... other handlers
-]
-```
-
-**Conditional debug mode:**
-
-```typescript
-const DEBUG = process.env.DEBUG_MSW === 'true'
-
-export const handlers = [
-  ...(DEBUG ? [debugHandler] : []),
-  // ... other handlers
-]
-```
-
-**Response logging:**
-
-```typescript
-// Log mocked responses using lifecycle events
-server.events.on('response:mocked', async ({ request, response }) => {
-  const clone = response.clone()
-  const contentType = response.headers.get('Content-Type')
-
-  console.log(`[MSW Response] ${request.method} ${request.url}`)
-  console.log('Status:', response.status)
-
-  if (contentType?.includes('application/json')) {
-    console.log('Body:', await clone.json())
-  }
-})
-```
-
-**Development browser logging:**
-
-```typescript
-// mocks/browser.ts
-import { setupWorker } from 'msw/browser'
-import { handlers } from './handlers'
-
-export const worker = setupWorker(...handlers)
-
-// Enable detailed logging in development
-if (process.env.NODE_ENV === 'development') {
-  worker.start({
-    onUnhandledFrame: 'warn',
+if (process.env.DEBUG_MSW) {
+  server.events.on('request:start', async ({ request }) => {
+    console.log(request.method, request.url, {
+      headers: Object.fromEntries(request.headers),
+      body: await request.clone().text(),
+    })
   })
 }
 ```
 
-**When NOT to use this pattern:**
-- Remove debug logging before committing/production
-- CI should use minimal logging for cleaner output
+In the browser the worker already logs every handled request to the console, unless you start it with `quiet: true`.
 
-Reference: [MSW Lifecycle Events](https://mswjs.io/api/life-cycle-events)
+See [debug-lifecycle-events](debug-lifecycle-events.md) for the other events.
+
+Reference: [MSW lifecycle events](https://mswjs.io/api/life-cycle-events)

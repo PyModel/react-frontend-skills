@@ -1,19 +1,17 @@
 ---
 title: Resolve Operations Against a GraphQL Schema
 impact: MEDIUM
-impactDescription: schema-accurate mocks without hand-writing response shapes
+impactDescription: a mock that no longer fits the schema fails instead of staying green
 tags: msw, graphql, schema, operation
 ---
 
 ## Resolve Operations Against a GraphQL Schema
 
-Instead of hand-writing every mocked GraphQL response, execute intercepted operations against a real schema with the `graphql` package inside an `.operation()` catch-all handler on a `graphql.link()`. Responses stay schema-valid as operations evolve, and resolvers live in one place.
+When many operations share the same types, execute them against the real schema instead of writing each response by hand. One `.operation()` handler passes the intercepted query to the `graphql` package.
 
-**Incorrect (hand-maintained response shapes per operation):**
+**Incorrect (each shape is maintained by hand and goes stale when the schema changes):**
 
 ```typescript
-// Every handler duplicates the response shape; a schema change
-// silently leaves stale mocks that no longer match production
 export const handlers = [
   api.query('GetUser', () =>
     HttpResponse.json({ data: { user: { id: '1', firstName: 'John' } } }),
@@ -55,25 +53,24 @@ const db = {
 
 export const handlers = [
   api.operation(async ({ query, variables }) => {
-    const { data, errors } = await executeGraphql({
+    const result = await executeGraphql({
       schema,
       source: query,
       variableValues: variables,
       rootValue: {
-        user(args) {
-          return db.users.find((user) => user.id === args.id)
-        },
+        user: ({ id }: { id: string }) => db.users.find((user) => user.id === id),
       },
     })
 
-    return HttpResponse.json({ data, errors })
+    return HttpResponse.json(result)
   }),
 ]
 ```
 
 **Notes:**
 
-- `api.operation()` matches every operation; place more specific named-operation handlers above it when you need per-test overrides.
+- `api.operation()` matches every operation, subscriptions included, so put named handlers above it. An override from `server.use()` already goes first.
 - The `graphql` package (`buildSchema`, `graphql()`) is an optional peer dependency of MSW; install it yourself.
-- Because resolution runs against the schema, invalid client queries surface real GraphQL `errors` in the mocked response — useful for testing error UI.
-- Pair with [graphql-operation-handlers](graphql-operation-handlers.md) for targeted overrides and [graphql-error-responses](graphql-error-responses.md) for error-shape rules.
+- Load your server's schema file instead of a copy. A client query that does not fit it then returns real `errors`.
+
+Reference: [Schema-first mocking](https://mswjs.io/docs/graphql/schema-first-mocking)

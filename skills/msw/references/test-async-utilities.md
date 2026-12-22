@@ -1,7 +1,7 @@
 ---
 title: Use Async Testing Utilities for Mock Responses
 impact: HIGH
-impactDescription: Prevents race conditions; ensures responses arrive before assertions
+impactDescription: waits for the state the response produces instead of guessing how long the response takes
 tags: test, async, waitFor, findBy, testing-library, race-condition
 ---
 
@@ -9,23 +9,22 @@ tags: test, async, waitFor, findBy, testing-library, race-condition
 
 Use async testing utilities (`findBy`, `waitFor`) instead of `getBy` or manual `setTimeout` when testing components that make API calls. Mock responses are asynchronous, and synchronous assertions will fail before data arrives.
 
-**Incorrect (synchronous assertions):**
+**Incorrect (asserts before the response arrives, or sleeps for a guessed time):**
 
 ```typescript
 it('displays user name', () => {
   render(<UserProfile />)
 
-  // Fails! Response hasn't arrived yet
+  // Fails: the response has not arrived yet
   expect(screen.getByText('John')).toBeInTheDocument()
 })
 
-// Also incorrect - arbitrary timeout
 it('displays user name', async () => {
   render(<UserProfile />)
 
   await new Promise((resolve) => setTimeout(resolve, 100))
 
-  // Flaky - 100ms might not be enough, or wastes time if faster
+  // Flaky when the response takes longer, slow when it takes less
   expect(screen.getByText('John')).toBeInTheDocument()
 })
 ```

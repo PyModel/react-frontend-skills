@@ -1,95 +1,45 @@
 ---
-title: Verify Request Interception is Working
+title: Find the Failing Step Before Changing a Handler
 impact: LOW
-impactDescription: Confirms MSW is active; identifies setup failures early
+impactDescription: tells a setup problem from a matching problem and from a response problem
 tags: debug, verification, setup, troubleshooting, runbook
 ---
 
-## Verify Request Interception is Working
+## Find the Failing Step Before Changing a Handler
 
-Add a verification step to confirm MSW is intercepting requests. This catches configuration issues before they cause mysterious test failures.
+A mocked request passes three steps: MSW intercepts it, a handler matches, the response arrives. Print all three, and fix the first one that is missing.
 
-**Incorrect (assuming MSW is working):**
+**Incorrect (a request that matches no handler goes to the real network without a message):**
 
 ```typescript
-// No verification - tests fail with confusing errors
-beforeAll(() => server.listen())
-
-it('fetches user', async () => {
-  // If MSW isn't working, this hits real API or fails silently
-  const response = await fetch('/api/user')
-})
+beforeAll(() => server.listen({ onUnhandledFrame: 'bypass' }))
 ```
 
-**Correct (verify interception):**
+**Correct (fail on unhandled requests, and trace the steps while you debug):**
 
 ```typescript
-import { setupServer } from 'msw/node'
-import { handlers } from './handlers'
-
-const server = setupServer(...handlers)
-
 beforeAll(() => {
-  server.listen()
+  server.listen({ onUnhandledFrame: 'error' })
 
-  // Verify MSW is intercepting
   server.events.on('request:start', ({ request }) => {
-    console.log('✓ MSW intercepted:', request.method, request.url)
+    console.log('1. intercepted', request.method, request.url)
   })
-})
-
-// Or create a verification test
-describe('MSW Setup', () => {
-  it('intercepts requests', async () => {
-    let intercepted = false
-
-    server.events.on('request:start', () => {
-      intercepted = true
-    })
-
-    await fetch('/api/health')
-
-    expect(intercepted).toBe(true)
+  server.events.on('request:match', ({ handler }) => {
+    console.log('2. matched', handler.info.header)
+  })
+  server.events.on('response:mocked', ({ response }) => {
+    console.log('3. responded', response.status)
   })
 })
 ```
 
-**Debugging checklist when handlers don't match:**
+| Last line printed | Look at |
+|-------------------|---------|
+| None | `server.listen()` did not run before the request, or another tool replaced `fetch` |
+| 1 | Compare the printed method and absolute URL with the handler |
+| 2 | The resolver threw, never settled, or returned nothing. In the last case the request goes to the real network |
+| 3 | The app: response parsing, client cache, or an assertion that ran too early |
 
-```typescript
-// Step 1: Verify interception is happening
-server.events.on('request:start', ({ request }) => {
-  console.log('Intercepted URL:', request.url)  // Check if URL is absolute
-  console.log('Intercepted method:', request.method)
-})
+**In the browser:** the console prints "Mocking enabled" when the worker started. If it does not, open `/mockServiceWorker.js`. An HTML page or a 404 there means that the worker script is not served (see [setup-vite-plugin](setup-vite-plugin.md)).
 
-// Step 2: Add console.log inside handler
-http.get('/api/user', () => {
-  console.log('Handler matched!')  // If this doesn't log, handler isn't matching
-  return HttpResponse.json({ name: 'John' })
-})
-
-// Step 3: Check handler URL vs request URL
-// Common issues:
-// - Handler: '/api/user' but request goes to 'http://localhost:3000/api/user'
-// - Environment variable in URL is undefined
-// - Typo in URL path
-```
-
-**Browser verification:**
-
-```typescript
-// In browser console
-const { worker } = await import('./mocks/browser')
-await worker.start()
-
-// Check if worker script is accessible
-fetch('/mockServiceWorker.js')
-  .then((r) => r.ok ? 'Worker script found' : 'Worker script missing')
-  .then(console.log)
-```
-
-**When NOT to use this pattern:**
-- Stable test suites don't need verification in every run
-
-Reference: [MSW Debugging Runbook](https://mswjs.io/docs/runbook/)
+Reference: [MSW debugging runbook](https://mswjs.io/docs/runbook)

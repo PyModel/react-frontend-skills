@@ -1,88 +1,48 @@
 ---
 title: Destructure Resolver Arguments Correctly
-impact: CRITICAL
-impactDescription: Wrong destructuring pattern causes undefined values; silent failures
+impact: HIGH
+impactDescription: the resolver takes one info object; a wrong property is undefined at runtime
 tags: handler, resolver, params, cookies, request, destructuring
 ---
 
 ## Destructure Resolver Arguments Correctly
 
-MSW passes a single object argument to resolvers containing `request`, `params`, `cookies`, and other properties. Destructure from this object instead of using multiple arguments.
+A resolver receives a single object with `request`, `requestId`, `params`, `cookies` and `finalize`. It is not an Express-style `(req, res)` pair, and there is no `query` property: search params live on the request URL.
 
-**Incorrect (query string is not on the info object):**
+**Incorrect (`query` does not exist, so reading it throws):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 
-// The info object has request, params and cookies; there is no `query` property
 http.get('/api/search', ({ query }) => {
-  return HttpResponse.json({ q: query.q })  // query is undefined; type error and runtime TypeError
+  return HttpResponse.json({ q: query.q })
 })
 ```
 
-Search params live on the request URL: `new URL(request.url).searchParams`.
-
-**Correct (destructure the single info object):**
+**Correct (destructure the info object, read the rest from `request`):**
 
 ```typescript
 import { http, HttpResponse } from 'msw/http'
 
 export const handlers = [
-  http.get('/api/user/:id', ({ request, params, cookies }) => {
+  http.get('/api/search', ({ request }) => {
+    const q = new URL(request.url).searchParams.get('q')
+    return HttpResponse.json({ q })
+  }),
+
+  http.get<{ orgId: string; id: string }>('/api/org/:orgId/user/:id', ({ request, params, cookies }) => {
     return HttpResponse.json({
+      orgId: params.orgId,
       id: params.id,
-      sessionId: cookies.sessionId,
-      userAgent: request.headers.get('User-Agent'),
+      theme: cookies.theme,
+      language: request.headers.get('Accept-Language'),
     })
   }),
 ]
 ```
 
-**Available resolver properties:**
+- `request.url` is always an absolute URL string.
+- `cookies` holds the parsed request cookies. In Node.js it comes only from an explicit `Cookie` header (see [advanced-cookies-auth](advanced-cookies-auth.md)).
+- `finalize(callback)` runs cleanup, such as `clearInterval`, after the resolver ends or its response stream closes.
 
-```typescript
-http.post('/api/data', async (info) => {
-  // Full request object
-  const { request } = info
-
-  // URL path parameters
-  const { params } = info  // { id: '123' } for /api/data/:id
-
-  // Parsed cookies from Cookie header
-  const { cookies } = info  // { session: 'abc', token: 'xyz' }
-
-  // Request URL as string (not URL object)
-  const url = new URL(request.url)
-
-  // Request method
-  const method = request.method
-
-  // Request headers
-  const authHeader = request.headers.get('Authorization')
-
-  // Request body (must await)
-  const body = await request.json()
-
-  return HttpResponse.json({ success: true })
-})
-```
-
-**Type-safe params:**
-
-```typescript
-// Define params type for better type safety
-type UserParams = {
-  id: string
-  orgId: string
-}
-
-http.get<UserParams>('/api/org/:orgId/user/:id', ({ params }) => {
-  // params.id and params.orgId are typed as string
-  return HttpResponse.json({ userId: params.id, orgId: params.orgId })
-})
-```
-
-**When NOT to use this pattern:**
-- This is the only resolver signature; no alternatives
-
-Reference: [MSW Request Handler - resolver](https://mswjs.io/docs/api/http)
+Reference: [http API](https://mswjs.io/api/http)
