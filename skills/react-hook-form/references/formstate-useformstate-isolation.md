@@ -1,65 +1,64 @@
 ---
 title: Use useFormState for Isolated State Subscriptions
 impact: MEDIUM
-impactDescription: prevents parent re-renders from state access in children
+impactDescription: a state change re-renders one child instead of the whole form
 tags: formstate, useFormState, isolation, re-renders
 ---
 
 ## Use useFormState for Isolated State Subscriptions
 
-useFormState allows subscribing to form state in child components without causing parent re-renders. Each useFormState instance is isolated and doesn't affect other subscribers.
+A `formState` property that you read next to `useForm` re-renders the whole form when it changes. `useFormState` in a child re-renders only that child.
 
-**Incorrect (formState at root re-renders entire form):**
+**Incorrect (the first keystroke and each error re-render the whole form):**
 
-```typescript
+```tsx
 function ContactForm() {
-  const { register, handleSubmit, formState: { errors, isDirty } } = useForm()
+  const { register, handleSubmit, formState: { errors, isDirty } } = useForm({
+    defaultValues: { email: '', message: '' },
+  })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: true })} />
-      {errors.email && <span>Email required</span>}  {/* Re-renders all on any state change */}
-      <input {...register('message')} />
-      <SaveIndicator isDirty={isDirty} />  {/* Prop drilling */}
+      <input {...register('email', { required: 'Email is required' })} />
+      {errors.email && <span role="alert">{errors.email.message}</span>}
+      <textarea {...register('message')} />
+      {isDirty && <span>Unsaved changes</span>}
     </form>
   )
 }
 ```
 
-**Correct (useFormState isolates subscriptions):**
+**Correct (each child subscribes to what it shows):**
 
-```typescript
+```tsx
+type ContactValues = { email: string; message: string }
+
 function ContactForm() {
-  const { register, handleSubmit, control } = useForm()
+  const { register, handleSubmit, control } = useForm<ContactValues>({
+    defaultValues: { email: '', message: '' },
+  })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <EmailField register={register} control={control} />
-      <input {...register('message')} />
-      <SaveIndicator control={control} />  {/* Isolated subscription */}
+      <input {...register('email', { required: 'Email is required' })} />
+      <EmailError control={control} />
+      <textarea {...register('message')} />
+      <SaveIndicator control={control} />
     </form>
   )
 }
 
-function EmailField({ register, control }: EmailFieldProps) {
-  const { errors } = useFormState({ control, name: 'email' })
-
-  return (
-    <div>
-      <input {...register('email', { required: true })} />
-      {errors.email && <span>Email required</span>}
-    </div>
-  )
+function EmailError({ control }: { control: Control<ContactValues> }) {
+  const { errors } = useFormState({ control, name: 'email', exact: true })
+  return errors.email ? <span role="alert">{errors.email.message}</span> : null
 }
 
-// For error text alone, the built-in <ErrorMessage control={control} name="email" /> (7.88+)
-// gives the same per-field isolation without a wrapper component (see valid-error-message-strategy)
-
-function SaveIndicator({ control }: { control: Control }) {
+function SaveIndicator({ control }: { control: Control<ContactValues> }) {
   const { isDirty } = useFormState({ control })
-
   return isDirty ? <span>Unsaved changes</span> : null
 }
 ```
+
+For a plain message, the built-in `<ErrorMessage control={control} name="email" />` replaces `EmailError` (see `valid-error-message-strategy`). A small form does not need this split.
 
 Reference: [useFormState](https://react-hook-form.com/docs/useformstate)

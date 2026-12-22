@@ -1,20 +1,22 @@
 ---
 title: Use useWatch Instead of watch for Isolated Re-renders
-impact: CRITICAL
-impactDescription: reduces re-renders by 10-50× in complex forms with multiple watchers
+impact: HIGH
+impactDescription: a value change re-renders one child instead of the whole form
 tags: sub, useWatch, watch, re-renders, subscription
 ---
 
 ## Use useWatch Instead of watch for Isolated Re-renders
 
-The `watch()` method triggers re-renders at the useForm hook level, affecting the entire form component. Use `useWatch()` in child components to isolate re-renders to only the components that need the watched value.
+`watch()` re-renders the component that calls `useForm`, and with it the whole form. `useWatch()` in a child re-renders only that child.
 
 **Incorrect (watch at root causes entire form to re-render):**
 
-```typescript
+```tsx
 function CheckoutForm() {
-  const { register, watch, handleSubmit } = useForm()
-  const shippingMethod = watch('shippingMethod')  // Every change re-renders entire form
+  const { register, watch, handleSubmit } = useForm<CheckoutValues>({
+    defaultValues: { paymentMethod: 'card', shippingMethod: 'standard' },
+  })
+  const shippingMethod = watch('shippingMethod')
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -23,8 +25,7 @@ function CheckoutForm() {
         <option value="express">Express</option>
       </select>
       <ShippingCost method={shippingMethod} />
-      <input {...register('address')} />
-      <input {...register('city')} />
+      <PaymentFields register={register} />
     </form>
   )
 }
@@ -32,9 +33,11 @@ function CheckoutForm() {
 
 **Correct (useWatch isolates re-render to child component):**
 
-```typescript
+```tsx
 function CheckoutForm() {
-  const { register, handleSubmit, control } = useForm()
+  const { register, handleSubmit, control } = useForm<CheckoutValues>({
+    defaultValues: { paymentMethod: 'card', shippingMethod: 'standard' },
+  })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -42,17 +45,18 @@ function CheckoutForm() {
         <option value="standard">Standard</option>
         <option value="express">Express</option>
       </select>
-      <ShippingCostDisplay control={control} />  {/* Only this re-renders */}
-      <input {...register('address')} />
-      <input {...register('city')} />
+      <ShippingCostDisplay control={control} />
+      <PaymentFields register={register} />
     </form>
   )
 }
 
-function ShippingCostDisplay({ control }: { control: Control<CheckoutFormData> }) {
+function ShippingCostDisplay({ control }: { control: Control<CheckoutValues> }) {
   const shippingMethod = useWatch({ control, name: 'shippingMethod' })
   return <ShippingCost method={shippingMethod} />
 }
 ```
+
+**React Compiler:** the compiler skips every component that calls `watch`, because `watch` keeps its reference and its cached result would be stale. `useWatch` is safe to compile.
 
 Reference: [useWatch](https://react-hook-form.com/docs/usewatch)

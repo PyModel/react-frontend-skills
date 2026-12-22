@@ -1,54 +1,34 @@
 ---
 title: Subscribe to Specific Field Names in useFormState
 impact: MEDIUM
-impactDescription: reduces re-renders to only relevant field changes
-tags: formstate, useFormState, name, specific-fields
+impactDescription: re-renders only for the state of the named field
+tags: formstate, useFormState, name, exact, specific-fields
 ---
 
 ## Subscribe to Specific Field Names in useFormState
 
-useFormState accepts a `name` option to subscribe only to specific field state changes. Without it, the component re-renders on any field's state change.
+Without `name`, `useFormState` re-renders when the state of any field changes. With `name` it is limited to that field, and also to fields whose names share the prefix: `password` matches `passwordConfirm`. Add `exact: true` to limit it to the one field.
 
-**Incorrect (subscribes to all field state changes):**
+**Incorrect (re-renders when any field becomes dirty):**
 
-```typescript
-function PasswordStrengthIndicator({ control }: { control: Control }) {
-  const { errors, dirtyFields } = useFormState({ control })  // All fields
+```tsx
+function PasswordHint({ control }: { control: Control<SignupValues> }) {
+  const { errors, dirtyFields } = useFormState({ control })
 
-  const passwordError = errors.password
-  const isPasswordDirty = dirtyFields.password
-
-  return isPasswordDirty && !passwordError ? (
-    <span>Password looks good!</span>
-  ) : null
+  return dirtyFields.password && !errors.password ? <span>Password looks good!</span> : null
 }
 ```
 
-**Correct (subscribes only to password field):**
+**Correct (re-renders only for the password field):**
 
-```typescript
-function PasswordStrengthIndicator({ control }: { control: Control }) {
-  const { errors, dirtyFields } = useFormState({
-    control,
-    name: 'password',  // Only re-renders on password state changes
-  })
+```tsx
+function PasswordHint({ control }: { control: Control<SignupValues> }) {
+  const { errors, dirtyFields } = useFormState({ control, name: 'password', exact: true })
 
-  const passwordError = errors.password
-  const isPasswordDirty = dirtyFields.password
-
-  return isPasswordDirty && !passwordError ? (
-    <span>Password looks good!</span>
-  ) : null
+  return dirtyFields.password && !errors.password ? <span>Password looks good!</span> : null
 }
 ```
 
-**Multiple fields:**
-
-```typescript
-const { errors } = useFormState({
-  control,
-  name: ['email', 'password'],  // Subscribe to multiple specific fields
-})
-```
+`name` also accepts an array: `name: ['email', 'password']`. Leave out `exact` when you want a whole group, for example `name: 'address'` for `address.street` and `address.city`.
 
 Reference: [useFormState](https://react-hook-form.com/docs/useformstate)

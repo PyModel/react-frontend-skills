@@ -7,21 +7,23 @@ tags: valid, errors, optional-chaining, nested-fields
 
 ## Render Field Errors with ErrorMessage or Optional Chaining
 
-Error objects can have deeply nested paths for nested fields. Since 7.88, React Hook Form ships an `<ErrorMessage>` component that looks up the path for you and re-renders only when that field's error changes. Otherwise use optional chaining to read errors safely.
+`errors` contains only the fields that have an error, so `errors.address` is `undefined` until one of its fields fails. The built-in `<ErrorMessage>` (7.88+) looks up the path and re-renders only itself when the error of the field changes. Otherwise use optional chaining. Give each rule a message: `required: true` produces an empty one.
 
-**Incorrect (direct access throws on undefined):**
+**Incorrect (throws on the first render):**
 
-```typescript
-function AddressForm() {
-  const { register, formState: { errors } } = useForm()
+```tsx
+function AddressFields() {
+  const { register, formState: { errors } } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
     <form>
-      <input {...register('address.street', { required: true })} />
-      <span>{errors.address.street.message}</span>  {/* Throws if address undefined */}
+      <input {...register('address.street', { required: 'Required' })} />
+      <span>{errors.address.street.message}</span>
 
-      <input {...register('address.city', { required: true })} />
-      <span>{errors.address.city.message}</span>  {/* Throws if address undefined */}
+      <input {...register('address.city', { required: 'Required' })} />
+      <span>{errors.address.city.message}</span>
     </form>
   )
 }
@@ -29,17 +31,19 @@ function AddressForm() {
 
 **Correct (optional chaining for safe access):**
 
-```typescript
-function AddressForm() {
-  const { register, formState: { errors } } = useForm()
+```tsx
+function AddressFields() {
+  const { register, formState: { errors } } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
     <form>
-      <input {...register('address.street', { required: true })} />
-      <span>{errors.address?.street?.message}</span>  {/* Safe access */}
+      <input {...register('address.street', { required: 'Required' })} />
+      <span>{errors.address?.street?.message}</span>
 
-      <input {...register('address.city', { required: true })} />
-      <span>{errors.address?.city?.message}</span>  {/* Safe access */}
+      <input {...register('address.city', { required: 'Required' })} />
+      <span>{errors.address?.city?.message}</span>
     </form>
   )
 }
@@ -47,13 +51,13 @@ function AddressForm() {
 
 **Correct (built-in ErrorMessage, 7.88+):**
 
-```typescript
+```tsx
 import { useForm, ErrorMessage } from 'react-hook-form'
 
-type Address = { address: { street: string; city: string } }
-
-function AddressForm() {
-  const { register, control } = useForm<Address>()
+function AddressFields() {
+  const { register, control } = useForm<AddressForm>({
+    defaultValues: { address: { street: '', city: '' } },
+  })
 
   return (
     <form>

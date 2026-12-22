@@ -1,61 +1,51 @@
 ---
-title: Use useController for Re-render Isolation in Controlled Components
+title: Call useController in a Child Component, Not in the Form
 impact: HIGH
-impactDescription: reduces re-renders from O(n) to O(1) per field change
-tags: ctrl, useController, controlled-components, re-renders
+impactDescription: typing re-renders one field instead of the whole form
+tags: ctrl, useController, Controller, controlled-components, re-renders
 ---
 
-## Use useController for Re-render Isolation in Controlled Components
+## Call useController in a Child Component, Not in the Form
 
-useController creates a controlled input that only re-renders when its specific field value changes. This is essential for integrating with UI libraries like MUI, Ant Design, or custom components.
+`useController` re-renders the component that calls it on every change of its field. Called next to `useForm`, it re-renders the whole form on each keystroke. Use `Controller`, which is a component of its own, or move the hook into a field component.
 
-**Incorrect (inline Controller causes parent re-renders):**
+**Incorrect (each keystroke re-renders PaymentForm):**
 
-```typescript
+```tsx
 function PaymentForm() {
-  const { control, handleSubmit } = useForm()
+  const { control, handleSubmit } = useForm<PaymentValues>({
+    defaultValues: { amount: '', currency: 'USD' },
+  })
+  const { field: amount } = useController({ name: 'amount', control })
+  const { field: currency } = useController({ name: 'currency', control })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Controller
-        name="amount"
-        control={control}
-        render={({ field }) => (
-          <CurrencyInput {...field} />  // Parent re-renders affect this
-        )}
-      />
-      <Controller
-        name="currency"
-        control={control}
-        render={({ field }) => (
-          <CurrencySelect {...field} />
-        )}
-      />
+      <CurrencyInput {...amount} />
+      <CurrencySelect {...currency} />
     </form>
   )
 }
 ```
 
-**Correct (useController in dedicated component isolates re-renders):**
+**Correct (Controller isolates each field):**
 
-```typescript
+```tsx
 function PaymentForm() {
-  const { control, handleSubmit } = useForm()
+  const { control, handleSubmit } = useForm<PaymentValues>({
+    defaultValues: { amount: '', currency: 'USD' },
+  })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <AmountInput control={control} />  {/* Only re-renders on amount change */}
-      <CurrencySelectField control={control} />  {/* Only re-renders on currency change */}
+      <Controller name="amount" control={control} render={({ field }) => <CurrencyInput {...field} />} />
+      <CurrencyField control={control} />
     </form>
   )
 }
 
-function AmountInput({ control }: { control: Control<PaymentFormData> }) {
-  const { field } = useController({ name: 'amount', control })
-  return <CurrencyInput {...field} />
-}
-
-function CurrencySelectField({ control }: { control: Control<PaymentFormData> }) {
+// The same isolation for a field that you use in several places
+function CurrencyField({ control }: { control: Control<PaymentValues> }) {
   const { field } = useController({ name: 'currency', control })
   return <CurrencySelect {...field} />
 }

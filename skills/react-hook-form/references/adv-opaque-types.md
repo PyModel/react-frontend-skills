@@ -18,6 +18,8 @@ class Money {
 
 type PriceForm = { title: string; price: Money }
 
+const { register } = useForm<PriceForm>()
+
 // Compiles, but 'price.cents' is not a real field: the value is replaced as a whole
 register('price.cents')
 ```

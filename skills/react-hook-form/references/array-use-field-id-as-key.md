@@ -1,25 +1,25 @@
 ---
 title: Use field.id as Key in useFieldArray Maps
 impact: MEDIUM-HIGH
-impactDescription: prevents state corruption and unnecessary re-renders
+impactDescription: keeps focus and local state with the right row
 tags: array, useFieldArray, key, react-key
 ---
 
 ## Use field.id as Key in useFieldArray Maps
 
-useFieldArray generates a unique `id` for each field. Using array index as key causes React to lose track of component identity when items are reordered, removed, or inserted.
+`useFieldArray` generates a unique `id` for each row. With the array index as key, React keeps the DOM elements and the component state at their position when a row is removed, inserted or moved. React Hook Form corrects the registered values, but focus, open menus, uncontrolled inputs and local state stay with the wrong row.
 
-**Incorrect (index as key causes state corruption):**
+**Incorrect (after a removal, the next row takes over focus and local state):**
 
-```typescript
+```tsx
 function IngredientsForm() {
-  const { control, register } = useForm()
+  const { control, register } = useForm({ defaultValues: { ingredients: [{ name: '' }] } })
   const { fields, append, remove } = useFieldArray({ control, name: 'ingredients' })
 
   return (
     <div>
       {fields.map((field, index) => (
-        <div key={index}>  {/* Index key causes re-render issues */}
+        <div key={index}>
           <input {...register(`ingredients.${index}.name`)} />
           <button type="button" onClick={() => remove(index)}>Remove</button>
         </div>
@@ -32,15 +32,15 @@ function IngredientsForm() {
 
 **Correct (field.id ensures stable identity):**
 
-```typescript
+```tsx
 function IngredientsForm() {
-  const { control, register } = useForm()
+  const { control, register } = useForm({ defaultValues: { ingredients: [{ name: '' }] } })
   const { fields, append, remove } = useFieldArray({ control, name: 'ingredients' })
 
   return (
     <div>
       {fields.map((field, index) => (
-        <div key={field.id}>  {/* Stable identity across operations */}
+        <div key={field.id}>
           <input {...register(`ingredients.${index}.name`)} />
           <button type="button" onClick={() => remove(index)}>Remove</button>
         </div>

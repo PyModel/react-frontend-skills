@@ -1,61 +1,35 @@
 ---
-title: Memoize FormProvider Children Only After Profiling
-impact: LOW
-impactDescription: prevents cascade re-renders from FormProvider state updates
-tags: adv, FormProvider, memo, optimization
+title: Keep the FormProvider Host Lean Before You Add memo
+impact: LOW-MEDIUM
+impactDescription: typing re-renders one leaf instead of every context consumer
+tags: adv, FormProvider, memo, useFormState, react-compiler
 ---
 
-## Memoize FormProvider Children Only After Profiling
+## Keep the FormProvider Host Lean Before You Add memo
 
-`FormProvider` exposes form methods through context. `React.memo` can skip parent-prop re-renders, but it does not block updates for context values a child consumes. Subscribe as deep and narrowly as possible with `useWatch`, `useFormState({ name, exact })`, or `useController`; add memoization only after profiling.
+The component that calls `useForm` re-renders when a `formState` property that it reads changes. Its re-render also changes the context value, so every component that calls `useFormContext` re-renders, even inside `memo`. If the host reads no form state, typing re-renders neither the host nor the consumers. Read form state in the leaf that displays it.
 
-**Incorrect (children re-render on any form state change):**
+**Incorrect (the host reads formState: every section re-renders, and memo cannot stop it):**
 
-```typescript
-function LargeForm() {
-  const methods = useForm()
+```tsx
+type ProfileValues = { firstName: string; lastName: string }
+
+function ProfileForm() {
+  const methods = useForm<ProfileValues>({ defaultValues: { firstName: '', lastName: '' } })
+  const { isDirty } = methods.formState
 
   return (
     <FormProvider {...methods}>
       <form onSubmit={methods.handleSubmit(onSubmit)}>
-        <PersonalInfoSection />  {/* Re-renders on ANY form state change */}
-        <AddressSection />  {/* Re-renders on ANY form state change */}
-        <PaymentSection />  {/* Re-renders on ANY form state change */}
+        <NameSection />
+        <button disabled={!isDirty}>Save</button>
       </form>
     </FormProvider>
   )
 }
 
-function PersonalInfoSection() {
-  const { register } = useFormContext()
-  return (
-    <div>
-      <input {...register('firstName')} />
-      <input {...register('lastName')} />
-    </div>
-  )
-}
-```
-
-**Correct (memo prevents unnecessary child re-renders):**
-
-```typescript
-function LargeForm() {
-  const methods = useForm()
-
-  return (
-    <FormProvider {...methods}>
-      <form onSubmit={methods.handleSubmit(onSubmit)}>
-        <PersonalInfoSection />
-        <AddressSection />
-        <PaymentSection />
-      </form>
-    </FormProvider>
-  )
-}
-
-const PersonalInfoSection = memo(function PersonalInfoSection() {
-  const { register } = useFormContext()
+const NameSection = memo(function NameSection() {
+  const { register } = useFormContext<ProfileValues>()
   return (
     <div>
       <input {...register('firstName')} />
@@ -63,16 +37,32 @@ const PersonalInfoSection = memo(function PersonalInfoSection() {
     </div>
   )
 })
-
-const AddressSection = memo(function AddressSection() {
-  const { register } = useFormContext()
-  return (
-    <div>
-      <input {...register('address.street')} />
-      <input {...register('address.city')} />
-    </div>
-  )
-})
 ```
 
-Reference: [React Hook Form - Advanced Usage](https://react-hook-form.com/advanced-usage)
+**Correct (only SaveButton re-renders):**
+
+```tsx
+type ProfileValues = { firstName: string; lastName: string }
+
+function ProfileForm() {
+  const methods = useForm<ProfileValues>({ defaultValues: { firstName: '', lastName: '' } })
+
+  return (
+    <FormProvider {...methods}>
+      <form onSubmit={methods.handleSubmit(onSubmit)}>
+        <NameSection />
+        <SaveButton />
+      </form>
+    </FormProvider>
+  )
+}
+
+function SaveButton() {
+  const { isDirty } = useFormState<ProfileValues>()
+  return <button disabled={!isDirty}>Save</button>
+}
+```
+
+**React Compiler:** read form state in nested components with `useFormState`, not with `useFormContext().formState`. The compiler memoizes `<FormProvider {...methods}>`, because `useForm` returns the same object on every render. The context then keeps the `formState` of the first render.
+
+Reference: [FormProvider performance](https://react-hook-form.com/advanced-usage/formprovider-performance)

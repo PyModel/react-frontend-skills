@@ -1,50 +1,38 @@
 ---
-title: Provide defaultValue to useWatch for Initial Render
-impact: MEDIUM-HIGH
-impactDescription: prevents undefined flash on initial render
-tags: sub, useWatch, default-value, hydration
+title: Give Watched Fields a Default in useForm
+impact: MEDIUM
+impactDescription: prevents undefined values and two different defaults
+tags: sub, useWatch, default-value, defaultValues
 ---
 
-## Provide defaultValue to useWatch for Initial Render
+## Give Watched Fields a Default in useForm
 
-On the initial render, `useWatch` returns the current form value when one is already registered; `defaultValue` (or `useForm({ defaultValues })`) is the fallback before the form has mounted. Provide one source of defaults consistently so controlled UI does not begin as `undefined`.
+`useWatch` returns the value from `useForm({ defaultValues })` on the first render. Without that default it returns `undefined` until the user edits the field. A `defaultValue` in `useWatch` hides this only in that one hook: the form itself, `getValues` and the submitted data still have `undefined`.
 
-**Incorrect (undefined on first render):**
+**Incorrect (the summary shows 1, and the form submits undefined):**
 
-```typescript
-function PriceDisplay({ control }: { control: Control<OrderForm> }) {
+```tsx
+type OrderValues = { note: string; quantity?: number }
+
+function OrderForm() {
+  const { control, handleSubmit } = useForm<OrderValues>({ defaultValues: { note: '' } })
+  const quantity = useWatch({ control, name: 'quantity', defaultValue: 1 })
+
+  return <form onSubmit={handleSubmit(onSubmit)}>Quantity: {quantity}</form>
+}
+```
+
+**Correct (one default for the whole form):**
+
+```tsx
+type OrderValues = { note: string; quantity: number }
+
+function OrderForm() {
+  const { control, handleSubmit } = useForm<OrderValues>({ defaultValues: { note: '', quantity: 1 } })
   const quantity = useWatch({ control, name: 'quantity' })
 
-  return (
-    <div>
-      {quantity !== undefined ? (  // Undefined check required
-        <span>Quantity: {quantity}</span>
-      ) : (
-        <span>Loading...</span>  // Flash of loading state
-      )}
-    </div>
-  )
+  return <form onSubmit={handleSubmit(onSubmit)}>Quantity: {quantity}</form>
 }
 ```
-
-**Correct (defaultValue prevents undefined):**
-
-```typescript
-function PriceDisplay({ control }: { control: Control<OrderForm> }) {
-  const quantity = useWatch({
-    control,
-    name: 'quantity',
-    defaultValue: 1,  // Immediate value, no undefined check needed
-  })
-
-  return (
-    <div>
-      <span>Quantity: {quantity}</span>
-    </div>
-  )
-}
-```
-
-**Note:** defaultValue should match the type expected by your form schema to maintain type safety.
 
 Reference: [useWatch](https://react-hook-form.com/docs/usewatch)

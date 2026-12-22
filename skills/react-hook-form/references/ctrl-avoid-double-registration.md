@@ -1,43 +1,49 @@
 ---
 title: Avoid Double Registration with useController
 impact: HIGH
-impactDescription: prevents duplicate state management and validation bugs
+impactDescription: prevents validation rules from being removed
 tags: ctrl, useController, register, double-registration
 ---
 
 ## Avoid Double Registration with useController
 
-useController handles field registration automatically. Calling `register()` on a field already managed by useController creates duplicate state tracking and validation conflicts.
+`useController` registers the field with its `rules`. A second `register(name)` on the same field replaces that registration. Without rules in the second call, the field has no rules any more, and an invalid form submits.
 
-**Incorrect (double registration causes state conflicts):**
+**Incorrect (register removes the required rule):**
 
-```typescript
-function CustomInput({ control, name }: CustomInputProps) {
-  const { register } = useFormContext()
-  const { field, fieldState } = useController({ name, control })
+```tsx
+function EmailInput() {
+  const { control, register } = useFormContext<EmailValues>()
+  const { field, fieldState } = useController({
+    control,
+    name: 'email',
+    rules: { required: 'Email is required' },
+  })
 
   return (
     <div>
-      <input
-        {...field}
-        {...register(name)}  // Double registration!
-      />
-      {fieldState.error && <span>{fieldState.error.message}</span>}
+      <input {...field} {...register('email')} />
+      {fieldState.error && <span role="alert">{fieldState.error.message}</span>}
     </div>
   )
 }
 ```
 
-**Correct (useController handles registration):**
+**Correct (field contains everything that the input needs):**
 
-```typescript
-function CustomInput({ control, name }: CustomInputProps) {
-  const { field, fieldState } = useController({ name, control })
+```tsx
+function EmailInput() {
+  const { control } = useFormContext<EmailValues>()
+  const { field, fieldState } = useController({
+    control,
+    name: 'email',
+    rules: { required: 'Email is required' },
+  })
 
   return (
     <div>
-      <input {...field} />  {/* useController provides all needed props */}
-      {fieldState.error && <span>{fieldState.error.message}</span>}
+      <input {...field} />
+      {fieldState.error && <span role="alert">{fieldState.error.message}</span>}
     </div>
   )
 }

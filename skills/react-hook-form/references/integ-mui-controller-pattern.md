@@ -1,59 +1,49 @@
 ---
-title: Use Controller for Material-UI Components
+title: Use Controller for Material UI Components
 impact: MEDIUM
-impactDescription: maintains controlled component behavior with proper event handling
-tags: integ, mui, material-ui, Controller
+impactDescription: keeps the label, value and focus of MUI inputs in step with the form
+tags: integ, mui, material-ui, Controller, inputRef
 ---
 
-## Use Controller for Material-UI Components
+## Use Controller for Material UI Components
 
-Material-UI components are controlled by design. Use Controller to wrap them, handling the onChange event object correctly (MUI passes the event, not the value directly).
+`register` stores what the user types into a `TextField`, but MUI does not see values that React Hook Form writes to the DOM. After `reset()` or `setValue()` the label stays on top of the text. `Controller` passes the value as a prop. Give `field.ref` to `inputRef`: `ref` points to the outer `div`, which cannot receive focus on an error.
 
-**Incorrect (register doesn't work with MUI controlled components):**
+**Incorrect (after reset the label covers the value):**
 
-```typescript
+```tsx
 import { TextField } from '@mui/material'
 
-function MuiForm() {
-  const { register, handleSubmit } = useForm()
+function EmailField({ register }: { register: UseFormRegister<EmailValues> }) {
+  return <TextField label="Email" {...register('email')} />
+}
+```
 
+**Correct (controlled value, and inputRef for focus):**
+
+```tsx
+import { TextField } from '@mui/material'
+
+function EmailField({ control }: { control: Control<EmailValues> }) {
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <TextField
-        {...register('email')}  // MUI TextField is controlled, register won't work
-        label="Email"
-      />
-    </form>
+    <Controller
+      name="email"
+      control={control}
+      rules={{ required: 'Email is required' }}
+      render={({ field: { ref, ...field }, fieldState }) => (
+        <TextField
+          {...field}
+          inputRef={ref}
+          label="Email"
+          error={fieldState.invalid}
+          helperText={fieldState.error?.message}
+        />
+      )}
+    />
   )
 }
 ```
 
-**Correct (Controller handles MUI's event-based onChange):**
+Put this wrapper around each MUI component once and use it in every form.
 
-```typescript
-import { TextField } from '@mui/material'
-import { Controller } from 'react-hook-form'
-
-function MuiForm() {
-  const { control, handleSubmit } = useForm()
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <Controller
-        name="email"
-        control={control}
-        render={({ field, fieldState }) => (
-          <TextField
-            {...field}  // MUI TextField accepts onChange with event
-            label="Email"
-            error={!!fieldState.error}
-            helperText={fieldState.error?.message}
-          />
-        )}
-      />
-    </form>
-  )
-}
-```
-
-Reference: [React Hook Form - UI Libraries](https://react-hook-form.com/get-started#IntegratingwithUIlibraries)
+Reference: [FAQ - component libraries](https://react-hook-form.com/faqs#Componentlibraryboilerplate)

@@ -1,52 +1,90 @@
 ---
-title: Submit with a Typed handleSubmit Result or Action
+title: Submit to a Server Action with handleSubmit and useActionState
 impact: MEDIUM-HIGH
-impactDescription: typed submit results and direct Server Action wiring
-tags: react-hook-form, submit, server-actions, integration, typescript
+impactDescription: one validated submit path with typed results and server errors in the form
+tags: integ, submit, server-actions, useActionState, typescript
 ---
 
-## Submit with a Typed handleSubmit Result or Action
+## Submit to a Server Action with handleSubmit and useActionState
 
-Since RHF 7.84, `handleSubmit` returns the typed result of the `onValid` callback instead of discarding it, and the `action` option accepts a function (Server Action style) in addition to a URL string. Together they remove boilerplate between form validation and server mutation.
+`handleSubmit(onValid)` returns an event handler. It validates, then calls `onValid` with the typed values. Dispatch the action of `useActionState` there, inside `startTransition`. Return field errors from the action, and pass them to the `errors` option of `useForm`.
 
-**Incorrect (throwing away the submit result):**
-
-```tsx
-const onSubmit = async (values: SignupValues) => {
-  const user = await createUser(values)
-  return user // result is swallowed by handleSubmit
-}
-
-// Handler must re-plumb state to reach the created user
-<form onSubmit={form.handleSubmit(onSubmit)} />
-```
-
-**Correct (typed result flows through handleSubmit):**
-
-```tsx
-const onSubmit = async (values: SignupValues): Promise<User> => {
-  return createUser(values)
-}
-
-const submitted = form.handleSubmit(onSubmit)
-const user: User = await submitted // typed as User
-```
-
-**Correct (function-based action for Server Actions):**
+**Incorrect (useForm has no action option, and an action defined in a Client Component does not compile):**
 
 ```tsx
 const form = useForm<SignupValues>({
-  action: async (values) => {
+  defaultValues: { email: '' },
+  action: async (values: SignupValues) => {
     'use server'
-    return createUser(values) // runs the same validation + submission path
+    return createUser(values)
   },
 })
-// Progressive enhancement friendly: works even before hydration,
-// like the classic URL-string action but with RHF's data contract
 ```
 
-**Notes:**
+**Correct (the action parses the input again and returns field errors):**
 
-- The function `action` receives validated values and runs alongside (not instead of) RHF's validation pipeline; URL-string `action` remains supported for native form posts.
-- Pair with `useFormState`'s `isSubmitting`/`isSubmitSuccessful` for pending UI. The action's return value is not part of that state; capture it from the submit promise or store it yourself.
-- v8 note: RHF v8 is in beta (breaking: `Controller`/custom register passes the input ref instead of a partial object) — stay on the 7.8x line for production until v8 is stable.
+```tsx
+// actions.ts
+'use server'
+
+import { z } from 'zod'
+
+const SignupInput = z.object({ email: z.email('Enter a valid email') })
+
+export type SignupState = { fieldErrors: { email?: string } }
+
+export async function signUp(_previous: SignupState, input: unknown): Promise<SignupState> {
+  // Anyone can call a Server Action with any payload
+  const result = SignupInput.safeParse(input)
+  if (!result.success) return { fieldErrors: { email: result.error.issues[0]?.message } }
+  if (await isEmailTaken(result.data.email)) return { fieldErrors: { email: 'This email is in use' } }
+
+  await createUser(result.data)
+  return { fieldErrors: {} }
+}
+```
+
+**Correct (client validation first, then the action):**
+
+```tsx
+// signup-form.tsx
+'use client'
+
+function SignupForm() {
+  const [state, submitAction, isPending] = useActionState<SignupState, unknown>(signUp, {
+    fieldErrors: {},
+  })
+
+  // The errors option needs a stable object: a new one on each render updates the form each time
+  const errors = useMemo<FieldErrors<SignupValues>>(
+    () => (state.fieldErrors.email ? { email: { type: 'server', message: state.fieldErrors.email } } : {}),
+    [state]
+  )
+  const form = useForm<SignupValues>({ defaultValues: { email: '' }, errors })
+  const emailError = form.formState.errors.email
+
+  return (
+    <form onSubmit={form.handleSubmit((values) => startTransition(() => submitAction(values)))}>
+      <input {...form.register('email', { required: 'Email is required' })} />
+      {emailError && <p role="alert">{emailError.message}</p>}
+      <button disabled={isPending}>Sign up</button>
+    </form>
+  )
+}
+```
+
+**Correct (read the result where you submit):**
+
+```tsx
+const form = useForm<SignupValues>({ defaultValues: { email: '' } })
+
+const save = async () => {
+  // The promise has the result of onValid, or undefined when the form is invalid
+  const user = await form.handleSubmit((values) => createUser(values))()
+  if (user) router.push(`/users/${user.id}`)
+}
+```
+
+An error that `onValid` throws rejects this promise: catch it, and show it with `setError('root.server', { message })`.
+
+Reference: [Server Actions](https://react-hook-form.com/advanced-usage/server-actions) · [handleSubmit](https://react-hook-form.com/docs/useform/handlesubmit)

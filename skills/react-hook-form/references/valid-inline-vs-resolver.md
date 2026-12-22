@@ -1,19 +1,21 @@
 ---
 title: Prefer Resolver Over Inline Validation for Complex Rules
-impact: HIGH
-impactDescription: centralizes validation logic and enables type inference
+impact: MEDIUM-HIGH
+impactDescription: one schema for the rules, the types and the server
 tags: valid, resolver, inline-validation, schema
 ---
 
 ## Prefer Resolver Over Inline Validation for Complex Rules
 
-Inline validation rules in `register()` are convenient for simple cases, but resolvers (Zod, Yup) provide better type safety, centralized logic, and cross-field validation capabilities.
+Inline rules in `register()` are good for a few independent fields. When rules depend on each other, or when the server validates the same data, use one schema with a resolver. Do not mix the two: with a `resolver`, the rules in `register()` do not run.
 
-**Incorrect (complex inline validation scattered across inputs):**
+**Incorrect (rules spread over the inputs, and watch re-renders the form to feed one of them):**
 
-```typescript
+```tsx
 function CheckoutForm() {
-  const { register, handleSubmit, watch } = useForm()
+  const { register, handleSubmit, watch } = useForm({
+    defaultValues: { email: '', billingAddressSame: true, billingStreet: '' },
+  })
   const billingAddressSame = watch('billingAddressSame')
 
   return (
@@ -24,7 +26,7 @@ function CheckoutForm() {
       })} />
       <input {...register('billingAddressSame')} type="checkbox" />
       <input {...register('billingStreet', {
-        required: !billingAddressSame && 'Street required',  // Cross-field logic inline
+        required: !billingAddressSame && 'Street required',
       })} />
     </form>
   )
@@ -33,7 +35,7 @@ function CheckoutForm() {
 
 **Correct (resolver centralizes all validation):**
 
-```typescript
+```tsx
 const checkoutSchema = z.object({
   email: z.email('Invalid email'),
   billingAddressSame: z.boolean(),
@@ -43,11 +45,12 @@ const checkoutSchema = z.object({
   { error: 'Street required', path: ['billingStreet'] }
 )
 
-type CheckoutFormData = z.infer<typeof checkoutSchema>
+type CheckoutFormValues = z.infer<typeof checkoutSchema>
 
 function CheckoutForm() {
-  const { register, handleSubmit } = useForm<CheckoutFormData>({
+  const { register, handleSubmit } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
+    defaultValues: { email: '', billingAddressSame: true, billingStreet: '' },
   })
 
   return (

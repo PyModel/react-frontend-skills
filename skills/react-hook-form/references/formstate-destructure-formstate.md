@@ -1,48 +1,48 @@
 ---
-title: Destructure formState Properties Before Render
+title: Read formState Properties Before Any Condition
 impact: MEDIUM
-impactDescription: enables Proxy subscription optimization
+impactDescription: prevents UI that misses a form state change
 tags: formstate, formState, destructure, proxy, subscription
 ---
 
-## Destructure formState Properties Before Render
+## Read formState Properties Before Any Condition
 
-formState is wrapped in a Proxy that tracks which properties you access. Destructure the specific properties you need before render to enable the subscription optimization. Assigning the entire object disables it.
+`formState` is a Proxy: a component subscribes to a property when it reads that property during render. A read behind `||`, `&&` or an early return does not happen on every render, so the component is not subscribed when the value changes. Destructure the properties at the top of the component.
 
-**Incorrect (entire object assignment disables Proxy):**
+**Incorrect (isValid is not read while isDirty is false: the button stays disabled after the first valid input):**
 
-```typescript
-function SubmitButton() {
-  const { handleSubmit, formState } = useForm()
+```tsx
+function NameForm() {
+  const { register, handleSubmit, formState } = useForm({ defaultValues: { name: '' }, mode: 'onChange' })
 
   return (
-    <button
-      disabled={!formState.isValid}  // Proxy optimization disabled
-      onClick={handleSubmit(onSubmit)}
-    >
-      {formState.isSubmitting ? 'Saving...' : 'Save'}
-    </button>
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input {...register('name', { required: true })} />
+      <button disabled={!formState.isDirty || !formState.isValid}>Save</button>
+    </form>
   )
 }
 ```
 
-**Correct (destructure enables selective subscription):**
+**Correct (both properties are read on every render):**
 
-```typescript
-function SubmitButton() {
-  const { handleSubmit, formState: { isValid, isSubmitting } } = useForm()
+```tsx
+function NameForm() {
+  const {
+    register,
+    handleSubmit,
+    formState: { isDirty, isValid },
+  } = useForm({ defaultValues: { name: '' }, mode: 'onChange' })
 
   return (
-    <button
-      disabled={!isValid}  // Only subscribes to isValid changes
-      onClick={handleSubmit(onSubmit)}
-    >
-      {isSubmitting ? 'Saving...' : 'Save'}
-    </button>
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input {...register('name', { required: true })} />
+      <button disabled={!isDirty || !isValid}>Save</button>
+    </form>
   )
 }
 ```
 
-**Note:** This also applies to useFormState hook - always destructure the properties you need.
+The same applies to the result of `useFormState`. Do not destructure properties that you do not use: each one adds re-renders.
 
-Reference: [useFormState](https://react-hook-form.com/docs/useformstate)
+Reference: [formState](https://react-hook-form.com/docs/useform/formstate)

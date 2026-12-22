@@ -1,54 +1,43 @@
 ---
 title: Watch Specific Fields Instead of Entire Form
-impact: CRITICAL
-impactDescription: reduces re-renders from N fields to 1 field change
-tags: sub, watch, specific-fields, re-renders
+impact: HIGH
+impactDescription: re-renders for the fields you use instead of for every field
+tags: sub, useWatch, compute, specific-fields, re-renders
 ---
 
 ## Watch Specific Fields Instead of Entire Form
 
-Calling `watch()` without arguments subscribes to ALL form fields, causing re-renders on any field change. Always specify the field names you need.
+`watch()` and `useWatch({ control })` without a `name` subscribe to every field. Name the fields that you need, or derive the result with `compute`: the component then re-renders only when the result changes.
 
-**Incorrect (watches all fields, re-renders on any change):**
+**Incorrect (typing the customer name re-renders the total):**
 
-```typescript
-function OrderForm() {
-  const { register, watch, handleSubmit } = useForm()
-  const formValues = watch()  // Re-renders when ANY field changes
-
-  const total = calculateTotal(formValues.quantity, formValues.price)
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('customerName')} />  {/* Changes here trigger total recalc */}
-      <input {...register('email')} />  {/* Changes here trigger total recalc */}
-      <input {...register('quantity', { valueAsNumber: true })} />
-      <input {...register('price', { valueAsNumber: true })} />
-      <div>Total: ${total}</div>
-    </form>
-  )
+```tsx
+function OrderTotal({ control }: { control: Control<OrderValues> }) {
+  const values = useWatch({ control })
+  return <p>Total: {(values.quantity ?? 0) * (values.price ?? 0)}</p>
 }
 ```
 
-**Correct (watches only needed fields):**
+**Correct (only the named fields):**
 
-```typescript
-function OrderForm() {
-  const { register, watch, handleSubmit } = useForm()
-  const [quantity, price] = watch(['quantity', 'price'])  // Only re-renders when these change
-
-  const total = calculateTotal(quantity, price)
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('customerName')} />  {/* No re-render on change */}
-      <input {...register('email')} />  {/* No re-render on change */}
-      <input {...register('quantity', { valueAsNumber: true })} />
-      <input {...register('price', { valueAsNumber: true })} />
-      <div>Total: ${total}</div>
-    </form>
-  )
+```tsx
+function OrderTotal({ control }: { control: Control<OrderValues> }) {
+  const [quantity, price] = useWatch({ control, name: ['quantity', 'price'] })
+  return <p>Total: {quantity * price}</p>
 }
 ```
 
-Reference: [useForm - watch](https://react-hook-form.com/docs/useform/watch)
+**Correct (only when the result changes, for example with a field array):**
+
+```tsx
+function CartTotal({ control }: { control: Control<CartValues> }) {
+  const total = useWatch({
+    control,
+    name: 'items',
+    compute: (items) => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+  })
+  return <p>Total: {total}</p>
+}
+```
+
+Reference: [useWatch](https://react-hook-form.com/docs/usewatch)
