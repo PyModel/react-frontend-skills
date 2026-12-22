@@ -1,69 +1,41 @@
 ---
 title: Keep Test Setup Minimal
-impact: HIGH
-impactDescription: 2-5× faster test execution and comprehension
+impact: MEDIUM
+impactDescription: a long setup hides the one value that the test is about
 tags: data, setup, minimal, focused
 ---
 
 ## Keep Test Setup Minimal
 
-Include only the data necessary for the specific test. Excessive setup obscures the test's purpose and slows execution.
+Set up only what changes the result. If a function needs a large object but reads one field, the test shows a design problem: let the function take that field.
 
-**Incorrect (excessive setup):**
+**Incorrect (a cart, a customer and an address to test an email address):**
 
 ```typescript
-test('validates email format', () => {
-  // Full user object when only email matters
-  const user = {
-    id: '123',
-    firstName: 'John',
-    lastName: 'Doe',
-    email: 'invalid-email',
-    dateOfBirth: new Date('1990-01-01'),
-    address: {
-      street: '123 Main St',
-      city: 'Springfield',
-      state: 'IL',
-      zipCode: '12345'
-    },
-    preferences: {
-      newsletter: true,
-      notifications: { email: true, sms: false }
-    },
-    createdAt: new Date(),
-    updatedAt: new Date()
-  }
+import { expect, it } from 'vitest'
 
-  const errors = validateUser(user)
-
-  expect(errors).toContain('Invalid email format')
+it('rejects an email without a domain', () => {
+  const cart = createCart(['book', 'pen'])
+  const errors = validateCheckout({
+    cart,
+    customer: { name: 'John Doe', email: 'john@' },
+    address: { street: '123 Main St', city: 'Springfield', zip: '12345' },
+  })
+  expect(errors).toEqual(['missing domain'])
 })
 ```
 
-**Correct (minimal setup):**
+**Correct (the smallest unit that has the behavior):**
 
 ```typescript
-test('validates email format', () => {
-  // Only email is relevant to this test
-  const user = createUser({ email: 'invalid-email' })
+import { expect, it } from 'vitest'
 
-  const errors = validateUser(user)
-
-  expect(errors).toContain('Invalid email format')
-})
-
-// Or even simpler if testing just the email validator
-test('rejects email without @ symbol', () => {
-  const result = isValidEmail('invalidemail')
-
-  expect(result).toBe(false)
+it('rejects an email without a domain', () => {
+  expect(validateEmail('john@')).toEqual({ valid: false, reason: 'missing domain' })
 })
 ```
 
-**Guidelines:**
-- If a property isn't in the test name, question whether it's needed
-- Let factories provide default values for irrelevant properties
-- Prefer testing smaller units that need less setup
-- Complex setup often indicates design issues in production code
+- Remove a line of the setup and run the test. If it stays green, the line was not necessary.
+- When the large object is necessary, use a factory (see [data-use-factories](data-use-factories.md)).
 
-Reference: [Rails Testing Antipatterns - Semaphore](https://semaphore.io/blog/2014/01/14/rails-testing-antipatterns-fixtures-and-factories.html)
+Reference: [Software Engineering at Google: complete and concise tests](https://abseil.io/resources/swe-book/html/ch12.html)

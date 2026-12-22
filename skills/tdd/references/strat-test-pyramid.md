@@ -1,58 +1,38 @@
 ---
 title: Follow the Test Pyramid
 impact: LOW
-impactDescription: reduces test infrastructure cost by 10-100×
+impactDescription: a failure in a small test points to the cause, and a failure in a large one starts a search
 tags: strat, pyramid, distribution, balance
 ---
 
 ## Follow the Test Pyramid
 
-Distribute tests according to the pyramid: many unit tests at the base, fewer integration tests in the middle, and minimal E2E tests at the top.
+Write each test at the lowest level that can show the behavior. The higher the level, the fewer tests you need, and the slower and less stable each one is.
 
-**Incorrect (inverted pyramid):**
-
-```text
-           ┌─────────────────────────────┐
-           │      E2E Tests (500)        │  ← Slow, expensive, flaky
-           ├─────────────────────────────┤
-           │   Integration Tests (100)   │
-           ├─────────────────────────────┤
-           │    Unit Tests (50)          │  ← Fast, cheap, stable
-           └─────────────────────────────┘
-
-Test run time: 45 minutes
-Maintenance cost: HIGH
-Flakiness: FREQUENT
-Infrastructure cost: $10,000/month
-```
-
-**Correct (proper pyramid):**
+**Incorrect (each validation rule is checked in the browser):**
 
 ```text
-                    ┌───────────┐
-                    │ E2E (20)  │  ← Critical user journeys only
-                ┌───┴───────────┴───┐
-                │ Integration (100)  │  ← Component boundaries
-            ┌───┴───────────────────┴───┐
-            │     Unit Tests (500)       │  ← Business logic
-            └───────────────────────────┘
-
-Test run time: 5 minutes
-Maintenance cost: LOW
-Flakiness: RARE
-Infrastructure cost: $100/month
+e2e/          signup.spec.ts: empty email, invalid email, short password, wrong password, ...
+integration/  (none)
+unit/         (none)
 ```
 
-**Distribution guidelines:**
-| Layer | Count | Scope | Speed |
-|-------|-------|-------|-------|
-| Unit | 70-80% | Single function/class | <100ms |
-| Integration | 15-25% | Multiple components | <5s |
-| E2E | 5-10% | Full user journey | <30s |
+**Correct (each level checks what only it can check):**
 
-**What to test at each level:**
-- **Unit**: Business logic, calculations, transformations
-- **Integration**: API contracts, database queries, service interactions
-- **E2E**: Critical user paths, smoke tests, happy paths
+```text
+unit/         validateSignup.test.ts: every validation rule
+integration/  SignupForm.test.tsx: shows the errors, sends the request once
+e2e/          signup.spec.ts: a new user can sign up and log in
+```
 
-Reference: [The Practical Test Pyramid - Martin Fowler](https://martinfowler.com/articles/practical-test-pyramid.html)
+| Question | Level |
+|----------|-------|
+| Is the calculation or rule correct? | Unit |
+| Do the component, its state and its requests work together? | Integration, with Testing Library and MSW |
+| Do the browser, server and database work together? | End-to-end, with Playwright |
+
+- When a high-level test finds a bug, reproduce it at a lower level first.
+- Delete a high-level test that repeats what lower levels already prove.
+- There is no correct ratio. A frontend with little logic has more integration than unit tests.
+
+Reference: [The Practical Test Pyramid, Ham Vocke](https://martinfowler.com/articles/practical-test-pyramid.html)

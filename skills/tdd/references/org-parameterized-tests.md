@@ -1,79 +1,50 @@
 ---
 title: Use Parameterized Tests for Variations
 impact: MEDIUM
-impactDescription: reduces test code by 50-70%
+impactDescription: a new case is one line, and each case is reported as its own test
 tags: org, parameterized, data-driven, test-each
 ---
 
 ## Use Parameterized Tests for Variations
 
-When testing the same behavior with different inputs, use parameterized tests instead of duplicating test code.
+When tests differ only in input and expected value, put the values in a table with `it.each`.
 
-**Incorrect (duplicated tests):**
-
-```typescript
-test('validates email: missing @', () => {
-  expect(isValidEmail('userexample.com')).toBe(false)
-})
-
-test('validates email: missing domain', () => {
-  expect(isValidEmail('user@')).toBe(false)
-})
-
-test('validates email: missing local part', () => {
-  expect(isValidEmail('@example.com')).toBe(false)
-})
-
-test('validates email: valid simple', () => {
-  expect(isValidEmail('user@example.com')).toBe(true)
-})
-
-test('validates email: valid with dots', () => {
-  expect(isValidEmail('user.name@example.com')).toBe(true)
-})
-// 5 tests with identical structure
-```
-
-**Correct (parameterized tests):**
+**Incorrect (the same test three times):**
 
 ```typescript
-describe('isValidEmail', () => {
-  it.each([
-    ['user@example.com', true, 'simple valid email'],
-    ['user.name@example.com', true, 'email with dots'],
-    ['user+tag@example.com', true, 'email with plus tag'],
-    ['userexample.com', false, 'missing @ symbol'],
-    ['user@', false, 'missing domain'],
-    ['@example.com', false, 'missing local part'],
-    ['user@@example.com', false, 'double @ symbol'],
-    ['user@.com', false, 'domain starts with dot'],
-  ])('returns %s for %s (%s)', (email, expected, _description) => {
-    expect(isValidEmail(email)).toBe(expected)
-  })
-})
+import { expect, it } from 'vitest'
 
-// Alternative with table syntax
-describe('calculateShipping', () => {
-  it.each`
-    weight | distance | expected | description
-    ${1}   | ${10}    | ${5.00}  | ${'light, short distance'}
-    ${1}   | ${100}   | ${10.00} | ${'light, long distance'}
-    ${10}  | ${10}    | ${15.00} | ${'heavy, short distance'}
-    ${10}  | ${100}   | ${25.00} | ${'heavy, long distance'}
-  `('costs $expected for $description', ({ weight, distance, expected }) => {
-    expect(calculateShipping(weight, distance)).toBe(expected)
-  })
+it('rejects a missing @', () => {
+  expect(validateEmail('user.example.com').valid).toBe(false)
+})
+it('rejects a missing domain', () => {
+  expect(validateEmail('user@').valid).toBe(false)
+})
+it('rejects a missing name', () => {
+  expect(validateEmail('@example.com').valid).toBe(false)
 })
 ```
 
-**When to parameterize:**
-- Same function with different inputs
-- Boundary value testing
-- Validation rules with multiple cases
-- Format conversions
+**Correct (one row per case, with the reason in the title):**
 
-**When NOT to parameterize:**
-- Different setup or behavior per case
-- When it obscures what's being tested
+```typescript
+import { expect, it } from 'vitest'
 
-Reference: [Jest test.each](https://jestjs.io/docs/api#testeachtablename-fn-timeout)
+it.each([
+  { email: 'user.example.com', reason: 'missing @' },
+  { email: 'user@', reason: 'missing domain' },
+  { email: '@example.com', reason: 'missing name' },
+])('rejects $email: $reason', ({ email, reason }) => {
+  expect(validateEmail(email)).toEqual({ valid: false, reason })
+})
+
+it.each(['user@example.com', 'first.last+tag@example.com'])('accepts %s', (email) => {
+  expect(validateEmail(email)).toEqual({ valid: true })
+})
+```
+
+- Use a second table for another behavior. A column such as `shouldThrow` brings a condition into the test.
+- During TDD, add one row, see it fail, then write the code for it.
+- `it.for` also passes the test context, which concurrent tests need for `expect`.
+
+Reference: [Vitest test.each](https://vitest.dev/api/test#test-each)

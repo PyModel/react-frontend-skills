@@ -1,86 +1,57 @@
 ---
 title: Create Custom Matchers for Domain Assertions
-impact: MEDIUM
-impactDescription: reduces assertion code by 60-80%
-tags: assert, custom-matchers, domain, dsl
+impact: LOW
+impactDescription: one matcher replaces a repeated group of assertions, with a message in domain terms
+tags: assert, custom-matchers, expect-extend, domain
 ---
 
 ## Create Custom Matchers for Domain Assertions
 
-For frequently-tested domain concepts, create custom matchers that express intent clearly and provide helpful failure messages.
+When several tests repeat the same group of checks for a domain rule, give the rule a name with `expect.extend`.
 
-**Incorrect (repeated complex assertions):**
+**Incorrect (the rule "balanced" is spelled out in every test):**
 
 ```typescript
-test('creates valid order', () => {
-  const order = createOrder(orderData)
+import { expect, it } from 'vitest'
 
-  // Repeated validation logic in every test
-  expect(order.id).toMatch(/^ORD-\d{8}$/)
-  expect(order.status).toBe('pending')
-  expect(order.items.length).toBeGreaterThan(0)
-  expect(order.total).toBeGreaterThan(0)
-  expect(order.createdAt).toBeInstanceOf(Date)
-})
-
-test('checkout produces valid order', () => {
-  const order = await checkout(cart)
-
-  // Same checks duplicated
-  expect(order.id).toMatch(/^ORD-\d{8}$/)
-  expect(order.status).toBe('pending')
-  expect(order.items.length).toBeGreaterThan(0)
-  expect(order.total).toBeGreaterThan(0)
-  expect(order.createdAt).toBeInstanceOf(Date)
+it('books a payment', () => {
+  const entry = bookPayment(100)
+  const debit = entry.lines.reduce((sum, line) => sum + line.debit, 0)
+  const credit = entry.lines.reduce((sum, line) => sum + line.credit, 0)
+  expect(debit).toBe(credit)
 })
 ```
 
-**Correct (custom domain matcher):**
+**Correct (a typed matcher; `expect.extend` belongs in the setup file):**
 
 ```typescript
-// test-utils/matchers.ts
-expect.extend({
-  toBeValidOrder(received: unknown) {
-    const order = received as Order
-    const errors: string[] = []
+import { expect, it } from 'vitest'
 
-    if (!order.id?.match(/^ORD-\d{8}$/)) {
-      errors.push(`Invalid order ID: ${order.id}`)
-    }
-    if (order.status !== 'pending') {
-      errors.push(`Expected status 'pending', got '${order.status}'`)
-    }
-    if (!order.items?.length) {
-      errors.push('Order has no items')
-    }
-    if (!order.total || order.total <= 0) {
-      errors.push(`Invalid total: ${order.total}`)
-    }
-
-    return {
-      pass: errors.length === 0,
-      message: () => errors.join('\n')
-    }
+declare module 'vitest' {
+  interface Matchers<R, T> {
+    toBeBalanced: () => R
   }
+}
+
+expect.extend({
+  toBeBalanced(received: Entry) {
+    const debit = received.lines.reduce((sum, line) => sum + line.debit, 0)
+    const credit = received.lines.reduce((sum, line) => sum + line.credit, 0)
+    return {
+      pass: debit === credit,
+      message: () => `expected entry${this.isNot ? ' not' : ''} to be balanced`,
+      actual: debit,
+      expected: credit,
+    }
+  },
 })
 
-// Clean, expressive tests
-test('creates valid order', () => {
-  const order = createOrder(orderData)
-  expect(order).toBeValidOrder()
-})
-
-test('checkout produces valid order', () => {
-  const order = await checkout(cart)
-  expect(order).toBeValidOrder()
+it('books a payment', () => {
+  expect(bookPayment(100)).toBeBalanced()
 })
 ```
 
-**Good candidates for custom matchers:**
-- Domain object validation
-- Date/time comparisons
-- Complex object structure checks
-- API response validation
-- State machine transitions
+- Do not invert `pass` for `.not`. Vitest does that.
+- Test the matcher itself with one entry that passes and one that fails.
 
-Reference: [Jest Custom Matchers](https://jestjs.io/docs/expect#expectextendmatchers)
+Reference: [Vitest: extending matchers](https://vitest.dev/guide/extending-matchers)

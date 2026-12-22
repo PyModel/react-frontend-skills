@@ -1,63 +1,44 @@
 ---
 title: Write the Test Before the Implementation
 impact: CRITICAL
-impactDescription: prevents 40-90% of defects
+impactDescription: a test written after the code tends to confirm what the code does, including its bugs
 tags: cycle, red-phase, test-first, tdd-fundamentals
 ---
 
 ## Write the Test Before the Implementation
 
-Writing the test first forces you to think about the API design and expected behavior before writing production code. This leads to better interfaces and catches design issues early.
+The first test is the first caller of your code. It fixes the name, the arguments and the result before an implementation exists. Take the expected value from the requirement, never from the output of the code.
 
-**Incorrect (implementation first, test as afterthought):**
+**Incorrect (the expected value was copied from the output, so the typo 0.02 is now "tested"):**
 
 ```typescript
-// 1. Write implementation first
-function calculateDiscount(price: number, customerType: string): number {
-  if (customerType === 'premium') {
-    return price * 0.2
-  }
-  if (customerType === 'regular') {
-    return price * 0.1
-  }
-  return 0
+import { expect, it } from 'vitest'
+
+function calculateDiscount(price: number, tier: string): number {
+  return tier === 'premium' ? price * 0.02 : price * 0.1
 }
 
-// 2. Write test after (often skipped or superficial)
-test('calculateDiscount works', () => {
+it('calculates the discount', () => {
+  expect(calculateDiscount(100, 'premium')).toBe(2)
+})
+```
+
+**Correct (one failing test, then the code for it):**
+
+```typescript
+import { expect, it } from 'vitest'
+
+// 1. Requirement: premium customers get 20% off
+it('gives premium customers 20% off', () => {
   expect(calculateDiscount(100, 'premium')).toBe(20)
 })
-// Edge cases forgotten, API already locked in
-```
 
-**Correct (test first, implementation follows):**
-
-```typescript
-// 1. Write failing test first (RED)
-describe('calculateDiscount', () => {
-  it('applies 20% discount for premium customers', () => {
-    expect(calculateDiscount(100, 'premium')).toBe(20)
-  })
-
-  it('applies 10% discount for regular customers', () => {
-    expect(calculateDiscount(100, 'regular')).toBe(10)
-  })
-
-  it('returns zero discount for unknown customer types', () => {
-    expect(calculateDiscount(100, 'unknown')).toBe(0)
-  })
-})
-
-// 2. Write minimal implementation to pass (GREEN)
-function calculateDiscount(price: number, customerType: string): number {
-  const discounts: Record<string, number> = { premium: 0.2, regular: 0.1 }
-  return price * (discounts[customerType] ?? 0)
+// 2. Just enough code. The next test, for regular customers, adds the condition
+function calculateDiscount(price: number, tier: 'premium' | 'regular'): number {
+  return price * 0.2
 }
 ```
 
-**Benefits:**
-- Forces consideration of edge cases before implementation
-- Results in more testable, better-designed APIs
-- Ensures tests actually verify behavior, not just exercise code
+Write one test at a time. Tests written in bulk have to change together when the first one shows that the interface is wrong.
 
-Reference: [Test Driven Development by Kent Beck](https://www.amazon.com/Test-Driven-Development-Kent-Beck/dp/0321146530)
+Reference: [Canon TDD, Kent Beck](https://newsletter.kentbeck.com/p/canon-tdd)

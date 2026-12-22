@@ -1,70 +1,45 @@
 ---
 title: Set Meaningful Coverage Targets
 impact: LOW
-impactDescription: 2-3× better ROI on testing effort
-tags: strat, coverage, metrics, targets
+impactDescription: coverage finds code that no test runs, and says nothing about the assertions
+tags: strat, coverage, thresholds, metrics
 ---
 
 ## Set Meaningful Coverage Targets
 
-Aim for high coverage on critical paths, not 100% everywhere. Coverage is a guide, not a goal - focus on meaningful tests over hitting numbers.
+Read the coverage report to find untested code, and ask whether that worries you. As a goal, a number leads to tests without value. If you want a gate, protect the modules where a bug is expensive.
 
-**Incorrect (coverage as goal):**
-
-```typescript
-// Chasing 100% coverage
-test('getter returns value', () => {
-  const user = new User({ name: 'Alice' })
-  expect(user.getName()).toBe('Alice')  // Tests trivial getter
-})
-
-test('setter sets value', () => {
-  const user = new User({ name: 'Alice' })
-  user.setName('Bob')
-  expect(user.getName()).toBe('Bob')  // Tests trivial setter
-})
-
-test('toString returns string', () => {
-  const user = new User({ name: 'Alice' })
-  expect(typeof user.toString()).toBe('string')  // Meaningless test
-})
-
-// Result: 100% coverage, but critical business logic untested
-// Tests don't prevent bugs, just satisfy metric
-```
-
-**Correct (strategic coverage):**
+**Incorrect (a global 100% rewards tests of getters):**
 
 ```typescript
-// High coverage on critical business logic
-describe('PaymentProcessor', () => {
-  it('calculates tax correctly for each region', () => { /* ... */ })
-  it('applies discounts in correct order', () => { /* ... */ })
-  it('handles currency conversion', () => { /* ... */ })
-  it('prevents double-charging', () => { /* ... */ })
-  it('validates card details', () => { /* ... */ })
-})
-// 95% coverage on critical module
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
 
-// Lower coverage acceptable on utilities
-describe('StringUtils', () => {
-  it('capitalizes first letter', () => { /* ... */ })
-  // Don't test every edge case of simple utility
+export default defineConfig({
+  test: { coverage: { thresholds: { 100: true } } },
 })
-// 60% coverage acceptable on simple utilities
 ```
 
-**Coverage strategy:**
-| Module Type | Target | Rationale |
-|-------------|--------|-----------|
-| Business logic | 90%+ | Critical, complex |
-| API handlers | 80%+ | User-facing |
-| Utilities | 60%+ | Simple, stable |
-| Generated code | 0% | Tested elsewhere |
+**Correct (strict where it matters, and every source file is in the report):**
 
-**Better metrics:**
-- Mutation score (test effectiveness)
-- Bug escape rate (tests vs. production bugs)
-- Mean time to detect (how quickly tests catch bugs)
+```typescript
+// vitest.config.ts
+import { defineConfig } from 'vitest/config'
 
-Reference: [Code Coverage Best Practices - Google Testing Blog](https://testing.googleblog.com/2020/08/code-coverage-best-practices.html)
+export default defineConfig({
+  test: {
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      thresholds: {
+        'src/billing/**': { branches: 90, perFile: true },
+      },
+    },
+  },
+})
+```
+
+- Without `coverage.include`, a file that no test imports is not in the report.
+- Branch coverage shows a missing `else`. Line coverage does not.
+- To check whether the assertions notice bugs, see [strat-mutation-testing](strat-mutation-testing.md).
+
+Reference: [Test Coverage, Martin Fowler](https://martinfowler.com/bliki/TestCoverage.html), [Vitest coverage](https://vitest.dev/config/coverage)

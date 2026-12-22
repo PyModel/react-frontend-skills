@@ -1,98 +1,44 @@
 ---
 title: Extract Reusable Test Utilities
 impact: MEDIUM
-impactDescription: reduces duplication by 40-60%
-tags: org, utilities, helpers, reusability
+impactDescription: a change of a provider or a login is made in one helper
+tags: org, utilities, helpers, render, reusability
 ---
 
 ## Extract Reusable Test Utilities
 
-Create shared test utilities for common operations. Keep them in a dedicated location so all tests can use consistent patterns.
+Move steps that say nothing about the behavior into a helper: providers, login, creating a client. Keep the action and the assertions in the test. In tests, a little repetition is better than a helper that hides what happens.
 
-**Incorrect (duplicated test code):**
+**Incorrect (the helper does everything, and the test says nothing):**
 
 ```typescript
-// user.test.ts
-test('creates user', async () => {
-  const response = await request(app)
-    .post('/api/users')
-    .set('Authorization', `Bearer ${await getTestToken()}`)
-    .set('Content-Type', 'application/json')
-    .send({ email: 'test@example.com', name: 'Test' })
+import { it } from 'vitest'
 
-  expect(response.status).toBe(201)
-})
-
-// order.test.ts
-test('creates order', async () => {
-  // Same boilerplate repeated
-  const response = await request(app)
-    .post('/api/orders')
-    .set('Authorization', `Bearer ${await getTestToken()}`)
-    .set('Content-Type', 'application/json')
-    .send({ items: [{ productId: '123', quantity: 1 }] })
-
-  expect(response.status).toBe(201)
+it('shows the profile', async () => {
+  await renderAndCheckProfile('Alice', true, false)
 })
 ```
 
-**Correct (extracted utilities):**
+**Correct (the helper hides only the wiring):**
 
 ```typescript
-// test-utils/api.ts
-export function createApiClient(token?: string) {
-  const client = {
-    async post<T>(path: string, body: unknown): Promise<ApiResponse<T>> {
-      const req = request(app)
-        .post(path)
-        .set('Content-Type', 'application/json')
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { expect, it } from 'vitest'
 
-      if (token) {
-        req.set('Authorization', `Bearer ${token}`)
-      }
-
-      return req.send(body)
-    },
-    // get, put, delete...
-  }
-  return client
+function renderWithClient(ui: ReactElement) {
+  // A new client for each test, so no cached data stays
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
 
-export async function authenticatedClient() {
-  const token = await getTestToken()
-  return createApiClient(token)
-}
-
-// user.test.ts
-test('creates user', async () => {
-  const api = await authenticatedClient()
-
-  const response = await api.post('/api/users', {
-    email: 'test@example.com',
-    name: 'Test'
-  })
-
-  expect(response.status).toBe(201)
-})
-
-// order.test.ts
-test('creates order', async () => {
-  const api = await authenticatedClient()
-
-  const response = await api.post('/api/orders', {
-    items: [{ productId: '123', quantity: 1 }]
-  })
-
-  expect(response.status).toBe(201)
+it('shows the name of the user', async () => {
+  renderWithClient(<UserProfile id="1" />)
+  expect(await screen.findByRole('heading', { name: 'Alice' })).toBeInTheDocument()
 })
 ```
 
-**Common test utilities:**
-- API client wrappers
-- Authentication helpers
-- Database seeding functions
-- Factory functions
-- Custom matchers
-- Wait/polling utilities
+A helper with boolean parameters is a sign that it does too much. Test a helper that has logic of its own.
 
-Reference: [Jest Manual - Setup Files](https://jestjs.io/docs/configuration#setupfilesafterenv-array)
+Reference: [Software Engineering at Google: DAMP, not DRY](https://abseil.io/resources/swe-book/html/ch12.html), [Testing Library: custom render](https://testing-library.com/docs/react-testing-library/setup#custom-render)

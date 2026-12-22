@@ -1,91 +1,46 @@
 ---
 title: Use Dependency Injection for Testability
-impact: HIGH
-impactDescription: enables isolation without hacks
+impact: MEDIUM
+impactDescription: a dependency that arrives as a parameter can be replaced without module mocks
 tags: isolate, dependency-injection, design, testability
 ---
 
 ## Use Dependency Injection for Testability
 
-Design code to receive dependencies through constructor or method parameters rather than creating them internally. This enables easy substitution of test doubles.
+Pass a function what it needs from outside. A test written first shows this need early: a dependency that you cannot pass in is hard to replace. A parameter object is enough, no container is necessary.
 
-**Incorrect (hard-coded dependencies):**
+**Incorrect (the test can reach the mail server only through `vi.mock`):**
 
 ```typescript
-class OrderService {
-  async createOrder(items: Item[]): Promise<Order> {
-    // Hard-coded dependency - impossible to test without real database
-    const db = new DatabaseConnection()
-    const order = await db.insert('orders', { items })
+import { SmtpClient } from './smtp'
 
-    // Hard-coded dependency - actually sends emails during tests
-    const emailer = new EmailService()
-    await emailer.send(order.userEmail, 'Order confirmed')
+export async function placeOrder(items: string[]): Promise<{ id: string }> {
+  const order = { id: crypto.randomUUID(), items }
+  await new SmtpClient().send(`Order ${order.id} confirmed`)
+  return order
+}
+```
 
-    return order
-  }
+**Correct (the dependency is a parameter with a type):**
+
+```typescript
+import { expect, it, vi } from 'vitest'
+
+type Deps = { notify: (message: string) => Promise<void> }
+
+async function placeOrder(items: string[], { notify }: Deps): Promise<{ id: string }> {
+  const order = { id: crypto.randomUUID(), items }
+  await notify(`Order ${order.id} confirmed`)
+  return order
 }
 
-// Test requires real database and email service
-test('creates order', async () => {
-  const service = new OrderService()
-  const order = await service.createOrder([{ id: '1', price: 100 }])
-  expect(order).toBeDefined()
-  // Flaky, slow, sends real emails
+it('confirms the order', async () => {
+  const notify = vi.fn<Deps['notify']>().mockResolvedValue(undefined)
+  const order = await placeOrder(['book'], { notify })
+  expect(notify).toHaveBeenCalledWith(`Order ${order.id} confirmed`)
 })
 ```
 
-**Correct (dependencies injected):**
+Inject what leaves the process: network, email, clock, random values. Import pure helper functions directly. In React, a prop or a context does the same job.
 
-```typescript
-interface Database {
-  insert(table: string, data: unknown): Promise<{ id: string }>
-}
-
-interface Emailer {
-  send(to: string, subject: string): Promise<void>
-}
-
-class OrderService {
-  constructor(
-    private db: Database,
-    private emailer: Emailer
-  ) {}
-
-  async createOrder(items: Item[]): Promise<Order> {
-    const order = await this.db.insert('orders', { items })
-    await this.emailer.send(order.userEmail, 'Order confirmed')
-    return order
-  }
-}
-
-// Test with injected fakes
-test('creates order and sends confirmation', async () => {
-  const fakeDb: Database = {
-    insert: jest.fn().mockResolvedValue({
-      id: 'order-123',
-      userEmail: 'test@example.com'
-    })
-  }
-  const fakeEmailer: Emailer = {
-    send: jest.fn().mockResolvedValue(undefined)
-  }
-
-  const service = new OrderService(fakeDb, fakeEmailer)
-  const order = await service.createOrder([{ id: '1', price: 100 }])
-
-  expect(order.id).toBe('order-123')
-  expect(fakeEmailer.send).toHaveBeenCalledWith(
-    'test@example.com',
-    'Order confirmed'
-  )
-})
-```
-
-**Benefits:**
-- Tests run without real infrastructure
-- Easy to test error conditions
-- Clear dependencies in constructor
-- Production code receives real implementations
-
-Reference: [Dependency Injection - Tao of Testing](https://jasonpolites.github.io/tao-of-testing/ch3-1.1.html)
+Reference: [Software Engineering at Google: test doubles](https://abseil.io/resources/swe-book/html/ch13.html)

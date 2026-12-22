@@ -1,66 +1,51 @@
 ---
-title: One Logical Assertion Per Test
-impact: CRITICAL
-impactDescription: reduces failure diagnosis time to O(1)
+title: One Behavior Per Test
+impact: MEDIUM
+impactDescription: a test stops at its first failed assertion and hides the state of the behaviors after it
 tags: design, single-assertion, focused-tests, clarity
 ---
 
-## One Logical Assertion Per Test
+## One Behavior Per Test
 
-Each test should verify one logical concept. When a test fails, you should know exactly what's broken without reading the test body.
+Test one behavior, with as many `expect` calls as that behavior needs. The name of a failed test then says what broke.
 
-**Incorrect (multiple unrelated assertions):**
+**Incorrect (if create fails, nobody knows whether delete works):**
 
 ```typescript
-test('user service', async () => {
-  const user = await userService.create({ name: 'Alice', email: 'alice@test.com' })
+import { expect, it } from 'vitest'
 
-  expect(user.id).toBeDefined()
+it('user service', async () => {
+  const user = await userService.create({ name: 'Alice' })
   expect(user.name).toBe('Alice')
-  expect(user.email).toBe('alice@test.com')
-  expect(user.createdAt).toBeInstanceOf(Date)
-
-  const fetched = await userService.getById(user.id)
-  expect(fetched).toEqual(user)
+  expect(await userService.getById(user.id)).toEqual(user)
 
   await userService.delete(user.id)
   expect(await userService.getById(user.id)).toBeNull()
 })
-// If this fails, which operation broke?
 ```
 
-**Correct (one concept per test):**
+**Correct (one behavior each, several facts about one result):**
 
 ```typescript
-describe('UserService', () => {
-  describe('create', () => {
-    it('generates a unique id', async () => {
-      const user = await userService.create({ name: 'Alice', email: 'alice@test.com' })
-      expect(user.id).toBeDefined()
-    })
+import { expect, it } from 'vitest'
 
-    it('stores provided name and email', async () => {
-      const user = await userService.create({ name: 'Alice', email: 'alice@test.com' })
-      expect(user).toMatchObject({ name: 'Alice', email: 'alice@test.com' })
-    })
+it('creates a user with an id and a creation date', async () => {
+  const user = await userService.create({ name: 'Alice' })
+  expect(user).toEqual({ id: expect.any(String), name: 'Alice', createdAt: expect.any(Date) })
+})
 
-    it('sets createdAt to current time', async () => {
-      const before = new Date()
-      const user = await userService.create({ name: 'Alice', email: 'alice@test.com' })
-      expect(user.createdAt.getTime()).toBeGreaterThanOrEqual(before.getTime())
-    })
-  })
+it('finds a created user', async () => {
+  const user = await userService.create({ name: 'Alice' })
+  expect(await userService.getById(user.id)).toEqual(user)
+})
 
-  describe('getById', () => {
-    it('returns previously created user', async () => {
-      const created = await userService.create({ name: 'Alice', email: 'alice@test.com' })
-      const fetched = await userService.getById(created.id)
-      expect(fetched).toEqual(created)
-    })
-  })
+it('does not find a deleted user', async () => {
+  const user = await userService.create({ name: 'Alice' })
+  await userService.delete(user.id)
+  expect(await userService.getById(user.id)).toBeNull()
 })
 ```
 
-**Note:** Multiple `expect` statements are fine when they verify the same logical assertion (e.g., checking multiple properties of a single return value).
+An "and" between two actions in the test name is a sign to split it.
 
-Reference: [Unit Testing Best Practices - Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
+Reference: [Vitest: one behavior per test](https://vitest.dev/guide/learn/testing-in-practice#one-behavior-per-test)

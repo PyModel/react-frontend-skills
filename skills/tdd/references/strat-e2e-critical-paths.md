@@ -1,78 +1,44 @@
 ---
 title: Limit E2E Tests to Critical User Paths
 impact: LOW
-impactDescription: reduces maintenance burden
-tags: strat, e2e, critical-paths, user-journey
+impactDescription: each end-to-end test needs a browser, a server and data, and can fail for reasons outside your change
+tags: strat, e2e, playwright, critical-paths, user-journey
 ---
 
 ## Limit E2E Tests to Critical User Paths
 
-End-to-end tests are expensive to maintain and slow to run. Reserve them for critical user journeys that generate revenue or core functionality.
+Write end-to-end tests for the journeys that must never break, such as sign-up, login and payment. Test variations and error messages at a lower level.
 
-**Incorrect (E2E for everything):**
-
-```typescript
-// E2E tests for every feature
-describe('User Settings', () => {
-  it('changes theme to dark mode', async () => { /* 30s test */ })
-  it('changes theme to light mode', async () => { /* 30s test */ })
-  it('updates avatar', async () => { /* 30s test */ })
-  it('changes language to Spanish', async () => { /* 30s test */ })
-  it('changes language to French', async () => { /* 30s test */ })
-  // ... 50 more settings tests
-})
-
-// E2E for edge cases
-describe('Error handling', () => {
-  it('shows error on network timeout', async () => { /* 30s test */ })
-  it('shows error on invalid input', async () => { /* 30s test */ })
-  // ... 30 more error tests
-})
-
-// Total: 100 E2E tests, 50 minutes runtime
-```
-
-**Correct (E2E for critical paths only):**
+**Incorrect (a browser test for each setting):**
 
 ```typescript
-// E2E for core revenue-generating flows
-describe('Critical User Journeys', () => {
-  it('completes signup to first purchase', async () => {
-    await page.goto('/signup')
-    await page.fill('[name=email]', 'new@customer.com')
-    await page.fill('[name=password]', 'SecurePass123!')
-    await page.click('button[type=submit]')
+import { test } from '@playwright/test'
 
-    await page.waitForURL('/dashboard')
-    await page.click('[data-testid=browse-products]')
-    await page.click('[data-testid=product-1]')
-    await page.click('[data-testid=add-to-cart]')
-    await page.click('[data-testid=checkout]')
-    // ... complete purchase
-
-    await expect(page.locator('.order-confirmation')).toBeVisible()
-  })
-
-  it('existing user can login and reorder', async () => { /* ... */ })
-
-  it('user can contact support', async () => { /* ... */ })
-})
-
-// 3-5 critical E2E tests, 5 minutes runtime
-// Settings, error handling tested at unit/integration level
+test('changes the theme to dark', async () => {})
+test('changes the theme to light', async () => {})
+test('changes the language to Spanish', async () => {})
+test('shows an error for an empty name', async () => {})
 ```
 
-**E2E test candidates:**
-- Signup/onboarding flow
-- Purchase/checkout
-- Core feature happy path
-- Authentication flows
-- Critical admin operations
+**Correct (one journey, with the steps of a user):**
 
-**Test at lower levels:**
-- Input validation (unit)
-- Error messages (unit)
-- API edge cases (integration)
-- Settings variations (integration)
+```typescript
+import { expect, test } from '@playwright/test'
 
-Reference: [Testing Pyramid - Mike Cohn](https://www.mountaingoatsoftware.com/blog/the-forgotten-layer-of-the-test-automation-pyramid)
+test('a customer can buy a product', async ({ page }) => {
+  await page.goto('/products/coffee-mug')
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+
+  await page.getByLabel('Email').fill('customer@example.com')
+  await page.getByRole('button', { name: 'Place order' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Thank you for your order' })).toBeVisible()
+})
+```
+
+- Several actions in one test are correct here. The sequence is the behavior.
+- To choose the journeys, ask what you would check by hand after a deployment.
+- For locators, waiting and authentication, see the `playwright` skill.
+
+Reference: [Just Say No to More End-to-End Tests, Google Testing Blog](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html), [Playwright best practices](https://playwright.dev/docs/best-practices)

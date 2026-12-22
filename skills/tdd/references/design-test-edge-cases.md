@@ -1,83 +1,51 @@
 ---
 title: Test Edge Cases and Boundaries
-impact: CRITICAL
-impactDescription: catches 60-80% of production bugs
+impact: HIGH
+impactDescription: a happy-path test stays green when a limit is off by one
 tags: design, edge-cases, boundaries, error-handling
 ---
 
 ## Test Edge Cases and Boundaries
 
-Happy path tests alone miss most bugs. Explicitly test boundaries, empty states, error conditions, and unusual inputs where bugs typically hide.
+Put the limits on the test list before you start: empty, one, exactly full, one more, and invalid. Test the cases that a real caller can cause.
 
-**Incorrect (happy path only):**
-
-```typescript
-test('paginates results', () => {
-  const items = createItems(100)
-  const result = paginate(items, { page: 1, pageSize: 10 })
-
-  expect(result.items).toHaveLength(10)
-  expect(result.totalPages).toBe(10)
-})
-// Works for normal case, crashes in production on edge cases
-```
-
-**Correct (comprehensive edge case coverage):**
+**Incorrect (Math.floor instead of Math.ceil also passes):**
 
 ```typescript
-describe('paginate', () => {
-  // Happy path
-  it('returns requested page of items', () => {
-    const items = createItems(100)
-    const result = paginate(items, { page: 2, pageSize: 10 })
-    expect(result.items).toHaveLength(10)
-    expect(result.currentPage).toBe(2)
-  })
+import { expect, it } from 'vitest'
 
-  // Empty state
-  it('returns empty array when no items exist', () => {
-    const result = paginate([], { page: 1, pageSize: 10 })
-    expect(result.items).toEqual([])
-    expect(result.totalPages).toBe(0)
-  })
-
-  // Boundary: last page partial
-  it('returns partial page when items dont fill last page', () => {
-    const items = createItems(25)
-    const result = paginate(items, { page: 3, pageSize: 10 })
-    expect(result.items).toHaveLength(5)
-  })
-
-  // Boundary: page beyond range
-  it('returns empty array when page exceeds total pages', () => {
-    const items = createItems(10)
-    const result = paginate(items, { page: 5, pageSize: 10 })
-    expect(result.items).toEqual([])
-  })
-
-  // Invalid input
-  it('throws when page is zero or negative', () => {
-    expect(() => paginate([], { page: 0, pageSize: 10 })).toThrow()
-    expect(() => paginate([], { page: -1, pageSize: 10 })).toThrow()
-  })
-
-  // Boundary: single item
-  it('handles single item correctly', () => {
-    const items = createItems(1)
-    const result = paginate(items, { page: 1, pageSize: 10 })
-    expect(result.items).toHaveLength(1)
-    expect(result.totalPages).toBe(1)
-  })
+it('paginates', () => {
+  const items = Array.from({ length: 100 }, (_, index) => index)
+  expect(paginate(items, { page: 1, pageSize: 10 }).totalPages).toBe(10)
 })
 ```
 
-**Edge case checklist:**
-- Empty collections
-- Single item
-- Maximum values
-- Zero and negative numbers
-- Null/undefined inputs
-- Boundary conditions (off-by-one)
-- Concurrent access
+**Correct (both sides of each limit):**
 
-Reference: [Test Driven Development by Kent Beck](https://www.amazon.com/Test-Driven-Development-Kent-Beck/dp/0321146530)
+```typescript
+import { expect, it } from 'vitest'
+
+it.each([
+  { count: 0, totalPages: 0 },
+  { count: 1, totalPages: 1 },
+  { count: 10, totalPages: 1 },
+  { count: 11, totalPages: 2 },
+])('$count items need $totalPages pages', ({ count, totalPages }) => {
+  const items = Array.from({ length: count }, (_, index) => index)
+  expect(paginate(items, { page: 1, pageSize: 10 }).totalPages).toBe(totalPages)
+})
+
+it('returns the rest on the last page', () => {
+  expect(paginate(['a', 'b', 'c'], { page: 2, pageSize: 2 }).items).toEqual(['c'])
+})
+
+it('returns no items after the last page', () => {
+  expect(paginate(['a'], { page: 2, pageSize: 10 }).items).toEqual([])
+})
+
+it('rejects page 0', () => {
+  expect(() => paginate(['a'], { page: 0, pageSize: 10 })).toThrow('page must be 1 or more')
+})
+```
+
+Reference: [Vitest: testing edge cases](https://vitest.dev/guide/learn/testing-in-practice#testing-edge-cases)

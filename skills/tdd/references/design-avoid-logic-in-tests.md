@@ -1,74 +1,40 @@
 ---
 title: Avoid Logic in Tests
-impact: CRITICAL
-impactDescription: eliminates bugs in test code itself
+impact: MEDIUM
+impactDescription: an expected value that the test computes can contain the same bug as the code
 tags: design, simplicity, no-logic, straightforward
 ---
 
 ## Avoid Logic in Tests
 
-Tests should be straightforward sequences of setup, action, and verification. Conditionals, loops, and complex calculations in tests can contain bugs, making tests unreliable.
+Write the expected value as a literal. A test that repeats the calculation of the code agrees with it, also when both are wrong. Loops and conditions in a test can have bugs too.
 
-**Incorrect (logic in tests):**
+**Incorrect (passes for any value of EXPRESS_FACTOR):**
 
 ```typescript
-test('calculates correct totals for all order types', () => {
-  const orderTypes = ['standard', 'express', 'overnight']
-  const expectedMultipliers = [1, 1.5, 2.5]
+import { expect, it } from 'vitest'
 
-  for (let i = 0; i < orderTypes.length; i++) {
-    const order = createOrder({ type: orderTypes[i], basePrice: 100 })
-    const total = calculateShipping(order)
-
-    // Bug: if expectedMultipliers array is wrong, test passes bad code
-    expect(total).toBe(100 * expectedMultipliers[i])
+it('calculates shipping', () => {
+  for (const type of ['standard', 'express'] as const) {
+    const expected = type === 'express' ? 100 * EXPRESS_FACTOR : 100
+    expect(calculateShipping({ type, basePrice: 100 })).toBe(expected)
   }
 })
-
-test('filters active users', () => {
-  const users = createUsers(10)
-  const activeUsers = users.filter(u => u.isActive)  // Logic in test!
-
-  const result = filterActiveUsers(users)
-
-  // If filter logic is wrong in both places, test passes
-  expect(result).toEqual(activeUsers)
-})
 ```
 
-**Correct (explicit, linear tests):**
+**Correct (literals, and a table instead of a loop):**
 
 ```typescript
-test('standard shipping uses base price', () => {
-  const order = createOrder({ type: 'standard', basePrice: 100 })
-  const total = calculateShipping(order)
-  expect(total).toBe(100)
-})
+import { expect, it } from 'vitest'
 
-test('express shipping adds 50% surcharge', () => {
-  const order = createOrder({ type: 'express', basePrice: 100 })
-  const total = calculateShipping(order)
-  expect(total).toBe(150)
-})
-
-test('overnight shipping adds 150% surcharge', () => {
-  const order = createOrder({ type: 'overnight', basePrice: 100 })
-  const total = calculateShipping(order)
-  expect(total).toBe(250)
-})
-
-test('filterActiveUsers returns only active users', () => {
-  const activeUser = createUser({ isActive: true })
-  const inactiveUser = createUser({ isActive: false })
-
-  const result = filterActiveUsers([activeUser, inactiveUser])
-
-  expect(result).toEqual([activeUser])
+it.each([
+  { type: 'standard', total: 100 },
+  { type: 'express', total: 150 },
+] as const)('$type shipping for 100 costs $total', ({ type, total }) => {
+  expect(calculateShipping({ type, basePrice: 100 })).toBe(total)
 })
 ```
 
-**Exceptions:**
-- Parameterized tests with test framework support (e.g., `test.each`)
-- Simple array literals for multiple assertions on same object
+A loop also stops at the first failed case. `it.each` reports each case as its own test.
 
-Reference: [Unit Testing Best Practices - Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
+Reference: [Don't Put Logic in Tests, Google Testing Blog](https://testing.googleblog.com/2014/07/testing-on-toilet-dont-put-logic-in.html)

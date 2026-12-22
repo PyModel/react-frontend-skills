@@ -1,80 +1,52 @@
 ---
 title: Write Deterministic Tests
 impact: HIGH
-impactDescription: eliminates flaky test failures
-tags: isolate, determinism, reliability, flaky-tests
+impactDescription: a test that depends on the clock or on chance fails without a code change
+tags: isolate, determinism, reliability, fake-timers, random
 ---
 
 ## Write Deterministic Tests
 
-Tests must produce the same result every time when code hasn't changed. Non-deterministic tests erode trust and get ignored.
+Control the inputs that change by themselves: the time, the time zone and random values.
 
-**Incorrect (non-deterministic tests):**
+**Incorrect (fails when the clock moves between the two calls, or when the shuffle returns the same order):**
 
 ```typescript
-test('generates unique order id', () => {
-  const order = createOrder()
-  // Depends on current time - flaky around midnight
-  expect(order.id).toMatch(/^ORD-2024-/)
+import { expect, it } from 'vitest'
+
+it('expires after one hour', () => {
+  expect(createToken().expiresAt).toBe(Date.now() + 3_600_000)
 })
 
-test('token expires in future', () => {
-  const token = generateToken()
-  // Race condition: might fail if test runs at exact boundary
-  expect(token.expiresAt.getTime()).toBeGreaterThan(Date.now())
-})
-
-test('shuffles items randomly', () => {
-  const items = [1, 2, 3, 4, 5]
-  const shuffled = shuffle(items)
-  // Non-deterministic: might be same order by chance
-  expect(shuffled).not.toEqual(items)
+it('shuffles', () => {
+  expect(shuffle([1, 2, 3])).not.toEqual([1, 2, 3])
 })
 ```
 
-**Correct (deterministic tests):**
+**Correct (fixed clock, random source as a parameter):**
 
 ```typescript
-test('generates unique order id with date prefix', () => {
-  // Inject fixed clock
-  const fixedDate = new Date('2024-06-15T10:30:00Z')
-  jest.useFakeTimers().setSystemTime(fixedDate)
+import { afterEach, expect, it, vi } from 'vitest'
 
-  const order = createOrder()
-
-  expect(order.id).toMatch(/^ORD-2024-06-15-/)
-  jest.useRealTimers()
+afterEach(() => {
+  vi.useRealTimers()
 })
 
-test('token expires 1 hour after creation', () => {
-  const fixedNow = new Date('2024-06-15T10:00:00Z')
-  jest.useFakeTimers().setSystemTime(fixedNow)
-
-  const token = generateToken()
-
-  const expectedExpiry = new Date('2024-06-15T11:00:00Z')
-  expect(token.expiresAt).toEqual(expectedExpiry)
-  jest.useRealTimers()
+it('expires after one hour', () => {
+  vi.setSystemTime(new Date('2026-06-15T10:00:00Z'))
+  expect(createToken().expiresAt).toBe(Date.parse('2026-06-15T11:00:00Z'))
 })
 
-test('shuffle changes element positions', () => {
-  // Seed random number generator for reproducibility
-  const shuffler = createShuffler({ seed: 12345 })
-  const items = [1, 2, 3, 4, 5]
+// Fisher-Yates: function shuffle<T>(items: T[], random = Math.random): T[]
+it('moves the first item to the end when random returns 0', () => {
+  expect(shuffle([1, 2, 3], () => 0)).toEqual([2, 3, 1])
+})
 
-  const shuffled = shuffler.shuffle(items)
-
-  // Deterministic with seeded RNG
-  expect(shuffled).toEqual([3, 1, 5, 2, 4])
+it('keeps all items', () => {
+  expect(shuffle([1, 2, 3]).toSorted()).toEqual([1, 2, 3])
 })
 ```
 
-**Sources of non-determinism to control:**
-- Current time/date
-- Random number generation
-- External API responses
-- File system state
-- Network latency
-- Parallel execution order
+For the time zone, set `process.env.TZ = 'UTC'` at the top of the Vitest config file.
 
-Reference: [Flaky Tests - Datadog](https://www.datadoghq.com/knowledge-center/flaky-tests/)
+Reference: [Eradicating Non-Determinism in Tests, Martin Fowler](https://martinfowler.com/articles/nonDeterminism.html), [Vitest: mocking dates](https://vitest.dev/guide/mocking/dates)

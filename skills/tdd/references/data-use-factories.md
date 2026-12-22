@@ -1,87 +1,62 @@
 ---
 title: Use Factories for Test Data Creation
 impact: HIGH
-impactDescription: reduces test setup code by 60-80%
+impactDescription: a new required field is added in one factory instead of in every test
 tags: data, factories, setup, maintainability
 ---
 
 ## Use Factories for Test Data Creation
 
-Create factory functions that generate test objects with sensible defaults. Override only the properties relevant to each test, keeping setup minimal and focused.
+A factory returns a valid object. The test overrides only the fields that it is about, so a reader sees what matters.
 
-**Incorrect (verbose inline object creation):**
+**Incorrect (which of these values changes the total?):**
 
 ```typescript
-test('calculates order total with discount', () => {
-  const order = {
+import { expect, it } from 'vitest'
+
+it('applies the discount', () => {
+  const invoice: Invoice = {
     id: '123',
-    userId: 'user-456',
-    items: [
-      { id: 'item-1', name: 'Widget', price: 100, quantity: 2 },
-      { id: 'item-2', name: 'Gadget', price: 50, quantity: 1 }
-    ],
+    customer: 'Alice',
+    currency: 'USD',
+    lines: [{ name: 'Widget', price: 100, quantity: 2 }],
     discount: 0.1,
-    status: 'pending',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-    shippingAddress: {
-      street: '123 Main St',
-      city: 'Springfield',
-      zipCode: '12345',
-      country: 'USA'
-    }
+    createdAt: new Date('2026-01-01'),
   }
-  // 20 lines of setup for a test about discount calculation
-  expect(calculateTotal(order)).toBe(225)  // (200 + 50) * 0.9
+  expect(calculateTotal(invoice)).toBe(180)
 })
 ```
 
-**Correct (factory with relevant overrides):**
+**Correct (defaults in the factory, the relevant values in the test):**
 
 ```typescript
-// factories/order.ts
-function createOrder(overrides: Partial<Order> = {}): Order {
+import { expect, it } from 'vitest'
+
+let nextId = 1
+
+function createInvoice(overrides: Partial<Invoice> = {}): Invoice {
   return {
-    id: `order-${Math.random().toString(36).slice(2)}`,
-    userId: 'default-user',
-    items: [],
+    id: `invoice-${nextId++}`,
+    customer: 'Any Customer',
+    currency: 'USD',
+    lines: [],
     discount: 0,
-    status: 'pending',
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    shippingAddress: createAddress(),
-    ...overrides
+    createdAt: new Date('2026-01-01'),
+    ...overrides,
   }
 }
 
-function createOrderItem(overrides: Partial<OrderItem> = {}): OrderItem {
-  return {
-    id: `item-${Math.random().toString(36).slice(2)}`,
-    name: 'Test Product',
-    price: 10,
-    quantity: 1,
-    ...overrides
-  }
-}
-
-// Test focuses only on relevant data
-test('calculates order total with discount', () => {
-  const order = createOrder({
-    items: [
-      createOrderItem({ price: 100, quantity: 2 }),
-      createOrderItem({ price: 50, quantity: 1 })
-    ],
-    discount: 0.1
+it('applies the discount', () => {
+  const invoice = createInvoice({
+    lines: [{ name: 'Widget', price: 100, quantity: 2 }],
+    discount: 0.1,
   })
-
-  expect(calculateTotal(order)).toBe(225)
+  expect(calculateTotal(invoice)).toBe(180)
 })
 ```
 
-**Benefits:**
-- Tests show only relevant data
-- Single place to update when model changes
-- Consistent default values across tests
-- Readable test intent
+- Annotate the return type. TypeScript then reports a missing field in the factory.
+- State every value that the assertion depends on, also when it equals the default.
+- Create the object in the call. A shared constant is changed by one test and read by another.
 
-Reference: [Test Factories - Radan Skoric](https://radanskoric.com/articles/test-factories-principal-of-minimal-defaults)
+Reference: [Test factories: principle of minimal defaults, Radan Skoric](https://radan.dev/articles/test-factories-principal-of-minimal-defaults)

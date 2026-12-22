@@ -1,64 +1,45 @@
 ---
 title: Use Descriptive Test Names
-impact: CRITICAL
-impactDescription: 2-3× faster failure diagnosis
+impact: MEDIUM
+impactDescription: the name of the failed test is the first thing that you read in CI
 tags: design, naming, readability, documentation
 ---
 
 ## Use Descriptive Test Names
 
-Test names should describe the scenario and expected outcome so clearly that you understand what broke without reading the test code.
+Name the condition and the expected result. In TDD you write the name first, so it also states what you build next. Use one style in the whole project.
 
-**Incorrect (vague or technical names):**
-
-```typescript
-test('test1', () => { /* ... */ })
-
-test('calculator', () => { /* ... */ })
-
-test('divide', () => { /* ... */ })
-
-test('divideByZeroTest', () => { /* ... */ })
-
-test('should work correctly', () => { /* ... */ })
-```
-
-**Correct (scenario and outcome in name):**
+**Incorrect (a failure of these names says nothing):**
 
 ```typescript
-// Pattern: [unit]_[scenario]_[expectedBehavior]
-test('divide_positiveNumbers_returnsQuotient', () => {
+import { expect, it } from 'vitest'
+
+it('divide', () => {
   expect(divide(10, 2)).toBe(5)
 })
 
-test('divide_byZero_throwsDivisionError', () => {
-  expect(() => divide(10, 0)).toThrow(DivisionError)
+it('should work correctly with zero', () => {
+  expect(() => divide(10, 0)).toThrow(RangeError)
 })
+```
 
-// Pattern: "should [outcome] when [condition]"
-test('should return empty array when no users match filter', () => {
-  const result = filterUsers(users, { role: 'nonexistent' })
-  expect(result).toEqual([])
-})
+**Correct (condition and result):**
 
-// Pattern: "it [does something]"
-describe('ShoppingCart', () => {
-  describe('addItem', () => {
-    it('increases total by item price', () => { /* ... */ })
-    it('increments item count', () => { /* ... */ })
-    it('throws when item is out of stock', () => { /* ... */ })
+```typescript
+import { describe, expect, it } from 'vitest'
+
+describe('divide', () => {
+  it('returns the quotient', () => {
+    expect(divide(10, 2)).toBe(5)
+  })
+
+  it('throws a RangeError for a zero divisor', () => {
+    expect(() => divide(10, 0)).toThrow(RangeError)
   })
 })
 ```
 
-**Good test names answer:**
-- What is being tested?
-- Under what conditions?
-- What is the expected result?
+- Leave out filler such as "should correctly".
+- Do not name internal functions. "sorts by name" stays true when the algorithm changes.
 
-**Benefits:**
-- Failed tests are immediately understandable
-- Test suite serves as living documentation
-- Easy to identify missing test cases
-
-Reference: [Unit Test Naming Conventions - TheCodeBuzz](https://thecodebuzz.com/tdd-unit-testing-naming-conventions-and-standards/)
+Reference: [Vitest: naming tests](https://vitest.dev/guide/learn/testing-in-practice#naming-tests)

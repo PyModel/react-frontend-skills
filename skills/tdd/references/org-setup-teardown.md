@@ -1,84 +1,50 @@
 ---
 title: Use Setup and Teardown Hooks Appropriately
 impact: MEDIUM
-impactDescription: reduces setup duplication by 30-50%
+impactDescription: values that are hidden in beforeEach make the expected result unexplained
 tags: org, setup, teardown, beforeEach, afterEach
 ---
 
 ## Use Setup and Teardown Hooks Appropriately
 
-Use `beforeEach`/`afterEach` for common setup that applies to all tests in a block. Avoid hooks when they obscure test behavior or create hidden dependencies.
+Use hooks for infrastructure that every test in the block needs, such as a fake clock or a temporary directory. Create the data that explains the result in the test.
 
-**Incorrect (hooks hide test behavior):**
+**Incorrect (why 180? The answer is above, in the hook):**
 
 ```typescript
-describe('OrderService', () => {
-  let service: OrderService
-  let user: User
-  let product: Product
-  let cart: Cart
+import { beforeEach, expect, it } from 'vitest'
 
-  beforeEach(async () => {
-    service = new OrderService()
-    user = await createUser({ tier: 'premium' })  // Why premium?
-    product = await createProduct({ price: 100 })  // Why 100?
-    cart = await createCart({ userId: user.id })
-    await cart.addItem(product.id, 2)  // Why 2 items?
-  })
+let invoice: Invoice
 
-  test('calculates total', () => {
-    // Reader must check beforeEach to understand test
-    const total = service.calculateTotal(cart)
-    expect(total).toBe(200)  // Unexplained number, unclear where it comes from
-  })
+beforeEach(() => {
+  invoice = createInvoice({ lines: [{ name: 'Widget', price: 100, quantity: 2 }], discount: 0.1 })
+})
+
+it('calculates the total', () => {
+  expect(calculateTotal(invoice)).toBe(180)
 })
 ```
 
-**Correct (hooks for infrastructure, tests show data):**
+**Correct (infrastructure in the hook, data in the test):**
 
 ```typescript
-describe('OrderService', () => {
-  let service: OrderService
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-  // Hook for infrastructure only
-  beforeEach(() => {
-    service = new OrderService()
-  })
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-06-15') })
+})
 
-  afterEach(async () => {
-    await cleanupTestOrders()
-  })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
-  test('calculates total from item prices and quantities', () => {
-    // Test shows all relevant data
-    const cart = createCart({
-      items: [
-        { productId: 'p1', price: 100, quantity: 2 },
-        { productId: 'p2', price: 50, quantity: 1 }
-      ]
-    })
-
-    const total = service.calculateTotal(cart)
-
-    expect(total).toBe(250)  // 100*2 + 50*1, reader can verify
-  })
-
-  test('applies premium discount', () => {
-    const cart = createCart({
-      items: [{ productId: 'p1', price: 100, quantity: 1 }],
-      userTier: 'premium'  // Explicit: test is about premium discount
-    })
-
-    const total = service.calculateTotal(cart)
-
-    expect(total).toBe(90)  // 10% premium discount
-  })
+it('is overdue after the due date', () => {
+  const invoice = createInvoice({ dueDate: new Date('2026-06-14') })
+  expect(isOverdue(invoice)).toBe(true)
 })
 ```
 
-**Guidelines:**
-- Use hooks for: service instantiation, database cleanup, mock resets
-- Avoid hooks for: test-specific data, scenario setup
-- If a test needs different setup, create a nested describe block
+- Clean up in `afterEach`, not at the end of the test. A failed assertion skips the rest of the test.
+- When only some tests need a resource, use a `test.extend` fixture. Vitest creates it only for the tests that ask for it.
 
-Reference: [Jest Setup and Teardown](https://jestjs.io/docs/setup-teardown)
+Reference: [Vitest hooks](https://vitest.dev/api/hooks), [Test context](https://vitest.dev/guide/test-context)

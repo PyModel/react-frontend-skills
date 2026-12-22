@@ -1,58 +1,46 @@
 ---
-title: Refactor Immediately After Green
-impact: CRITICAL
-impactDescription: prevents technical debt accumulation
+title: Refactor While the Tests Are Green
+impact: HIGH
+impactDescription: green tests show at once when a cleanup changes behavior
 tags: cycle, refactor-phase, clean-code, continuous-improvement
 ---
 
-## Refactor Immediately After Green
+## Refactor While the Tests Are Green
 
-The REFACTOR phase is not optional. Once tests pass, immediately clean up both production and test code. Skipping refactoring accumulates technical debt that compounds over time.
+After every green run, read the new code and the test, and improve what is unclear. Keep this step separate from making a test pass. When a test fails during a cleanup, undo the last change.
 
-**Incorrect (skipping refactor phase):**
+**Incorrect (stops at green, and the next reader has to decode it):**
 
 ```typescript
-// Test passes, move on to next feature
-test('calculates order total with tax', () => {
-  const order = { items: [{ price: 100 }, { price: 50 }], taxRate: 0.1 }
-  expect(calculateTotal(order)).toBe(165)
-})
+type Order = { items: { price: number }[]; taxRate: number }
 
-// Quick and dirty implementation, "will clean up later"
 function calculateTotal(order: Order): number {
   let t = 0
-  for (let i = 0; i < order.items.length; i++) {
-    t = t + order.items[i].price
-  }
+  for (let i = 0; i < order.items.length; i++) t = t + (order.items[i]?.price ?? 0)
   t = t + t * order.taxRate
   return t
 }
-// Technical debt: unclear variable names, imperative style
 ```
 
-**Correct (refactor while context is fresh):**
+**Correct (same behavior, same test, clear names):**
 
 ```typescript
-test('calculates order total with tax', () => {
-  const order = { items: [{ price: 100 }, { price: 50 }], taxRate: 0.1 }
-  expect(calculateTotal(order)).toBe(165)
-})
+import { expect, it } from 'vitest'
 
-// After GREEN, immediately refactor
-function calculateTotal(order: Order): number {
-  const subtotal = order.items.reduce((sum, item) => sum + item.price, 0)
-  const tax = subtotal * order.taxRate
-  return subtotal + tax
+type Order = { items: { price: number }[]; taxRate: number }
+
+function calculateTotal({ items, taxRate }: Order): number {
+  const subtotal = items.reduce((sum, item) => sum + item.price, 0)
+  return subtotal + subtotal * taxRate
 }
-// Clean: descriptive names, functional style, clear intent
+
+it('adds tax to the sum of the items', () => {
+  expect(calculateTotal({ items: [{ price: 100 }, { price: 50 }], taxRate: 0.1 })).toBe(165)
+})
 ```
 
-**The refactor checklist:**
-- Rename unclear variables and functions
-- Extract repeated code into functions
-- Remove duplication in test setup
-- Simplify complex conditionals
+- Run the tests after each small change.
+- Stop when the code is clear. Two similar lines do not need an abstraction yet.
+- Add no behavior in this step. New behavior starts with a failing test.
 
-**Note:** Run tests after each refactoring step to ensure behavior is preserved.
-
-Reference: [Red-Green-Refactor - James Shore](http://www.jamesshore.com/v2/blog/2005/red-green-refactor)
+Reference: [Canon TDD, Kent Beck](https://newsletter.kentbeck.com/p/canon-tdd), [Test Driven Development, Martin Fowler](https://martinfowler.com/bliki/TestDrivenDevelopment.html)

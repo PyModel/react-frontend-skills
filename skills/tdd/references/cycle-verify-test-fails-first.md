@@ -1,64 +1,40 @@
 ---
 title: Verify the Test Fails Before Writing Code
 impact: CRITICAL
-impactDescription: prevents false positives from untested code
+impactDescription: a test that was never red may be unable to fail
 tags: cycle, red-phase, failing-test, validation
 ---
 
 ## Verify the Test Fails Before Writing Code
 
-Always run your new test and watch it fail before writing implementation code. A test that passes immediately either tests nothing meaningful or the feature already exists.
+Run the new test and read the failure before you write the code. It must fail for the expected reason: the behavior is missing. An import error or a typo does not count.
 
-**Incorrect (never seeing red):**
-
-```typescript
-// Write test
-test('validates email format', () => {
-  expect(isValidEmail('user@example.com')).toBe(true)
-})
-
-// Immediately write implementation without running test
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-}
-
-// Run tests - passes, but did the test ever fail?
-// Could be testing the wrong function or have a typo
-```
-
-**Correct (verify RED before GREEN):**
+**Incorrect (green on the first run, and nobody asked why):**
 
 ```typescript
-// Step 1: Write test
-test('validates email format', () => {
-  expect(isValidEmail('user@example.com')).toBe(true)
+import { expect, it } from 'vitest'
+
+it('rejects an address without a domain', () => {
+  // Also passes when validateEmail accepts the address
+  expect(validateEmail('user@')).toBeDefined()
 })
-
-// Step 2: Run test - see it fail
-// Error: isValidEmail is not defined
-// This confirms the test is wired up correctly
-
-// Step 3: Write minimal stub
-function isValidEmail(email: string): boolean {
-  return false
-}
-
-// Step 4: Run test - see it fail with correct assertion
-// Expected: true, Received: false
-// This confirms the assertion is testing the right thing
-
-// Step 5: Implement
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-}
-
-// Step 6: Run test - see it pass (GREEN)
 ```
 
-**Why this matters:**
-- Confirms test is actually running
-- Validates the assertion checks what you intend
-- Catches copy-paste errors from other tests
-- Proves the test can detect failure
+**Correct (red for the right reason, then green):**
 
-Reference: [Test Driven Development - Martin Fowler](https://martinfowler.com/bliki/TestDrivenDevelopment.html)
+```typescript
+import { expect, it } from 'vitest'
+
+// Run 1: error, validateEmail does not exist  -> add a stub that returns { valid: true }
+// Run 2: fails, received { valid: true }      -> the test sees the missing behavior
+// Run 3: passes after the implementation
+it('rejects an address without a domain', () => {
+  expect(validateEmail('user@')).toEqual({ valid: false, reason: 'missing domain' })
+})
+```
+
+If a new test passes at once, the behavior already exists or the test is wrong. Break the code for a moment to find out which.
+
+For a bug, first write the test that reproduces it. If that test is green, you have not found the bug yet.
+
+Reference: [Red-Green-Refactor, James Shore](https://www.jamesshore.com/v2/blog/2005/red-green-refactor), [Vitest: fixing bugs with tests](https://vitest.dev/guide/learn/testing-in-practice#fixing-bugs-with-tests)

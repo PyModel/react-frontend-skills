@@ -1,71 +1,51 @@
 ---
 title: Use Mutation Testing to Validate Test Quality
 impact: LOW
-impactDescription: detects 30-50% more weak assertions
-tags: strat, mutation-testing, quality, coverage
+impactDescription: shows code that is covered, but whose bugs no assertion notices
+tags: strat, mutation-testing, stryker, quality, coverage
 ---
 
 ## Use Mutation Testing to Validate Test Quality
 
-Mutation testing introduces small bugs (mutants) into code and checks if tests catch them. A high mutation score indicates your tests actually verify behavior.
+A mutation tool changes your code, for example `*` to `/`, and runs the tests. If they stay green, no assertion checks that code. Use it on modules where a wrong result is expensive.
 
-**Incorrect (high coverage, low mutation score):**
+**Incorrect (100% coverage, and Stryker reports `price / 0.2` as survived):**
 
 ```typescript
-// Implementation
-function calculateDiscount(price: number, isPremium: boolean): number {
-  if (isPremium) {
-    return price * 0.2
-  }
-  return price * 0.1
+import { expect, it } from 'vitest'
+
+function discount(price: number, premium: boolean): number {
+  return premium ? price * 0.2 : price * 0.1
 }
 
-// Test with 100% line coverage but poor assertions
-test('calculates discount', () => {
-  const result = calculateDiscount(100, true)
-  expect(result).toBeDefined()  // Passes even if logic is wrong
+it('calculates the discount', () => {
+  expect(discount(100, true)).toBeDefined()
+  expect(discount(100, false)).toBeDefined()
 })
-
-// Mutation testing creates mutants like:
-// - return price * 0.3  (change constant)
-// - return price * 0.1  (remove premium branch)
-// - return price / 0.2  (change operator)
-// All mutants SURVIVE because assertion is too weak
 ```
 
-**Correct (high mutation score):**
+**Correct (every mutant is killed):**
 
 ```typescript
-describe('calculateDiscount', () => {
-  it('applies 20% discount for premium customers', () => {
-    const result = calculateDiscount(100, true)
-    expect(result).toBe(20)  // Specific value kills mutants
-  })
+import { expect, it } from 'vitest'
 
-  it('applies 10% discount for regular customers', () => {
-    const result = calculateDiscount(100, false)
-    expect(result).toBe(10)
-  })
+function discount(price: number, premium: boolean): number {
+  return premium ? price * 0.2 : price * 0.1
+}
 
-  it('scales discount with price', () => {
-    expect(calculateDiscount(200, true)).toBe(40)
-    expect(calculateDiscount(50, false)).toBe(5)
-  })
+it.each([
+  { premium: true, expected: 20 },
+  { premium: false, expected: 10 },
+])('premium $premium: $expected off 100', ({ premium, expected }) => {
+  expect(discount(100, premium)).toBe(expected)
 })
-// All mutants are KILLED by specific assertions
 ```
 
-**Interpreting scores:**
-- **90%+**: Excellent test suite quality
-- **70-89%**: Good, review surviving mutants
-- **<70%**: Tests need strengthening
+```bash
+npm install -D @stryker-mutator/core @stryker-mutator/vitest-runner
+npx stryker run --testRunner vitest --mutate "src/billing/**/*.ts,!**/*.test.ts"
+```
 
-**Tools:**
-- JavaScript/TypeScript: Stryker Mutator
-- Java: PIT
-- Python: mutmut
-- Go: gremlins
+Read the survivors one by one. A survivor is a missing test, unnecessary code, or a change without a visible effect. Do not aim for a score. A run executes the tests for every mutant, so run it on changed modules or at night.
 
-**Note:** Run mutation testing periodically, not on every commit (it's slow).
-
-Reference: [Mutation Testing - Codecov](https://about.codecov.io/blog/mutation-testing-how-to-ensure-code-coverage-isnt-a-vanity-metric/)
+Reference: [Stryker: Vitest runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/), [Mutant states](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/)
