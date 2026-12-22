@@ -1,47 +1,28 @@
 ---
-title: Use GPU-Accelerated Transform Properties
+title: Animate transform and opacity
 impact: LOW-MEDIUM
-impactDescription: 60fps animations, avoids layout thrashing
+impactDescription: skips layout and paint work on every animation frame
 tags: anim, gpu, transform, performance, compositing
 ---
 
-## Use GPU-Accelerated Transform Properties
+## Animate transform and opacity
 
-Animate `transform` and `opacity` properties instead of layout-triggering properties like `width`, `height`, `top`, or `left`. GPU-accelerated properties don't trigger layout recalculation.
+Animate `transform` utilities and `opacity` instead of `width`, `height`, `top` or `margin`. The browser can run transform and opacity animations on the compositor; layout properties make it recalculate layout on every frame.
 
-**Incorrect (layout-triggering animation):**
-
-```html
-<div class="transition-all duration-300 w-20 hover:w-40">
-  <!-- Animating width triggers layout on every frame -->
-</div>
-
-<div class="absolute top-0 hover:top-10 transition-all">
-  <!-- Animating top triggers layout recalculation -->
-</div>
-```
-
-**Correct (GPU-accelerated animation):**
+**Incorrect (layout runs on every frame):**
 
 ```html
-<div class="transition-transform duration-300 scale-100 hover:scale-x-150">
-  <!-- Transform is GPU-accelerated, no layout triggers -->
-</div>
-
-<div class="absolute transition-transform hover:translate-y-10">
-  <!-- Translate is GPU-accelerated -->
-</div>
+<div class="relative top-0 transition-all duration-300 hover:-top-1">...</div>
 ```
 
-**GPU-accelerated properties:**
-- `transform` (translate, rotate, scale, skew)
-- `opacity`
-- `filter` (blur, brightness, etc.)
+**Correct (transform only, and only the property that changes is transitioned):**
 
-**Layout-triggering properties (avoid animating):**
-- `width`, `height`
-- `top`, `right`, `bottom`, `left`
-- `margin`, `padding`
-- `font-size`
+```html
+<div class="transition-transform duration-300 hover:-translate-y-1 motion-reduce:transition-none">...</div>
+```
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+`translate-*`, `scale-*` and `rotate-*` set the CSS properties of the same name, not `transform`. `transition-transform` covers all of them; `transition-[transform]` does not.
+
+A scale is not a resize: it stretches text and borders. To grow a box, accept the layout cost for a small, isolated element, or animate an overlay.
+
+Reference: [Tailwind CSS transition-property](https://tailwindcss.com/docs/transition-property) · [web.dev: High-performance animations](https://web.dev/articles/animations-guide)

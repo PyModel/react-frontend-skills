@@ -7,7 +7,7 @@ tags: bundle, plugins, container-queries, built-in, optimization
 
 ## Use Built-in Features Instead of Plugins
 
-Container queries, aspect ratio, logical properties and 3D transforms ship in core Tailwind. Don't install `@tailwindcss/container-queries` or `@tailwindcss/aspect-ratio`; they duplicate core utilities.
+Container queries, aspect ratio, logical properties, 3D transforms and scrollbar styling ship in core Tailwind. Don't install `@tailwindcss/container-queries`, `@tailwindcss/aspect-ratio` or scrollbar plugins; they duplicate core utilities.
 
 **Incorrect (unnecessary plugins):**
 
@@ -37,19 +37,19 @@ Container queries, aspect ratio, logical properties and 3D transforms ship in co
 ```
 
 ```html
-<!-- Container queries are built in -->
+<!-- Container queries -->
 <div class="@container">
-  <div class="@sm:grid-cols-3 @lg:grid-cols-4">Content</div>
+  <div class="grid @sm:grid-cols-3 @lg:grid-cols-4">Content</div>
 </div>
 
-<!-- Aspect ratio is built in -->
+<!-- Aspect ratio -->
 <div class="aspect-video">Video</div>
+
+<!-- Scrollbars (Tailwind 4.3+) -->
+<div class="overflow-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">List</div>
+<div class="overflow-auto scrollbar-none">Carousel</div>
 ```
 
-**Built into core:**
-- Container queries (`@container`, `@sm:`, `@lg:`)
-- Aspect ratio utilities
-- Logical properties
-- 3D transforms
+`@tailwindcss/typography` is not in core; load it with `@plugin "@tailwindcss/typography";`.
 
-Reference: [Tailwind CSS Responsive Design](https://tailwindcss.com/docs/responsive-design#container-queries)
+Reference: [Tailwind CSS container queries](https://tailwindcss.com/docs/responsive-design#container-queries) · [scrollbar-width](https://tailwindcss.com/docs/scrollbar-width)

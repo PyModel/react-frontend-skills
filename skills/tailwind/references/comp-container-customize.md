@@ -1,15 +1,15 @@
 ---
 title: Customize Container with @utility
 impact: MEDIUM
-impactDescription: full CSS control over container centering and padding
+impactDescription: centers and pads the container without a JavaScript config
 tags: comp, container, utility, customization, layout
 ---
 
 ## Customize Container with @utility
 
-The `container` utility has no `center` or `padding` options. Override it with `@utility` to center it and add padding.
+The `container` utility sets `width: 100%` and a `max-width` per breakpoint. It does not center itself or add padding. Extend it with `@utility`; your declarations are added to the built-in ones.
 
-**Incorrect (JavaScript config options that Tailwind ignores):**
+**Incorrect (JavaScript config that Tailwind v4 does not load on its own):**
 
 ```javascript
 // tailwind.config.js
@@ -37,23 +37,22 @@ module.exports = {
 **With responsive padding:**
 
 ```css
+@import "tailwindcss";
+
 @utility container {
   margin-inline: auto;
   padding-inline: 1rem;
 
-  @media (width >= 640px) {
+  @variant sm {
     padding-inline: 2rem;
   }
 
-  @media (width >= 1024px) {
+  @variant lg {
     padding-inline: 4rem;
   }
 }
 ```
 
-**Benefits:**
-- Full CSS control over container behavior
-- Responsive customization without config
-- Consistent with the CSS-first approach
+`@variant` reads your theme breakpoints, so the padding follows a changed `--breakpoint-sm`.
 
-Reference: [Tailwind CSS Container](https://tailwindcss.com/docs/max-width#container)
+Reference: [Tailwind CSS container](https://tailwindcss.com/docs/max-width#using-breakpoints-container)

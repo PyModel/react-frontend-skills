@@ -1,36 +1,30 @@
 ---
 title: Use Dynamic Utility Values
 impact: HIGH
-impactDescription: eliminates arbitrary value syntax, cleaner markup
+impactDescription: keeps values on the spacing scale and avoids arbitrary value syntax
 tags: gen, utilities, dynamic, spacing, grid
 ---
 
 ## Use Dynamic Utility Values
 
-Tailwind CSS v4 supports dynamic values for many utilities without arbitrary value syntax. Grid columns, spacing, and other utilities accept any numeric value.
+Spacing, sizing, grid and many other utilities accept any number without configuration. Spacing utilities multiply `--spacing` (0.25rem) and take steps of 0.25; count utilities such as `grid-cols-*` take whole numbers.
 
-**Incorrect (arbitrary value syntax):**
+**Incorrect (arbitrary values for what the scale covers):**
 
 ```html
-<div class="grid grid-cols-[15]">
-  <!-- Arbitrary syntax for non-standard column count -->
-</div>
+<!-- grid-template-columns: 15; is invalid CSS, so there is no grid -->
+<div class="grid grid-cols-[15]">...</div>
 
-<div class="mt-[68px] w-[340px]">
-  <!-- Arbitrary pixel values -->
-</div>
+<!-- Fixed pixels, disconnected from --spacing -->
+<div class="mt-[68px] w-[340px]">...</div>
 ```
 
 **Correct (dynamic utility values):**
 
 ```html
-<div class="grid grid-cols-15">
-  <!-- Any column count works natively -->
-</div>
+<div class="grid grid-cols-15">...</div>
 
-<div class="mt-17 w-85">
-  <!-- Calculated from spacing scale: var(--spacing) * N -->
-</div>
+<div class="mt-17 w-85">...</div>
 ```
 
 **How it works:**
@@ -42,10 +36,6 @@ Tailwind CSS v4 supports dynamic values for many utilities without arbitrary val
 .grid-cols-15 { grid-template-columns: repeat(15, minmax(0, 1fr)); }
 ```
 
-**Benefits:**
-- Cleaner class names
-- Consistent spacing scale
-- Better readability
-- Fewer arbitrary values in markup
+Boolean data attributes work the same way: `data-current:opacity-100` matches `<div data-current>` without configuration.
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+Reference: [Dynamic utility values and variants](https://tailwindcss.com/blog/tailwindcss-v4#dynamic-utility-values-and-variants)

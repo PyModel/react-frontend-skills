@@ -1,55 +1,48 @@
 ---
 title: Leverage Runtime CSS Variables
 impact: MEDIUM
-impactDescription: enables dynamic theming without JavaScript
+impactDescription: changes a theme at runtime by setting variables, with no rebuild
 tags: theme, variables, runtime, dynamic, css
 ---
 
 ## Leverage Runtime CSS Variables
 
-Tailwind CSS v4 exposes all theme values as CSS variables, enabling runtime customization without rebuilding CSS.
+Color, spacing and font utilities compile to `var(--color-…)` references. To change a theme at runtime, override the variable; the utilities follow. Don't generate class names or stylesheets at runtime.
 
-**Incorrect (hardcoded theme values):**
+**Incorrect (the class for a runtime value was never generated):**
 
-```typescript
-// Changing theme requires rebuild
-const theme = {
-  primary: "#0066ff",
-  secondary: "#6b7280",
-};
-
-function applyTheme(theme) {
-  // Can't change Tailwind classes at runtime
+```tsx
+function BrandHeader({ color }: { color: string }) {
+  return <header className={`bg-[${color}]`}>Acme</header>;
 }
 ```
 
-**Correct (runtime CSS variable override):**
+**Correct (utilities read a variable that the app sets):**
 
 ```css
+@import "tailwindcss";
+
 @theme {
-  --color-primary: oklch(0.623 0.214 259.1);
-  --color-secondary: oklch(0.551 0.027 264.4);
+  --color-primary: oklch(0.623 0.214 259.8);
 }
 ```
 
-```typescript
-// Change theme at runtime without rebuild
-function applyTheme(theme: { primary: string; secondary: string }) {
-  document.documentElement.style.setProperty("--color-primary", theme.primary);
-  document.documentElement.style.setProperty("--color-secondary", theme.secondary);
-}
+```tsx
+import type { CSSProperties, ReactNode } from "react";
 
-// Usage
-applyTheme({
-  primary: "oklch(0.7 0.15 150)",  // Green theme
-  secondary: "oklch(0.6 0.1 160)",
-});
+function BrandTheme({ primary, children }: { primary: string; children: ReactNode }) {
+  // Every bg-primary, text-primary and border-primary below this element changes
+  return <div style={{ "--color-primary": primary } as CSSProperties}>{children}</div>;
+}
 ```
 
-**Use cases:**
-- User-customizable themes
-- White-label applications
-- A/B testing color schemes
-- Accessibility contrast modes
+```html
+<header class="bg-primary">Acme</header>
+```
 
-Reference: [Tailwind CSS Theme Variables](https://tailwindcss.com/docs/theme)
+**Limits:**
+- Tailwind emits only the theme variables that your CSS or utilities use. Define a variable that only JavaScript reads with `@theme static`.
+- Tokens in `@theme inline` are replaced by their value. Override the variable they point to, not the `--color-*` name.
+- Breakpoints compile to fixed media queries and cannot change at runtime.
+
+Reference: [Using your theme variables](https://tailwindcss.com/docs/theme#using-your-theme-variables)

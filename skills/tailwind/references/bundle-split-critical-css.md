@@ -1,64 +1,50 @@
 ---
-title: Extract Critical CSS for Initial Render
-impact: MEDIUM-HIGH
-impactDescription: 100-300ms faster FCP on slow connections
+title: Inline the Whole Stylesheet, Not Hand-Picked Utilities
+impact: MEDIUM
+impactDescription: removes the render-blocking CSS request without breaking the layer order
 tags: bundle, critical-css, performance, fcp, rendering
 ---
 
-## Extract Critical CSS for Initial Render
+## Inline the Whole Stylesheet, Not Hand-Picked Utilities
 
-For large applications, consider extracting critical CSS for above-the-fold content to improve First Contentful Paint (FCP).
+Tailwind emits only the classes you use, so the full stylesheet is usually small enough to inline. Do this only when measurements show that the CSS request delays First Contentful Paint. Do not copy a few utilities into a `<style>` tag: Tailwind's utilities live in `@layer utilities`, and unlayered CSS beats every layer.
 
-**Incorrect (single large CSS file):**
-
-```html
-<head>
-  <!-- Blocks rendering until fully loaded -->
-  <link href="/styles.css" rel="stylesheet">
-</head>
-```
-
-**Correct (critical CSS inlined):**
+**Incorrect (unlayered copies override responsive and state utilities):**
 
 ```html
 <head>
-  <!-- Critical styles inline for immediate render -->
   <style>
-    /* Above-the-fold critical styles */
-    .flex{display:flex}.justify-between{justify-content:space-between}
-    .p-4{padding:1rem}.min-h-screen{min-height:100vh}
-    .bg-white{background-color:#fff}.text-gray-900{color:#111827}
+    .flex{display:flex}.p-4{padding:1rem}
   </style>
-
-  <!-- Full stylesheet loads async -->
   <link href="/styles.css" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="/styles.css" rel="stylesheet"></noscript>
 </head>
+<body>
+  <!-- md:p-8 never applies: the unlayered .p-4 wins at every width -->
+  <main class="flex p-4 md:p-8">...</main>
+</body>
 ```
 
-**Framework integration (Pages Router):**
+**Correct (Next.js inlines the generated stylesheet, layers included):**
 
 ```typescript
-// pages/_document.tsx with critical CSS extraction
-import { getCriticalCss } from "your-critical-css-tool";
+// next.config.ts
+import type { NextConfig } from "next";
 
-export default function Document() {
-  return (
-    <Html>
-      <Head>
-        <style dangerouslySetInnerHTML={{ __html: getCriticalCss() }} />
-      </Head>
-      <body>{/* ... */}</body>
-    </Html>
-  );
-}
+const nextConfig: NextConfig = {
+  experimental: {
+    inlineCss: true,
+  },
+};
+
+export default nextConfig;
 ```
 
-**App Router:** there is no `_document.tsx`. Inline the critical CSS in `app/layout.tsx` inside `<head>`, or let the framework's route-level CSS pipeline handle it; hand-extracted critical CSS is rarely needed in a Next.js App Router app.
+The Next.js docs recommend this flag for atomic CSS such as Tailwind. It is experimental, applies to the whole app and works in production builds only.
 
-**When to use:**
-- Large CSS bundles (>50KB)
-- Slow network connections matter (3G users)
-- FCP is a critical metric
+**When NOT to use this pattern:**
+- Most visits are repeat visits: a cached external stylesheet costs nothing, while inlined CSS is sent with every HTML response
+- The stylesheet is large because of component libraries or custom CSS
 
-Reference: [Web.dev Critical CSS](https://web.dev/extract-critical-css/)
+If a tool extracts critical CSS for you, make sure that it keeps the `@layer` blocks and the layer order statement.
+
+Reference: [Next.js inlineCss](https://nextjs.org/docs/app/api-reference/config/next-config-js/inlineCss) · [web.dev: Extract critical CSS](https://web.dev/articles/extract-critical-css)

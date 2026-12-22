@@ -3,14 +3,14 @@ name: tailwind
 description: Tailwind CSS v4 styling and configuration.
 ---
 
-# Tailwind Labs Tailwind CSS v4 Best Practices
+# Tailwind CSS v4 Best Practices
 
-Comprehensive performance optimization guide for Tailwind CSS v4 applications, maintained by Tailwind Labs. Contains 42 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Tailwind CSS 4.3.5.
+Configuration, styling and performance guide for Tailwind CSS v4 applications. Contains 41 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation. Current: Tailwind CSS 4.3.5.
 
 ## When to Apply
 
 Reference these guidelines when:
-- Configuring Tailwind CSS v4 build tooling (Vite plugin, PostCSS, CLI)
+- Configuring Tailwind CSS v4 build tooling (Vite plugin, Turbopack loader, PostCSS, CLI)
 - Writing styles with v4's CSS-first approach
 - Optimizing CSS bundle size and build performance
 - Implementing responsive designs with breakpoints or container queries
@@ -43,8 +43,8 @@ Reference these guidelines when:
 ### 2. CSS Generation (CRITICAL)
 
 - [`gen-css-first-config`](references/gen-css-first-config.md) - Use CSS-First Configuration Over JavaScript
-- [`gen-avoid-theme-bloat`](references/gen-avoid-theme-bloat.md) - Avoid Excessive Theme Variables
-- [`gen-oklch-colors`](references/gen-oklch-colors.md) - Use OKLCH Color Space for Vivid Colors
+- [`gen-avoid-theme-bloat`](references/gen-avoid-theme-bloat.md) - Restrict the Theme to Your Design Tokens
+- [`gen-oklch-colors`](references/gen-oklch-colors.md) - Define Custom Colors in OKLCH
 - [`gen-utility-directive`](references/gen-utility-directive.md) - Use @utility for Custom Utilities
 - [`gen-dynamic-utilities`](references/gen-dynamic-utilities.md) - Use Dynamic Utility Values
 - [`gen-css-variable-syntax`](references/gen-css-variable-syntax.md) - Use Parentheses for CSS Variable References
@@ -55,7 +55,7 @@ Reference these guidelines when:
 - [`bundle-avoid-preprocessors`](references/bundle-avoid-preprocessors.md) - Avoid Sass/Less Preprocessors
 - [`bundle-css-minification`](references/bundle-css-minification.md) - Enable CSS Minification in Production
 - [`bundle-avoid-cdn-production`](references/bundle-avoid-cdn-production.md) - Avoid Play CDN in Production
-- [`bundle-split-critical-css`](references/bundle-split-critical-css.md) - Extract Critical CSS for Initial Render
+- [`bundle-split-critical-css`](references/bundle-split-critical-css.md) - Inline the Whole Stylesheet, Not Hand-Picked Utilities
 
 ### 4. Utility Patterns (HIGH)
 
@@ -64,13 +64,12 @@ Reference these guidelines when:
 - [`util-explicit-colors`](references/util-explicit-colors.md) - Use Explicit Border and Ring Colors
 - [`util-opacity-modifier`](references/util-opacity-modifier.md) - Use Slash Opacity Modifier
 - [`util-gradient-via-none`](references/util-gradient-via-none.md) - Use via-none to Reset Gradient Stops
-- [`util-current-scale-names`](references/util-current-scale-names.md) - Use the Current Utility Scale Names
+- [`util-current-scale-names`](references/util-current-scale-names.md) - Use the Current Utility Names and Scale
 
 ### 5. Component Architecture (MEDIUM-HIGH)
 
 - [`comp-avoid-apply-overuse`](references/comp-avoid-apply-overuse.md) - Avoid Overusing @apply
-- [`comp-reference-directive`](references/comp-reference-directive.md) - Use @reference for CSS Module Integration
-- [`comp-utility-file-scope`](references/comp-utility-file-scope.md) - Understand Utility File Scope
+- [`comp-reference-directive`](references/comp-reference-directive.md) - Use @reference for CSS Modules and Style Blocks
 - [`comp-smart-sorting`](references/comp-smart-sorting.md) - Leverage Smart Utility Sorting
 - [`comp-container-customize`](references/comp-container-customize.md) - Customize Container with @utility
 
@@ -92,9 +91,9 @@ Reference these guidelines when:
 
 ### 8. Animation & Transitions (LOW-MEDIUM)
 
-- [`anim-gpu-accelerated`](references/anim-gpu-accelerated.md) - Use GPU-Accelerated Transform Properties
+- [`anim-gpu-accelerated`](references/anim-gpu-accelerated.md) - Animate transform and opacity
 - [`anim-starting-style`](references/anim-starting-style.md) - Use @starting-style for Entry Animations
-- [`anim-gradient-interpolation`](references/anim-gradient-interpolation.md) - Use OKLCH Gradient Interpolation
+- [`anim-gradient-interpolation`](references/anim-gradient-interpolation.md) - Choose the Gradient Interpolation Mode
 - [`anim-3d-transforms`](references/anim-3d-transforms.md) - Use Built-in 3D Transform Utilities
 
 ## How to Use

@@ -1,13 +1,13 @@
 ---
 title: Avoid Overusing @apply
 impact: MEDIUM-HIGH
-impactDescription: prevents CSS bloat, maintains utility-first benefits
+impactDescription: keeps styles in the markup and avoids a parallel set of class names
 tags: comp, apply, abstraction, maintainability, css
 ---
 
 ## Avoid Overusing @apply
 
-While `@apply` extracts utility patterns into custom classes, overuse defeats the purpose of utility-first CSS. Use it sparingly for small, highly reusable patterns.
+`@apply` copies the declarations of each utility into your own class. Using it for whole components brings back the class names and separate files that utilities remove. Extract a component or a partial instead.
 
 **Incorrect (over-abstraction):**
 
@@ -24,35 +24,27 @@ While `@apply` extracts utility patterns into custom classes, overuse defeats th
 @utility card-body {
   @apply text-gray-600 leading-relaxed;
 }
-
-@utility card-footer {
-  @apply mt-4 pt-4 border-t border-gray-200 flex justify-end gap-2;
-}
 /* Now you have to manage class names AND jump between files */
 ```
 
 **Correct (utility-first with components):**
 
 ```tsx
-// Card.tsx - Component handles abstraction
-function Card({ children, className }) {
+import type { ReactNode } from "react";
+
+// The component is the abstraction
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className={`bg-white rounded-lg shadow-md p-6 border border-gray-200 ${className}`}>
-      {children}
-    </div>
+    <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-md">
+      <h2 className="mb-4 text-xl font-bold text-gray-900">{title}</h2>
+      <div className="leading-relaxed text-gray-600">{children}</div>
+    </section>
   );
 }
-
-// Usage
-<Card className="hover:shadow-lg">
-  <h2 className="text-xl font-bold text-gray-900 mb-4">Title</h2>
-  <p className="text-gray-600 leading-relaxed">Content</p>
-</Card>
 ```
 
-**When @apply is appropriate:**
-- Tiny, repeated patterns (buttons, badges)
-- Third-party component styling you can't control
-- Base form element resets
+**When `@apply` is appropriate:**
+- Overriding the styles of a third-party library whose markup you can't change
+- A small class for a single element, such as `btn`, in a project whose templates have no components
 
-Reference: [Tailwind CSS Reusing Styles](https://tailwindcss.com/docs/reusing-styles)
+Reference: [Managing duplication](https://tailwindcss.com/docs/styling-with-utility-classes#managing-duplication)

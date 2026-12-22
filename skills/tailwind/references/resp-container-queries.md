@@ -1,7 +1,7 @@
 ---
 title: Use Container Queries for Component-Level Responsiveness
 impact: MEDIUM
-impactDescription: eliminates viewport-dependent component bugs
+impactDescription: components adapt to the space they get, not to the viewport
 tags: resp, container-queries, components, responsive, layout
 ---
 
@@ -9,11 +9,11 @@ tags: resp, container-queries, components, responsive, layout
 
 Use built-in container queries (`@container`, `@sm:`, `@lg:`) for components that should adapt to their container size, not viewport size.
 
-**Incorrect (viewport-based component):**
+**Incorrect (gets larger padding and text just as the sidebar shrinks to 20rem):**
 
 ```html
 <aside class="w-full lg:w-80">
-  <!-- Card adapts to viewport, not sidebar width -->
+  <!-- lg: looks at the viewport, not at the sidebar -->
   <div class="p-4 lg:p-6">
     <h3 class="text-lg lg:text-xl">Title</h3>
     <p class="text-sm lg:text-base">Description</p>
@@ -24,8 +24,8 @@ Use built-in container queries (`@container`, `@sm:`, `@lg:`) for components tha
 **Correct (container-based component):**
 
 ```html
-<aside class="w-full lg:w-80 @container">
-  <!-- Card adapts to sidebar width -->
+<aside class="@container w-full lg:w-80">
+  <!-- @lg: applies when the sidebar is at least 32rem wide -->
   <div class="p-4 @lg:p-6">
     <h3 class="text-lg @lg:text-xl">Title</h3>
     <p class="text-sm @lg:text-base">Description</p>
@@ -37,14 +37,23 @@ Use built-in container queries (`@container`, `@sm:`, `@lg:`) for components tha
 
 ```html
 <!-- Min-width queries (default) -->
-<div class="@sm:flex @lg:grid">
+<div class="@sm:flex @lg:grid">...</div>
 
 <!-- Max-width queries -->
-<div class="@max-md:hidden">
+<div class="@max-md:hidden">...</div>
 
 <!-- Range queries -->
-<div class="@min-sm:@max-lg:flex">
+<div class="@sm:@max-lg:flex">...</div>
+
+<!-- Named container, when containers are nested -->
+<div class="@container/main">
+  <div class="@container">
+    <p class="@lg/main:text-lg">Follows the outer container</p>
+  </div>
+</div>
 ```
+
+Container sizes are not the breakpoint sizes: `@lg` is 32rem, `lg` is 64rem. The `@container` element itself cannot use its own `@lg:` variants; put them on its children.
 
 **When to use container queries:**
 - Cards in variable-width layouts
@@ -52,4 +61,4 @@ Use built-in container queries (`@container`, `@sm:`, `@lg:`) for components tha
 - Reusable UI components
 - Components in grid/flex containers
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+Reference: [Container queries](https://tailwindcss.com/docs/responsive-design#container-queries)

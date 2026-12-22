@@ -1,15 +1,36 @@
 ---
 title: Enable CSS Minification in Production
-impact: HIGH
-impactDescription: 40-60% smaller CSS bundles
+impact: MEDIUM
+impactDescription: the CLI does not minify unless you ask it to
 tags: bundle, minification, production, optimization, build
 ---
 
 ## Enable CSS Minification in Production
 
-Ensure CSS minification is enabled for production builds. While Tailwind's JIT produces minimal CSS, minification removes whitespace and optimizes output further.
+Production builds minify through the Vite plugin, the PostCSS plugin and the Turbopack loader without configuration. The CLI does not: `NODE_ENV=production` has no effect on it, so pass `--minify`.
 
-**Incorrect (no minification):**
+**Incorrect (CLI build shipped without `--minify`):**
+
+```json
+{
+  "scripts": {
+    "build:css": "tailwindcss -i src/input.css -o dist/output.css"
+  }
+}
+```
+
+**Correct (CLI minifies the production build):**
+
+```json
+{
+  "scripts": {
+    "dev:css": "tailwindcss -i src/input.css -o dist/output.css --watch",
+    "build:css": "tailwindcss -i src/input.css -o dist/output.css --minify"
+  }
+}
+```
+
+**Incorrect (Vite minification switched off):**
 
 ```typescript
 // vite.config.ts
@@ -19,39 +40,11 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [tailwindcss()],
   build: {
-    cssMinify: false, // Disabled minification
+    cssMinify: false, // Also turns off minification inside the Tailwind plugin
   },
 });
 ```
 
-**Correct (minification enabled):**
+With Vite, leave `build.cssMinify` out. Its default is `"lightningcss"`.
 
-```typescript
-// vite.config.ts
-import { defineConfig } from "vite";
-import tailwindcss from "@tailwindcss/vite";
-
-export default defineConfig({
-  plugins: [tailwindcss()],
-  build: {
-    cssMinify: "lightningcss", // Fast, modern minifier
-  },
-});
-```
-
-**For CLI builds:**
-
-```bash
-# Development (readable output)
-npx @tailwindcss/cli -i input.css -o output.css
-
-# Production (minified)
-npx @tailwindcss/cli -i input.css -o output.css --minify
-```
-
-**Benefits:**
-- 40-60% smaller file sizes
-- Faster network transfer
-- Improved Core Web Vitals
-
-Reference: [Tailwind CSS Installation](https://tailwindcss.com/docs/installation)
+Reference: [Installing Tailwind CLI](https://tailwindcss.com/docs/installation/tailwind-cli)

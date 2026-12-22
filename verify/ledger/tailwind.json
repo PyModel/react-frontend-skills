@@ -1,0 +1,319 @@
+{
+  "anim-3d-transforms": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the five perspective values are 100, 300, 500, 800 and 1200px; rotate-x-45 sets transform with rotateX(45deg). In Chrome [rotate-x:45deg] leaves transform at none; rotate-x-45 gives a matrix3d.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Presented [rotate-x:45deg] as a verbose but working form. rotate-x is not a CSS property, so it does nothing.",
+    "hash": "76771d25a249",
+    "against": "tailwindcss@4.3.5"
+  },
+  "anim-gpu-accelerated": {
+    "verdict": "JUDGEMENT",
+    "evidence": "web.dev: avoid properties that trigger layout or paint and restrict animations to opacity and transform. Executed: -translate-y-1 sets the translate property; transition-transform lists transform, translate, scale and rotate; transition-[transform] lists transform only.",
+    "source": "https://web.dev/articles/animations-guide",
+    "refuted": "Replaced a width animation by scale-x-150, which stretches the content and is not equivalent, listed filter as always cheap, and promised \"60fps\". The example is now a like-for-like move.",
+    "hash": "71c57ecbc802",
+    "against": "tailwindcss@4.3.5"
+  },
+  "anim-gradient-interpolation": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: bg-linear-to-r compiles to \"in oklab\". Screenshots in Chrome: the blue-500 to yellow-400 midpoint has a channel spread below 40 by default and above 150 with /oklch.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Called sRGB the default interpolation; it is oklab. The \"20-40% more vivid\" figure had no source, and the side effect, new hues in the middle, was not mentioned.",
+    "hash": "421b6504647d",
+    "against": "tailwindcss@4.3.5"
+  },
+  "anim-starting-style": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in Chrome: transition-discrete with starting:open:opacity-0 starts no animation on open or close; with transition and duration-300 the entry animates; adding transition-discrete also animates the exit.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Neither Correct example animated. transition-discrete sets only transition-behavior, so the duration stayed 0s. The exit had no closed state to animate to, and \"slides down\" described an upward move.",
+    "hash": "fbd7e4727a2f",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-cli-package": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch installs of 4.3.5: with only tailwindcss installed, npx reports \"could not determine executable to run\" (package.json has no bin). With @tailwindcss/cli installed, both `npx tailwindcss` and `npx @tailwindcss/cli` build the file.",
+    "source": "node_modules/tailwindcss/package.json",
+    "refuted": "Said that `npx tailwindcss` always fails. Once @tailwindcss/cli is installed, npx finds its `tailwindcss` executable and works.",
+    "hash": "34ef7efc5221",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-content-detection": {
+    "verdict": "PROVEN",
+    "evidence": "The docs list the ignored files (.gitignore, node_modules, binary, CSS, lock files), the working directory as base, source() and the ban on constructed class names. Executed: @source inline(\"bg-red-600\") generates the class with no template.",
+    "source": "https://tailwindcss.com/docs/detecting-classes-in-source-files",
+    "refuted": "Omitted CSS and lock files from the ignore list and did not mention constructed class names, the most common cause of a missing utility.",
+    "hash": "eb406fb0d529",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-css-import": {
+    "verdict": "PROVEN",
+    "evidence": "index.css declares `@layer theme, base, components, utilities` and holds theme, preflight and utilities. The check compiles the example with a second @import. The compatibility page documents that Tailwind bundles imports itself.",
+    "source": "node_modules/tailwindcss/index.css",
+    "hash": "536b4fb4bb36",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-postcss-simplify": {
+    "verdict": "PROVEN",
+    "evidence": "Executed with 4.3.5: Vite 8.4.5 rejects an array of plugin names (\"Invalid PostCSS Plugin found\") and accepts the object form. With NODE_ENV=production the plugin output has -webkit-user-select for a custom rule and is minified; in development it has neither. The upgrade guide says to remove postcss-import and autoprefixer.",
+    "source": "https://tailwindcss.com/docs/installation/using-postcss",
+    "refuted": "The recommended `plugins: [\"@tailwindcss/postcss\"]` fails in Vite and every postcss-load-config consumer. It also claimed prefixing without saying that it runs in production only.",
+    "hash": "125ba123fde5",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-turbopack-loader": {
+    "verdict": "PROVEN",
+    "evidence": "Built a scratch Next.js 16.5.3 app with @tailwindcss/turbopack 4.3.5 and no `as`: globals and a CSS module with @reference both compile. The Next.js CSS guide and the 4.3.5 README show this config; release 4.3.5 (#20660) removed `as: \"*.css\"` because it breaks CSS modules.",
+    "source": "https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.5",
+    "refuted": "Told readers to set `as: \"*.css\"`, which the 4.3.5 release removed from the setup because it breaks CSS modules.",
+    "hash": "fcf298bdc0e4",
+    "against": "tailwindcss@4.3.5"
+  },
+  "build-vite-plugin": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The v4.0 post says the PostCSS plugin is fast \"but you'll get even better performance using the Vite plugin\", and the install page calls the plugin the most seamless integration. @tailwindcss/vite registers its own transform hooks and needs no PostCSS config. No speed was measured here.",
+    "source": "https://tailwindcss.com/blog/tailwindcss-v4",
+    "refuted": "Quoted \"3-10× faster\" and compared \"~5ms\" with \"~192µs (26× faster)\" as PostCSS against Vite. The post's table compares v3.4 with v4.0, and 192µs is a rebuild that needs no new CSS. Numbers removed; impact lowered from CRITICAL to HIGH.",
+    "hash": "58a053b714e8",
+    "against": "tailwindcss@4.3.5"
+  },
+  "bundle-avoid-cdn-production": {
+    "verdict": "PROVEN",
+    "evidence": "The Play CDN page says it is \"not intended for production\". The @tailwindcss/browser 4.3.5 bundle contains the compiler (287 KB, 75 KB gzipped), reads every [class] element and observes DOM mutations.",
+    "source": "https://tailwindcss.com/docs/installation/play-cdn",
+    "refuted": "Claimed a \"10-100× larger payload\" without a source. Replaced by the mechanism.",
+    "hash": "0e0b8259613c",
+    "against": "tailwindcss@4.3.5"
+  },
+  "bundle-avoid-preprocessors": {
+    "verdict": "PROVEN",
+    "evidence": "The compatibility page says v4 \"is not designed to be used with CSS preprocessors like Sass, Less, or Stylus\". Executed: the full static theme has no --spacing-4 variable, and --spacing(4) compiles to calc(var(--spacing) * 4).",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "The Correct block used var(--spacing-4), which does not exist, so the padding was dropped.",
+    "hash": "5d1c55bea18e",
+    "against": "tailwindcss@4.3.5"
+  },
+  "bundle-css-minification": {
+    "verdict": "PROVEN",
+    "evidence": "Executed with the 4.3.5 CLI: NODE_ENV=production leaves the output unminified (6936 bytes, the same as without it); --minify reduces it. The Vite plugin minifies unless build.cssMinify is false; Vite 8.4.5 types document the default as lightningcss; the PostCSS plugin optimizes when NODE_ENV is production.",
+    "source": "node_modules/vite/dist/node/index.d.ts:2980",
+    "refuted": "Claimed 40-60% smaller bundles and told readers to set cssMinify to its own default. The real gap, a CLI build without --minify, was not shown as the mistake.",
+    "hash": "5a1c1ce5c0f2",
+    "against": "tailwindcss@4.3.5"
+  },
+  "bundle-remove-unused-plugins": {
+    "verdict": "PROVEN",
+    "evidence": "Every class in the rule compiles with core 4.3.5 only, including @container variants, aspect-video and the scrollbar utilities added in 4.3.0.",
+    "source": "probes/tailwind/classes.test.ts",
+    "hash": "611609858f1c",
+    "against": "tailwindcss@4.3.5"
+  },
+  "bundle-split-critical-css": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in Chrome: with an unlayered inline .p-4, `p-4 md:p-8` computes to 16px at 1200px wide; without it, 32px. The Next.js inlineCss page recommends the flag for atomic CSS and lists the trade-offs that the rule repeats.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "The Correct block inlined unlayered copies of utilities. Unlayered CSS beats @layer utilities, so every responsive and state variant of those classes stopped working. The \"100-300ms faster FCP\" figure had no source.",
+    "hash": "969c85a445d4",
+    "against": "tailwindcss@4.3.5"
+  },
+  "comp-avoid-apply-overuse": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The guide recommends loops, multi-cursor edits and components first, and custom CSS for single small elements; the directives page gives @apply for overriding third-party styles. The component block type-checks and all its classes compile.",
+    "source": "https://tailwindcss.com/docs/styling-with-utility-classes#managing-duplication",
+    "refuted": "The Correct component printed the class \"undefined\" when className was omitted, and appended classes cannot reliably override its own. It now takes title and children.",
+    "hash": "9fe73e6ee4eb",
+    "against": "tailwindcss@4.3.5"
+  },
+  "comp-container-customize": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: container has width and max-width per breakpoint, no margin or padding; @utility container appends declarations and @variant sm gives a 40rem media query. A JavaScript config has no effect without @config. With @config, compile() still honored container.center and padding, so the rule says \"does not load on its own\", not \"ignores\".",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "Said that Tailwind ignores the JavaScript container options. It ignores the file unless @config loads it. The px media queries are replaced by @variant.",
+    "hash": "19d19d5ce8b3",
+    "against": "tailwindcss@4.3.5"
+  },
+  "comp-reference-directive": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: @utility works across all files of one import graph in any order; a separate stylesheet fails with \"Cannot apply unknown utility class\"; importing only the utilities file fails on px-4; @reference emits one rule, importing the main sheet emits more than ten times as much. In a Next.js 16.5.3 build, a theme variable used only in a CSS module was emitted. The compatibility page says each module is processed separately.",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "389ad3916c8f",
+    "against": "tailwindcss@4.3.5"
+  },
+  "comp-smart-sorting": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: button (3 properties) is emitted before bg-indigo-500, and p-2 before a utility that sets padding-inline and padding-block. In Chrome a utility overrides @utility button and loses to an unlayered .button. The sort in dist/lib.mjs compares variants, property order, property count, then name.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Said that utilities are sorted by property count first. The first key is the fixed property order; the count only breaks ties, so p-2 does not override px/py. The Incorrect and Correct blocks were the same code.",
+    "hash": "c9b4999bf8ce",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-avoid-theme-bloat": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: 5 and 500 unused colors give output of the same length; an unused variable is absent; @theme static keeps it; --color-*: initial makes bg-rose-500 generate nothing.",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "Claimed that every @theme variable generates a custom property and utilities, and that fewer tokens cut \"variable overhead by 50-80%\". Unused variables and utilities are not emitted, so the token count has no effect on CSS size. The rule now covers what does matter: resetting namespaces. CRITICAL lowered to MEDIUM.",
+    "hash": "92b61232da2b",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-css-first-config": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: bg-brand-500 generates nothing without @theme and works with it; a config file takes effect only when the CSS has @config. A quoted generic family is a font name, not the generic keyword (CSS Fonts).",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "The Correct block had \"sans-serif\" in quotes, which disables the fallback font, and brand colors that did not match the hex values above them.",
+    "hash": "3751243e72fa",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-css-variable-syntax": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: bg-[--brand-color] compiles to background-color: --brand-color and is transparent in Chrome; bg-(--brand) works; text-(--heading-size) sets color; text-(length:--size) sets 40px.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "The Correct block used text-(--heading-size) for a font size. It generates color: var(--heading-size), so the size never changed.",
+    "hash": "73df667e0dac",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-dynamic-utilities": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: mt-17, w-85 and grid-cols-15 compile to the shown CSS; grid-cols-[15] gives `15`, and Chrome shows a single column; p-0.3 and grid-cols-1.5 generate nothing; data-current: matches [data-current].",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "e2b4ec32b658",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-oklch-colors": {
+    "verdict": "JUDGEMENT",
+    "evidence": "theme.css defines the default palette in oklch(). MDN describes L as perceived lightness. The blog says OKLCH was chosen for its wider gamut. The hex lightness values in the comments were computed from the OKLab matrices.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch",
+    "refuted": "Claimed \"20-30% wider gamut\" and that replacing hex by OKLCH is more vivid. The listed OKLCH colors were inside sRGB, and the first one was a different hue from its hex value. HIGH lowered to LOW-MEDIUM.",
+    "hash": "42ca324103e4",
+    "against": "tailwindcss@4.3.5"
+  },
+  "gen-utility-directive": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: a class in @layer utilities has no hover: form; the same class with @utility does. The functional stripe-* example compiles for a theme key, a variant and an arbitrary length.",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "The example built scrollbar-hide, which is the core utility scrollbar-none since 4.3, and its HTML used hover:scrollbar-default, which does not exist.",
+    "hash": "6fc2ccb05d8f",
+    "against": "tailwindcss@4.3.5"
+  },
+  "resp-container-queries": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: @lg is a 32rem container query and lg a 64rem media query; the @max-* range and the named container compile. In Chrome an @container element ignores its own @lg:p-4 while its child applies it.",
+    "source": "probes/tailwind/browser.test.ts",
+    "hash": "087e55af3a4c",
+    "against": "tailwindcss@4.3.5"
+  },
+  "resp-custom-breakpoints": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: with --breakpoint-3xl: 1920px the media queries come out as 1920px, 96rem, and at 2000px Chrome applies 2xl over 3xl; with 120rem the order is right. min-[900px] also sorts before 40rem. The docs require one unit for all breakpoints.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "All examples used px breakpoints next to the rem defaults. With `--breakpoint-lg: 992px`, md (48rem) is emitted after lg and overrides it on desktop.",
+    "hash": "a48f5187cfb3",
+    "against": "tailwindcss@4.3.5"
+  },
+  "resp-hover-capability": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: hover: and group-hover: are wrapped in @media (hover: hover); active: is not; pointer-fine: is @media (pointer: fine). So a control shown only on hover stays at opacity 0 on touch.",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "The Incorrect block and the first Correct block were the same button. The Incorrect block now shows the real failure, a control that only hover reveals.",
+    "hash": "295ef9f13b65",
+    "against": "tailwindcss@4.3.5"
+  },
+  "resp-logical-properties": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the utilities set margin-inline-start, inset-inline-start and so on. Release 4.2.0 deprecates start-* and end-* in favor of inset-s-* and inset-e-*, and `canonicalize` rewrites start-4 to inset-s-4.",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "The mapping table taught start-* and end-*, which are deprecated since 4.2.0.",
+    "hash": "edd366a91d35",
+    "against": "tailwindcss@4.3.5"
+  },
+  "resp-mobile-first": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: `grid-cols-4 sm:grid-cols-1` has no media query on the first class, and sm starts at 40rem, so phones get four columns. The docs warn against sm: for mobile.",
+    "source": "https://tailwindcss.com/docs/responsive-design#working-mobile-first",
+    "refuted": "Said that the desktop-first example was only redundant CSS and promised \"10-30% smaller CSS output\". The example is broken on phones; the size claim had no source.",
+    "hash": "d1c5dddeaaa8",
+    "against": "tailwindcss@4.3.5"
+  },
+  "theme-color-scheme": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in Chrome: with class dark alone the Canvas system color stays white; with scheme-dark it is rgb(18, 18, 18); scheme-light-dark follows the emulated OS setting. The CSS Color Adjustment spec lists scrollbars and form controls.",
+    "source": "https://www.w3.org/TR/css-color-adjust-1/",
+    "hash": "0d0f5e6f42da",
+    "against": "tailwindcss@4.3.5"
+  },
+  "theme-dark-mode-class": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: dark: is a prefers-color-scheme query by default and :where(.dark, .dark *) with the custom variant. The docs page has the same three-way toggle and says to run it inline in head to avoid a flash.",
+    "source": "https://tailwindcss.com/docs/dark-mode",
+    "refuted": "The script comment said only \"On page load\"; from a bundle it runs after first paint and the page flashes. The toggle also had no way back to the system setting.",
+    "hash": "36f41fb91de7",
+    "against": "tailwindcss@4.3.5"
+  },
+  "theme-prefix-variables": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: tw:hover:bg-primary compiles, bg-primary does not, and the variable is --tw-color-primary. The split import with prefix(tw) compiles without Preflight. The Preflight page documents where prefix() goes.",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "c0c6596ccb79",
+    "against": "tailwindcss@4.3.5"
+  },
+  "theme-runtime-variables": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: overriding --color-primary on an ancestor changes bg-primary in Chrome; unused theme variables are not emitted, and @theme inline utilities contain the referenced variable instead.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Said that Tailwind exposes all theme values as CSS variables; it emits only the used ones. The description promised theming \"without JavaScript\" above a JavaScript example.",
+    "hash": "eb066968ced9",
+    "against": "tailwindcss@4.3.5"
+  },
+  "theme-semantic-tokens": {
+    "verdict": "PROVEN",
+    "evidence": "Executed in Chrome: with plain @theme, a nested .dark that changes --surface leaves bg-surface white; with @theme inline it turns black. The theme page says to use inline for variables that refer to other variables.",
+    "source": "probes/tailwind/browser.test.ts",
+    "refuted": "Mapped tokens to other variables with plain @theme, which resolves them on :root and breaks scoped themes.",
+    "hash": "2fba394f7b1d",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-current-scale-names": {
+    "verdict": "PROVEN",
+    "evidence": "Every replacement in the table is the output of `@tailwindcss/cli canonicalize` 4.3.5; bg-opacity-50 generates nothing. Executed in Chrome with forced colors: ring-3 loses its box-shadow, outline-hidden shows an outline, outline-none does not. The scale steps come from theme.css.",
+    "source": "probes/tailwind/browser.test.ts",
+    "hash": "d129e4762402",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-explicit-colors": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: ring compiles to a 1px shadow in currentcolor; border sets only style and width; Preflight sets the placeholder to 50% currentcolor.",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "a6a0bc29e6f0",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-gradient-via-none": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: via-none resets --tw-gradient-via-stops, and dark:from-blue-500 does not touch the via stop, so the middle color stays.",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "50591bab0f3c",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-important-modifier": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: bg-red-500! and !bg-red-500 both compile to !important; canonicalize rewrites the leading form. The upgrade guide calls the old position deprecated.",
+    "source": "https://tailwindcss.com/docs/upgrade-guide#the-important-modifier",
+    "refuted": "Claimed that the leading form is \"silently ignored\". It still compiles. HIGH lowered to LOW-MEDIUM.",
+    "hash": "052533b2654c",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-opacity-modifier": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: the slash modifier compiles to color-mix() for theme colors, CSS variables and arbitrary values; bg-opacity-50 and text-opacity-50 generate nothing. The functions page documents --alpha().",
+    "source": "probes/tailwind/rules.test.ts",
+    "hash": "f58a30a56382",
+    "against": "tailwindcss@4.3.5"
+  },
+  "util-variant-stacking": {
+    "verdict": "PROVEN",
+    "evidence": "Executed: first:*:pt-0 selects children of a first-child list, *:first:pt-0 the first child; dark:hover: and hover:dark: compile to the same conditions.",
+    "source": "probes/tailwind/rules.test.ts",
+    "refuted": "Said that group-hover:dark: applies the variants in the wrong order. Both orders produce the same media queries and selector, so nothing breaks. Order matters for child variants only.",
+    "hash": "e6d8865ed133",
+    "against": "tailwindcss@4.3.5"
+  }
+}

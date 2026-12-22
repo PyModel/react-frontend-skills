@@ -1,13 +1,13 @@
 ---
 title: Use Explicit Border and Ring Colors
-impact: HIGH
+impact: MEDIUM
 impactDescription: prevents borders and rings that follow the text color unintentionally
 tags: util, colors, borders, rings, defaults
 ---
 
 ## Use Explicit Border and Ring Colors
 
-`border`, `divide`, `ring` and `outline` default to `currentColor`, so they take on the element's text color. Set the color explicitly, or define a base-layer default for the project.
+`border`, `divide-*`, `ring` and `outline` default to `currentColor`, so they take on the element's text color. Set the color explicitly, or define a base-layer default for the project.
 
 **Incorrect (relying on an implicit color):**
 

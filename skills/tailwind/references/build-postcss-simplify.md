@@ -1,24 +1,24 @@
 ---
 title: Use Only the Tailwind PostCSS Plugin
 impact: HIGH
-impactDescription: reduces plugin overhead, simplifies configuration
+impactDescription: one plugin instead of three, in a config every PostCSS loader accepts
 tags: build, postcss, plugins, configuration, optimization
 ---
 
 ## Use Only the Tailwind PostCSS Plugin
 
-The `@tailwindcss/postcss` plugin already handles `@import` inlining, CSS nesting and vendor prefixing. Register it alone; extra plugins for the same jobs add build overhead and can conflict.
+The `@tailwindcss/postcss` plugin already inlines `@import`, flattens nesting and adds vendor prefixes. Register it alone; extra plugins for the same jobs repeat the work.
 
 **Incorrect (redundant plugins):**
 
 ```javascript
 // postcss.config.mjs
 export default {
-  plugins: [
-    "postcss-import",
-    "@tailwindcss/postcss",
-    "autoprefixer",
-  ],
+  plugins: {
+    "postcss-import": {},
+    "@tailwindcss/postcss": {},
+    autoprefixer: {},
+  },
 };
 ```
 
@@ -27,13 +27,14 @@ export default {
 ```javascript
 // postcss.config.mjs
 export default {
-  plugins: ["@tailwindcss/postcss"],
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
 };
 ```
 
-**Built into the plugin:**
-- `@import` processing (no postcss-import needed)
-- CSS nesting (no separate nesting plugin needed)
-- Vendor prefixing (no autoprefixer needed)
+Use the object form. An array of plugin names works in Next.js only; other loaders, such as Vite's, reject it with "Invalid PostCSS Plugin found".
 
-Reference: [Tailwind CSS with PostCSS](https://tailwindcss.com/docs/installation/using-postcss)
+Prefixing, nesting and minification run in the optimize step, which is on when `NODE_ENV` is `production`. Development output is not prefixed.
+
+Reference: [Installing Tailwind CSS with PostCSS](https://tailwindcss.com/docs/installation/using-postcss)

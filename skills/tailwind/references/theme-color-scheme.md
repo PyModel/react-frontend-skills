@@ -1,13 +1,13 @@
 ---
 title: Set color-scheme for Native Dark Mode
 impact: MEDIUM
-impactDescription: eliminates visual theme inconsistencies
+impactDescription: matches scrollbars and form controls to the dark theme
 tags: theme, color-scheme, dark-mode, native, scrollbars
 ---
 
 ## Set color-scheme for Native Dark Mode
 
-Use the `color-scheme` utility to ensure native browser elements (scrollbars, form controls) match your theme.
+`dark:` utilities do not change what the browser draws itself. Set `scheme-dark` so that scrollbars, form controls and the default page canvas match your theme.
 
 **Incorrect (mismatched native elements):**
 
@@ -50,6 +50,8 @@ Use the `color-scheme` utility to ensure native browser elements (scrollbars, fo
 - Form inputs (checkboxes, radios)
 - `<select>` dropdowns
 - `<input type="date">` pickers
-- Auto-fill background colors
+- The canvas behind the page
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+With a `dark` variant that uses a class, `dark:scheme-dark` follows the class. If the site only follows the system setting, `scheme-light-dark` on `<html>` is enough.
+
+Reference: [Tailwind CSS color-scheme](https://tailwindcss.com/docs/color-scheme)

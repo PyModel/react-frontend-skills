@@ -1,19 +1,18 @@
 ---
-title: Use @reference for CSS Module Integration
+title: Use @reference for CSS Modules and Style Blocks
 impact: MEDIUM-HIGH
-impactDescription: eliminates duplicate CSS output in modules
-tags: comp, reference, css-modules, vue, svelte
+impactDescription: prevents unknown utility errors and duplicate CSS output
+tags: comp, reference, css-modules, vue, svelte, scope
 ---
 
-## Use @reference for CSS Module Integration
+## Use @reference for CSS Modules and Style Blocks
 
-When using `@apply` in Vue/Svelte component styles or CSS modules, use `@reference` to import theme variables without duplicating CSS output.
+A stylesheet sees the theme, `@utility` and `@custom-variant` definitions of everything in its own `@import` graph, in any file and any order. CSS modules and Vue, Svelte or Astro `<style>` blocks are compiled as separate stylesheets, so they see none of it. Use `@reference` there: it makes the definitions available and emits no CSS.
 
-**Incorrect (duplicates styles):**
+**Incorrect (duplicates the whole stylesheet in each component):**
 
 ```vue
 <style scoped>
-/* Imports entire stylesheet, duplicates in output */
 @import "../styles/main.css";
 
 .custom-button {
@@ -22,11 +21,10 @@ When using `@apply` in Vue/Svelte component styles or CSS modules, use `@referen
 </style>
 ```
 
-**Correct (@reference for zero duplication):**
+**Correct (`@reference` emits only your rule):**
 
 ```vue
 <style scoped>
-/* References variables without emitting styles */
 @reference "../styles/main.css";
 
 .custom-button {
@@ -35,25 +33,18 @@ When using `@apply` in Vue/Svelte component styles or CSS modules, use `@referen
 </style>
 ```
 
-**In CSS modules:**
+Reference the main stylesheet, the one with `@import "tailwindcss"`. A file that only holds your `@utility` definitions is not enough: `@apply px-4` still fails without the theme. With no customizations, use `@reference "tailwindcss";`.
+
+**Prefer theme variables in CSS modules:**
 
 ```css
-/* button.module.css */
-@reference "../../styles/main.css";
-
+/* button.module.css - plain CSS, so Tailwind does not have to process this file */
 .button {
-  @apply bg-blue-500 text-white px-4 py-2 rounded;
-}
-
-.button:hover {
-  @apply bg-blue-600;
+  background-color: var(--color-blue-500);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
 }
 ```
 
-**Benefits:**
-- Access to theme variables and utilities
-- Zero CSS duplication in output
-- Works with scoped styles
-- Proper cascade layer integration
+Tailwind runs once per CSS module that uses `@reference`, which slows builds with many modules.
 
-Reference: [Tailwind CSS Functions and Directives](https://tailwindcss.com/docs/functions-and-directives)
+Reference: [@reference](https://tailwindcss.com/docs/functions-and-directives#reference-directive) · [CSS modules](https://tailwindcss.com/docs/compatibility#css-modules)

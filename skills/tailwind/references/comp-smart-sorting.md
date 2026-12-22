@@ -1,50 +1,53 @@
 ---
 title: Leverage Smart Utility Sorting
 impact: MEDIUM
-impactDescription: automatic cascade ordering, fewer specificity issues
+impactDescription: one utility overrides a custom multi-property utility without !important
 tags: comp, sorting, cascade, specificity, utilities
 ---
 
 ## Leverage Smart Utility Sorting
 
-Tailwind CSS v4 automatically sorts utilities by property count, ensuring complex utilities appear earlier in the CSS. This means you can override custom utilities with simple utilities.
+Tailwind sorts generated utilities so that a class that sets many properties comes before a class that sets one of them. Define custom classes with `@utility` (or in `@layer components`) and callers can override them with a utility.
 
-**Incorrect (fighting specificity):**
+**Incorrect (unlayered class beats every utility):**
 
 ```css
-@utility button {
-  @apply bg-black text-white px-4 py-2 rounded;
+@import "tailwindcss";
+
+.button {
+  background-color: black;
+  color: white;
 }
 ```
 
 ```html
-<!-- Expecting bg-indigo-500 to override, but unsure about specificity -->
-<button class="button bg-indigo-500">
-  Click me
-</button>
+<!-- Stays black: unlayered CSS wins over @layer utilities -->
+<button class="button bg-indigo-500">Click me</button>
 ```
 
-**Correct (trust smart sorting):**
+**Correct (`@utility` takes part in the sorting):**
 
 ```css
+@import "tailwindcss";
+
 @utility button {
-  @apply bg-black text-white px-4 py-2 rounded;
+  background-color: var(--color-black);
+  color: var(--color-white);
+  padding: --spacing(2) --spacing(4);
 }
-/* button has 5 properties, sorted BEFORE single-property utilities */
 ```
 
 ```html
-<!-- bg-indigo-500 (1 property) comes AFTER button (5 properties) -->
-<button class="button bg-indigo-500">
-  <!-- Works: indigo background overrides black -->
-  Click me
-</button>
+<!-- Indigo: bg-indigo-500 is emitted after button -->
+<button class="button bg-indigo-500">Click me</button>
 ```
 
 **How sorting works:**
-1. Multi-property utilities sorted first (e.g., `button`)
-2. Single-property utilities sorted after
-3. Within same property count, alphabetical
-4. Cascade layers handle component vs utility precedence
+1. Classes with variants (`hover:`, `md:`) come after classes without
+2. Then by the first property in Tailwind's fixed property order
+3. Then the class with more properties first
+4. Then alphabetically
 
-Reference: [Tailwind CSS Reusing Styles](https://tailwindcss.com/docs/reusing-styles)
+The order of names in the `class` attribute has no effect. A shorthand can lose to a longhand: `p-2` does not override a custom utility that sets only `padding-inline` and `padding-block`, because `padding` sorts first.
+
+Reference: [Adding custom utilities](https://tailwindcss.com/docs/adding-custom-styles#adding-custom-utilities)

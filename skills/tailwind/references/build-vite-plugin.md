@@ -1,25 +1,26 @@
 ---
 title: Use Vite Plugin Over PostCSS
-impact: CRITICAL
-impactDescription: 3-10× faster incremental builds
+impact: HIGH
+impactDescription: plugs Tailwind into Vite's module graph instead of a separate PostCSS pass
 tags: build, vite, postcss, tooling, performance
 ---
 
 ## Use Vite Plugin Over PostCSS
 
-The first-party Vite plugin provides tighter integration and significantly faster builds than the PostCSS plugin, especially for incremental rebuilds during development.
+In a Vite project, use the first-party `@tailwindcss/vite` plugin. It hooks into Vite's module graph and dev server directly, so it needs no PostCSS config, and the Tailwind team documents it as faster than the PostCSS plugin.
 
-**Incorrect (slower PostCSS approach):**
+**Incorrect (adds a PostCSS pass to a Vite project):**
 
-```typescript
-// postcss.config.js
+```javascript
+// postcss.config.mjs
 export default {
-  plugins: ["@tailwindcss/postcss"],
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
 };
-// Incremental rebuilds: ~5ms
 ```
 
-**Correct (optimized Vite plugin):**
+**Correct (Vite plugin):**
 
 ```typescript
 // vite.config.ts
@@ -29,11 +30,12 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [tailwindcss()],
 });
-// Incremental rebuilds: ~192µs (26× faster)
 ```
+
+Use one of the two, not both.
 
 **When NOT to use this pattern:**
 - Projects not using Vite as their build tool
 - Projects whose PostCSS pipeline must run other required plugins
 
-Reference: [Tailwind CSS v4.0 Release](https://tailwindcss.com/blog/tailwindcss-v4)
+Reference: [Installing Tailwind CSS with Vite](https://tailwindcss.com/docs/installation/using-vite)
