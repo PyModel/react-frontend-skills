@@ -1,110 +1,50 @@
 ---
-title: Use Zod Mini for Bundle-Sensitive Applications
-impact: LOW-MEDIUM
-impactDescription: provides a functional, more tree-shakeable API for bundle-constrained clients
+title: Use Zod Mini Only for a Measured Bundle Limit
+impact: LOW
+impactDescription: unused checks are removed from the bundle, at the cost of a longer syntax
 tags: perf, bundle, mini, tree-shaking
 ---
 
-## Use Zod Mini for Bundle-Sensitive Applications
+## Use Zod Mini Only for a Measured Bundle Limit
 
-For frontend applications with measured bundle constraints, consider `zod/mini` (a subpath of the `zod` package). It exposes the same core schema types through a functional API that tree-shakes more effectively. Actual output depends on the schema and bundler; regular Zod remains the recommended default.
+`zod/mini` has the same schemas as `zod`, but the checks are functions instead of methods, so a bundler can remove the unused ones. The Zod documentation measures 4.0 kB against 13.1 kB (gzip) for a small object schema. Regular Zod is the recommended default. Choose Mini when a client bundle has a strict limit and you measured that Zod matters in it. On a server the size does not matter.
 
-**When to consider Zod Mini:**
+**Incorrect (Zod method syntax does not exist in Mini):**
 
 ```typescript
-// Your app if:
-// - Bundle size is critical (mobile-first, slow networks)
-// - Edge functions with size limits
-// - Simple validation needs (no complex transforms)
-// - Tree-shaking is important
-
-// Regular Zod: ergonomic method API
-import { z } from 'zod'
-
-// Zod Mini: functional, tree-shakeable API
 import * as z from 'zod/mini'
+
+const userSchema = z.object({
+  // @ts-expect-error Mini schemas have no .min()
+  name: z.string().min(1),
+})
 ```
 
-**Standard Zod (method chaining):**
+**Correct (checks are passed to `.check()`, wrappers are functions):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
-// Methods are attached to schema objects - hard to tree-shake
 const userSchema = z.object({
-  name: z.string().min(1).max(100),
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(100)),
   email: z.email(),
-  age: z.number().int().positive(),
+  age: z.optional(z.int().check(z.positive())),
 })
 
-const result = userSchema.safeParse(data)
+const result = userSchema.safeParse(input)
 ```
 
-**Zod Mini (functional API):**
+| `zod` | `zod/mini` |
+|-------|------------|
+| `z.string().min(5)` | `z.string().check(z.minLength(5))` |
+| `z.number().min(5)` | `z.number().check(z.gte(5))` |
+| `schema.optional()` | `z.optional(schema)` |
+| `schema.default(1)` | `z._default(schema, 1)` |
+| `schema.extend({ ... })` | `z.extend(schema, { ... })` |
 
-```typescript
-import * as z from 'zod/mini'
-
-// Functions are imported individually - tree-shakeable
-const userSchema = z.object({
-  name: z.pipe(z.string(), z.minLength(1), z.maxLength(100)),
-  email: z.pipe(z.string(), z.email()),
-  age: z.pipe(z.number(), z.int(), z.positive()),
-})
-
-const result = z.safeParse(userSchema, data)
-```
-
-**API differences:**
-
-```typescript
-// Standard Zod
-z.email().min(5).max(100)
-z.number().int().positive()
-z.array(z.string()).min(1)
-schema.parse(data)
-schema.safeParse(data)
-
-// Zod Mini
-z.pipe(z.string(), z.minLength(5), z.maxLength(100), z.email())
-z.pipe(z.number(), z.int(), z.positive())
-z.pipe(z.array(z.string()), z.minLength(1))
-z.parse(schema, data)
-z.safeParse(schema, data)
-```
-
-**When to stick with regular Zod:**
-
-```typescript
-// Use regular Zod when:
-// - Server-side where bundle size doesn't matter
-// - Complex schemas with many transforms
-// - Need full method chaining ergonomics
-// - Bundle size isn't a constraint
-
-// Measure the emitted bundle before switching APIs.
-// Server-side code usually benefits more from regular Zod's ergonomics.
-```
-
-**Shared schemas between packages:**
-
-```typescript
-// shared-schemas/package.json
-{
-  "dependencies": {
-    "zod": "^4.0.0"  // Zod Mini ships as the `zod/mini` subpath of `zod`
-  }
-}
-
-// If you need both, Zod Mini schemas work with regular Zod
-// But prefer consistency - pick one for your codebase
-```
-
-The Zod launch benchmark measured a minimal core bundle at 5.36 kB gzip for regular Zod and 1.88 kB for Zod Mini. The current Zod Mini documentation shows different sizes for more complex schemas, so treat those figures as examples, not package-wide constants.
-
-**When NOT to use this pattern:**
-- Server-side applications (bundle size irrelevant)
-- When method chaining ergonomics are preferred
-- Complex schemas that benefit from full API
+**Before you switch:**
+- Mini loads no language. Every message is `Invalid input` until you call `z.config(z.locales.en())`.
+- Do not use `zod` and `zod/mini` in the same client bundle: the first one brings all its methods.
+- To keep Zod out of the first load without another syntax, load it with the form (see `perf-lazy-loading`).
 
 Reference: [Zod Mini](https://zod.dev/packages/mini)

@@ -1,145 +1,50 @@
 ---
-title: Use intersection() for Type Combinations
+title: Use intersection() Only When extend() Cannot Work
 impact: MEDIUM
-impactDescription: Manual field combination loses type relationships; intersection creates proper TypeScript intersection types
-tags: compose, intersection, and, combination
+impactDescription: extend() keeps pick, omit and partial; an intersection loses them
+tags: compose, intersection, and, extend, union
 ---
 
-## Use intersection() for Type Combinations
+## Use intersection() Only When extend() Cannot Work
 
-When you need an object that satisfies multiple schemas simultaneously (like combining a base type with mixins), use `.and()` or `z.intersection()`. This creates proper TypeScript intersection types and validates against all schemas.
+`a.and(b)` and `z.intersection(a, b)` require the value to pass both schemas. For two plain objects, use `.extend()` or a shape spread instead: the result is an object schema that you can derive from. An intersection is for the case where one side is not a plain object, such as a union.
 
-**Incorrect (manual combination):**
-
-```typescript
-import { z } from 'zod'
-
-const timestampsSchema = z.object({
-  createdAt: z.date(),
-  updatedAt: z.date(),
-})
-
-const softDeleteSchema = z.object({
-  deletedAt: z.date().nullable(),
-  deletedBy: z.string().nullable(),
-})
-
-const userSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-})
-
-// Manual combination - verbose and error-prone
-const fullUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  deletedAt: z.date().nullable(),
-  deletedBy: z.string().nullable(),
-})
-```
-
-**Correct (using intersection):**
+**Incorrect (the result has no object methods):**
 
 ```typescript
 import { z } from 'zod'
 
-const timestampsSchema = z.object({
-  createdAt: z.date(),
-  updatedAt: z.date(),
-})
+const documentSchema = z.object({ id: z.uuid(), title: z.string() })
+const timestamps = z.object({ createdAt: z.date(), updatedAt: z.date() })
 
-const softDeleteSchema = z.object({
-  deletedAt: z.date().nullable(),
-  deletedBy: z.string().nullable(),
-})
-
-const userSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-})
-
-// Using .and() for intersection
-const fullUserSchema = userSchema
-  .and(timestampsSchema)
-  .and(softDeleteSchema)
-
-// Or using z.intersection()
-const fullUserSchema2 = z.intersection(
-  z.intersection(userSchema, timestampsSchema),
-  softDeleteSchema
-)
-
-type FullUser = z.infer<typeof fullUserSchema>
-// {
-//   id: string;
-//   name: string;
-//   email: string;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   deletedAt: Date | null;
-//   deletedBy: string | null;
-// }
+const storedDocument = documentSchema.and(timestamps)
+// @ts-expect-error a ZodIntersection has no pick()
+storedDocument.pick({ title: true })
 ```
 
-**Creating mixins:**
+**Correct (one object schema):**
 
 ```typescript
-// Reusable mixins
-const auditable = z.object({
-  createdBy: z.string(),
-  updatedBy: z.string(),
-})
+import { z } from 'zod'
 
-const versioned = z.object({
-  version: z.number().int().positive(),
-})
+const documentSchema = z.object({ id: z.uuid(), title: z.string() })
+const timestamps = z.object({ createdAt: z.date(), updatedAt: z.date() })
 
-const tagged = z.object({
-  tags: z.array(z.string()),
-})
-
-// Apply mixins to any schema
-function withAudit<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
-  return schema.and(auditable).and(timestampsSchema)
-}
-
-function withVersioning<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
-  return schema.and(versioned)
-}
-
-// Usage
-const documentSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  content: z.string(),
-})
-
-const fullDocumentSchema = withAudit(withVersioning(documentSchema))
+const storedDocument = documentSchema.extend(timestamps.shape)
+const titleOnly = storedDocument.pick({ title: true })
 ```
 
-**Intersection vs object composition:**
+**Correct use of an intersection (common fields for every member of a union):**
 
 ```typescript
-const a = z.object({ x: z.string(), y: z.number() })
-const b = z.object({ y: z.string() })
+const paymentMethod = z.discriminatedUnion('method', [
+  z.object({ method: z.literal('card'), token: z.string() }),
+  z.object({ method: z.literal('invoice'), vatId: z.string() }),
+])
 
-// Object composition: the later shape replaces overlapping fields.
-// Prefer object spread for the best TypeScript performance.
-const overridden = z.object({ ...a.shape, ...b.shape })
-// { x: string, y: string }
-
-// Intersection requires both schemas to pass.
-a.and(b) // Validation fails because y cannot be both number and string.
+const checkoutSchema = z.object({ orderId: z.uuid() }).and(paymentMethod)
 ```
 
-**When NOT to use this pattern:**
-- When object schemas have fields you intend to override; use object spread or `.extend()`
-- When callers need object helpers such as `.pick()` or `.omit()` on the result; prefer object composition
-- Simple cases where `.extend()` is clearer
+**When both sides have the same key,** the value must satisfy both. `.extend()` replaces the field instead. If both sides transform that key to different values, the parse throws an "Unmergable intersection" error.
 
-Reference: [Zod API - intersection](https://zod.dev/api#intersection)
+Reference: [Zod API - Intersections](https://zod.dev/api#intersections)

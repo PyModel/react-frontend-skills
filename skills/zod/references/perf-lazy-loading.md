@@ -1,135 +1,45 @@
 ---
-title: Lazy Load Large Schemas
+title: Load Schemas With the Feature That Uses Them
 impact: LOW-MEDIUM
-impactDescription: Large schemas increase initial bundle and parse time; dynamic imports defer loading until needed
+impactDescription: keeps Zod and large schemas out of the first load of a page that rarely validates
 tags: perf, lazy, import, code-splitting
 ---
 
-## Lazy Load Large Schemas
+## Load Schemas With the Feature That Uses Them
 
-For applications with many complex schemas, importing all of them upfront increases initial bundle size and startup time. Use dynamic imports to lazy load schemas that aren't needed immediately.
+A schema that a client component imports is part of that component's bundle, together with Zod. When validation happens only after an action, import the schema in that action. The first load then contains neither.
 
-**Incorrect (importing all schemas upfront):**
-
-```typescript
-// schemas/index.ts - barrel file with everything
-export * from './user'
-export * from './order'
-export * from './product'
-export * from './analytics'  // Large, complex schema
-export * from './reports'    // Another large schema
-export * from './admin'      // Admin-only schemas
-
-// app/page.tsx
-import { userSchema, orderSchema, analyticsSchema, reportsSchema } from '@/schemas'
-// All schemas loaded even if not used on this page
-```
-
-**Correct (lazy loading schemas):**
+**Incorrect (each visitor downloads Zod for a form that few people submit):**
 
 ```typescript
-// Only import what's immediately needed
-import { userSchema } from '@/schemas/user'
+import { contactSchema } from '@/schemas/contact'
 
-async function loadAnalyticsSchema() {
-  const { analyticsSchema } = await import('@/schemas/analytics')
-  return analyticsSchema
-}
-
-// Use when needed
-async function handleAnalyticsData(data: unknown) {
-  const schema = await loadAnalyticsSchema()
-  return schema.safeParse(data)
+export async function submitContact(formData: FormData) {
+  const result = contactSchema.safeParse(Object.fromEntries(formData))
+  if (!result.success) return { errors: result.error.issues }
+  await sendContact(result.data)
 }
 ```
 
-**Route-based schema loading:**
+**Correct (loaded on the first submit):**
 
 ```typescript
-// app/admin/reports/page.tsx
-'use client'
+export async function submitContact(formData: FormData) {
+  const { contactSchema } = await import('@/schemas/contact')
 
-import { useEffect, useState } from 'react'
-import type { z } from 'zod'
-
-export default function ReportsPage() {
-  const [schema, setSchema] = useState<z.ZodType | null>(null)
-
-  useEffect(() => {
-    // Load schema only when this route is accessed
-    import('@/schemas/reports').then(({ reportsSchema }) => {
-      setSchema(reportsSchema)
-    })
-  }, [])
-
-  if (!schema) return <Loading />
-
-  // Use schema...
+  const result = contactSchema.safeParse(Object.fromEntries(formData))
+  if (!result.success) return { errors: result.error.issues }
+  await sendContact(result.data)
 }
 ```
 
-**Better pattern with React Suspense:**
+This works only when nothing else in the initial bundle imports the schema module or Zod. For types, use `import type`.
 
-```typescript
-// schemas/reports.ts
-import { z } from 'zod'
+**You do not need this when:**
+- The code runs on a server
+- The schema belongs to one route: Next.js already splits the code by route
+- The form validates while the user types: load the whole form component lazily instead (see `module-dynamic-imports` in the `typescript` skill)
 
-export const reportsSchema = z.object({
-  // Large complex schema
-})
+Do not load a schema in an effect and keep it in state. That adds a render without a schema and gives no advantage over the import in the action.
 
-// app/admin/reports/page.tsx
-import { lazy, Suspense } from 'react'
-
-const ReportsForm = lazy(() => import('./ReportsForm'))
-
-export default function ReportsPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <ReportsForm />
-    </Suspense>
-  )
-}
-
-// ReportsForm.tsx - schema imported with component
-import { reportsSchema } from '@/schemas/reports'
-
-export default function ReportsForm() {
-  // Schema available when component loads
-}
-```
-
-**Schema registry for conditional loading:**
-
-```typescript
-// schemas/registry.ts
-const schemaLoaders = {
-  user: () => import('./user').then(m => m.userSchema),
-  order: () => import('./order').then(m => m.orderSchema),
-  analytics: () => import('./analytics').then(m => m.analyticsSchema),
-  reports: () => import('./reports').then(m => m.reportsSchema),
-} as const
-
-type SchemaName = keyof typeof schemaLoaders
-
-const schemaCache = new Map<SchemaName, z.ZodType>()
-
-export async function getSchema(name: SchemaName) {
-  if (!schemaCache.has(name)) {
-    const schema = await schemaLoaders[name]()
-    schemaCache.set(name, schema)
-  }
-  return schemaCache.get(name)!
-}
-
-// Usage
-const schema = await getSchema('analytics')
-schema.parse(data)
-```
-
-**When NOT to use this pattern:**
-- Server-side rendering where all code is available
-- Small applications with few schemas
-- Schemas used on every page (defeats purpose)
-
-Reference: [Next.js Dynamic Imports](https://nextjs.org/docs/app/building-your-application/optimizing/lazy-loading)
+Reference: [MDN import()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import)

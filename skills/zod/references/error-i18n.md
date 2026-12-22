@@ -1,141 +1,67 @@
 ---
 title: Implement Internationalized Error Messages
-impact: HIGH
-impactDescription: Hardcoded English messages exclude non-English users; error maps enable localized messages for global applications
-tags: error, i18n, localization, internationalization
+impact: MEDIUM
+impactDescription: each user gets messages in their language, also with concurrent requests on a server
+tags: error, i18n, localization, internationalization, server
 ---
 
 ## Implement Internationalized Error Messages
 
-Hardcoded error messages in English exclude users who speak other languages. Zod ships built-in locales, and lets you provide app-specific localized messages through a custom error map, making your application accessible globally.
+Zod has built-in locales for its default messages. In a browser there is one user, so set the locale once with `z.config()`. A server handles many users at once and `z.config()` is global: pass the locale to each parse instead.
 
-**Incorrect (hardcoded English messages):**
-
-```typescript
-import * as z from 'zod'
-
-const userSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  email: z.email('Invalid email address'),
-  age: z.number().min(18, 'You must be at least 18 years old'),
-})
-
-// French users see English errors - poor UX
-```
-
-**Built-in locales (the simplest option):**
+**Incorrect (one request changes the language of all others):**
 
 ```typescript
-import * as z from 'zod'
+import { z } from 'zod'
+import { en, fr } from 'zod/locales'
 
-// Configure Zod's bundled locale globally at startup
-z.config(z.locales.fr())
+const locales = { en, fr }
+const signupSchema = z.object({ email: z.email() })
 
-// All default messages are now French
-```
-
-**Correct (app-specific localized messages via a custom error map):**
-
-```typescript
-import * as z from 'zod'
-
-// Translation dictionaries
-const translations = {
-  en: {
-    required: 'This field is required',
-    invalidEmail: 'Please enter a valid email address',
-    tooShort: (min: number) => `Must be at least ${min} characters`,
-    tooYoung: (min: number) => `You must be at least ${min} years old`,
-  },
-  fr: {
-    required: 'Ce champ est obligatoire',
-    invalidEmail: 'Veuillez entrer une adresse email valide',
-    tooShort: (min: number) => `Doit contenir au moins ${min} caractères`,
-    tooYoung: (min: number) => `Vous devez avoir au moins ${min} ans`,
-  },
-  es: {
-    required: 'Este campo es requerido',
-    invalidEmail: 'Por favor ingrese un correo electrónico válido',
-    tooShort: (min: number) => `Debe tener al menos ${min} caracteres`,
-    tooYoung: (min: number) => `Debes tener al menos ${min} años`,
-  },
-} as const
-
-type Locale = keyof typeof translations
-
-// An error map returns a string, or undefined to defer.
-// Switch on the string `issue.code` (e.g. 'invalid_type', 'too_small').
-function createErrorMap(locale: Locale) {
-  const t = translations[locale]
-
-  return (issue: z.core.$ZodRawIssue): string | undefined => {
-    if (issue.code === 'invalid_type' && issue.input === undefined) {
-      return t.required
-    }
-    if (issue.code === 'invalid_format' && issue.format === 'email') {
-      return t.invalidEmail
-    }
-    if (issue.code === 'too_small') {
-      return issue.origin === 'number'
-        ? t.tooYoung(issue.minimum as number)
-        : t.tooShort(issue.minimum as number)
-    }
-    return undefined
-  }
-}
-
-const userSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  age: z.number().min(18),
-})
-
-const result = userSchema.safeParse(
-  { name: '', email: 'bad', age: 15 },
-  { error: createErrorMap('fr') }
-)
-
-// French error messages:
-// - "Ce champ est obligatoire"
-// - "Veuillez entrer une adresse email valide"
-// - "Vous devez avoir au moins 18 ans"
-```
-
-**Setting the error map globally:**
-
-```typescript
-// At application startup
-const userLocale = getUserLocale()  // From cookie, header, etc.
-z.config({ customError: createErrorMap(userLocale) })
-
-// All schemas now use localized messages
-```
-
-Since Zod 4.6, `safeParse` builds issue messages lazily, when `error` is first read. Set the locale or `customError` before parsing, and don't change `z.config` between `safeParse()` and reading `result.error`: the message comes out in whichever locale is active at read time. For the same reason, an error map must be a pure function; don't count or log inside it.
-
-**With i18n libraries (react-intl, i18next):**
-
-```typescript
-import * as z from 'zod'
-import { useIntl } from 'react-intl'
-
-function useZodErrorMap() {
-  const intl = useIntl()
-
-  return (issue: z.core.$ZodRawIssue): string | undefined => {
-    if (issue.code === 'too_small') {
-      return intl.formatMessage(
-        { id: 'validation.tooShort' },
-        { min: issue.minimum }
-      )
-    }
-    return undefined
-  }
+export async function POST(request: Request) {
+  z.config(locales[localeOf(request)]())
+  const result = signupSchema.safeParse(await request.json().catch(() => null))
+  return Response.json({ issues: result.error?.issues })
 }
 ```
 
-**When NOT to use this pattern:**
-- Internal tools used only by your team
-- Single-language applications
+**Correct (the locale belongs to the parse call):**
 
-Reference: [Zod Error Customization - Internationalization](https://zod.dev/error-customization#internationalization)
+```typescript
+import { z } from 'zod'
+import { en, fr } from 'zod/locales'
+
+const messages = { en: en().localeError, fr: fr().localeError }
+const signupSchema = z.object({ email: z.email() })
+
+export async function POST(request: Request) {
+  const error = messages[localeOf(request)]
+  const result = signupSchema.safeParse(await request.json().catch(() => null), { error })
+  return Response.json({ issues: result.error?.issues })
+}
+```
+
+**In the browser,** load only the active locale before the first parse:
+
+```typescript
+const { default: fr } = await import('zod/v4/locales/fr.js')
+z.config(fr())
+```
+
+**With your own translations,** pass a function. It receives the issue and returns the text, or `undefined` to keep the default:
+
+```typescript
+const errorFor = (t: Translate) => (issue: z.core.$ZodRawIssue) => {
+  if (issue.input === undefined) return t('validation.required')
+  if (issue.code === 'too_small') return t('validation.tooSmall', { minimum: issue.minimum })
+  return undefined
+}
+
+const result = signupSchema.safeParse(input, { error: errorFor(t) })
+```
+
+**Rules for this to work:**
+- Do not write text in the schema. `.min(1, 'Name is required')` has priority over the locale and over `{ error }`.
+- Message functions can run late, when `error` is first read. Keep them pure, and do not call `z.config()` between `safeParse()` and the read.
+
+Reference: [Zod - Internationalization](https://zod.dev/error-customization#internationalization)

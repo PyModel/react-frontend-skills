@@ -1,138 +1,58 @@
 ---
 title: Extract Shared Schemas into Reusable Modules
 impact: MEDIUM
-impactDescription: Duplicating schemas across files leads to inconsistency; shared schemas ensure single source of truth
+impactDescription: one definition per concept, so a rule changes in one place
 tags: compose, reuse, modules, organization
 ---
 
 ## Extract Shared Schemas into Reusable Modules
 
-When the same schema pattern appears in multiple places, extract it into a shared module. This ensures consistency, reduces duplication, and makes changes propagate automatically across your codebase.
+When the same concept appears in several schemas (an entity ID, pagination, a money amount), define it once and import it. Share concepts, not coincidences: two fields that are both `z.string().max(100)` for different reasons should stay separate.
 
-**Incorrect (duplicating schemas):**
+**Incorrect (the page limit is defined twice, with different values):**
 
 ```typescript
 // api/users.ts
 import { z } from 'zod'
 
-const userSchema = z.object({
-  id: z.uuid(),
-  email: z.email(),
-  name: z.string().min(1),
-  createdAt: z.date(),
+const usersQuery = z.object({
+  search: z.string().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
 // api/orders.ts
-import { z } from 'zod'
-
-const orderSchema = z.object({
-  id: z.uuid(),  // Duplicated
-  userId: z.uuid(),  // Same pattern
-  items: z.array(z.object({
-    productId: z.uuid(),  // Duplicated
-    quantity: z.number().int().positive(),
-  })),
-  createdAt: z.date(),  // Duplicated
-})
-
-// api/comments.ts
-import { z } from 'zod'
-
-const commentSchema = z.object({
-  id: z.uuid(),  // Same duplication
-  userId: z.uuid(),
-  content: z.string().min(1),
-  createdAt: z.date(),  // Inconsistency risk
+const ordersQuery = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(1000).default(20),
 })
 ```
 
-**Correct (shared schema modules):**
+**Correct (one schema, extended where needed):**
 
 ```typescript
-// schemas/common.ts
+// schemas/pagination.ts
 import { z } from 'zod'
 
-// Reusable ID types
-export const uuid = z.uuid()
-export type UUID = z.infer<typeof uuid>
-
-// Timestamps
-export const timestamps = z.object({
-  createdAt: z.date(),
-  updatedAt: z.date(),
-})
-
-// Base entity with ID
-export const baseEntity = z.object({
-  id: uuid,
-  ...timestamps.shape,
-})
-
-export type BaseEntity = z.infer<typeof baseEntity>
-
-// Pagination
-export const paginationParams = z.object({
+export const paginationSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 ```
 
 ```typescript
-// schemas/user.ts
+// api/users.ts
 import { z } from 'zod'
-import { baseEntity, uuid } from './common'
+import { paginationSchema } from '@/schemas/pagination'
 
-export const userSchema = baseEntity.extend({
-  email: z.email(),
-  name: z.string().min(1),
+const usersQuery = paginationSchema.extend({
+  search: z.string().optional(),
 })
-
-export type User = z.infer<typeof userSchema>
 ```
 
-```typescript
-// schemas/order.ts
-import { z } from 'zod'
-import { baseEntity, uuid } from './common'
+**Where to put them:**
+- A schema of one feature stays in that feature. Move it to a shared folder when a second feature needs it.
+- Import from the file that defines the schema, not from a `schemas/index.ts` that re-exports all of them (see `module-avoid-barrel-imports` in the `typescript` skill).
+- Export the inferred type beside the schema (see `type-export-schemas-and-types`).
 
-const orderItemSchema = z.object({
-  productId: uuid,
-  quantity: z.number().int().positive(),
-})
-
-export const orderSchema = baseEntity.extend({
-  userId: uuid,
-  items: z.array(orderItemSchema).min(1),
-  total: z.number().positive(),
-})
-
-export type Order = z.infer<typeof orderSchema>
-```
-
-**Organizing schema modules:**
-
-```text
-schemas/
-├── common.ts       # Shared primitives and base schemas
-├── user.ts         # User-related schemas
-├── order.ts        # Order-related schemas
-├── product.ts      # Product-related schemas
-└── index.ts        # Re-exports for convenience
-```
-
-```typescript
-// schemas/index.ts
-export * from './common'
-export * from './user'
-export * from './order'
-export * from './product'
-
-// Usage
-import { userSchema, orderSchema, uuid, type User } from '@/schemas'
-```
-
-**When NOT to use this pattern:**
-- One-off schemas used only in a single file
-- When schemas look similar but have different semantics (don't over-abstract)
-
-Reference: [Zod - Type Inference](https://zod.dev/api#type-inference)
+Reference: [Zod API - extend](https://zod.dev/api#extend)

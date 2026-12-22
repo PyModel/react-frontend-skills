@@ -1,113 +1,55 @@
 ---
-title: Use pipe() for Multi-Stage Validation
+title: Use pipe() to Validate After a Transform
 impact: MEDIUM
-impactDescription: Chaining transforms loses intermediate type info; pipe() explicitly shows data flow through validation stages
-tags: compose, pipe, pipeline, transform
+impactDescription: gives the transformed value its own checks and error messages
+tags: compose, pipe, transform, validation
 ---
 
-## Use pipe() for Multi-Stage Validation
+## Use pipe() to Validate After a Transform
 
-When data needs to pass through multiple validation stages (coerce string to number, then validate range, then transform to currency), use `.pipe()` to chain schemas. This makes the data transformation pipeline explicit and each stage's type clear.
+`.transform()` returns a `ZodPipe`, which has no `.min()` or `.int()`. Pass the new value to a second schema with `.pipe()`. The second schema runs only when the first one passed.
 
-**Incorrect (unclear transformation chain):**
-
-```typescript
-import { z } from 'zod'
-
-// All transforms in one long chain - hard to understand stages
-const priceSchema = z
-  .string()
-  .transform((s) => parseFloat(s.replace(/[$,]/g, '')))
-  .refine((n) => !isNaN(n), 'Invalid number')
-  .refine((n) => n >= 0, 'Must be positive')
-  .refine((n) => n <= 1000000, 'Too large')
-  .transform((n) => Math.round(n * 100))
-
-// What type is n at each stage? Hard to tell
-```
-
-**Correct (using pipe for clear stages):**
+**Incorrect (each number check is written by hand, and `parseFloat` accepts `'12abc'`):**
 
 ```typescript
 import { z } from 'zod'
 
-// Stage 1: Coerce string to number
-const parsePrice = z.string().transform((s) => {
-  const cleaned = s.replace(/[$,]/g, '')
-  const parsed = parseFloat(cleaned)
-  if (isNaN(parsed)) throw new Error('Invalid number')
-  return parsed
-})
-
-// Stage 2: Validate number constraints
-const validPrice = z.number().min(0, 'Must be positive').max(1000000, 'Too large')
-
-// Stage 3: Transform to cents
-const centsPrice = z.number().transform((n) => Math.round(n * 100))
-
-// Pipe them together - clear data flow
-const priceSchema = parsePrice.pipe(validPrice).pipe(centsPrice)
-
-// Type at each stage is clear:
-// string -> number (parsePrice)
-// number -> number (validPrice)
-// number -> number (centsPrice, but semantically cents)
-```
-
-**Coercion with validation:**
-
-```typescript
-// Without pipe - validation runs on raw input
-const schema1 = z.coerce.number().min(1)
-schema1.parse('')  // Passes! Empty string coerces to 0, but then... wait, 0 < 1
-
-// With pipe - validation runs on coerced value
-const schema2 = z.coerce.number().pipe(z.number().min(1))
-schema2.parse('')  // Fails correctly: 0 is less than 1
-```
-
-**Complex data transformation:**
-
-```typescript
-// Input: CSV string of emails
-// Output: Array of normalized, validated email objects
-
-const emailArraySchema = z
+const centsSchema = z
   .string()
-  // Stage 1: Split CSV
-  .transform((s) => s.split(',').map((e) => e.trim()))
-  // Stage 2: Validate as email array
-  .pipe(z.array(z.email()))
-  // Stage 3: Transform to objects
-  .pipe(
-    z.array(z.string()).transform((emails) =>
-      emails.map((email) => ({
-        address: email.toLowerCase(),
-        domain: email.split('@')[1],
-      }))
-    )
-  )
+  .transform((text) => parseFloat(text))
+  .refine((amount) => !Number.isNaN(amount), 'Invalid amount')
+  .refine((amount) => amount >= 0, 'The amount must be positive')
+  .transform((amount) => Math.round(amount * 100))
 
-emailArraySchema.parse('John@Example.com, jane@test.com')
-// [
-//   { address: 'john@example.com', domain: 'Example.com' },
-//   { address: 'jane@test.com', domain: 'test.com' }
-// ]
+centsSchema.parse('12abc') // 1200
 ```
 
-**Type inference with pipe:**
+**Correct (check the text, convert, check the number):**
 
 ```typescript
-const schema = z.string().pipe(z.coerce.number()).pipe(z.number().positive())
+import { z } from 'zod'
 
-type Input = z.input<typeof schema>  // string
-type Output = z.output<typeof schema>  // number
+const centsSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d{1,2})?$/, 'Enter an amount such as 12.50')
+  .transform((text) => Math.round(Number(text) * 100))
+  .pipe(z.int().max(1_000_000, 'The maximum is 10,000.00'))
 
-// Each pipe stage has clear input/output types
+centsSchema.parse('19.99') // 1999
 ```
 
-**When NOT to use this pattern:**
-- Simple single-stage validation (adds unnecessary complexity)
-- When `.refine()` chain is sufficient and readable
+**A list in one string:**
 
-Reference: [Zod API - pipe](https://zod.dev/api#pipe)
+```typescript
+const emailListSchema = z
+  .string()
+  .transform((text) => text.split(',').map((part) => part.trim()))
+  .pipe(z.array(z.email()).max(20))
+
+emailListSchema.safeParse('ada@example.com, bad') // the issue has path [1]
+```
+
+You do not need `pipe()` after coercion: `z.coerce.number().min(1)` already checks the converted number. Do not throw inside a transform (see `error-avoid-throwing-in-refine`).
+
+Reference: [Zod API - Pipes](https://zod.dev/api#pipes)

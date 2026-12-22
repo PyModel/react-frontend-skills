@@ -1,88 +1,67 @@
 ---
 title: Use z.unknown() Instead of z.any()
-impact: CRITICAL
-impactDescription: z.any() bypasses TypeScript's type system entirely; z.unknown() forces type narrowing before use
+impact: HIGH
+impactDescription: z.any() turns off type checking for the field; z.unknown() requires a check before use
 tags: schema, unknown, any, type-safety
 ---
 
 ## Use z.unknown() Instead of z.any()
 
-`z.any()` infers to `any` type, disabling TypeScript's type checking for that value. `z.unknown()` infers to `unknown`, which forces you to narrow the type before using it. This preserves type safety while still allowing any input.
+`z.any()` infers `any`, which disables checking for the value and everything read from it. `z.unknown()` accepts the same input but infers `unknown`, so the compiler asks for a check first.
 
-**Incorrect (using z.any):**
-
-```typescript
-import { z } from 'zod'
-
-const eventSchema = z.object({
-  type: z.string(),
-  payload: z.any(),  // Infers to 'any'
-})
-
-type Event = z.infer<typeof eventSchema>
-// { type: string; payload: any }
-
-function handleEvent(event: Event) {
-  // No type error - TypeScript allows anything
-  console.log(event.payload.foo.bar.baz)  // Runtime crash if structure is wrong
-}
-```
-
-**Correct (using z.unknown):**
+**Incorrect (compiles, and throws when the payload has another shape):**
 
 ```typescript
 import { z } from 'zod'
 
 const eventSchema = z.object({
   type: z.string(),
-  payload: z.unknown(),  // Infers to 'unknown'
+  payload: z.any(),
 })
 
-type Event = z.infer<typeof eventSchema>
-// { type: string; payload: unknown }
-
-function handleEvent(event: Event) {
-  // TypeScript error: Object is of type 'unknown'
-  console.log(event.payload.foo)  // Won't compile
-
-  // Must narrow type first
-  if (typeof event.payload === 'object' && event.payload !== null) {
-    // Now TypeScript knows it's an object
-  }
+function handleEvent(event: z.infer<typeof eventSchema>) {
+  console.log(event.payload.user.id)
 }
 ```
 
-**Better approach with discriminated unions:**
+**Correct (the payload must be parsed before use):**
 
 ```typescript
 import { z } from 'zod'
 
-const userCreatedSchema = z.object({
-  type: z.literal('user.created'),
-  payload: z.object({
-    userId: z.string(),
-    email: z.email(),
-  }),
+const eventSchema = z.object({
+  type: z.string(),
+  payload: z.unknown(),
 })
 
-const orderPlacedSchema = z.object({
-  type: z.literal('order.placed'),
-  payload: z.object({
-    orderId: z.string(),
-    amount: z.number(),
-  }),
-})
+const userPayload = z.object({ user: z.object({ id: z.string() }) })
+
+function handleEvent(event: z.infer<typeof eventSchema>) {
+  // @ts-expect-error payload is unknown
+  console.log(event.payload.user.id)
+
+  const payload = userPayload.safeParse(event.payload)
+  if (payload.success) console.log(payload.data.user.id)
+}
+```
+
+**Better, when you know the possible events:** use a discriminated union, and each `type` gets its own payload type.
+
+```typescript
+import { z } from 'zod'
 
 const eventSchema = z.discriminatedUnion('type', [
-  userCreatedSchema,
-  orderPlacedSchema,
+  z.object({
+    type: z.literal('user.created'),
+    payload: z.object({ userId: z.string(), email: z.email() }),
+  }),
+  z.object({
+    type: z.literal('order.placed'),
+    payload: z.object({ orderId: z.string(), amount: z.number() }),
+  }),
 ])
-
-// Full type safety for each event type
 ```
 
-**When NOT to use this pattern:**
-- When you're consuming a third-party API where you truly don't know the shape
-- When prototyping and will add proper types later
+For a value that only has to be valid JSON, use `z.json()`.
 
 Reference: [Zod API - unknown](https://zod.dev/api#unknown)

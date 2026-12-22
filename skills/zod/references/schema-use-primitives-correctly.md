@@ -1,29 +1,26 @@
 ---
 title: Use Primitive Schemas Correctly
-impact: CRITICAL
-impactDescription: Incorrect primitive selection causes validation to pass on wrong types; using z.any() or z.unknown() loses all type safety
+impact: HIGH
+impactDescription: the wrong primitive accepts corrupt data or rejects valid data
 tags: schema, primitives, types, basics
 ---
 
 ## Use Primitive Schemas Correctly
 
-Zod provides specific schemas for each primitive type. Using the wrong schema (e.g., `z.string()` when you need `z.number()`) or falling back to `z.any()` defeats the purpose of validation entirely, allowing corrupt data through.
+Choose the schema that describes the value as it arrives. `z.any()` checks nothing, and `z.string()` for a number moves the problem into your business logic.
 
-**Incorrect (wrong primitive or any):**
+**Incorrect (corrupt data passes):**
 
 ```typescript
 import { z } from 'zod'
 
-// Using any loses all type safety
 const userSchema = z.object({
-  id: z.any(),  // Accepts anything - no validation
-  age: z.string(),  // Wrong type - age should be number
-  active: z.any(),  // Should be boolean
+  id: z.any(), // no validation
+  age: z.string(), // the API sends a number
+  active: z.any(), // should be boolean
 })
 
-// This passes validation but data is wrong
-userSchema.parse({ id: null, age: "twenty", active: "yes" })
-// Result: { id: null, age: "twenty", active: "yes" }
+userSchema.parse({ id: null, age: 'twenty', active: 'yes' }) // passes
 ```
 
 **Correct (specific primitives):**
@@ -32,29 +29,21 @@ userSchema.parse({ id: null, age: "twenty", active: "yes" })
 import { z } from 'zod'
 
 const userSchema = z.object({
-  id: z.uuid(),  // Specific format validation
-  age: z.number().int().positive(),  // Correct type with constraints
-  active: z.boolean(),  // Exact boolean type
+  id: z.uuid(),
+  age: z.int().positive(),
+  active: z.boolean(),
 })
 
-// Now invalid data is rejected
-userSchema.parse({ id: null, age: "twenty", active: "yes" })
-// Throws ZodError with specific field errors
+userSchema.parse({ id: null, age: 'twenty', active: 'yes' })
+// Throws a ZodError with one issue per field
 ```
 
-**Available primitive schemas:**
-- `z.string()` - strings with optional regex, min, max, email, url, uuid
-- `z.number()` - numbers with optional int, positive, negative, min, max
-- `z.bigint()` - BigInt values
-- `z.boolean()` - true/false only
-- `z.date()` - Date objects
-- `z.symbol()` - Symbol type
-- `z.undefined()` - undefined only
-- `z.null()` - null only
-- `z.void()` - undefined (for function returns)
-- `z.never()` - no valid value
+**Details that surprise:**
+- `z.number()` rejects `NaN` and `Infinity`. `z.int()` also rejects values outside the safe integer range.
+- `z.uuid()` checks the RFC version and variant bits. Use `z.guid()` for any UUID-shaped string.
+- `z.date()` accepts only a `Date` object. JSON has no dates: use `z.iso.datetime()` to keep the string, or `z.coerce.date()` to convert it.
+- Every key is required, also with `z.unknown()`. Add `.optional()` for a key that can be missing.
 
-**When NOT to use this pattern:**
-- When you genuinely need to accept any value (rare - consider `z.unknown()` instead)
+For strings from forms and query parameters, see `schema-coercion-for-form-data`.
 
 Reference: [Zod Primitives](https://zod.dev/api#primitives)

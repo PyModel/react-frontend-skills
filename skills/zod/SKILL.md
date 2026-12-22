@@ -5,7 +5,7 @@ description: Zod 4 schema validation and type inference.
 
 # Zod Best Practices
 
-Comprehensive schema validation guide for Zod 4 in TypeScript applications. Contains 46 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Comprehensive schema validation guide for Zod 4 in TypeScript applications. Contains 45 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## When to Apply
 
@@ -23,8 +23,8 @@ Reference these guidelines when:
 
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
-| 1 | Schema Definition | CRITICAL | `schema-` |
-| 2 | Parsing & Validation | CRITICAL | `parse-` |
+| 1 | Parsing & Validation | CRITICAL | `parse-` |
+| 2 | Schema Definition | HIGH | `schema-` |
 | 3 | Type Inference | HIGH | `type-` |
 | 4 | Error Handling | HIGH | `error-` |
 | 5 | Object Schemas | MEDIUM-HIGH | `object-` |
@@ -34,75 +34,74 @@ Reference these guidelines when:
 
 ## Quick Reference
 
-### 1. Schema Definition (CRITICAL)
+### 1. Parsing & Validation (CRITICAL)
 
-- `schema-use-primitives-correctly` - Use correct primitive schemas for each type
-- `schema-use-unknown-not-any` - Use z.unknown() instead of z.any() for type safety
-- `schema-avoid-optional-abuse` - Avoid overusing optional fields
-- `schema-string-validations` - Apply string validations at schema definition
-- `schema-use-enums` - Use enums for fixed string values
-- `schema-coercion-for-form-data` - Use coercion for form and query data
-
-### 2. Parsing & Validation (CRITICAL)
-
-- `parse-use-safeparse` - Use safeParse() for user input
-- `parse-async-for-async-refinements` - Use parseAsync for async refinements
-- `parse-handle-all-issues` - Handle all validation issues not just first
 - `parse-validate-early` - Validate at system boundaries
-- `parse-avoid-double-validation` - Avoid validating same data twice
-- `parse-never-trust-json` - Never trust JSON.parse output
-- `parse-validate-for-boolean-checks` - Use validate() for yes/no checks (Zod 4.6+)
+- `parse-never-trust-json` - Parse the result of JSON.parse() and response.json()
+- `parse-use-safeparse` - Use safeParse() for user input
+- `parse-async-for-async-refinements` - Use the async methods for async refinements
+- `parse-handle-all-issues` - Return all validation issues, not only the first
+- `parse-avoid-double-validation` - Parse once and pass the typed result on
+- `parse-validate-for-boolean-checks` - Use validate() for yes/no checks
+
+### 2. Schema Definition (HIGH)
+
+- `schema-use-primitives-correctly` - Choose the primitive that matches the incoming value
+- `schema-use-unknown-not-any` - Use z.unknown() instead of z.any()
+- `schema-avoid-optional-abuse` - Make fields required by default
+- `schema-string-validations` - Set length, format and URL scheme on strings
+- `schema-use-enums` - Use z.enum() for fixed values
+- `schema-coercion-for-form-data` - Coerce form and query strings, and use z.stringbool() for booleans
 
 ### 3. Type Inference (HIGH)
 
-- `type-use-z-infer` - Use z.infer instead of manual types
-- `type-input-vs-output` - Distinguish z.input from z.infer for transforms
-- `type-export-schemas-and-types` - Export both schemas and inferred types
-- `type-branded-types` - Use branded types for domain safety
-- `type-enable-strict-mode` - Enable TypeScript strict mode
+- `type-use-z-infer` - Derive types with z.infer
+- `type-enable-strict-mode` - Keep strict on, Zod requires it
+- `type-input-vs-output` - Use z.input for the sender and z.infer for the parsed value
+- `type-export-schemas-and-types` - Export the inferred type beside a shared schema
+- `type-branded-types` - Brand IDs that must not be mixed
 
 ### 4. Error Handling (HIGH)
 
-- `error-custom-messages` - Provide custom error messages
-- `error-use-flatten` - Use error formatting helpers
-- `error-path-for-nested` - Use issue.path for nested error location
-- `error-i18n` - Implement internationalized error messages
-- `error-avoid-throwing-in-refine` - Return false instead of throwing in refine
+- `error-custom-messages` - Write messages that tell the user what to do
+- `error-avoid-throwing-in-refine` - Report issues instead of throwing in refine and transform
+- `error-use-flatten` - Format errors with flattenError(), treeifyError() and prettifyError()
+- `error-path-for-nested` - Keep issue.path in logs and responses
+- `error-i18n` - Pass the locale per parse on a server
 
 ### 5. Object Schemas (MEDIUM-HIGH)
 
 - `object-strict-vs-strip` - Choose an explicit unknown-key policy
-- `object-partial-for-updates` - Use partial() for update schemas
-- `object-pick-omit` - Use pick() and omit() for schema variants
-- `object-extend-for-composition` - Use extend() for adding fields
-- `object-optional-vs-nullable` - Distinguish optional() from nullable()
-- `object-discriminated-unions` - Use discriminated unions for type narrowing
+- `object-partial-for-updates` - Derive PATCH schemas with partial(), without defaults
+- `object-pick-omit` - Allow-list input and output fields with pick()
+- `object-optional-vs-nullable` - Distinguish optional(), nullable() and nullish()
+- `object-discriminated-unions` - Use discriminated unions for tagged objects
+- `object-extend-for-composition` - Add fields with extend(), or safeExtend() after a refinement
 
 ### 6. Schema Composition (MEDIUM)
 
-- `compose-shared-schemas` - Extract shared schemas into reusable modules
-- `compose-intersection` - Use intersection() for type combinations
-- `compose-lazy-recursive` - Use z.lazy() for recursive schemas
-- `compose-preprocess` - Use preprocess() for data normalization
-- `compose-pipe` - Use pipe() for multi-stage validation
+- `compose-shared-schemas` - Extract shared schemas into modules
+- `compose-intersection` - Use an intersection only when extend() cannot work
+- `compose-lazy-recursive` - Use getters for recursive schemas
+- `compose-pipe` - Use pipe() to validate after a transform
+- `compose-preprocess` - Prefer trim, coerce and stringbool over preprocess()
 
 ### 7. Refinements & Transforms (MEDIUM)
 
-- `refine-vs-check` - Choose refine() vs check() correctly
-- `refine-transform-coerce` - Distinguish transform() from refine() and coerce()
-- `refine-use-codec` - Use z.codec() for bidirectional transformations (4.1+)
-- `refine-add-path` - Add path to refinement errors
-- `refine-defaults` - Use default() for optional fields with defaults
-- `refine-catch` - Use catch() for fault-tolerant parsing
+- `refine-vs-check` - Chain refine() for single rules, use superRefine() for several issues
+- `refine-transform-coerce` - Choose between refine(), transform(), overwrite() and coerce
+- `refine-add-path` - Set path, and when, on cross-field rules
+- `refine-defaults` - Use default() for missing values and prefault() for nested objects
+- `refine-catch` - Use catch() for data that you can lose
+- `refine-use-codec` - Use z.codec() for two-way conversions
 
 ### 8. Performance & Bundle (LOW-MEDIUM)
 
-- `perf-cache-schemas` - Cache schema instances
-- `perf-zod-mini` - Use Zod Mini for bundle-sensitive applications
-- `perf-avoid-dynamic-creation` - Avoid dynamic schema creation in hot paths
-- `perf-lazy-loading` - Lazy load large schemas
-- `perf-arrays` - Optimize large array validation
-- `perf-compile-schemas` - Compile hot-path schemas with z.compile (Zod 4.5+)
+- `perf-cache-schemas` - Create schemas once at module level
+- `perf-lazy-loading` - Import schemas with the action or component that uses them
+- `perf-arrays` - Limit array length, and parse large imports in batches
+- `perf-compile-schemas` - Compile finished hot-path schemas with z.compile()
+- `perf-zod-mini` - Use Zod Mini only for a measured bundle limit
 
 ## How to Use
 
@@ -124,4 +123,3 @@ Read `references/<rule-id>.md` for each rule above that matches the task: why it
 - [Zod v4 Release Notes](https://zod.dev/v4)
 - [Zod GitHub Repository](https://github.com/colinhacks/zod)
 - [Zod Mini](https://zod.dev/packages/mini)
-- [Total TypeScript Zod Tutorial](https://www.totaltypescript.com/tutorials/zod)

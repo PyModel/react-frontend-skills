@@ -1,145 +1,66 @@
 ---
 title: Use extend() for Adding Fields
-impact: MEDIUM-HIGH
-impactDescription: Merging objects manually loses type information; extend() preserves types and allows overriding fields safely
-tags: object, extend, composition, inheritance
+impact: MEDIUM
+impactDescription: the derived schema follows the base schema and stays an object schema
+tags: object, extend, safeExtend, composition, spread
 ---
 
 ## Use extend() for Adding Fields
 
-When building on an existing object schema, use `.extend()` for a concise extension or object spread for the best TypeScript performance and explicit strictness. Both preserve inference. Regular `.extend()` throws when used on a schema that contains refinements; use `.safeExtend()` there. It additionally rejects an override whose schema is not assignable to the original.
+Add fields to an object schema with `.extend()`. The result is again an object schema with `.pick()`, `.omit()` and `.partial()`, and it keeps the unknown-key policy of the base. `.merge()` is deprecated.
 
-**Incorrect (duplicating the base fields):**
-
-```typescript
-import { z } from 'zod'
-
-const baseUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-})
-
-// Duplicated fields drift when the base schema changes.
-const adminUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  role: z.literal('admin'),
-  permissions: z.array(z.string()),
-})
-```
-
-**Correct (using extend):**
+**Incorrect (copied fields drift apart):**
 
 ```typescript
 import { z } from 'zod'
 
-const baseUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-})
-
-// Extend to add fields
-const adminUserSchema = baseUserSchema.extend({
-  role: z.literal('admin'),
-  permissions: z.array(z.string()),
-})
-
-type AdminUser = z.infer<typeof adminUserSchema>
-// {
-//   id: string;
-//   name: string;
-//   email: string;
-//   role: 'admin';
-//   permissions: string[];
-// }
-
-// Override existing fields
-const strictEmailSchema = baseUserSchema.extend({
-  email: z.email().endsWith('@company.com'),  // Stricter validation
-})
-```
-
-**Building hierarchies with extend:**
-
-```typescript
-// Base entity with common fields
-const entitySchema = z.object({
+const userSchema = z.object({
   id: z.uuid(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  name: z.string().min(1),
 })
 
-// User extends entity
-const userSchema = entitySchema.extend({
-  email: z.email(),
-  name: z.string(),
-})
-
-// Product extends entity
-const productSchema = entitySchema.extend({
-  name: z.string(),
-  price: z.number().positive(),
-  sku: z.string(),
-})
-
-// Order extends entity with references
-const orderSchema = entitySchema.extend({
-  userId: z.uuid(),
-  items: z.array(z.object({
-    productId: z.uuid(),
-    quantity: z.number().int().positive(),
-  })),
-  total: z.number().positive(),
+const adminSchema = z.object({
+  id: z.uuid(),
+  name: z.string(), // the base schema requires min(1)
+  permissions: z.array(z.string()),
 })
 ```
 
-**Combining extend with other methods:**
+**Correct (extended from the base):**
 
 ```typescript
-const baseSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
+import { z } from 'zod'
+
+const userSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
 })
 
-// Create input: no id, add password
-const createSchema = baseSchema
-  .omit({ id: true })
-  .extend({
-    password: z.string().min(8),
-  })
-
-// Update input: all optional except id
-const updateSchema = baseSchema
-  .partial()
-  .extend({
-    id: z.string(),  // Override to make required
-  })
+const adminSchema = userSchema.extend({
+  permissions: z.array(z.string()),
+})
 ```
 
-**Combine independent object shapes:**
+**To combine several shapes,** spread them. It is the cheapest form for the type checker when schemas are large. The spread takes only the fields: refinements and a strict or loose policy of the parts are lost.
 
 ```typescript
-const addressSchema = z.object({
-  street: z.string(),
-  city: z.string(),
-})
+const timestamps = z.object({ createdAt: z.date(), updatedAt: z.date() })
+const address = z.object({ street: z.string(), city: z.string() })
 
-const contactSchema = z.object({
-  email: z.email(),
-  phone: z.string(),
-})
-
-// Object spread combines independent shapes.
 const customerSchema = z.object({
-  ...addressSchema.shape,
-  ...contactSchema.shape,
+  ...userSchema.shape,
+  ...address.shape,
+  ...timestamps.shape,
 })
 ```
 
-**When NOT to use this pattern:**
-- When both schemas must validate independently and overlapping fields must satisfy both; use an intersection
-- When you need to remove fields; use `.omit()`
+**On a schema with refinements,** use `.safeExtend()`. `.extend()` throws there when it replaces a field, because the refinement may depend on it. `.safeExtend()` keeps the refinement, and the compiler checks that the new field fits the old one:
 
-Reference: [Zod API - extend](https://zod.dev/api#extend)
+```typescript
+const dateRange = z.object({ from: z.date(), to: z.date() })
+  .refine((range) => range.from <= range.to, { error: 'The end is before the start', path: ['to'] })
+
+const bookingSchema = dateRange.safeExtend({ roomId: z.uuid() })
+```
+
+Reference: [Zod API - extend](https://zod.dev/api#extend) · [Zod API - safeExtend](https://zod.dev/api#safeextend)

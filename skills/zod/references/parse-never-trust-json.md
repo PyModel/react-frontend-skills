@@ -1,113 +1,60 @@
 ---
 title: Never Trust JSON.parse Output
 impact: CRITICAL
-impactDescription: JSON.parse returns any type; unvalidated JSON allows type confusion attacks and runtime crashes
-tags: parse, json, security, type-safety
+impactDescription: JSON.parse() and response.json() return any, so a changed shape reaches your code unchecked
+tags: parse, json, localStorage, fetch, type-safety
 ---
 
 ## Never Trust JSON.parse Output
 
-`JSON.parse()` returns `any` (or `unknown` in strict mode), providing no type guarantees. Always validate JSON output with Zod before using it, even if you control the JSON source. This catches corruption, version mismatches, and ensures type safety.
+`JSON.parse()` and `response.json()` return `any`. The compiler accepts every property access, and a renamed or missing field fails later, far from the cause. Parse the value with a schema before use. That includes files, `localStorage` and your own API: an older version of your app may have written the data.
 
-**Incorrect (trusting JSON.parse):**
+**Incorrect (no check, and corrupt JSON breaks the page on every visit):**
 
 ```typescript
-// JSON.parse returns any - no type safety
-const config = JSON.parse(fs.readFileSync('config.json', 'utf-8'))
-// config is 'any' - TypeScript allows anything
+function readCart() {
+  return JSON.parse(localStorage.getItem('cart') ?? '[]')
+}
 
-// This might crash at runtime if structure changed
-console.log(config.database.host)  // TypeError: Cannot read property 'host' of undefined
-
-// API response - also unvalidated
-const response = await fetch('/api/user')
-const user = await response.json()  // any type
-console.log(user.name.toUpperCase())  // Crash if name is null/undefined
+const total = readCart().reduce((sum, item) => sum + item.price, 0)
 ```
 
-**Correct (validate after JSON.parse):**
+**Correct (shape and syntax are checked):**
 
 ```typescript
 import { z } from 'zod'
 
-const configSchema = z.object({
-  database: z.object({
-    host: z.string(),
-    port: z.number(),
-    name: z.string(),
-  }),
-  api: z.object({
-    key: z.string(),
-    timeout: z.number().default(5000),
-  }),
-})
-
-// Parse JSON then validate
-const rawConfig = JSON.parse(fs.readFileSync('config.json', 'utf-8'))
-const config = configSchema.parse(rawConfig)
-// config is fully typed: { database: { host: string, ... }, ... }
-
-// API response validation
-const userSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-})
-
-const response = await fetch('/api/user')
-const rawUser = await response.json()
-const user = userSchema.parse(rawUser)
-// user is fully typed and validated
-```
-
-**Helper for validated JSON parsing:**
-
-```typescript
-function parseJSON<T>(schema: z.ZodType<T>, json: string): T {
-  return schema.parse(JSON.parse(json))
-}
-
-function safeParseJSON<T>(schema: z.ZodType<T>, json: string) {
-  try {
-    return { success: true as const, data: schema.parse(JSON.parse(json)) }
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return { success: false as const, error: 'Invalid JSON' }
-    }
-    if (error instanceof z.ZodError) {
-      return { success: false as const, error: error.issues }
-    }
-    throw error
-  }
-}
-
-// Usage
-const config = parseJSON(configSchema, fs.readFileSync('config.json', 'utf-8'))
-```
-
-**Validate localStorage/sessionStorage:**
-
-```typescript
 const cartSchema = z.array(z.object({
   productId: z.string(),
   quantity: z.number().int().positive(),
 }))
 
-function getCart() {
-  const raw = localStorage.getItem('cart')
-  if (!raw) return []
-
-  const result = cartSchema.safeParse(JSON.parse(raw))
-  if (!result.success) {
-    // Corrupted cart data - clear it
-    localStorage.removeItem('cart')
-    return []
+function parseJson<T extends z.ZodType>(schema: T, text: string) {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    value = undefined // not JSON: let the schema reject it
   }
-  return result.data
+  return schema.safeParse(value)
+}
+
+function readCart(): z.infer<typeof cartSchema> {
+  const result = parseJson(cartSchema, localStorage.getItem('cart') ?? '[]')
+  return result.success ? result.data : []
 }
 ```
 
-**When NOT to use this pattern:**
-- When you genuinely need to pass through arbitrary JSON without processing
+**For a response,** check the status first, because an error body has another shape:
 
-Reference: [Zod API - parse](https://zod.dev/api#parse)
+```typescript
+const userSchema = z.object({ id: z.string(), name: z.string() })
+
+async function fetchCurrentUser() {
+  const response = await fetch('/api/user')
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return userSchema.parse(await response.json())
+}
+```
+
+Reference: [Zod - Parsing data](https://zod.dev/basics#parsing-data) · [MDN JSON.parse](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse)

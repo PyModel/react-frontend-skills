@@ -1,102 +1,57 @@
 ---
 title: Use safeParse() for User Input
-impact: CRITICAL
-impactDescription: parse() throws exceptions on invalid data; unhandled exceptions crash servers and expose stack traces to users
+impact: HIGH
+impactDescription: invalid input gives a 400 with details instead of an exception and a 500
 tags: parse, safeParse, error-handling, validation
 ---
 
 ## Use safeParse() for User Input
 
-`parse()` throws a `ZodError` when validation fails, which crashes your application if not caught. `safeParse()` returns a result object that you can inspect without try/catch. Use `safeParse()` for any user-provided or external data.
+`parse()` throws a `ZodError` for invalid data. Invalid user input is an expected case, so use `safeParse()`: it returns a result that TypeScript forces you to check. In a request handler, an uncaught `ZodError` becomes a 500 response for what is a client error.
 
-**Incorrect (parse without error handling):**
+**Incorrect (a missing field gives a 500 response):**
 
 ```typescript
 import { z } from 'zod'
-import { NextRequest, NextResponse } from 'next/server'
 
 const createUserSchema = z.object({
   email: z.email(),
   name: z.string().min(1),
 })
 
-export async function POST(req: NextRequest) {
-  const body = await req.json()
-
-  // If validation fails, this throws and crashes the handler
-  const user = createUserSchema.parse(body)
-
-  // Never reached if parse throws
-  await db.users.create({ data: user })
-  return NextResponse.json({ success: true })
+export async function POST(request: Request) {
+  const user = createUserSchema.parse(await request.json())
+  await db.users.create(user)
+  return Response.json({ success: true })
 }
-// Result: 500 Internal Server Error with stack trace
 ```
 
-**Correct (using safeParse):**
+**Correct (a 400 response with the issues):**
 
 ```typescript
 import { z } from 'zod'
-import { NextRequest, NextResponse } from 'next/server'
 
 const createUserSchema = z.object({
   email: z.email(),
   name: z.string().min(1),
 })
 
-export async function POST(req: NextRequest) {
-  const body = await req.json()
+export async function POST(request: Request) {
+  // request.json() throws on malformed JSON; null fails the schema
+  const body: unknown = await request.json().catch(() => null)
 
   const result = createUserSchema.safeParse(body)
-
   if (!result.success) {
-    // Return structured error response
-    return NextResponse.json(
-      { error: 'Validation failed', issues: result.error.issues },
-      { status: 400 }
-    )
+    return Response.json({ issues: result.error.issues }, { status: 400 })
   }
 
-  // result.data is typed correctly
-  await db.users.create({ data: result.data })
-  return NextResponse.json({ success: true })
+  await db.users.create(result.data)
+  return Response.json({ success: true })
 }
 ```
 
-**The result object structure:**
+**The result is a discriminated union:** `{ success: true, data }` or `{ success: false, error }`. Check `success` before you read `data`.
 
-```typescript
-// Success case
-{ success: true, data: T }
+**Use `parse()` when invalid data is a bug or must stop the program:** environment variables at startup, scripts, tests, and data that your own code produced.
 
-// Error case
-{ success: false, error: ZodError }
-
-// Type narrowing works automatically
-if (result.success) {
-  result.data  // T - fully typed
-} else {
-  result.error  // ZodError
-  result.error.issues  // Array of validation issues
-}
-```
-
-**When parse() is acceptable:**
-
-```typescript
-// Internal data you control - parse is fine
-const config = configSchema.parse(JSON.parse(process.env.CONFIG))
-
-// Test assertions - parse throws helpful errors
-expect(() => schema.parse(invalidData)).toThrow()
-
-// Schema development - see errors immediately
-schema.parse(testData)  // See what fails during development
-```
-
-**When NOT to use this pattern:**
-- Internal configuration parsing where invalid data should crash early
-- Tests where you want exceptions to fail the test
-- Scripts where you want to see the full error
-
-Reference: [Zod API - safeParse](https://zod.dev/api#safeparse)
+Reference: [Zod - Handling errors](https://zod.dev/basics#handling-errors)

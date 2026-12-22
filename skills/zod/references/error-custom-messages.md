@@ -1,15 +1,15 @@
 ---
 title: Provide Custom Error Messages
 impact: HIGH
-impactDescription: Default messages like "Expected string, received number" confuse users; custom messages like "Email is required" are actionable
+impactDescription: the user reads what to do instead of "expected string to have >=8 characters"
 tags: error, messages, user-experience, validation
 ---
 
 ## Provide Custom Error Messages
 
-Zod's default error messages are technical and confusing for end users. Provide custom messages that are clear, specific, and actionable. This dramatically improves user experience when validation fails.
+The default messages describe the check, not the action: `Too small: expected string to have >=8 characters`. Set the text that the user sees with the `error` parameter. It accepts a string, or a function that receives the issue.
 
-**Incorrect (default error messages):**
+**Incorrect (technical messages in the form):**
 
 ```typescript
 import { z } from 'zod'
@@ -20,93 +20,42 @@ const signupSchema = z.object({
   age: z.number().min(18),
 })
 
-signupSchema.parse({ email: 'bad', password: '123', age: 15 })
-// ZodError issues:
-// - "Invalid email"
-// - "String must contain at least 8 character(s)"
-// - "Number must be greater than or equal to 18"
-// Users see: "String must contain at least 8 character(s)" - what string?
+signupSchema.safeParse({ email: 'bad', password: '123', age: 15 })
+// Invalid email address
+// Too small: expected string to have >=8 characters
+// Too small: expected number to be >=18
 ```
 
-**Correct (custom error messages):**
+**Correct (each message says what to do):**
 
 ```typescript
 import { z } from 'zod'
 
-// Customize messages with the `error` param.
-// It accepts a string, or a function that inspects the issue.
 const signupSchema = z.object({
   email: z.email({
-    error: (issue) =>
-      issue.input === undefined ? 'Email is required' : 'Please enter a valid email address',
+    error: (issue) => (issue.input === undefined ? 'Enter your email address' : 'Enter a valid email address'),
   }),
-
-  password: z.string({
-    error: (issue) => (issue.input === undefined ? 'Password is required' : 'Password must be text'),
-  }).min(8, 'Password must be at least 8 characters'),
-
-  age: z.number({
-    error: (issue) => (issue.input === undefined ? 'Age is required' : 'Age must be a number'),
-  }).min(18, 'You must be at least 18 years old'),
+  password: z.string('Enter a password').min(8, 'Use at least 8 characters'),
+  age: z.number('Enter your age').min(18, 'You must be at least 18 years old'),
 })
-
-signupSchema.parse({ email: 'bad', password: '123', age: 15 })
-// ZodError issues:
-// - "Please enter a valid email address"
-// - "Password must be at least 8 characters"
-// - "You must be at least 18 years old"
 ```
 
-**The `error` param (a string, or a function that inspects the issue):**
+The message on the schema (`z.string('...')`) is for a missing value or a wrong type. The message on a check (`.min(8, '...')`) is for that check only. An empty string is not a missing value: it fails `.min(1)`.
+
+**For consistent wording in the whole application,** set one error function at startup. Return `undefined` to keep the default message:
 
 ```typescript
-const schema = z.string({
-  // Inspect the issue to choose a message; return undefined to defer
-  // to Zod's default for cases you don't handle.
-  error: (issue) => {
+z.config({
+  customError: (issue) => {
     if (issue.input === undefined) return 'This field is required'
-    if (issue.code === 'invalid_type') return 'This field must be text'
+    if (issue.code === 'too_small' && issue.origin === 'string') {
+      return `Use at least ${issue.minimum} characters`
+    }
     return undefined
   },
 })
-.min(1, 'Cannot be empty')   // When length < 1
-.max(100, 'Too long')        // When length > 100
 ```
 
-**Using an error map for consistent messaging:**
+A message on the schema has priority over one passed to `safeParse(data, { error })`, and that one has priority over `customError`. For more than one language, see `error-i18n`.
 
-```typescript
-// An error map is a function returning a string, or undefined to
-// defer. Switch on the string `issue.code`.
-const customError = (issue: z.core.$ZodRawIssue): string | undefined => {
-  if (issue.code === 'too_small') {
-    return issue.origin === 'number'
-      ? `Must be at least ${issue.minimum}`
-      : `Must be at least ${issue.minimum} characters`
-  }
-
-  if (issue.code === 'invalid_type') {
-    return 'Must be text'
-  }
-
-  return undefined // defer to Zod's default message
-}
-
-// Apply globally
-z.config({ customError })
-
-// Or per-parse
-schema.parse(data, { error: customError })
-```
-
-**Good error message principles:**
-- Say what's wrong: "Password too short" not "Invalid password"
-- Say how to fix it: "at least 8 characters" not just "too short"
-- Use user's language: "email" not "string field at path .email"
-- Be specific: "Must be a positive number" not "Invalid"
-
-**When NOT to use this pattern:**
-- Internal development scripts where technical errors are fine
-- When you'll map errors to user-facing messages in the UI layer
-
-Reference: [Zod Error Customization](https://zod.dev/error-customization)
+Reference: [Zod - Customizing errors](https://zod.dev/error-customization)

@@ -1,133 +1,47 @@
 ---
 title: Use issue.path for Nested Error Location
-impact: HIGH
-impactDescription: Without path information, users can't identify which nested field failed; path provides exact location in complex objects
-tags: error, path, nested, debugging
+impact: MEDIUM-HIGH
+impactDescription: the message points to the exact field, also in lists
+tags: error, path, nested, arrays, logging
 ---
 
 ## Use issue.path for Nested Error Location
 
-When validating nested objects or arrays, `issue.path` tells you exactly where the error occurred. This is essential for highlighting the correct form field or providing precise error messages in complex data structures.
+`issue.path` holds the keys and indexes that lead to the bad value, for example `['items', 0, 'quantity']`. Keep it when you log or return issues. "Quantity must be positive" does not help when the order has twenty items.
 
-**Incorrect (ignoring path information):**
-
-```typescript
-import { z } from 'zod'
-
-const orderSchema = z.object({
-  customer: z.object({
-    name: z.string().min(1, 'Name required'),
-    address: z.object({
-      street: z.string().min(1, 'Street required'),
-      city: z.string().min(1, 'City required'),
-    }),
-  }),
-  items: z.array(z.object({
-    productId: z.string(),
-    quantity: z.number().positive('Quantity must be positive'),
-  })),
-})
-
-const result = orderSchema.safeParse({
-  customer: { name: '', address: { street: '', city: '' } },
-  items: [{ productId: 'abc', quantity: -1 }],
-})
-
-if (!result.success) {
-  // Only showing message, not WHERE the error is
-  result.error.issues.forEach(issue => {
-    console.log(issue.message)  // 'Name required', 'Street required', 'Quantity must be positive'
-    // User: "Which quantity? Which field?"
-  })
-}
-```
-
-**Correct (using path information):**
+**Incorrect (messages without a location):**
 
 ```typescript
 import { z } from 'zod'
 
-const orderSchema = z.object({
-  customer: z.object({
-    name: z.string().min(1, 'Name required'),
-    address: z.object({
-      street: z.string().min(1, 'Street required'),
-      city: z.string().min(1, 'City required'),
-    }),
-  }),
-  items: z.array(z.object({
-    productId: z.string(),
-    quantity: z.number().positive('Quantity must be positive'),
-  })),
-})
-
-const result = orderSchema.safeParse({
-  customer: { name: '', address: { street: '', city: '' } },
-  items: [{ productId: 'abc', quantity: -1 }],
-})
-
-if (!result.success) {
-  result.error.issues.forEach(issue => {
-    // path is an array of keys/indices
-    console.log(`${issue.path.join('.')}: ${issue.message}`)
-    // 'customer.name: Name required'
-    // 'customer.address.street: Street required'
-    // 'customer.address.city: City required'
-    // 'items.0.quantity: Quantity must be positive'
-  })
+function describeIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => issue.message) // ['Quantity must be positive']
 }
 ```
 
-**Building field-specific error mapping:**
+**Correct (each message has its path):**
 
 ```typescript
-function mapErrorsToFields(error: z.ZodError) {
-  const fieldErrors: Map<string, string[]> = new Map()
+import { z } from 'zod'
 
-  for (const issue of error.issues) {
-    const fieldPath = issue.path.join('.')
-    const existing = fieldErrors.get(fieldPath) ?? []
-    fieldErrors.set(fieldPath, [...existing, issue.message])
+function describeIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => `${z.core.toDotPath(issue.path)}: ${issue.message}`)
+  // ['items[0].quantity: Quantity must be positive']
+}
+```
+
+**To select fields or rows by path:**
+
+```typescript
+function invalidRows(error: z.ZodError): Set<number> {
+  const rows = new Set<number>()
+  for (const { path: [field, index] } of error.issues) {
+    if (field === 'items' && typeof index === 'number') rows.add(index)
   }
-
-  return fieldErrors
-}
-
-// Usage
-const errors = mapErrorsToFields(result.error)
-errors.get('customer.name')  // ['Name required']
-errors.get('items.0.quantity')  // ['Quantity must be positive']
-```
-
-**For array items, get index from path:**
-
-```typescript
-const itemsWithErrors: Set<number> = new Set()
-
-result.error.issues.forEach(issue => {
-  if (issue.path[0] === 'items' && typeof issue.path[1] === 'number') {
-    itemsWithErrors.add(issue.path[1])
-  }
-})
-
-// Highlight items at indices: Set { 0 }
-```
-
-**Using the nested error helper:**
-
-```typescript
-if (!result.success) {
-  const tree = z.treeifyError(result.error)
-
-  tree.properties?.customer?.properties?.address
-    ?.properties?.city?.errors // ['City required']
-  tree.properties?.items?.items?.[0]
-    ?.properties?.quantity?.errors // ['Quantity must be positive']
+  return rows
 }
 ```
 
-**When NOT to use this pattern:**
-- Flat objects where field name is obvious
-- When using form libraries that handle path mapping
+Form libraries often use `items.0.quantity` as the field name: `issue.path.join('.')` gives that form. For rendering a nested form, `z.treeifyError()` is easier (see `error-use-flatten`). Issues from a `refine` on an object have the path of the object, unless you set `path` (see `refine-add-path`).
 
-Reference: [Zod error formatting](https://zod.dev/error-formatting)
+Reference: [Zod - Formatting errors](https://zod.dev/error-formatting)

@@ -1,125 +1,53 @@
 ---
 title: Handle All Validation Issues Not Just First
-impact: CRITICAL
-impactDescription: Showing only the first error forces users to fix-submit-fix repeatedly; collecting all errors improves UX dramatically
+impact: MEDIUM-HIGH
+impactDescription: the user corrects every field in one attempt
 tags: parse, errors, issues, user-experience
 ---
 
 ## Handle All Validation Issues Not Just First
 
-Zod collects all validation failures, not just the first one. When displaying errors to users, show all issues so they can fix everything at once instead of playing whack-a-mole with one error at a time.
+Zod reports one issue for each failed check in every field. Return all of them, grouped by field. With only the first message, a user with four mistakes submits the form five times.
 
-**Incorrect (showing only first error):**
-
-```typescript
-import { z } from 'zod'
-
-const formSchema = z.object({
-  email: z.email('Invalid email'),
-  password: z.string().min(8, 'Password must be 8+ characters'),
-  confirmPassword: z.string(),
-  age: z.number().min(18, 'Must be 18 or older'),
-})
-
-function validateForm(data: unknown) {
-  const result = formSchema.safeParse(data)
-
-  if (!result.success) {
-    // Only shows first error - terrible UX
-    return { error: result.error.issues[0].message }
-  }
-
-  return { data: result.data }
-}
-
-// User submits empty form
-validateForm({})
-// Returns: { error: 'Invalid email' }
-// User fixes email, submits again
-// Returns: { error: 'Password must be 8+ characters' }
-// User fixes password, submits again...
-// 4 round trips to fix 4 errors!
-```
-
-**Correct (showing all errors):**
+**Incorrect (hides all issues except the first):**
 
 ```typescript
 import { z } from 'zod'
 
-const formSchema = z.object({
-  email: z.email('Invalid email'),
-  password: z.string().min(8, 'Password must be 8+ characters'),
-  confirmPassword: z.string(),
-  age: z.number().min(18, 'Must be 18 or older'),
+const signupSchema = z.object({
+  email: z.email('Enter a valid email address'),
+  password: z.string().min(8, 'Use at least 8 characters'),
 })
 
-function validateForm(data: unknown) {
-  const result = formSchema.safeParse(data)
+function validateSignup(input: unknown) {
+  const result = signupSchema.safeParse(input)
+  if (!result.success) return { error: result.error.issues[0]?.message }
+  return { data: result.data }
+}
+```
 
-  if (!result.success) {
-    // Collect errors by field for form display
-    const fieldErrors: Record<string, string[]> = {}
+**Correct (every field has its messages):**
 
-    for (const issue of result.error.issues) {
-      const field = issue.path.join('.')
-      if (!fieldErrors[field]) {
-        fieldErrors[field] = []
-      }
-      fieldErrors[field].push(issue.message)
-    }
+```typescript
+import { z } from 'zod'
 
-    return { errors: fieldErrors }
-  }
+const signupSchema = z.object({
+  email: z.email('Enter a valid email address'),
+  password: z.string().min(8, 'Use at least 8 characters'),
+})
 
+function validateSignup(input: unknown) {
+  const result = signupSchema.safeParse(input)
+  if (!result.success) return { errors: z.flattenError(result.error).fieldErrors }
   return { data: result.data }
 }
 
-// User submits empty form
-validateForm({})
-// Returns: {
-//   errors: {
-//     email: ['Invalid email'],
-//     password: ['Password must be 8+ characters'],
-//     confirmPassword: ['Required'],
-//     age: ['Expected number, received undefined']
-//   }
-// }
-// User sees ALL errors, fixes everything, submits once!
+validateSignup({ email: 'ada', password: '123' })
+// { errors: { email: ['Enter a valid email address'], password: ['Use at least 8 characters'] } }
 ```
 
-**Using the flat error helper:**
+For nested objects and arrays, use `z.treeifyError()` (see `error-use-flatten`).
 
-```typescript
-const result = formSchema.safeParse(data)
+**Issues that are still missing:** a `refine` on the object, such as "passwords match", does not run while a field is absent or has the wrong type. Its message appears after those are corrected (see `refine-add-path`).
 
-if (!result.success) {
-  const flattened = z.flattenError(result.error)
-  // {
-  //   formErrors: [],  // Top-level errors
-  //   fieldErrors: {
-  //     email: ['Invalid email'],
-  //     password: ['Password must be 8+ characters'],
-  //     ...
-  //   }
-  // }
-  return { errors: flattened.fieldErrors }
-}
-```
-
-**With React Hook Form integration:**
-
-```typescript
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-
-const form = useForm({
-  resolver: zodResolver(formSchema),
-  // All errors are automatically collected and displayed
-})
-```
-
-**When NOT to use this pattern:**
-- Rate-limited APIs where you want to fail fast on first error
-- Large batch processing where full validation is expensive
-
-Reference: [Zod error formatting](https://zod.dev/error-formatting)
+Reference: [Zod - Formatting errors](https://zod.dev/error-formatting)
