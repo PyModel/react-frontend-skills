@@ -235,19 +235,19 @@
     "verdict": "JUDGEMENT",
     "evidence": "Opened the shadcn page: its anatomy is Controller plus Field with data-invalid, FieldLabel htmlFor, aria-invalid on the control and FieldError errors={[fieldState.error]}, the same as the Correct block. The RHF site still shows the older FormField components; shadcn's own page is the authority.",
     "source": "https://ui.shadcn.com/docs/forms/react-hook-form",
-    "hash": "8e7ae30c867b",
+    "hash": "075d337d1eca",
     "against": "react-hook-form@7.94.0",
-    "refuted": "Second pass: The Correct block rendered an error that no rule could cause. Added a required rule.",
-    "audited": "Read the example for the path to its error message: the field had no rule, so FieldError could never show one."
+    "refuted": "Second pass: The Correct block rendered an error that no rule could cause. Added a required rule. Audit: type=\"email\" without noValidate let the browser stop the submit, and the error was not linked to the input.",
+    "audited": "Submitted an invalid address with native validation active (shadcn forms probe): the submit event never fires without noValidate."
   },
   "integ-shadcn-select-wiring": {
     "verdict": "PROVEN",
-    "evidence": "Probe with radix-ui 1.9.1 Select, which shadcn wraps: {...field} leaves the form value empty after a selection; onValueChange stores it, and ref on the trigger receives focus on a required error. The shadcn page shows the same name, value and onValueChange wiring. Probe: Select.Root in a form renders only a native select with aria-hidden and tabindex -1.",
+    "evidence": "Probe with radix-ui 1.9.1 Select, which shadcn wraps: {...field} leaves the form value empty after a selection; onValueChange stores it, and ref on the trigger receives focus on a required error. The shadcn page shows the same name, value and onValueChange wiring. Probe: Select.Root in a form renders only a native select with aria-hidden and tabindex -1. Probe (touched): blur on the trigger gives the error while the list opens, onOpenChange only after it closes; Base UI shows the raw value without items.",
     "source": "probes/react-hook-form/integ-shadcn-select-wiring.test.tsx",
-    "refuted": "The Correct block dropped ref and onBlur, so a required error did not focus the control and the field never became touched. Both are now on SelectTrigger. The snippets also missed their imports. Second pass: Claimed that Select renders no DOM element of its own.",
-    "hash": "6161932f739e",
+    "refuted": "The Correct block dropped ref and onBlur, so a required error did not focus the control and the field never became touched. Both are now on SelectTrigger. The snippets also missed their imports. Second pass: Claimed that Select renders no DOM element of its own. Audit: Did not say that Base UI needs items, nor that onTouched shows the error while the list opens.",
+    "hash": "b2aeda98acb3",
     "against": "react-hook-form@7.94.0",
-    "audited": "Rendered Select.Root in a form and read the DOM: Radix adds a hidden native select."
+    "audited": "Opened the select with mode onTouched, and rendered the Base UI Select with and without items."
   },
   "integ-typed-submit-server-action": {
     "verdict": "PROVEN",

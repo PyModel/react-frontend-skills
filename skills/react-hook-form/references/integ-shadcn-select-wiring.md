@@ -76,4 +76,8 @@ function CountryField({ control }: { control: Control<AddressValues> }) {
 }
 ```
 
+**Base UI:** also pass `items` (`{ value, label }[]`) to `Select`. Without it the trigger shows `us`, not "United States".
+
+**With `mode: 'onTouched'`:** the trigger loses the focus when the list opens, so `onBlur` shows the error before the user can choose. Call `field.onBlur()` in `onOpenChange` when the list closes instead.
+
 Reference: [shadcn - React Hook Form](https://ui.shadcn.com/docs/forms/react-hook-form)

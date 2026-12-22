@@ -47,12 +47,13 @@ function LoginForm() {
   const form = useForm({ defaultValues: { email: '' } })
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    // Without noValidate the browser stops an invalid type="email" itself, and no FieldError shows
+    <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <FieldGroup>
         <Controller
           name="email"
           control={form.control}
-          rules={{ required: 'Enter your email address' }}
+          rules={{ validate: (email) => /^\S+@\S+$/.test(email) || 'Enter a valid email address' }}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Email</FieldLabel>
@@ -61,8 +62,9 @@ function LoginForm() {
                 id={field.name}
                 type="email"
                 aria-invalid={fieldState.invalid}
+                aria-describedby={fieldState.invalid ? 'email-error' : undefined}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && <FieldError id="email-error" errors={[fieldState.error]} />}
             </Field>
           )}
         />
