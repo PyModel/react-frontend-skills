@@ -136,11 +136,19 @@ describe('async-parallel-promises', () => {
 })
 
 describe('module-dynamic-imports', () => {
-  test('exceljs drops objects without column keys, and keeps arrays', async () => {
-    const { default: ExcelJS } = await import('exceljs')
-    const sheet = (rows: unknown[]) => { const added = new ExcelJS.Workbook().addWorksheet('Orders'); added.addRows(rows); return [added.getCell('A1').value, added.getCell('B1').value] }
-    expect(sheet([{ id: 'a', total: 5 }])).toEqual([null, null])
-    expect(sheet([['a', 5]])).toEqual(['a', 5])
+  const chunks = async (files: Record<string, string>) => {
+    const { build } = await import('vite')
+    const root = folder(files)
+    const result = await build({ root, configFile: false, logLevel: 'silent', build: { write: false, rollupOptions: { input: join(root, 'main.js') } } })
+    const { output } = (Array.isArray(result) ? result[0] : result) as { output: { type: string }[] }
+    return output.filter(({ type }) => type === 'chunk').length
+  }
+  test('import() makes a chunk; a static import of the same module anywhere removes it, a type import does not', async () => {
+    const big = 'export const big = "x".repeat(Number(globalThis.size)); export type Big = string'
+    const lazy = 'globalThis.load = () => import("./big.ts").then((module) => console.log(module.big))'
+    expect(await chunks({ 'big.ts': big, 'main.js': lazy })).toBe(2)
+    expect(await chunks({ 'big.ts': big, 'other.js': 'import { big } from "./big.ts"; console.log(big)', 'main.js': `import "./other.js"; ${lazy}` })).toBe(1)
+    expect(await chunks({ 'big.ts': big, 'other.ts': 'import type { Big } from "./big.ts"; console.log("a" satisfies Big)', 'main.js': `import "./other.ts"; ${lazy}` })).toBe(2)
   })
 })
 

@@ -145,12 +145,12 @@
   },
   "module-dynamic-imports": {
     "verdict": "PROVEN",
-    "evidence": "Probe: exceljs leaves A1 and B1 empty for an object row without column keys and fills them for an array row. The blocks type-check against exceljs 4.4.0 and chart.js 4.6.3. Next.js bundled docs, app/guides/lazy-loading.md:118: ssr: false is not supported in Server Components.",
+    "evidence": "Probe with Vite 8: import() gives a second chunk, a static import of the same module anywhere in the graph removes it, and an import type keeps it. The blocks type-check against chart.js 4.6.3, which throws \"Canvas is already in use\" for a second chart on one canvas. Next.js bundled docs, app/guides/lazy-loading.md:118: ssr: false is not supported in Server Components.",
     "source": "probes/typescript/async-module-rules.test.ts",
-    "refuted": "The examples used exports that do not exist: PDFGenerator from pdfkit, ExcelExporter from exceljs, ChartLibrary from chart.js. \"30-70%\" and the kB figures had no source. The next/dynamic example used ssr: false without a Client Component. Second pass: addRows(orders) with objects and no column keys writes empty rows. The example now passes arrays. The React example did not say that a lazy component needs a Suspense boundary.",
-    "hash": "98a2acb9addd",
+    "refuted": "The examples used exports that do not exist: PDFGenerator from pdfkit, ExcelExporter from exceljs, ChartLibrary from chart.js. \"30-70%\" and the kB figures had no source. The next/dynamic example used ssr: false without a Client Component. Second pass: addRows(orders) with objects and no column keys writes empty rows. The example now passes arrays. The React example did not say that a lazy component needs a Suspense boundary. Third pass: recommended exceljs, which has had no release since 2024 and depends on unzipper with a high-severity advisory (Zip Slip); the example now uses chart.js only.",
+    "hash": "547a12bd36b7",
     "against": "typescript@7.1.2",
-    "audited": "Read the cells of the worksheet that the Correct example writes."
+    "audited": "Built the three import forms and counted the chunks; ran npm audit on the packages that the examples name."
   },
   "module-use-type-imports": {
     "verdict": "PROVEN",
