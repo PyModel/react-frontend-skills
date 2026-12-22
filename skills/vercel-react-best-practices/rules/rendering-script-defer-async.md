@@ -53,14 +53,18 @@ export default function Document() {
 **Note:** In Next.js, prefer the `next/script` component with `strategy` prop instead of raw script tags:
 
 ```tsx
+// app/layout.tsx - `beforeInteractive` is only for the root layout
 import Script from 'next/script'
 
-export default function Page() {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
-      <Script src="/scripts/utils.js" strategy="beforeInteractive" />
-    </>
+    <html>
+      <body>
+        {children}
+        <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
+        <Script src="/scripts/utils.js" strategy="beforeInteractive" />
+      </body>
+    </html>
   )
 }
 ```

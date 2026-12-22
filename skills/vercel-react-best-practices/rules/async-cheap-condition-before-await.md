@@ -11,7 +11,7 @@ When a branch uses `await` for a flag or remote value and also requires a **chea
 
 This is a specialization of [Defer Await Until Needed](./async-defer-await.md) for `flag && cheapCondition` style checks.
 
-**Incorrect:**
+**Incorrect (waits for the flag even when `someCondition` is false):**
 
 ```typescript
 const someFlag = await getFlag()

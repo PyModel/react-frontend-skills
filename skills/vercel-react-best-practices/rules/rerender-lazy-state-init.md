@@ -55,4 +55,6 @@ function UserProfile() {
 
 Use lazy initialization when computing initial values from localStorage/sessionStorage, building data structures (indexes, maps), reading from the DOM, or performing heavy transformations.
 
+The initializer runs once, so the index above does not follow a later change of `items`. If it must, calculate it with `useMemo`. A component that also renders on the server cannot read `localStorage` or the DOM in the initializer (see `rendering-hydration-no-flicker`).
+
 For simple primitives (`useState(0)`), direct references (`useState(props.value)`), or cheap literals (`useState({})`), the function form is unnecessary.

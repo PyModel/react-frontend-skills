@@ -80,7 +80,7 @@ function processLargeDataset(items: Item[]) {
 }
 ```
 
-**With fallback for unsupported browsers:**
+**With fallback for unsupported browsers (Safari has no `requestIdleCallback`, so a direct call throws there):**
 
 ```typescript
 const scheduleIdleWork = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1))

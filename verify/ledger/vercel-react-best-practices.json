@@ -1,0 +1,532 @@
+{
+  "advanced-effect-event-deps": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with the Effect Event in the dependency array the effect runs on each of three renders with an unchanged callback, without it once.",
+    "source": "probes/vercel-react-best-practices/advanced.test.tsx",
+    "hash": "55ed8f9f27a1",
+    "against": null
+  },
+  "advanced-event-handler-refs": {
+    "verdict": "PROVEN",
+    "evidence": "Probe over three renders: the direct version subscribes three times, the ref and useEffectEvent versions once, and all run the latest handler.",
+    "source": "probes/vercel-react-best-practices/advanced.test.tsx",
+    "refuted": "The handler parameter had no type (e), which is an error under strict. Typed as Event.",
+    "hash": "2baad03d5b97",
+    "against": null
+  },
+  "advanced-init-once": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: Strict Mode runs the mount effect twice and the guarded initialization once.",
+    "source": "probes/vercel-react-best-practices/advanced.test.tsx",
+    "hash": "3e4dc22173eb",
+    "against": null
+  },
+  "advanced-use-latest": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a parent render with a new callback restarts the 300 ms timer when the callback is a dependency and does not with useEffectEvent.",
+    "source": "probes/vercel-react-best-practices/advanced.test.tsx",
+    "hash": "29278af88bdc",
+    "against": null
+  },
+  "async-api-routes": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: when fetchConfig rejects while auth() is still pending, the upstream order ends the Node process with an unhandled rejection; joining both promises in one Promise.all keeps the error in the handler.",
+    "source": "probes/vercel-react-best-practices/async-start-early.test.ts",
+    "refuted": "The Correct block started configPromise and then awaited sessionPromise, so an early config failure had no handler. Also removed the unsourced 2-10x figure.",
+    "hash": "1686312916d5",
+    "against": null
+  },
+  "async-cheap-condition-before-await": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with the flag first, getFlag runs although the guard is false; with the guard first, it does not run.",
+    "source": "probes/vercel-react-best-practices/async-start-early.test.ts",
+    "hash": "e7a58b14d773",
+    "against": null
+  },
+  "async-defer-await": {
+    "verdict": "PROVEN",
+    "evidence": "Same mechanism as the guard probe: an await placed after the early return is not reached, so its request is not sent. The snippets type-check.",
+    "source": "probes/vercel-react-best-practices/async-start-early.test.ts",
+    "hash": "f3c142d09061",
+    "against": null
+  },
+  "async-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with better-all 0.0.10 and fake timers: 400 ms when the profile waits for the config, 300 ms with the chained promises and with better-all.",
+    "source": "probes/vercel-react-best-practices/async-start-early.test.ts",
+    "refuted": "Claimed a 2-10x improvement without a source.",
+    "hash": "8877eaf9856e",
+    "against": null
+  },
+  "async-parallel": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: three requests of 100, 200 and 300 ms take 600 ms in sequence and 300 ms with Promise.all.",
+    "source": "probes/vercel-react-best-practices/async-start-early.test.ts",
+    "refuted": "Claimed a 2-10x improvement without a source. The gain is the sum against the slowest request.",
+    "hash": "4baee5fb4c98",
+    "against": null
+  },
+  "async-suspense-boundaries": {
+    "verdict": "PROVEN",
+    "evidence": "The streaming probe shows that the shell outside the boundary is in the first bytes and the slow part follows. The bundled loading.js page says that streaming does not impact SEO and that the response status is already 200.",
+    "source": "probes/react/rsc-streaming.test.tsx",
+    "refuted": "Told readers to avoid streaming for SEO-critical content. The Next.js 16.5 docs say that streaming is server-rendered and does not impact SEO; the real limit is the HTTP status.",
+    "hash": "82f52e8ab89a",
+    "against": null
+  },
+  "bundle-analyzable-paths": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the installed Vite: the variable path stays in the output and no page is bundled, the map bundles exactly two pages. Scratch build on Next.js 16.5.3: the composed fs path traced an unrelated content folder, the literal paths traced only the two folders.",
+    "source": "probes/vercel-react-best-practices/bundle-analyzable-paths.test.ts",
+    "refuted": "Said without limits that the bundler cannot tell what may be imported. Turbopack in Next.js 16.5.3 resolved the same constant map in a scratch build; Vite did not. The label now names Vite.",
+    "hash": "b054f639ab78",
+    "against": null
+  },
+  "bundle-barrel-imports": {
+    "verdict": "PROVEN",
+    "evidence": "The bundled optimizePackageImports page lists lucide-react and @mui/material as optimized by default. tsc 7.1.2 resolves lucide-react/icons/check with types and reports TS2307 for lucide-react/dist/esm/icons/check. The 200-800 ms and 10,000 figures are in the linked Vercel post.",
+    "source": "node_modules/next/dist/docs/app/api-reference/config/next-config-js/optimizePackageImports.md",
+    "refuted": "Configured optimizePackageImports for two packages that are already optimized by default, said that lucide-react has no types for deep imports, and stated Next.js 13.5 measurements as current for these packages.",
+    "hash": "d27731d0f3f4",
+    "against": null
+  },
+  "bundle-conditional": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch build on Next.js 16.5.3: a module behind the typeof window check is in no server chunk and one client chunk; the same import without the check is in both.",
+    "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
+    "hash": "09c8259c3efb",
+    "against": null
+  },
+  "bundle-defer-third-party": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch build on Next.js 16.5.3: the upstream layout fails with \"ssr: false is not allowed with next/dynamic in Server Components\". With the call in a client file the build passes, and the chunk is not referenced by the page HTML.",
+    "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
+    "refuted": "The Correct block called dynamic() with ssr: false in the root layout, a Server Component, which is a build error.",
+    "hash": "664f09506f7e",
+    "against": null
+  },
+  "bundle-dynamic-imports": {
+    "verdict": "PROVEN",
+    "evidence": "Same build error as bundle-defer-third-party without a client file. The lazy-loading guide says that a dynamic component is in a separate client bundle. The snippet type-checks with the typed dynamic call.",
+    "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
+    "refuted": "The Correct block had no use client directive, which ssr: false needs, and the Incorrect label gave an unsourced size of about 300KB.",
+    "hash": "4bd8908867c0",
+    "against": null
+  },
+  "bundle-preload": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch build on Next.js 16.5.3 confirms the typeof window claim (see bundle-conditional). The lazy-loading guide has a section on loading code before the interaction.",
+    "source": "node_modules/next/dist/docs/app/guides/lazy-loading.md",
+    "hash": "d1f7cc28da7c",
+    "against": null
+  },
+  "client-event-listeners": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with swr 2.5.1: three hooks add one keydown listener, it stays after the first owner unmounts, and it is removed with the last one.",
+    "source": "probes/vercel-react-best-practices/client.test.tsx",
+    "hash": "242a873349fe",
+    "against": null
+  },
+  "client-localstorage-schema": {
+    "verdict": "JUDGEMENT",
+    "evidence": "MDN lists SecurityError for access to localStorage when a policy or blocked cookies prevents storage, and QuotaExceededError for setItem. It says that private browsing data is cleared at the end, not that access throws.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage#exceptions",
+    "refuted": "Said that getItem and setItem throw in private browsing in Safari and Firefox. MDN documents blocked storage and a full quota as the causes.",
+    "hash": "29dedcb04721",
+    "against": null
+  },
+  "client-passive-event-listeners": {
+    "verdict": "JUDGEMENT",
+    "evidence": "MDN: passive defaults to true for wheel and touch events on window, document and body, and to false elsewhere. A scratch run in Chromium agrees: preventDefault has no effect on document listeners and works on element listeners. MDN compatibility data excludes Safari for wheel.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#using_passive_listeners",
+    "refuted": "The example attached the listeners to document, where current browsers already treat them as passive, so the change had no effect there. It now uses a scrollable element.",
+    "hash": "65a2fb9fc97e",
+    "against": null
+  },
+  "client-swr-dedup": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with swr 2.5.1: three effects fetch three times, three useSWR calls fetch once, and useSWRImmutable does not revalidate on focus. The package exports useSWRMutation only as a default.",
+    "source": "probes/vercel-react-best-practices/client.test.tsx",
+    "refuted": "Imported a named useSWRMutation, which does not exist, and useImmutableSWR from a project file instead of swr/immutable.",
+    "hash": "d6cfd65bdbaa",
+    "against": null
+  },
+  "js-batch-dom-css": {
+    "verdict": "PROVEN",
+    "evidence": "Chromium run with the CDP LayoutCount metric: interleaved writes and reads give 2 layouts, writes then one read 1, reads then writes 0, a class change then a read 1. The linked gist lists the same layout-forcing properties.",
+    "source": "https://gist.github.com/paulirish/5d52fb081b3570c81e3a",
+    "hash": "480b891b9eaf",
+    "against": null
+  },
+  "js-cache-function-results": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened the linked Vercel post: slugify took 1-3 ms and ran hundreds of times per render, and isLoggedIn read document.cookie over 400 times in one render; both were cached at module level. The snippets type-check.",
+    "source": "https://vercel.com/blog/how-we-made-the-vercel-dashboard-twice-as-fast",
+    "hash": "3daaa11d24f4",
+    "against": null
+  },
+  "js-cache-property-access": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the getter runs 50 times inside a 50-step loop and once when it is read before the loop. A Node 24 benchmark over 10,000 plain property reads shows almost no gain (3.1 against 2.8 microseconds), so the rule is worth it only in a measured hot path.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "The snippet called process(...), which is the Node.js global object and not a function. Renamed to processValue.",
+    "hash": "bec4050d4c8a",
+    "against": null
+  },
+  "js-cache-storage": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: ten reads through the Map call getItem once, a StorageEvent without a key has key null, and split(\"=\") cuts the value \"YWJj==\".",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "The cookie parser lost everything after a second \"=\", the storage listener ignored localStorage.clear() (key is null), and the cookie cache was never invalidated.",
+    "hash": "fec010397309",
+    "against": null
+  },
+  "js-combine-iterations": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: three filters visit each item three times and one loop gives the same three arrays. A Node 24 benchmark over 10,000 users gives 215 microseconds for the filters and 35 for the loop.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "hash": "71add08aeeb4",
+    "against": null
+  },
+  "js-early-exit": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The control flow in the snippet shows it: return ends the loop at the first invalid user. MDN says that return ends function execution. The snippets type-check.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/return",
+    "hash": "925ce5ce87f3",
+    "against": null
+  },
+  "js-flatmap-filter": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the same names, and the callback creates one array per item. A Node 24 benchmark over 10,000 users gives 211 microseconds for map+filter, 177 for flatMap, 26 for a loop. tsc 7.1.2 types filter(Boolean) as (string | null)[] and flatMap as string[].",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "Said that flatMap creates no intermediate array. The callback returns a new array for every item. The benefit is one pass and a type without null.",
+    "hash": "7de43db402a0",
+    "against": null
+  },
+  "js-hoist-regexp": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a global regex returns true with lastIndex 3 and then false with lastIndex 0. A Node 24 benchmark of 100 splits gives 12.6 microseconds with a new RegExp each time and 8.7 with a reused one.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "Both blocks had a placeholder that does not parse. They now render a keyed span.",
+    "hash": "e71809d2679b",
+    "against": null
+  },
+  "js-index-maps": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: 1000 find calls over 1000 items make 500,500 comparisons. A Node 24 benchmark gives 1830 microseconds for find and 47 for the Map with its build.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "Stated \"1M ops to 2K ops\". find stops at the match, so the count is about half of that. Replaced with the complexity.",
+    "hash": "57992093dbc1",
+    "against": null
+  },
+  "js-length-check-first": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: different lengths return before any sort, equal sets in another order report no change, and the join comparison treats [\"a,b\"] and [\"a\", \"b\"] as equal.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "hash": "8b54a311c826",
+    "against": null
+  },
+  "js-min-max-loop": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the sort makes more than five times as many comparisons as the loop for 1000 items and finds the same item. Math.max with a spread of 125,000 items throws a RangeError on Node 24.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "hash": "5b45d2206c38",
+    "against": null
+  },
+  "js-request-idle-callback": {
+    "verdict": "JUDGEMENT",
+    "evidence": "MDN describes the idle deadline, recommends a timeout for required work and queues the callback after it. MDN compatibility data 8.1.14 lists no support in Safari on iOS and a preview flag on macOS.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback",
+    "refuted": "The fallback section did not say which browsers need it. Safari does, so the direct calls in the main example throw there without the fallback.",
+    "hash": "178dcec10e5a",
+    "against": null
+  },
+  "js-set-map-lookups": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: includes reads all 100 entries to find the last one. A Node 24 benchmark of 1000 lookups in 1000 ids gives 838 microseconds for includes and 14 for Set.has.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "Both blocks had a bare \"...\" in an array literal, which does not parse.",
+    "hash": "d2d8d052b416",
+    "against": null
+  },
+  "js-tosorted-immutable": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: sort() changes the prop array and keeps the reference, so a memo component skips the update; toSorted() leaves the source unchanged. MDN compatibility data confirms Chrome 110, Safari 16, Firefox 115 and Node.js 20.",
+    "source": "probes/vercel-react-best-practices/js.test.tsx",
+    "refuted": "Called the second harm a stale closure bug. The real harm is that the reference does not change, so React sees no update.",
+    "hash": "4985239bdd68",
+    "against": null
+  },
+  "rendering-activity": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: when hidden, the DOM node and state stay, the effect is cleaned up, and a new prop still renders the child; the effect mounts again when it is shown.",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "refuted": "Said that Activity avoids expensive re-renders. Hidden children still re-render for new props, only at a lower priority, and their Effects are destroyed.",
+    "hash": "7f55980bd920",
+    "against": null
+  },
+  "rendering-animate-svg-wrapper": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The Chrome article says that Chromium 89 joined Firefox in accelerating SVG animations. A Chromium trace shows 0 paints for the animated svg and for the animated wrapper. Safari was not measured.",
+    "source": "https://developer.chrome.com/blog/hardware-accelerated-animations",
+    "refuted": "Said that many browsers have no hardware acceleration for CSS animations on SVG. Chromium since 89 and Firefox have it, so the rule now applies only to other and older browsers.",
+    "hash": "5febada8fcc2",
+    "against": null
+  },
+  "rendering-conditional-render": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: && renders 0 and NaN as text; the comparison with a ternary renders nothing.",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "hash": "2ec2fa23c414",
+    "against": null
+  },
+  "rendering-content-visibility": {
+    "verdict": "JUDGEMENT",
+    "evidence": "MDN: the browser skips layout and painting of the element until it is needed. A Chromium run with 1000 rows gives 17.6 ms for the first layout without the property and 1.4 ms with it.",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility",
+    "refuted": "Stated \"10x faster initial render\" for 1000 messages without a source. The gain depends on the content.",
+    "hash": "d7004f54f3f7",
+    "against": null
+  },
+  "rendering-hoist-jsx": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a hoisted element is skipped on a parent render, an inline one renders again. babel-plugin-react-compiler 1.0.0 output keeps the JSX in the component and stores it in its cache.",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "refuted": "Said that React Compiler hoists static JSX. It caches the element in the component instead.",
+    "hash": "2386851648ba",
+    "against": null
+  },
+  "rendering-hydration-no-flicker": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: with a class added before hydration, React reports the mismatch without suppressHydrationWarning and is silent with it; the class stays in both cases. The local patch is still correct.",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "hash": "3e2a18d41d78",
+    "against": null
+  },
+  "rendering-hydration-suppress-warning": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with suppressHydrationWarning there is no report and the page keeps the server text; without it React recovers and shows the client text.",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "refuted": "Did not say that the server text stays on the page. For a date in the server time zone the user then sees the wrong value.",
+    "hash": "f407c9a37f3f",
+    "against": null
+  },
+  "rendering-resource-hints": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the four calls become dns-prefetch, preconnect, font preload and stylesheet links in the server HTML. The preinit page requires precedence for stylesheets; the installed react-dom falls back to \"default\".",
+    "source": "probes/vercel-react-best-practices/rendering.test.tsx",
+    "refuted": "Said that loading starts before the client receives the HTML. The hints are part of the response. The layout had untyped children, and preinit had no precedence, which the docs require.",
+    "hash": "6150c1fd17f8",
+    "against": null
+  },
+  "rendering-script-defer-async": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The bundled Script page says that beforeInteractive scripts must be placed in the root layout and shows that layout. MDN describes defer and async as the rule does.",
+    "source": "node_modules/next/dist/docs/app/api-reference/components/script.md",
+    "refuted": "Used strategy=\"beforeInteractive\" in a page component. The docs require the root layout.",
+    "hash": "0c6043150a73",
+    "against": null
+  },
+  "rendering-svg-precision": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Ran the documented command with the current svgo in a scratch directory: --precision=1 --multipass is accepted, rounds the example path to one decimal and makes the file 19% smaller.",
+    "source": "https://github.com/svg/svgo#readme",
+    "hash": "ed468533f6e9",
+    "against": null
+  },
+  "rendering-usetransition-loading": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: an update after an await outside startTransition is not part of the transition; wrapped in startTransition it is. The useTransition page says the same.",
+    "source": "probes/react/conc-use-transition-await.test.tsx",
+    "refuted": "Called setResults directly after the await, so the results render was urgent. The local patch for request order stays; the update is now wrapped.",
+    "hash": "cc1b46850098",
+    "against": null
+  },
+  "rerender-defer-reads": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with the installed Next.js context: a component that calls useSearchParams renders again when an unrelated parameter changes; a read in the handler does not render and returns the same value.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "234050a77faf",
+    "against": null
+  },
+  "rerender-dependencies": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with [user] the effect runs three times for two changes, with [user.id] twice.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "17eb5830956f",
+    "against": null
+  },
+  "rerender-derived-state-no-effect": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: deriving in an effect commits a stale value and renders once more; a calculation in render does not.",
+    "source": "probes/react/effect-avoid-unnecessary.test.tsx",
+    "hash": "cb11ec76f50a",
+    "against": null
+  },
+  "rerender-derived-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with useSyncExternalStore: four width changes give five renders with the width and two with the boolean.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "1c326bb67b01",
+    "against": null
+  },
+  "rerender-functional-setstate": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two removals through the first callback leave a removed item in the list with a direct update and work with an updater.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "refuted": "Listed fewer memory leaks and \"the most common source of React closure bugs\" as benefits. Neither has a source; the updater does not change memory use.",
+    "hash": "aa8b5eb3b948",
+    "against": null
+  },
+  "rerender-lazy-state-init": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the initializer runs once and ignores a later prop change, useMemo follows it. The react probe shows that a direct call runs on each render.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "refuted": "Did not say that the index goes stale when items change, and advised localStorage in an initializer without the server limit that rendering-hydration-no-flicker describes.",
+    "hash": "de9aee5de52b",
+    "against": null
+  },
+  "rerender-memo-with-default-value": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: a memo component with an inline default renders once over three parent renders. The same default makes a memoized child and an effect inside the component run again on each state change; a constant does not.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "refuted": "The central claim was false: an inline default does not break memo() of the component, because memo compares the passed props and not the defaults. Rewritten around the children and hooks that use the value.",
+    "hash": "147f44e475c6",
+    "against": null
+  },
+  "rerender-memo": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with loading set, the extracted component does not compute; a useMemo above the early return does.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "1f258990c2f2",
+    "against": null
+  },
+  "rerender-move-effect-to-event": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after one click, a theme change sends the request again from the effect and not from the handler.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "abc2cbf167be",
+    "against": null
+  },
+  "rerender-no-inline-components": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the inline component gets a new DOM node and loses focus on a parent render, the outer one keeps its node.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "refuted": "The Correct block had untyped props, which is an error under strict.",
+    "hash": "0b85760664dd",
+    "against": null
+  },
+  "rerender-simple-expression-in-memo": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The useMemo page says to use it only for noticeably slow calculations or values that need a stable identity; a boolean needs neither.",
+    "source": "https://react.dev/reference/react/useMemo#should-you-add-usememo-everywhere",
+    "refuted": "The impact text said \"wasted computation on every render\", which describes the opposite case.",
+    "hash": "992be0e2ad7d",
+    "against": null
+  },
+  "rerender-split-combined-hooks": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a new sort order repeats the combined calculation and not the separate filter step.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "6f45d7033434",
+    "against": null
+  },
+  "rerender-transitions": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: when one handler starts a transition and an urgent update, React commits the urgent state first and the transition in a later commit.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "60f4033909a6",
+    "against": null
+  },
+  "rerender-use-deferred-value": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: one keystroke runs the filter once more, renders a plain list twice more and a memo list once more.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "refuted": "Said that useMemo is enough. Without memo the list still renders in the urgent pass, which is the slow part for large lists.",
+    "hash": "fbd2443d0a21",
+    "against": null
+  },
+  "rerender-use-ref-transient-values": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: three mouse moves give four renders with state and one with a ref, and the element moves.",
+    "source": "probes/vercel-react-best-practices/rerender.test.tsx",
+    "hash": "f1a649af9d1d",
+    "against": null
+  },
+  "server-after-nonblocking": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The bundled after() page: runs after the response, also on errors and redirects, in Server Components, Server Functions, Route Handlers and Proxy; it is best-effort and not retried; Server Components cannot call request APIs in the callback.",
+    "source": "node_modules/next/dist/docs/app/api-reference/functions/after.md",
+    "refuted": "Recommended after() for audit logging and notifications. The docs send work that must complete, such as emails, to a background job. The server component limit for cookies() and headers() was missing.",
+    "hash": "e10e4f6f067d",
+    "against": null
+  },
+  "server-auth-actions": {
+    "verdict": "JUDGEMENT",
+    "evidence": "The quoted sentence is in the bundled authentication guide word for word, and the Proxy page says to verify authentication inside each Server Function instead of relying on Proxy alone. The snippets type-check with zod 4.6.7.",
+    "source": "node_modules/next/dist/docs/app/guides/authentication.md",
+    "refuted": "Named middleware, which is Proxy in Next.js 16.",
+    "hash": "33271e10b0a5",
+    "against": null
+  },
+  "server-cache-lru": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with lru-cache 11.6.4: an entry is returned across calls and is gone after its ttl. The Vercel Fluid compute page says that several invocations can share one instance and its global state.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "refuted": "Said that each serverless invocation runs in isolation, which contradicts server-hoist-static-io: a warm instance keeps module state between invocations.",
+    "hash": "80b1af89269d",
+    "against": null
+  },
+  "server-cache-react": {
+    "verdict": "PROVEN",
+    "evidence": "Probe in a Server Component render: new objects miss, a primitive and the same object hit; outside a render both calls run. The bundled fetch page limits memoization to GET requests in a server render and excludes Route Handlers.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "refuted": "Called Object.is shallow equality and said that every fetch is deduplicated within a request. Only GET requests in a React render are.",
+    "hash": "ef9229d583b1",
+    "against": null
+  },
+  "server-dedup-props": {
+    "verdict": "PROVEN",
+    "evidence": "Flight probe: one reference used twice is sent once, a sorted copy of a string array repeats the strings, a reversed copy of an object array does not repeat the objects, and copied objects are repeated.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "hash": "c2747424cdac",
+    "against": null
+  },
+  "server-hoist-static-io": {
+    "verdict": "PROVEN",
+    "evidence": "Scratch build on Next.js 16.5.3: fetch of a file: URL in a route handler fails with \"not implemented... yet...\", and the module-level fs version returns a PNG with status 200. The bundled image page also reads assets once at module scope.",
+    "source": "node_modules/next/dist/docs/app/api-reference/file-conventions/metadata/opengraph-image.md",
+    "refuted": "Three blocks loaded files with fetch(new URL(..., import.meta.url)), which fails in the Node.js runtime, and passed a buffer as img src, which does not type-check. They now use fs and a data URL.",
+    "hash": "11a4d9c267c4",
+    "against": null
+  },
+  "server-no-shared-module-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with two overlapping Server Component renders: the module variable shows the user of the other request, the local variable does not.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "hash": "4d869bf1cd2f",
+    "against": null
+  },
+  "server-parallel-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a child fetch starts more than 50 ms after the 60 ms fetch of its parent, two sibling fetches start together.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "refuted": "Said that Server Components execute sequentially within a tree. Only parent and child do; siblings start together, which is why the Correct version works.",
+    "hash": "faa9c85432f2",
+    "against": null
+  },
+  "server-parallel-nested-fetching": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with one slow chat, the author fetch of the fast chat waits more than 70 ms in the two-step version and starts at once when it is chained.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "hash": "ad5d9656984d",
+    "against": null
+  },
+  "server-serialization": {
+    "verdict": "PROVEN",
+    "evidence": "Flight probe: passing the object sends all 50 fields, passing one field sends one.",
+    "source": "probes/vercel-react-best-practices/server.test.ts",
+    "hash": "f4c7d68b29c8",
+    "against": null
+  }
+}

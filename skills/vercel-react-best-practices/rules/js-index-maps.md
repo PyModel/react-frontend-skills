@@ -1,7 +1,7 @@
 ---
 title: Build Index Maps for Repeated Lookups
 impact: LOW-MEDIUM
-impactDescription: 1M ops to 2K ops
+impactDescription: O(n × m) to O(n + m)
 tags: javascript, map, indexing, optimization, performance
 ---
 
@@ -34,4 +34,3 @@ function processOrders(orders: Order[], users: User[]) {
 ```
 
 Build map once (O(n)), then all lookups are O(1).
-For 1000 orders × 1000 users: 1M ops → 2K ops.

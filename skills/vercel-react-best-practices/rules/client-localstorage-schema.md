@@ -9,7 +9,7 @@ tags: client, localStorage, storage, versioning, data-minimization
 
 Add version prefix to keys and store only needed fields. Prevents schema conflicts and accidental storage of sensitive data.
 
-**Incorrect:**
+**Incorrect (new code misreads the old shape, and a blocked or full storage throws):**
 
 ```typescript
 // No version, stores everything, no error handling
@@ -26,7 +26,7 @@ function saveConfig(config: { theme: string; language: string }) {
   try {
     localStorage.setItem(`userConfig:${VERSION}`, JSON.stringify(config))
   } catch {
-    // Throws in incognito/private browsing, quota exceeded, or disabled
+    // Throws when the quota is exceeded or the browser blocks storage
   }
 }
 
@@ -66,6 +66,6 @@ function cachePrefs(user: FullUser) {
 }
 ```
 
-**Always wrap in try-catch:** `getItem()` and `setItem()` throw in incognito/private browsing (Safari, Firefox), when quota exceeded, or when disabled.
+**Always wrap in try-catch:** `setItem()` throws `QuotaExceededError` when storage is full, and access to `localStorage` itself throws `SecurityError` when the browser blocks storage, for example because the user blocks cookies.
 
 **Benefits:** Schema evolution via versioning, reduced storage size, prevents storing tokens/PII/internal flags.

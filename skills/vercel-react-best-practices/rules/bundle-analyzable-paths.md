@@ -19,7 +19,7 @@ When analysis becomes too broad, the cost is real:
 
 ### Import Paths
 
-**Incorrect (the bundler cannot tell what may be imported):**
+**Incorrect (Vite cannot resolve the variable path and leaves the import out of the build):**
 
 ```ts
 const PAGE_MODULES = {

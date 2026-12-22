@@ -14,7 +14,7 @@ Analytics, logging, and error tracking don't block user interaction. Load them a
 ```tsx
 import { Analytics } from '@vercel/analytics/react'
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html>
       <body>
@@ -29,21 +29,31 @@ export default function RootLayout({ children }) {
 **Correct (loads after hydration):**
 
 ```tsx
+// app/deferred-analytics.tsx
+'use client'
+
 import dynamic from 'next/dynamic'
 
-const Analytics = dynamic(
+export const DeferredAnalytics = dynamic(
   () => import('@vercel/analytics/react').then(m => m.Analytics),
   { ssr: false }
 )
+```
 
-export default function RootLayout({ children }) {
+```tsx
+// app/layout.tsx
+import { DeferredAnalytics } from './deferred-analytics'
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html>
       <body>
         {children}
-        <Analytics />
+        <DeferredAnalytics />
       </body>
     </html>
   )
 }
 ```
+
+The root layout is a Server Component, and Next.js rejects `ssr: false` there. Keep the `dynamic()` call in a `'use client'` file.

@@ -41,15 +41,16 @@ Use a Map (not a hook) so it works everywhere: utilities, event handlers, not ju
 **Cookie caching:**
 
 ```typescript
-let cookieCache: Record<string, string> | null = null
+const cookieCache = new Map<string, string>()
 
 function getCookie(name: string) {
-  if (!cookieCache) {
-    cookieCache = Object.fromEntries(
-      document.cookie.split('; ').map(c => c.split('='))
-    )
+  if (cookieCache.size === 0) {
+    for (const cookie of document.cookie.split('; ')) {
+      const at = cookie.indexOf('=')  // the value can contain '=' too
+      cookieCache.set(cookie.slice(0, at), cookie.slice(at + 1))
+    }
   }
-  return cookieCache[name]
+  return cookieCache.get(name)
 }
 ```
 
@@ -60,11 +61,13 @@ If storage can change externally (another tab, server-set cookies), invalidate c
 ```typescript
 window.addEventListener('storage', (e) => {
   if (e.key) storageCache.delete(e.key)
+  else storageCache.clear()  // key is null after localStorage.clear()
 })
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     storageCache.clear()
+    cookieCache.clear()
   }
 })
 ```

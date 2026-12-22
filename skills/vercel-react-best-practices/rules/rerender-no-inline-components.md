@@ -16,7 +16,7 @@ A common reason developers do this is to access parent variables without passing
 **Incorrect (remounts on every render):**
 
 ```tsx
-function UserProfile({ user, theme }) {
+function UserProfile({ user, theme }: Props) {
   // Defined inside to access `theme` - BAD
   const Avatar = () => (
     <img
@@ -47,6 +47,11 @@ Every time `UserProfile` renders, `Avatar` and `Stats` are new component types. 
 **Correct (pass props instead):**
 
 ```tsx
+type Props = {
+  user: { avatarUrl: string; followers: number; posts: number }
+  theme: string
+}
+
 function Avatar({ src, theme }: { src: string; theme: string }) {
   return (
     <img
@@ -65,7 +70,7 @@ function Stats({ followers, posts }: { followers: number; posts: number }) {
   )
 }
 
-function UserProfile({ user, theme }) {
+function UserProfile({ user, theme }: Props) {
   return (
     <div>
       <Avatar src={user.avatarUrl} theme={theme} />

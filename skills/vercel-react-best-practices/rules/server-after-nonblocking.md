@@ -60,14 +60,15 @@ The response can finish before the callback runs, while Next.js keeps the route 
 **Common use cases:**
 
 - Analytics tracking
-- Audit logging
-- Sending notifications
+- Request logging
 - Non-user-visible cache maintenance
 - Cleanup tasks
 
 **Important notes:**
 
 - `after()` runs even if the response fails or redirects
-- Works in Server Actions, Route Handlers, and Server Components
+- Works in Server Actions, Route Handlers, Server Components, and Proxy
+- In a Server Component, read `cookies()` and `headers()` before `after()` and pass the values in; the callback cannot call them there
+- `after()` is best-effort and is not retried. For work that must complete, such as audit records, emails, or payments, use a background job
 
 Reference: [https://nextjs.org/docs/app/api-reference/functions/after](https://nextjs.org/docs/app/api-reference/functions/after)

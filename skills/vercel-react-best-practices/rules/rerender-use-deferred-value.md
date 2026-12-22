@@ -54,6 +54,6 @@ function Search({ items }: { items: Item[] }) {
 - Expensive visualizations (charts, graphs) reacting to input
 - Any derived state that causes noticeable render delays
 
-**Note:** Wrap the expensive computation in `useMemo` with the deferred value as a dependency, otherwise it still runs on every render.
+**Note:** Wrap the expensive computation in `useMemo` with the deferred value as a dependency, otherwise it still runs on every render. If rendering the list is the slow part, also wrap `ResultsList` in `memo`, otherwise it renders again with each keystroke.
 
 Reference: [React useDeferredValue](https://react.dev/reference/react/useDeferredValue)

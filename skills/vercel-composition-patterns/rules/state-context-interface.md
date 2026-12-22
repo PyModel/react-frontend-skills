@@ -41,7 +41,7 @@ interface ComposerActions {
 }
 
 interface ComposerMeta {
-  inputRef: React.RefObject<TextInput>
+  inputRef: React.RefObject<TextInput | null>
 }
 
 interface ComposerContextValue {
@@ -51,6 +51,12 @@ interface ComposerContextValue {
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
+
+function useComposer() {
+  const context = use(ComposerContext)
+  if (!context) throw new Error('Composer parts must be inside a composer provider')
+  return context
+}
 ```
 
 **UI components consume the interface, not the implementation:**
@@ -61,7 +67,7 @@ function ComposerInput() {
     state,
     actions: { update },
     meta,
-  } = use(ComposerContext)
+  } = useComposer()
 
   // This component works with ANY provider that implements the interface
   return (
@@ -172,13 +178,13 @@ function ForwardMessageDialog() {
 function ForwardButton() {
   const {
     actions: { submit },
-  } = use(ComposerContext)
+  } = useComposer()
   return <Button onPress={submit}>Forward</Button>
 }
 
 // This preview lives OUTSIDE Composer.Frame but can read composer's state!
 function MessagePreview() {
-  const { state } = use(ComposerContext)
+  const { state } = useComposer()
   return <Preview message={state.input} attachments={state.attachments} />
 }
 ```

@@ -1,0 +1,62 @@
+{
+  "architecture-avoid-boolean-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Choosing the State Structure describes the same fault for state: separate isSending and isSent booleans allow impossible combinations, and one explicit status removes them. The local patch that keeps independent booleans such as disabled is still in place. The snippets type-check.",
+    "source": "https://react.dev/learn/choosing-the-state-structure#avoid-contradictions-in-state",
+    "hash": "5281dae710a3",
+    "against": null
+  },
+  "architecture-compound-components": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: parts under one provider share state without props, and a part outside a provider throws the named error from the hook. With a typed context value the original block failed with TS2339, because use() returns ComposerContextValue | null, and with TS2314, because ProviderProps is a generic React type.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "The Correct block destructured use(ComposerContext) although the context can be null, so it fails under strict and crashes outside a provider. Added a useComposer hook with a guard and typed the provider props.",
+    "hash": "bf81185a703e",
+    "against": null
+  },
+  "patterns-children-over-render-props": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Passing Props to a Component describes children as a hole that the parent fills with any JSX; the cloneElement page keeps render props for passing data back, which is the exception this rule names.",
+    "source": "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
+    "hash": "7c45a0d21b3c",
+    "against": null
+  },
+  "patterns-explicit-variants": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Same basis as architecture-avoid-boolean-props: explicit variants remove contradictory flag combinations. The snippets type-check.",
+    "source": "https://react.dev/learn/choosing-the-state-structure#avoid-contradictions-in-state",
+    "hash": "8c19e596e618",
+    "against": null
+  },
+  "react19-no-forwardref": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on 19.3.1: a function component receives ref as a prop and attaches it, and use() reads context inside a condition and a loop. The forwardRef page says that it is no longer necessary in React 19.",
+    "source": "probes/vercel-composition-patterns/react19-no-forwardref.test.tsx",
+    "hash": "01b0d18eee3e",
+    "against": null
+  },
+  "state-context-interface": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the same input and preview work under two providers with different state, and components outside the form read the state. The installed RefObject<T> type is { current: T }, so the interface needs RefObject<TextInput | null>.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Three blocks destructured the nullable context and fail under strict once the context is typed, and inputRef used the pre-19 RefObject type without null. Added useComposer and the null.",
+    "hash": "8d2de0f44b46",
+    "against": null
+  },
+  "state-decouple-implementation": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the same parts run under two providers, and a provider without meta crashes an input that reads meta.inputRef.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Both providers in the last block left out meta, which the shared Composer.Input reads, so the taught code crashes. The Incorrect block called an undefined sync object instead of the hook results it had destructured.",
+    "hash": "9a3a72a4e2b7",
+    "against": null
+  },
+  "state-lift-state": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a preview and a submit button outside the form read and submit the state of the provider around them.",
+    "source": "probes/vercel-composition-patterns/composer.test.tsx",
+    "refuted": "Read use(Composer.Context), but the Composer object that this skill defines has no Context member. Now uses useComposer.",
+    "hash": "dba2153e291d",
+    "against": null
+  }
+}

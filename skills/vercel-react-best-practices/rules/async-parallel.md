@@ -1,7 +1,7 @@
 ---
 title: Promise.all() for Independent Operations
 impact: CRITICAL
-impactDescription: 2-10× improvement
+impactDescription: total time is the slowest request, not the sum
 tags: async, parallelization, promises, waterfalls
 ---
 

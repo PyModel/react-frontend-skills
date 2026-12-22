@@ -9,6 +9,8 @@ tags: rendering, hydration, ssr, nextjs
 
 In SSR frameworks (e.g., Next.js), some values are intentionally different on server vs client (random IDs, dates, locale/timezone formatting). For these *expected* mismatches, wrap the dynamic text in an element with `suppressHydrationWarning` to prevent noisy warnings. Do not use this to hide real bugs. Don’t overuse it.
 
+React does not correct the text of such an element: the server value stays on the page until the text changes in a later render. If users must see the local value, set it in state after hydration instead.
+
 **Incorrect (known mismatch warnings):**
 
 ```tsx

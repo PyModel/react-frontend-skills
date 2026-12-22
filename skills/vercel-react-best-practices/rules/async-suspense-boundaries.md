@@ -92,7 +92,7 @@ Both components share the same promise, so only one fetch occurs. Layout renders
 **When NOT to use this pattern:**
 
 - Critical data needed for layout decisions (affects positioning)
-- SEO-critical content above the fold
+- Data that decides the HTTP status (`notFound()`, `redirect()`): a streamed response has already started with `200`
 - Small, fast queries where suspense overhead isn't worth it
 - When you want to avoid layout shift (loading → content jump)
 

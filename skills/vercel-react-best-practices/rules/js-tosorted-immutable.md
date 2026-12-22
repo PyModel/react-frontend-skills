@@ -38,7 +38,7 @@ function UserList({ users }: { users: User[] }) {
 **Why this matters in React:**
 
 1. Props/state mutations break React's immutability model - React expects props and state to be treated as read-only
-2. Causes stale closure bugs - Mutating arrays inside closures (callbacks, effects) can lead to unexpected behavior
+2. An in-place sort keeps the same reference, so `memo`, dependency arrays, and state setters see no change and skip the update
 
 **Browser support (fallback for older browsers):**
 

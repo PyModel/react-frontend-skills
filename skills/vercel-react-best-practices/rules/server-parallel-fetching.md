@@ -7,7 +7,7 @@ tags: server, rsc, parallel-fetching, composition
 
 ## Parallel Data Fetching with Component Composition
 
-React Server Components execute sequentially within a tree. Restructure with composition to parallelize data fetching.
+A Server Component's children start only after it returns its JSX, so an `await` in a parent delays the fetches of every child. Siblings start together. Restructure with composition to parallelize data fetching.
 
 **Incorrect (Sidebar waits for Page's fetch to complete):**
 

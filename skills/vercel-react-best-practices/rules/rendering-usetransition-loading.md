@@ -53,7 +53,9 @@ function SearchResults() {
     startTransition(async () => {
       const data = await fetchResults(value)
       // Transitions do not cancel or order network requests.
-      if (requestId === latestRequest.current) setResults(data)
+      if (requestId !== latestRequest.current) return
+      // After an await, an update needs its own startTransition.
+      startTransition(() => setResults(data))
     })
   }
 
