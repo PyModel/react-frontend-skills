@@ -48,12 +48,19 @@ export function main(argv) {
     if (options.json) console.log(JSON.stringify(rows, null, 2))
     else if (rows.length === 0) console.log('no packages covered by these skills found in package.json')
     else {
-      printTable(rows, ['skill', 'package', 'installed', 'range', 'target', 'status'])
+      printTable(rows, ['skill', 'package', 'installed', 'range', 'target', 'audited', 'status'])
       if (rows.some((row) => row.status === 'older-major')) {
         console.log('\nolder-major: the skill targets a newer major. These skills cover only the target major; upgrade before applying them.')
       }
       if (rows.some((row) => row.status === 'range-mismatch')) {
-        console.log('range-mismatch: the resolved install is a different major than package.json declares; reinstall first.')
+        console.log('\nrange-mismatch: the resolved install is a different major than package.json declares; reinstall first.')
+      }
+      const behind = rows.filter((row) => row.behindAudited)
+      if (behind.length) {
+        console.log(
+          `\nbehind the audited release: ${behind.map((row) => `${row.package} ${row.installed} < ${row.audited}`).join(', ')}. ` +
+            'Before you use an API from these skills, confirm that the installed version exports it.'
+        )
       }
     }
     return 0

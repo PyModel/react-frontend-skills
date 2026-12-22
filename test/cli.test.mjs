@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { detect, rangeMajor } from '../bin/detect.mjs'
+import { behindAudited, detect, rangeMajor } from '../bin/detect.mjs'
 import { headingAnchors, lint } from '../bin/lint.mjs'
+import { PACKAGES } from '../bin/packages.mjs'
 
+const zod = PACKAGES.find(({ skill }) => skill === 'zod')
 const cli = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'react-frontend-skills.mjs')
 
 function fixture(context, files) {
@@ -59,11 +61,28 @@ test('detect prefers the installed version and flags major mismatches', (context
   const rows = detect(root)
   assert.deepEqual(
     rows.find((row) => row.skill === 'zod'),
-    { skill: 'zod', package: 'zod', range: '^3.23.0', installed: '3.23.8', target: 4, status: 'older-major' }
+    { skill: 'zod', package: 'zod', range: '^3.23.0', installed: '3.23.8', target: 4, status: 'older-major', audited: zod.audited, behindAudited: false }
   )
   assert.equal(rows.find((row) => row.skill === 'nextjs').status, 'ok')
   assert.equal(rows.find((row) => row.skill === 'shadcn').installed, 'unknown')
   assert.equal(rows.some((row) => row.skill === 'react'), false)
+})
+
+test('detect flags an earlier minor than the audited release', (context) => {
+  assert.equal(behindAudited('4.1.9', '4.6.7'), true)
+  assert.equal(behindAudited('4.6.0', '4.6.7'), false, 'a patch adds no API')
+  assert.equal(behindAudited('4.10.0', '4.6.7'), false)
+  assert.equal(behindAudited('3.99.0', '4.6.7'), false, 'an older major has its own status')
+  assert.equal(behindAudited(null, '4.6.7'), false)
+
+  const root = fixture(context, {
+    'package.json': { dependencies: { zod: '^4.1.0' } },
+    'node_modules/zod/package.json': { version: '4.1.12' },
+  })
+  const [row] = detect(root)
+  assert.deepEqual([row.status, row.behindAudited], ['ok', true])
+  const { stdout } = spawnSync(process.execPath, [cli, 'detect', root], { encoding: 'utf8' })
+  assert.match(stdout, /behind the audited release: zod 4\.1\.12 < /)
 })
 
 test('lint accepts CRLF frontmatter', (context) => {
