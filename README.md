@@ -92,6 +92,8 @@ npx -y @pymodel/react-frontend-skills detect --json
 
 A range that pins one major (`^19`, `19.x`) and the installed version are both read, and the lower major is reported. Open ranges such as `>=18` defer to the installed version; without `node_modules`, the version comes from `package-lock.json`. A `latest`, `workspace:` or `catalog:` range with no install reports `unknown-version`; a project below a skill's target reports `older-major`.
 
+Each row also states the release the skill was audited against. When the install is on the right major but an earlier minor, `detect` lists it as behind the audited release (`behindAudited` in `--json`), because a rule may use an API that version does not export.
+
 `detect` reports `range-mismatch` when the resolved install is a different major than `package.json` declares (for example, a hoisted copy from a parent directory).
 
 ## Install per agent
@@ -136,19 +138,19 @@ The `skills` CLI supports dozens of agents beyond the table above, among them Gi
 
 ### Audited version baseline
 
-This repository contains guidance, not runtime dependencies. Last re-audited on 2026-12-02 against these releases:
+This repository contains guidance, not runtime dependencies. Last re-audited on 2026-12-21 against these releases:
 
 | Area | Audited line |
 | --- | --- |
 | React | 19.3 (`react` 19.3.1) |
-| Next.js | 16.5 (`next` 16.5.0) |
-| TypeScript | 7.0 (`typescript` 7.0.2) |
+| Next.js | 16.5 (`next` 16.5.3) |
+| TypeScript | 7.1 (`typescript` 7.1.2) |
 | Tailwind CSS | 4.3 (`tailwindcss` 4.3.5) |
 | Vitest | 5.1 (`vitest` 5.1.2) |
-| Playwright | 1.65 (`@playwright/test` 1.65.2) |
-| MSW | 3.0 (`msw` 3.0.8) |
-| TanStack Query | 5.x (`@tanstack/react-query` 5.108.4) |
-| React Hook Form | 7.x (`react-hook-form` 7.92.0) |
+| Playwright | 1.66 (`@playwright/test` 1.66.1) |
+| MSW | 3.0 (`msw` 3.0.13) |
+| TanStack Query | 5.x (`@tanstack/react-query` 5.108.9) |
+| React Hook Form | 7.x (`react-hook-form` 7.94.0) |
 | Zod | 4.6 (`zod` 4.6.7) |
 | nuqs | 2.10 (`nuqs` 2.10.3) |
 
