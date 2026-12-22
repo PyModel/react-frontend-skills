@@ -7,11 +7,11 @@ tags: suspense, boundaries, loading, ux
 
 ## Place Suspense Boundaries Strategically
 
-Suspense boundary placement determines loading granularity. Too high = entire page loading. Too low = many spinners. Place boundaries at meaningful content sections.
+Suspense boundary placement determines loading granularity. Too high: the whole page waits for the slowest query. Too low: many spinners. Place boundaries at meaningful content sections.
 
-**Too high (entire page loads together):**
+**Incorrect (too high: the whole page waits for the slowest query):**
 
-```typescript
+```tsx
 function App() {
   return (
     <Suspense fallback={<FullPageSpinner />}>
@@ -22,12 +22,12 @@ function App() {
     </Suspense>
   )
 }
-// User sees blank page until slowest query completes
+// User sees only the spinner until the slowest query completes
 ```
 
-**Too low (spinner chaos):**
+**Incorrect (too low: every value has its own spinner):**
 
-```typescript
+```tsx
 function Dashboard() {
   return (
     <div>
@@ -40,7 +40,6 @@ function Dashboard() {
       <Suspense fallback={<Spinner />}>
         <UserStats />
       </Suspense>
-      {/* Multiple spinners everywhere, jarring UX */}
     </div>
   )
 }
@@ -48,7 +47,9 @@ function Dashboard() {
 
 **Correct (meaningful sections):**
 
-```typescript
+```tsx
+import { ErrorBoundary } from 'react-error-boundary'
+
 function Dashboard() {
   return (
     <div>
@@ -78,7 +79,7 @@ function Dashboard() {
 
 **Nested boundaries for progressive loading:**
 
-```typescript
+```tsx
 function ProjectPage() {
   return (
     <Suspense fallback={<ProjectSkeleton />}>
@@ -89,7 +90,7 @@ function ProjectPage() {
       </Suspense>
 
       <Suspense fallback={<CommentsSkeleton />}>
-        <Comments /> {/* Can load last */}
+        <ProjectComments /> {/* Can load last */}
       </Suspense>
     </Suspense>
   )

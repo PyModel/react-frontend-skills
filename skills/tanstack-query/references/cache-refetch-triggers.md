@@ -7,15 +7,15 @@ tags: cache, refetch, windowFocus, reconnect, mount
 
 ## Control Automatic Refetch Triggers
 
-TanStack Query refetches stale queries on window focus, reconnect, and component mount. These defaults are aggressive—disable them when inappropriate.
+TanStack Query refetches stale queries on window focus, reconnect, and component mount. Because `staleTime` is 0 by default, all data is stale at once. Raise `staleTime` first: it controls all three triggers. Switch a single trigger off only when stale data must not refetch on that event.
 
 **Default behavior (often surprising):**
 
 ```typescript
-// With defaults, this query refetches when:
-// 1. Window regains focus (user switches tabs back)
-// 2. Network reconnects
-// 3. Component mounts (if data is stale)
+// With staleTime 0, this query refetches when:
+// 1. The window regains focus (user switches tabs back)
+// 2. The network reconnects
+// 3. Another component that uses it mounts
 const { data } = useQuery({
   queryKey: ['heavyReport'],
   queryFn: fetchHeavyReport, // Takes 10 seconds, 5MB response
@@ -25,17 +25,15 @@ const { data } = useQuery({
 **Controlled refetching:**
 
 ```typescript
-// Expensive query - don't refetch on focus/reconnect
+// Expensive query - no automatic refetch for 30 minutes, and never on focus
 const { data: report } = useQuery({
   queryKey: ['heavyReport'],
   queryFn: fetchHeavyReport,
-  refetchOnWindowFocus: false, // Don't refetch when tab focuses
-  refetchOnReconnect: false,   // Don't refetch on network restore
-  refetchOnMount: false,       // Don't refetch if we have cached data
-  staleTime: 30 * 60 * 1000,   // Consider fresh for 30 minutes
+  staleTime: 30 * 60 * 1000,
+  refetchOnWindowFocus: false,
 })
 
-// Real-time data - aggressive refetching appropriate
+// Near real-time data
 const { data: notifications } = useQuery({
   queryKey: ['notifications'],
   queryFn: fetchNotifications,
@@ -47,22 +45,19 @@ const { data: notifications } = useQuery({
 const { data: user } = useQuery({
   queryKey: ['currentUser'],
   queryFn: fetchCurrentUser,
-  refetchOnWindowFocus: true, // Default - refetch if stale
-  staleTime: 60_000,          // Fresh for 1 minute
+  staleTime: 60_000, // Default trigger: refetch on focus when older than 1 minute
 })
 ```
 
-**Conditional refetching:**
+**Poll until a job finishes:**
 
 ```typescript
-const { data } = useQuery({
-  queryKey: ['dashboard'],
-  queryFn: fetchDashboard,
-  // Only refetch on focus if tab was away > 5 minutes
-  refetchOnWindowFocus: (query) => {
-    const fiveMinutes = 5 * 60 * 1000
-    const lastUpdated = query.state.dataUpdatedAt
-    return Date.now() - lastUpdated > fiveMinutes
-  },
+const { data: job } = useQuery({
+  queryKey: ['job', jobId],
+  queryFn: () => fetchJob(jobId),
+  // The function receives the query and returns the interval, or false to stop
+  refetchInterval: (query) => (query.state.data?.status === 'done' ? false : 2000),
 })
 ```
+
+Reference: [Window Focus Refetching](https://tanstack.com/query/latest/docs/framework/react/guides/window-focus-refetching)

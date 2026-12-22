@@ -1,7 +1,7 @@
 ---
 title: Prefetch Infinite Lists with queryClient.infiniteQuery
 impact: MEDIUM
-impactDescription: one infiniteQuery() method covers fetching, best-effort prefetching and cache-first reads, sharing options with useInfiniteQuery
+impactDescription: one shared options object for loaders, prefetches and components
 tags: prefetch, infinite, infiniteQuery, pagination
 ---
 
@@ -65,6 +65,5 @@ The component then reads the same cache entry with `useInfiniteQuery(feedQueryOp
 - `retry` defaults to `false` for imperative calls. Without `.catch(noop)`, a failed fetch rejects.
 - `select` changes only the returned value; the cache keeps the raw pages.
 - Observer options such as `enabled`, `refetchOnWindowFocus`, `placeholderData`, `throwOnError` and `suspense` are not accepted here.
-- To suspend a component on a query, use `useSuspenseQuery` (see `suspense-use-suspense-hooks`), not `use(query.promise)`.
 
-Reference: [QueryClient reference](https://tanstack.com/query/latest/docs/reference/QueryClient)
+Reference: [QueryClient reference](https://tanstack.com/query/latest/docs/framework/react/reference/classes/QueryClient)

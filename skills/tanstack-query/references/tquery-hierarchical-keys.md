@@ -58,4 +58,4 @@ queryClient.invalidateQueries({ queryKey: ['todos', 'list', { status: 'active' }
 - `['entity', 'detail']` - all detail queries
 - `['entity', 'detail', id]` - specific detail
 
-Reference: [TanStack Query - Query Keys](https://tanstack.com/query/v5/docs/react/guides/query-keys)
+Reference: [TanStack Query - Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)

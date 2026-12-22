@@ -7,90 +7,61 @@ tags: error, throwOnError, error-boundary, propagation
 
 ## Use throwOnError with Error Boundaries
 
-By default, query errors are returned in the `error` field. Use `throwOnError: true` to throw errors, which Error Boundaries can catch for consistent error UI.
+By default, query errors are returned in the `error` field. `throwOnError` throws them during render, so that an Error Boundary can show one error UI for a whole section. Throw only when there is no data: `throwOnError: true` also throws when a background refetch fails, and then the fallback replaces content that is still good.
 
-**Default behavior (errors in state):**
+**Incorrect (a failed background refetch replaces the page with the fallback):**
 
-```typescript
+```tsx
 function UserProfile() {
-  const { data, isError, error } = useQuery({
-    queryKey: ['user'],
-    queryFn: fetchUser,
+  const { data } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
+    throwOnError: true,
   })
 
-  // Must handle error manually in this component
-  if (isError) return <ErrorDisplay error={error} />
-  return <div>{data.name}</div>
+  return <div>{data?.name}</div>
 }
 ```
 
-**With throwOnError (bubbles to boundary):**
+**Correct (throw only when there is nothing to show):**
 
-```typescript
+```tsx
+import { ErrorBoundary } from 'react-error-boundary'
+
 function UserProfile() {
   const { data } = useQuery({
-    queryKey: ['user'],
-    queryFn: fetchUser,
-    throwOnError: true, // Throws on error
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
+    throwOnError: (_error, query) => query.state.data === undefined,
   })
 
-  // No error handling needed here - boundary catches it
+  // throwOnError covers errors, not the pending state
+  if (!data) return <Skeleton />
   return <div>{data.name}</div>
 }
 
-// Parent handles all errors
 function UserPage() {
   return (
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
+    <ErrorBoundary fallback={<UserError />}>
       <UserProfile />
     </ErrorBoundary>
   )
 }
 ```
 
-**Conditional throwOnError:**
+`useSuspenseQuery` always behaves this way: it throws without data and keeps the data when a refetch fails. For a retry button in the fallback, see `suspense-error-boundaries`.
 
-```typescript
-useQuery({
-  queryKey: ['user'],
-  queryFn: fetchUser,
-  // Only throw for server errors, handle 4xx locally
-  throwOnError: (error) => error instanceof ApiError && error.status >= 500,
-})
-```
-
-**Combining with Suspense:**
-
-```typescript
-// useSuspenseQuery always throws errors (no throwOnError option)
-function UserProfile() {
-  const { data } = useSuspenseQuery({
-    queryKey: ['user'],
-    queryFn: fetchUser,
-  })
-  return <div>{data.name}</div>
-}
-
-// Must have both Suspense AND Error Boundary
-function UserPage() {
-  return (
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
-      <Suspense fallback={<Skeleton />}>
-        <UserProfile />
-      </Suspense>
-    </ErrorBoundary>
-  )
-}
-```
-
-**Global throwOnError:**
+**Handle 4xx in the component and throw the rest, for all queries:**
 
 ```typescript
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      throwOnError: (error) => error instanceof ApiError && error.status >= 500,
+      throwOnError: (error, query) =>
+        query.state.data === undefined && !(error instanceof ApiError && error.status < 500),
     },
   },
 })
 ```
+
+Reference: [React Query Error Handling](https://tkdodo.eu/blog/react-query-error-handling)

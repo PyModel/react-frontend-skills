@@ -7,23 +7,24 @@ tags: mutation, optimistic, rollback, onMutate, onError
 
 ## Implement Optimistic Updates with Rollback
 
-Optimistic updates show changes immediately while the server processes. Without proper rollback in `onError`, failed mutations leave the UI in an inconsistent state.
+Optimistic updates show changes immediately while the server processes. When you write to the cache, roll back in `onError`: a failed mutation otherwise leaves the wrong value on the screen.
 
 **Incorrect (no rollback on error):**
 
 ```typescript
+import { toast } from 'sonner'
+
 const mutation = useMutation({
   mutationFn: updateTodo,
   onMutate: async (newTodo) => {
     // Optimistically update
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map(t => t.id === newTodo.id ? newTodo : t)
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((t) => (t.id === newTodo.id ? newTodo : t))
     )
   },
-  onError: (error) => {
-    // UI shows success, but server rejected it!
+  onError: () => {
     toast.error('Failed to update')
-    // User sees the "successful" update forever
+    // The rejected value stays on the screen until the next refetch
   },
 })
 ```
@@ -31,6 +32,8 @@ const mutation = useMutation({
 **Correct (full optimistic update pattern):**
 
 ```typescript
+import { toast } from 'sonner'
+
 const mutation = useMutation({
   mutationFn: updateTodo,
   onMutate: async (newTodo) => {
@@ -41,41 +44,42 @@ const mutation = useMutation({
     const previousTodos = queryClient.getQueryData<Todo[]>(['todos'])
 
     // 3. Optimistically update cache
-    queryClient.setQueryData(['todos'], (old: Todo[]) =>
-      old.map(t => t.id === newTodo.id ? newTodo : t)
+    queryClient.setQueryData<Todo[]>(['todos'], (old) =>
+      old?.map((t) => (t.id === newTodo.id ? newTodo : t))
     )
 
-    // 4. Return context for rollback
+    // 4. Return the snapshot for rollback
     return { previousTodos }
   },
-  onError: (error, newTodo, context) => {
+  onError: (_error, _newTodo, onMutateResult) => {
     // 5. Rollback on error
-    if (context?.previousTodos) {
-      queryClient.setQueryData(['todos'], context.previousTodos)
-    }
+    queryClient.setQueryData(['todos'], onMutateResult?.previousTodos)
     toast.error('Failed to update')
   },
-  onSettled: () => {
-    // 6. Always refetch to sync with server
-    queryClient.invalidateQueries({ queryKey: ['todos'] })
-  },
-})
-```
-
-**Simplified pattern (using mutation state):**
-
-```typescript
-const mutation = useMutation({
-  mutationFn: updateTodo,
+  // 6. Always refetch to sync with server; the mutation stays pending until then
   onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
 })
+```
 
-// Use mutation.variables for optimistic display
+If the user can start a second mutation before the first one settles, its refetch overwrites the newer optimistic value. Give the mutation a `mutationKey` and invalidate only when `queryClient.isMutating({ mutationKey }) === 1`.
+
+**Simpler (one component shows the change, no cache write and no rollback):**
+
+```tsx
 function TodoItem({ todo }: { todo: Todo }) {
-  const optimisticTodo = mutation.isPending && mutation.variables?.id === todo.id
-    ? mutation.variables
-    : todo
+  const mutation = useMutation({
+    mutationFn: updateTodo,
+    // Return the promise: isPending stays true until the new data is there
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),
+  })
+  const { title, completed } = mutation.isPending ? mutation.variables : todo
 
-  return <div>{optimisticTodo.title}</div>
+  return (
+    <button onClick={() => mutation.mutate({ ...todo, completed: !completed })}>
+      {completed ? 'Done' : 'Open'}: {title}
+    </button>
+  )
 }
 ```
+
+Reference: [Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)

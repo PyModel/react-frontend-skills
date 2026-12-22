@@ -9,13 +9,13 @@ tags: mutation, setQueryData, cache, response
 
 When mutation responses contain the updated data, use `setQueryData` to update the cache directly instead of invalidating and refetching.
 
-**Incorrect (always invalidate):**
+**Incorrect (a second request for data that the response already holds):**
 
 ```typescript
 const mutation = useMutation({
   mutationFn: updateUser,
   onSuccess: () => {
-    // Triggers a refetch - extra roundtrip!
+    // Refetches the user that updateUser just returned
     queryClient.invalidateQueries({ queryKey: ['user', userId] })
   },
 })
@@ -41,20 +41,20 @@ const mutation = useMutation({
 ```typescript
 const mutation = useMutation({
   mutationFn: (data: { todoId: string; completed: boolean }) =>
-    updateTodo(data.todoId, { completed: data.completed }),
+    patchTodo(data.todoId, { completed: data.completed }),
   onSuccess: (updatedTodo) => {
     // Update the detail cache
     queryClient.setQueryData(['todos', 'detail', updatedTodo.id], updatedTodo)
 
     // Update the todo within list caches
-    queryClient.setQueriesData(
-      { queryKey: ['todos', 'list'] },
-      (old: Todo[] | undefined) =>
-        old?.map(t => t.id === updatedTodo.id ? updatedTodo : t)
+    queryClient.setQueriesData<Todo[]>({ queryKey: ['todos', 'list'] }, (old) =>
+      old?.map((t) => (t.id === updatedTodo.id ? updatedTodo : t))
     )
   },
 })
 ```
+
+Return a new object or array from the updater. A cached value that you change in place does not re-render its readers.
 
 **When to invalidate vs setQueryData:**
 

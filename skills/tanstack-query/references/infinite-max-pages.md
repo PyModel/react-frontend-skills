@@ -1,15 +1,15 @@
 ---
 title: Limit Infinite Query Pages with maxPages
-impact: HIGH
-impactDescription: 90% memory reduction in long sessions
+impact: MEDIUM
+impactDescription: bounds the cached pages and the requests of a refetch
 tags: infinite, maxPages, memory, pagination
 ---
 
 ## Limit Infinite Query Pages with maxPages
 
-Without `maxPages`, infinite queries accumulate all pages in memory indefinitely. After 50+ pages, memory bloats and refetching all pages serially causes severe performance degradation.
+Without `maxPages`, an infinite query keeps every page that the user loads, and a refetch requests all of them again, one after the other. Set `maxPages` for feeds without a natural end.
 
-**Incorrect (unbounded pages):**
+**Incorrect (pages and refetch requests grow without a limit):**
 
 ```typescript
 const { data, fetchNextPage } = useInfiniteQuery({
@@ -17,70 +17,38 @@ const { data, fetchNextPage } = useInfiniteQuery({
   queryFn: ({ pageParam }) => fetchPosts(pageParam),
   initialPageParam: 0,
   getNextPageParam: (lastPage) => lastPage.nextCursor,
-  // No maxPages - accumulates forever!
 })
 
 // User scrolls through 100 pages:
 // - 100 pages in memory
-// - Refetch takes 100 sequential requests
-// - Memory grows unbounded
+// - A refetch sends 100 sequential requests
 ```
 
 **Correct (bounded with maxPages):**
 
-```typescript
-const { data, fetchNextPage, fetchPreviousPage } = useInfiniteQuery({
-  queryKey: ['posts'],
-  queryFn: ({ pageParam }) => fetchPosts(pageParam),
-  initialPageParam: 0,
-  getNextPageParam: (lastPage) => lastPage.nextCursor,
-  getPreviousPageParam: (firstPage) => firstPage.prevCursor,
-  maxPages: 5, // Keep only 5 pages in memory
-})
-
-// User scrolls through 100 pages:
-// - Only 5 pages in memory at any time
-// - Refetch is 5 requests, not 100
-// - Bidirectional scrolling works with getPreviousPageParam
-```
-
-**Choose maxPages based on UX:**
-
-```typescript
-// Chat: users scroll back frequently, keep more
-maxPages: 10,
-
-// Feed: users rarely scroll back, keep less
-maxPages: 3,
-
-// Dashboard tables: virtualized, keep minimal
-maxPages: 2,
-```
-
-**Handle page eviction in UI:**
-
-```typescript
+```tsx
 function PostsList() {
-  const { data, fetchPreviousPage, hasPreviousPage } = useInfiniteQuery({
+  const { data, fetchNextPage, hasNextPage, fetchPreviousPage, hasPreviousPage } = useInfiniteQuery({
     queryKey: ['posts'],
-    // ...
-    maxPages: 5,
-    getPreviousPageParam: (firstPage) => firstPage.prevCursor,
+    queryFn: ({ pageParam }) => fetchPosts(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    getPreviousPageParam: (firstPage) => firstPage.prevCursor, // Loads evicted pages again
+    maxPages: 5, // A refetch sends at most 5 requests
   })
 
   return (
     <div>
-      {hasPreviousPage && (
-        <button onClick={() => fetchPreviousPage()}>
-          Load earlier posts
-        </button>
-      )}
-      {data.pages.flatMap(page => page.items).map(post => (
+      {hasPreviousPage && <button onClick={() => fetchPreviousPage()}>Load earlier posts</button>}
+      {data?.pages.flatMap((page) => page.items).map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
+      {hasNextPage && <button onClick={() => fetchNextPage()}>Load more posts</button>}
     </div>
   )
 }
 ```
 
-Reference: [Infinite Queries](https://tanstack.com/query/v5/docs/react/guides/infinite-queries)
+When a new page exceeds the limit, the page at the other end is removed. Without `getPreviousPageParam` the user cannot scroll back to it. Keep enough pages to fill the screen in both directions.
+
+Reference: [Infinite Queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

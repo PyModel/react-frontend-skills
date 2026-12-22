@@ -175,7 +175,7 @@ The rules teach only these versions: deprecated APIs, migration guides and notes
 
 | Skill | Rules | What it covers |
 | ----- | ----- | -------------- |
-| [tanstack-query](skills/tanstack-query) | 41 | Data fetching, caching, mutations, optimistic updates |
+| [tanstack-query](skills/tanstack-query) | 43 | Data fetching, caching, mutations, optimistic updates |
 | [react-hook-form](skills/react-hook-form) | 45 | Form validation, performance, field arrays |
 | [zod](skills/zod) | 45 | Schema validation, type inference, error handling |
 | [nuqs](skills/nuqs) | 42 | Type-safe URL query state for Next.js |

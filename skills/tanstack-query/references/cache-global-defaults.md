@@ -1,21 +1,19 @@
 ---
 title: Configure Global Defaults Appropriately
-impact: CRITICAL
+impact: HIGH
 impactDescription: prevents per-query repetition, establishes sensible baselines
 tags: cache, defaults, QueryClient, configuration
 ---
 
 ## Configure Global Defaults Appropriately
 
-TanStack Query's defaults prioritize freshness over performance—`staleTime: 0` refetches on every mount. Configure global defaults to match your app's data patterns, then override per-query.
+TanStack Query's defaults prefer freshness: with `staleTime: 0` a query refetches each time a component that uses it mounts, on window focus and on reconnect. Set the defaults that match your data once, then override per query.
 
-**Incorrect (accepting aggressive defaults):**
+**Incorrect (every query repeats the same overrides):**
 
 ```typescript
-// Default QueryClient - every query refetches on mount/focus
 const queryClient = new QueryClient()
 
-// Every query across the app repeats these overrides
 const { data } = useQuery({
   queryKey: ['users'],
   queryFn: fetchUsers,
@@ -27,47 +25,38 @@ const { data } = useQuery({
 **Correct (sensible global defaults):**
 
 ```typescript
+// Set only what differs from the library defaults: gcTime is 5 minutes,
+// stale data refetches on focus and reconnect, and mutations do not retry
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60 * 1000,           // 1 minute default freshness
-      gcTime: 5 * 60 * 1000,          // 5 minute cache retention
-      retry: 1,                        // Retry once on failure
-      refetchOnWindowFocus: 'always', // Refetch stale on focus
-      refetchOnReconnect: 'always',   // Refetch stale on reconnect
-    },
-    mutations: {
-      retry: 0, // Don't retry mutations by default
+      staleTime: 60 * 1000, // Fresh for 1 minute
+      retry: 1,             // Default is 3
     },
   },
 })
 
-// Queries now inherit sensible defaults
+// Inherits staleTime and retry
 const { data } = useQuery({
   queryKey: ['users'],
   queryFn: fetchUsers,
-  // Inherits staleTime: 60_000, retry: 1, etc.
 })
 
 // Override only when needed
 const { data: config } = useQuery({
   queryKey: ['appConfig'],
   queryFn: fetchConfig,
-  staleTime: Infinity, // Static data, override default
+  staleTime: Infinity, // Refetches only after an invalidation
 })
 ```
 
-**Environment-specific defaults:**
+`refetchOnWindowFocus: 'always'` and `refetchOnReconnect: 'always'` ignore `staleTime` and refetch fresh data too. Do not use them as global defaults.
+
+**In tests, create a client per test without retries:**
 
 ```typescript
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: process.env.NODE_ENV === 'development'
-        ? 0              // Fresh data in dev for debugging
-        : 60 * 1000,     // 1 minute in production
-      retry: process.env.NODE_ENV === 'test' ? 0 : 1,
-    },
-  },
-})
+// With the default retries a failing query stays pending for 7 seconds and the test times out
+const createTestClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 ```
+
+Reference: [Important Defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults)

@@ -11,9 +11,9 @@ TanStack Query tracks property access by default. Destructuring only the propert
 
 **Incorrect (subscribed to unused properties):**
 
-```typescript
+```tsx
 function SimpleDisplay() {
-  // Destructures everything, subscribed to all changes
+  // Reads everything, so it subscribes to all changes
   const {
     data,
     error,
@@ -23,47 +23,46 @@ function SimpleDisplay() {
     isSuccess,
     status,
     fetchStatus,
-    // ... and more
   } = useQuery({
-    queryKey: ['data'],
-    queryFn: fetchData,
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
   })
 
   // But only uses data!
-  return <div>{data?.value}</div>
+  return <div>{data?.name}</div>
 }
 ```
 
 **Correct (minimal destructuring):**
 
-```typescript
+```tsx
 function SimpleDisplay() {
   const { data } = useQuery({
-    queryKey: ['data'],
-    queryFn: fetchData,
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
   })
 
-  return <div>{data?.value}</div>
+  return <div>{data?.name}</div>
 }
 ```
 
 **Access properties only when needed:**
 
-```typescript
+```tsx
 function DataWithLoading() {
   const query = useQuery({
-    queryKey: ['data'],
-    queryFn: fetchData,
+    queryKey: ['currentUser'],
+    queryFn: fetchCurrentUser,
   })
 
   // Access isPending only in the conditional
   if (query.isPending) return <Skeleton />
 
-  // Access error only if checking for it
-  if (query.isError) return <Error message={query.error.message} />
+  // Access error only when the first load failed
+  if (query.isLoadingError) return <ErrorDisplay error={query.error} />
 
   // Access data for rendering
-  return <div>{query.data?.value}</div>
+  return <div>{query.data.name}</div>
 }
 ```
 
@@ -72,9 +71,9 @@ function DataWithLoading() {
 ```typescript
 // Reads all remaining fields and defeats tracked-property optimization.
 const { data, ...queryMeta } = useQuery({
-  queryKey: ['data'],
-  queryFn: fetchData,
+  queryKey: ['currentUser'],
+  queryFn: fetchCurrentUser,
 })
 ```
 
-Keep the default tracking behavior unless profiling justifies a manual `notifyOnChangeProps` list. Manual lists can create stale UI when a newly used property is omitted.
+The ESLint rule `@tanstack/query/no-rest-destructuring` reports it. For manual lists, see `render-notify-props`.

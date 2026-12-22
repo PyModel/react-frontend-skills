@@ -1,75 +1,61 @@
 ---
-title: Memoize Select Functions
-impact: MEDIUM
+title: Memoize Expensive Select Functions
+impact: LOW-MEDIUM
 impactDescription: prevents repeated computation on every render
-tags: render, select, memoization, useCallback, performance
+tags: render, select, memoization, useCallback, react-compiler
 ---
 
-## Memoize Select Functions
+## Memoize Expensive Select Functions
 
-The `select` function runs on every render if passed inline. Memoize with `useCallback` or extract outside the component for stable reference.
+TanStack Query runs `select` again when the data or the function reference changes. An inline function has a new reference on every render, so an expensive `select` repeats its work each time. React Compiler keeps the reference stable for you. Without it, extract the function or use `useCallback`.
 
-**Incorrect (runs on every render):**
+**Incorrect (sorts the whole list on every render, without React Compiler):**
 
-```typescript
-function TodoCount() {
-  const { data: count } = useQuery({
+```tsx
+function TodoList() {
+  const { data: todos } = useQuery({
     queryKey: ['todos'],
     queryFn: fetchTodos,
-    // Inline arrow function - new reference every render
-    select: (todos) => todos.length,
+    select: (todos) => todos.toSorted((a, b) => a.title.localeCompare(b.title)),
   })
 
-  return <span>{count} todos</span>
-}
-// select runs on EVERY render, even if todos didn't change
-```
-
-**Correct (stable function reference):**
-
-```typescript
-// Option 1: Extract outside component
-const selectTodoCount = (todos: Todo[]) => todos.length
-
-function TodoCount() {
-  const { data: count } = useQuery({
-    queryKey: ['todos'],
-    queryFn: fetchTodos,
-    select: selectTodoCount, // Stable reference
-  })
-
-  return <span>{count} todos</span>
-}
-
-// Option 2: useCallback (when closing over props)
-function FilteredTodoCount({ minPriority }: { minPriority: number }) {
-  const selectFiltered = useCallback(
-    (todos: Todo[]) => todos.filter(t => t.priority >= minPriority).length,
-    [minPriority] // Only recreate when minPriority changes
-  )
-
-  const { data: count } = useQuery({
-    queryKey: ['todos'],
-    queryFn: fetchTodos,
-    select: selectFiltered,
-  })
-
-  return <span>{count} high priority todos</span>
+  return <ul>{todos?.map((todo) => <li key={todo.id}>{todo.title}</li>)}</ul>
 }
 ```
 
-**When inline is acceptable:**
+**Correct (extract it: the reference never changes):**
 
-```typescript
-// Static filtering with no dependencies - consider extracting
-const { data } = useQuery({
-  queryKey: ['users'],
-  queryFn: fetchUsers,
-  select: (users) => users.filter(u => u.active), // Runs every render
-})
+```tsx
+const sortByTitle = (todos: Todo[]) => todos.toSorted((a, b) => a.title.localeCompare(b.title))
 
-// But if data changes rarely and component doesn't render often,
-// the overhead is negligible
+function TodoList() {
+  const { data: todos } = useQuery({
+    queryKey: ['todos'],
+    queryFn: fetchTodos,
+    select: sortByTitle,
+  })
+
+  return <ul>{todos?.map((todo) => <li key={todo.id}>{todo.title}</li>)}</ul>
+}
 ```
 
-Reference: [Render Optimizations](https://tanstack.com/query/v5/docs/react/guides/render-optimizations)
+**Correct (useCallback when it closes over props):**
+
+```tsx
+function TodoSearch({ term }: { term: string }) {
+  const { data: todos } = useQuery({
+    queryKey: ['todos'],
+    queryFn: fetchTodos,
+    select: useCallback(
+      (todos: Todo[]) => todos.filter((todo) => todo.title.includes(term)),
+      [term]
+    ),
+  })
+
+  return <ul>{todos?.map((todo) => <li key={todo.id}>{todo.title}</li>)}</ul>
+}
+```
+
+Keep a cheap `select` inline, for example `(user) => user.name` or `(todos) => todos.length`.
+
+Reference: [Render Optimizations](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations)

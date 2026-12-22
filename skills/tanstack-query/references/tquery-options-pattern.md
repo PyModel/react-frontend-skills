@@ -66,7 +66,7 @@ export const userQueries = {
   list: (filters: UserFilters) =>
     queryOptions({
       queryKey: userKeys.list(filters),
-      queryFn: () => fetchUsers(filters),
+      queryFn: () => fetchUserList(filters),
     }),
 }
 
@@ -75,4 +75,4 @@ const { data } = useQuery(userQueries.detail(userId))
 await queryClient.query(userQueries.list({ role: 'admin' })).catch(noop)
 ```
 
-Reference: [TanStack Query - TypeScript](https://tanstack.com/query/v5/docs/react/typescript)
+Reference: [TanStack Query - TypeScript](https://tanstack.com/query/latest/docs/framework/react/typescript)

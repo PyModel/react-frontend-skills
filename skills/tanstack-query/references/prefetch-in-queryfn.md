@@ -1,27 +1,28 @@
 ---
 title: Start Follow-Up Prefetches When Their Keys Become Known
-impact: HIGH
-impactDescription: parallelizes dependent data fetching
+impact: MEDIUM
+impactDescription: follow-up requests start before their components mount
 tags: prefetch, queryFn, parallel, dependent
 ---
 
 ## Start Follow-Up Prefetches When Their Keys Become Known
 
-A truly dependent query cannot start before its prerequisite returns. If the first response reveals follow-up keys and those resources are very likely to render, start best-effort prefetches immediately after that response rather than waiting for child components to mount. Keep the primary query result independent from prefetch failure.
+A truly dependent query cannot start before its prerequisite returns. If the first response reveals follow-up keys and those resources are very likely to render, start best-effort prefetches immediately after that response rather than waiting for child components to mount. The gain is largest when the child is a lazy component, because its code must load first.
 
-**Incorrect (sequential dependent fetches):**
+**Incorrect (each graph request waits until its component has loaded and mounted):**
 
-```typescript
+```tsx
+const GraphWidget = lazy(() => import('./GraphWidget')) // Calls useQuery for its graph
+
 function Feed() {
   const { data: feed } = useQuery({
     queryKey: ['feed'],
     queryFn: getFeed,
   })
 
-  // Graph queries only start AFTER feed renders
   return (
     <div>
-      {feed?.map(item =>
+      {feed?.map((item) =>
         item.type === 'GRAPH'
           ? <GraphWidget id={item.id} key={item.id} />
           : <TextWidget item={item} key={item.id} />
@@ -29,69 +30,44 @@ function Feed() {
     </div>
   )
 }
-
-function GraphWidget({ id }: { id: string }) {
-  const { data } = useQuery({
-    queryKey: ['graph', id],
-    queryFn: () => getGraphData(id),
-  })
-  // Started after feed loaded - waterfall!
-}
 ```
 
 **Correct (prefetch in queryFn):**
 
-```typescript
-import { noop } from '@tanstack/react-query'
+```tsx
+import { noop, queryOptions, useQuery } from '@tanstack/react-query'
 
-function Feed() {
-  const queryClient = useQueryClient()
+// GraphWidget calls useQuery(graphQuery(id))
+export const graphQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['graph', id],
+    queryFn: () => getGraphData(id),
+    staleTime: 60_000, // Without it, a finished prefetch is fetched again on mount
+  })
 
-  const { data: feed } = useQuery({
+function useFeed() {
+  return useQuery({
     queryKey: ['feed'],
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       const feed = await getFeed()
 
-      // Prefetch graph data for all graph items in parallel
-      feed
-        .filter(item => item.type === 'GRAPH')
-        .forEach(item => {
-          // best-effort prefetch via queryClient.query
-          void queryClient
-            .query({
-              queryKey: ['graph', item.id],
-              queryFn: () => getGraphData(item.id),
-            })
-            .catch(noop) // best-effort: never fail the feed query
-        })
+      for (const item of feed) {
+        // Not awaited, and errors are ignored: a graph must not delay or fail the feed
+        if (item.type === 'GRAPH') void client.query(graphQuery(item.id)).catch(noop)
+      }
 
       return feed
     },
   })
-
-  return (
-    <div>
-      {feed?.map(item =>
-        item.type === 'GRAPH'
-          ? <GraphWidget id={item.id} key={item.id} /> // Cache already warm!
-          : <TextWidget item={item} key={item.id} />
-      )}
-    </div>
-  )
 }
 ```
 
-The graph requests still begin only after `getFeed()` resolves; the optimization is the head start before child mounting, not parallel execution with the prerequisite. Avoid prefetching a large fan-out speculatively. Prefer a flattened backend response or route-level prefetch when the data contract can provide all required keys earlier.
+The graph requests still begin only after `getFeed()` resolves. Avoid prefetching a large fan-out speculatively. Prefer a flattened backend response or a route-level prefetch when they can provide the keys earlier.
 
 When a route already knows the key, prefetch before rendering instead of coupling the side effect to another query function:
 
 ```typescript
-await queryClient
-  .query({
-    queryKey: ['graph', graphId],
-    queryFn: () => getGraphData(graphId),
-  })
-  .catch(noop)
+await queryClient.query(graphQuery(graphId)).catch(noop)
 ```
 
 Reference: [TanStack Query prefetching](https://tanstack.com/query/latest/docs/framework/react/guides/prefetching)

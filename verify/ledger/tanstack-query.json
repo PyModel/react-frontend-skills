@@ -1,0 +1,330 @@
+{
+  "cache-abort-signal": {
+    "verdict": "PROVEN",
+    "evidence": "New rule. Probe: after a key change the signal aborts only when queryFn read it, and the aborted query leaves no data; without it the old result is cached. query.ts removeObserver shows the same branch. The Suspense limitation is stated in the query-cancellation guide.",
+    "source": "probes/tanstack-query/cache-abort-signal.test.tsx",
+    "hash": "1e0b3c929d8b",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-client-lifetime": {
+    "verdict": "PROVEN",
+    "evidence": "New rule. Probe: when App creates the client during render, a second render makes invalidation miss the mounted query and a new component starts at loading; a module-level client does neither. The server part (never share a client between requests, avoid useState without a boundary) follows the SSR and advanced SSR guides at tag 5.108.9.",
+    "source": "probes/tanstack-query/cache-client-lifetime.test.tsx",
+    "hash": "98d3d81da319",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-enabled-option": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a disabled query is pending/idle with isLoading false, invalidateQueries does not refetch it, refetch() runs it, and refetch() with skipToken ends in the error 'Missing queryFn'. The dependent query now uses skipToken instead of the non-null assertion that the rule warns about.",
+    "source": "probes/tanstack-query/cache-enabled-option.test.tsx",
+    "hash": "ecc298137584",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-global-defaults": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with fresh data, refetchOnWindowFocus and refetchOnReconnect 'always' refetch, true does not; mutations run once by default. Default backoff 1s + 2s + 4s = 7 s is measured in the error-retry-config probe.",
+    "source": "probes/tanstack-query/cache-global-defaults.test.tsx",
+    "refuted": "The Correct block set refetchOnWindowFocus/refetchOnReconnect to 'always' with the comment 'Refetch stale on focus'. 'always' ignores staleTime and refetches fresh data. Removed both options and the ones equal to library defaults. The dev-only staleTime 0 block made development differ from production; replaced it with a test client.",
+    "hash": "b165da6ebc1e",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-invalidation-precision": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: invalidateQueries() refetches the mounted query and only marks the unmounted one invalidated; exact limits the match to the one key, and without exact {status:'active'} also matches {status:'active',page:2} and longer keys. The advice to accept an extra refetch follows TkDodo's article on automatic invalidation, which I opened.",
+    "source": "probes/tanstack-query/cache-invalidation-precision.test.tsx",
+    "refuted": "Claimed that a broad invalidation refetches everything (only mounted queries refetch), that ['users'] is 'also bad', and that exact excludes ['users','list'] and {status:'inactive'} (neither matches without exact either). Corrected the prose and comments; impact HIGH to MEDIUM.",
+    "hash": "1ff1001f47e0",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-placeholder-vs-initial": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with staleTime 60 s, initialData is stored and no request runs; placeholderData is not stored and one request runs. The placeholder disappears when the first fetch fails. keepPreviousData returns the old page with isPlaceholderData true.",
+    "source": "probes/tanstack-query/cache-placeholder-vs-initial.test.tsx",
+    "hash": "3267d2046422",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-refetch-triggers": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a refetchOnWindowFocus function that returns true refetches only stale data; a refetchInterval function stops when it returns false; refetchOnMount false still fetches when the cache is empty.",
+    "source": "probes/tanstack-query/cache-refetch-triggers.test.tsx",
+    "refuted": "The conditional block claimed to refetch 'if tab was away > 5 minutes' but tested the age of the data, which staleTime already does. The Controlled block combined refetchOnMount: false with a 30 minute staleTime, so the report never refreshed. Replaced both; staleTime comes first.",
+    "hash": "0345d053b3a7",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "cache-staletime-gctime": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with fake timers: with gcTime 5 min and staleTime 10 min, mounted data outlives gcTime, and unused fresh data is deleted 5 minutes after unsubscribe. A second probe shows that invalidation refetches staleTime Infinity but not 'static'.",
+    "source": "probes/tanstack-query/cache-staletime-gctime.test.tsx",
+    "hash": "d0d775f0ec04",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "error-conditional-retry": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the old 4xx check sends one request for a 429; the new shouldRetry sends four for 429 and 503 and one for 404. fetch resolving on 4xx is stated by the query-functions guide, so the rule shows the typed throw.",
+    "source": "probes/tanstack-query/error-conditional-retry.test.tsx",
+    "refuted": "The Correct and global blocks refused every 4xx, although the intro says to retry rate limits. The probe shows one attempt for 429. Both now exempt 408 and 429.",
+    "hash": "26015b144c0b",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "error-display-patterns": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a failed background refetch the error-first component shows only the error, the data-first component keeps the data and adds the note. TkDodo's status-checks article recommends the same order.",
+    "source": "probes/tanstack-query/error-display-patterns.test.tsx",
+    "refuted": "The Correct block checked isError before data, so a failed background refetch replaced good data with an error page. It is now the second Incorrect block, and Correct merges the old partial-error variant. The error-specific block passed undefined data to Profile while pending.",
+    "hash": "3d325308a40e",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "error-global-handler": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: QueryCache.onError runs once for one failed fetch with two observers and receives query.meta; MutationCache.onError receives (error, variables, onMutateResult, mutation, context). The toast-only-with-data condition is the pattern of the referenced article, which I opened.",
+    "source": "probes/tanstack-query/error-global-handler.test.tsx",
+    "refuted": "The MutationCache example named the third argument context. It is onMutateResult; context is now the fifth argument. The handler also showed a toast for first-load errors that the component already shows.",
+    "hash": "05a5c14815ee",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "error-retry-config": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: retryDelay receives 0,1,2,3; with fake timers the default requests go out at 0, 1000, 3000 and 7000 ms; with environmentManager set to server the default is one request.",
+    "source": "probes/tanstack-query/error-retry-config.test.tsx",
+    "refuted": "'Linear backoff: 1s, 2s, 3s, 4s' used attempt * 1000, but attempt starts at 0, so the first retry had no delay. Now (attempt + 1) * 1000. The block also did not parse.",
+    "hash": "0aee0218d082",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "error-throw-on-error": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with throwOnError true, data is undefined on the first render and a failed background refetch replaces the content with the fallback; with the state.data check and with useSuspenseQuery the content stays.",
+    "source": "probes/tanstack-query/error-throw-on-error.test.tsx",
+    "refuted": "Claimed that useSuspenseQuery always throws errors, and that with throwOnError the component can read data.name directly. The probe shows that it throws only without data, and that data is undefined while pending. throwOnError: true is now the Incorrect block.",
+    "hash": "6463a264f682",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "infinite-flatten-pages": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a stable select returns the same flat array after a refetch of equal data. An effect that loads the next page repeats a failing request until it checks isFetchNextPageError. Checker: the virtualized list compiles against @tanstack/react-virtual 3.15.4 with absolutely positioned rows.",
+    "source": "probes/tanstack-query/infinite-flatten-pages.test.tsx",
+    "refuted": "The virtualized example set only translateY on rows in normal flow, passed an undefined post for the loader row, compared a possibly undefined index and retried a failing page in a loop. Rewrote it; useMemo is replaced by a module-level select.",
+    "hash": "17ef53ca320d",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "infinite-loading-states": {
+    "verdict": "PROVEN",
+    "evidence": "Probe reads the flags: isPending is false during fetchNextPage, isFetching is true for all three states, isRefetching only for a background refetch; isLoadingError is true only when the first load failed.",
+    "source": "probes/tanstack-query/infinite-loading-states.test.tsx",
+    "refuted": "Claimed that isPending is true during fetchNextPage. The probe shows false. The Incorrect block now uses isFetching, which really hides the list, and Correct handles errors and uses isRefetching.",
+    "hash": "79f43d1c597c",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "infinite-max-pages": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with maxPages 3 six loaded pages leave three, a refetch sends three requests, and fetchPreviousPage brings an evicted page back; without getPreviousPageParam hasPreviousPage is false.",
+    "source": "probes/tanstack-query/infinite-max-pages.test.tsx",
+    "refuted": "Claimed '90% memory reduction' and a threshold of '50+ pages' with no source, and listed maxPages values 10/3/2 per product type in a block that did not parse. Removed them and stated the mechanism; impact HIGH to MEDIUM.",
+    "hash": "0af272db6e5a",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "infinite-refetch-behavior": {
+    "verdict": "PROVEN",
+    "evidence": "Probe with cursor pagination: a refetch requests the pages strictly one after the other; replacing only page 1 loses a row; keeping pages and pageParams at length 1 and invalidating sends one request and the list stays consistent.",
+    "source": "probes/tanstack-query/infinite-refetch-behavior.test.tsx",
+    "refuted": "Mitigation 3 replaced page 1 and kept the later pages. The probe gives [10,9,7,6]: row 8 is lost. It is now the Incorrect block, and the documented slice(0, 1) pattern is Correct.",
+    "hash": "f23621e6b66d",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "mutation-avoid-parallel": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two saves with 20 ms and 2 ms latency end with the older value; with one scope.id they run in submission order and the newer value wins. use-debounce 10.1.1 ships useDebouncedCallback, and its d.ts recommends flushOnExit for callbacks that persist data.",
+    "source": "probes/tanstack-query/mutation-avoid-parallel.test.tsx",
+    "refuted": "The Correct block only debounced, and a save slower than the delay still overlaps the next one. Added scope.id to it. It also invalidated in onSettled, which mutation-invalidate-onsettled calls Incorrect for an ordinary mutation; now onSuccess. Title and heading now agree.",
+    "hash": "6b1bf1a4cf6e",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "mutation-cancel-queries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a refetch that started before the optimistic write overwrites it; after await cancelQueries the optimistic value stays.",
+    "source": "probes/tanstack-query/mutation-cancel-queries.test.tsx",
+    "hash": "4918575799a0",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "mutation-invalidate-onsettled": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: after a rejected mutation, onSettled refetches and onSuccess does not; the mutation stays pending only when the callback returns the invalidation promise. The updater no longer turns an empty cache into an empty list, which the rollback cannot undo because setQueryData(undefined) is a no-op.",
+    "source": "probes/tanstack-query/mutation-invalidate-onsettled.test.tsx",
+    "hash": "f32a3d946e21",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "mutation-optimistic-updates": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: without rollback the rejected value stays in the cache; with it onError receives the onMutate result and restores the old value; an updater that maps over an empty cache throws. The variables pattern without a cache write is the first of the two ways in the optimistic-updates guide. The isMutating === 1 note follows TkDodo's article on concurrent optimistic updates, which I opened.",
+    "source": "probes/tanstack-query/mutation-optimistic-updates.test.tsx",
+    "refuted": "The simplified pattern read a mutation object from outside the component, so every item shared one hook call that the example never showed. Each item now calls useMutation. 'Forever' was wrong: the value stays until the next refetch.",
+    "hash": "d4db6043ac0e",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "mutation-setquerydata": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: setQueryData updates the observer with no request, invalidateQueries sends one; a value that is changed in place notifies no reader. The type-checked example uses setQueriesData for the list caches.",
+    "source": "probes/tanstack-query/mutation-setquerydata.test.tsx",
+    "hash": "3c5db27929a5",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-avoid-waterfalls": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: the child's request starts only after the parent's request ends; with the query in the parent both start together. Without a staleTime the child fetches the prefetched data again on mount. usePrefetchQuery is probed in render-notify-props.",
+    "source": "probes/tanstack-query/prefetch-avoid-waterfalls.test.tsx",
+    "refuted": "Claimed a '2-10x latency reduction' with no source, and 'Cache already warm!' for a child that refetches at the default staleTime. Replaced the number with the mechanism and gave the shared query a staleTime.",
+    "hash": "12465add6ea6",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-flatten-api": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened the request-waterfalls guide at tag 5.108.9: it names a combined endpoint (or moving the chain to the server) as the way to flatten dependent queries. The route handler replaces 'Server Action or API route': the bundled Next.js docs say that Server Functions are designed for mutations and run one at a time on the client.",
+    "source": "https://tanstack.com/query/latest/docs/framework/react/guides/request-waterfalls",
+    "refuted": "The server example called a plain async function from the browser and named a Server Action for data fetching, which next/dist/docs advises against. Now a route handler. Impact CRITICAL to HIGH: it needs a backend change and is second to starting requests in parallel.",
+    "hash": "f3b9d37f9d77",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-in-queryfn": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with the prefetch in queryFn the graph request goes out before the lazy child has loaded, without it after; a finished prefetch is fetched again on mount at staleTime 0 and not at 60 s; a mount during the prefetch joins it.",
+    "source": "probes/tanstack-query/prefetch-in-queryfn.test.tsx",
+    "refuted": "'Cache already warm!' was wrong for the example: it had no staleTime, so every finished prefetch was fetched twice. The options are now shared with a staleTime, and queryFn uses its own client. Impact HIGH to MEDIUM: for a child that is not lazy the gain is one render.",
+    "hash": "8c414ac1c332",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-infinite-query": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: pages: 3 loads three pages, staleTime 'static' returns the cache with no request, a failed call sends one request and rejects, catch(noop) resolves. Checker: the Incorrect call without getNextPageParam is a type error.",
+    "source": "probes/tanstack-query/prefetch-infinite-query.test.tsx",
+    "refuted": "The last note warned against use(query.promise). The promise property is not in the 5.108.9 result types, so the note taught about removed API. Deleted.",
+    "hash": "979d8215286d",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-on-hover": {
+    "verdict": "PROVEN",
+    "evidence": "The prefetch-in-queryfn probe proves the mechanism: at staleTime 0 a component that mounts after the prefetch fetches again, at 60 s it does not. The prefetching guide shows the same onMouseEnter and onFocus handlers. Checker: Link accepts both handlers.",
+    "source": "probes/tanstack-query/prefetch-in-queryfn.test.tsx",
+    "refuted": "The example set staleTime only on the prefetch and never showed the page query, which would fetch again on mount. Link and page now share one queryOptions object. Impact HIGH to MEDIUM: it helps perceived speed only.",
+    "hash": "48b71bc06e2d",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "prefetch-server-components": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: hydrated data is present on the first render; the default staleTime 0 fetches it again on mount and 60 s does not; a failed or pending prefetch is not dehydrated unless shouldDehydrateQuery includes pending. The structure follows the advanced SSR guide.",
+    "source": "probes/tanstack-query/prefetch-server-components.test.tsx",
+    "refuted": "Claimed that the client fetch is eliminated entirely; with the default staleTime the browser requests the same data again. The client component read data.name although a failed prefetch leaves it undefined. Added the staleTime note, the undefined case and streaming.",
+    "hash": "9a8c1e1b9870",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "render-notify-props": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: with notifyOnChangeProps ['error'] the component keeps the old name after the data changes, the tracked one updates. usePrefetchQuery starts a request during render without a re-render of the caller.",
+    "source": "probes/tanstack-query/render-notify-props.test.tsx",
+    "refuted": "Called the empty list something to avoid, although prefetch-avoid-waterfalls and the prefetching guide use it to prefetch, and offered 'await queryClient.query' as the alternative inside a component, which is not possible in render. Named the one valid case and removed the overlap with render-tracked-props.",
+    "hash": "0aacb776e937",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "render-select-derived": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: when only the name changes, the component without select renders once more and the one that selects isOnline does not; it renders when isOnline changes.",
+    "source": "probes/tanstack-query/render-select-derived.test.tsx",
+    "hash": "3a708f1c0b24",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "render-select-memoize": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: over three re-renders an inline select runs each time and a stable one never. I compiled an inline select with babel-plugin-react-compiler 1.0.0 in a scratch directory: a select without captures is hoisted out of the component and one that captures a prop is cached on that prop.",
+    "source": "probes/tanstack-query/render-select-memoize.test.tsx",
+    "refuted": "Advised useCallback and extraction for every select, with todos.length as the harmful example, and did not mention React Compiler, which stabilizes the reference. The rule now covers expensive selects without the compiler; impact MEDIUM to LOW-MEDIUM.",
+    "hash": "cb211289e4b6",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "render-structural-sharing": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on replaceEqualDeep and QueryObserver: unchanged branches keep their reference; an object with a Date never does; Dates made in a stable select survive a refetch of unchanged data, Dates made in queryFn do not.",
+    "source": "probes/tanstack-query/render-structural-sharing.test.tsx",
+    "refuted": "Claimed that Dates still break sharing in select and advised strings instead. With a stable select the unchanged raw data does not run it again, so the references stay. The example used an inline select, which does run again; it is now extracted.",
+    "hash": "9def2fabe91c",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "render-tracked-props": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: a refetch with equal data gives 0 renders for a component that reads data, 2 for one that also reads isFetching, and more than 0 with object rest. The lint rule no-rest-destructuring is documented in eslint-plugin-query at the same tag.",
+    "source": "probes/tanstack-query/render-tracked-props.test.tsx",
+    "hash": "3089b5bf5e6b",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "suspense-boundaries-placement": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened the React Suspense reference: it says not to put a boundary around every component and to place boundaries no finer than the loading sequence that the user should see. The rule keeps that advice; the two wrong placements are now labelled Incorrect with their harm.",
+    "source": "https://react.dev/reference/react/Suspense",
+    "hash": "d51a12eafe82",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "suspense-error-boundaries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: resetting only the boundary rethrows the cached error with no second request; with the QueryErrorResetBoundary reset the query fetches again and renders. clear() removes unrelated queries.",
+    "source": "probes/tanstack-query/suspense-error-boundaries.test.tsx",
+    "refuted": "The retry example called queryClient.clear(), which deletes the whole query and mutation cache, and the first Correct block had an empty onReset. Replaced with QueryErrorResetBoundary, as the Suspense guide shows.",
+    "hash": "3d083698e482",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "suspense-parallel-queries": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: two useSuspenseQuery calls in one component log start a, end a, start b, end b; useSuspenseQueries logs start a, start b first. Checker: the result tuple is typed per query.",
+    "source": "probes/tanstack-query/suspense-parallel-queries.test.tsx",
+    "hash": "2e6a68f5aac6",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "suspense-use-suspense-hooks": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: enabled is a type error, and at runtime the hook fetches anyway; a key change shows the fallback unless it runs in a transition. Checker: data is User without a check, and status has no pending member.",
+    "source": "probes/tanstack-query/suspense-use-suspense-hooks.test.tsx",
+    "refuted": "Claimed that enabled: false makes the component suspend forever. The hook overrides enabled with true and fetches. Also claimed that data can be undefined after the pending check when enabled is false; isPending is true in that case.",
+    "hash": "b8ec52bb0c5d",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-always-arrays": {
+    "verdict": "PROVEN",
+    "evidence": "Probe: hashKey('currentUser') is \"currentUser\" and hashKey(['currentUser']) is [\"currentUser\"]; invalidating ['currentUser'] leaves the string entry valid. The checker reports the string key as a type error.",
+    "source": "probes/tanstack-query/tquery-always-arrays.test.tsx",
+    "refuted": "Claimed that a string key is converted to an array internally and that ['currentUser'] invalidates it. The probe shows two entries and no match. Rewrote the prose and the Incorrect comments; impact HIGH to MEDIUM because the types reject the string.",
+    "hash": "74eb1b0206ed",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-colocate-keys": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened the source article: its colocation section says to keep query keys next to their queries in a feature directory instead of one global keys file. Snippets type-check.",
+    "source": "https://tkdodo.eu/blog/effective-react-query-keys",
+    "hash": "970ad17bf4f1",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-hierarchical-keys": {
+    "verdict": "PROVEN",
+    "evidence": "partialMatchKey compares arrays element by element from the start, so ['todos'] matches every longer key and ['todo'] does not match ['todo-detail-123']. The probe lists the keys that a prefix filter matches with and without exact.",
+    "source": "probes/tanstack-query/cache-invalidation-precision.test.tsx",
+    "hash": "418c77eca457",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-key-factories": {
+    "verdict": "JUDGEMENT",
+    "evidence": "Opened the source article: it recommends one key factory per feature, built from generic to specific, so keys are not typed by hand. The-query-options-api by the same maintainer adds that key and queryFn belong together, so the rule now points to queryOptions for that pair. Snippets type-check; the ['user'] versus ['users'] mismatch follows from partialMatchKey (cache-invalidation-precision probe).",
+    "source": "https://tkdodo.eu/blog/effective-react-query-keys",
+    "hash": "b38b5209c35a",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-options-pattern": {
+    "verdict": "PROVEN",
+    "evidence": "Checker: getQueryData(userQueryOptions(id).queryKey) is User | undefined through the data tag on the key, while the inline key gives unknown; queryClient.query accepts the same object as useQuery.",
+    "source": "node_modules/@tanstack/react-query/src/queryOptions.ts",
+    "hash": "9893526b76c8",
+    "against": "@tanstack/react-query@5.108.9"
+  },
+  "tquery-serializable-objects": {
+    "verdict": "PROVEN",
+    "evidence": "Probe on hashKey and partialMatchKey: functions and undefined are dropped, Map, Set, URLSearchParams and private fields hash to {}, BigInt throws, a Date hashes to its ISO string, and a Date in a filter matches every other Date.",
+    "source": "probes/tanstack-query/tquery-serializable-objects.test.tsx",
+    "refuted": "Claimed that keys with functions never match and that Dates fail by reference comparison. In fact functions vanish, so different filters share one entry, and a Date hashes by value; the harm is a new Date per render. Rewrote the reasons and used URLSearchParams as the real-world example.",
+    "hash": "4d018ba42a0d",
+    "against": "@tanstack/react-query@5.108.9"
+  }
+}

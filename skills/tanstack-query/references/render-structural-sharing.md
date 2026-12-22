@@ -7,7 +7,7 @@ tags: render, structural-sharing, reference, stability
 
 ## Understand Structural Sharing
 
-TanStack Query preserves object references when data hasn't changed through "structural sharing." This enables React's bailout optimization and prevents unnecessary re-renders.
+After a refetch, TanStack Query keeps the old reference for every part of the JSON data that did not change. Memoized components, effects and `select` then see no change.
 
 **How it works:**
 
@@ -21,68 +21,34 @@ TanStack Query preserves object references when data hasn't changed through "str
 // - settings object: NEW reference (theme changed)
 ```
 
-**Benefits for React:**
+It works only for plain objects, arrays and primitives. A `Date`, `Map`, `Set` or class instance always counts as changed, and so does every object that contains one.
+
+**Incorrect (Dates from queryFn give new references on every refetch):**
 
 ```typescript
-const UserProfile = memo(function UserProfile({ user }: { user: User }) {
-  return <div>{user.name}</div>
-})
-
-function Dashboard() {
-  const { data } = useQuery({
-    queryKey: ['dashboard'],
-    queryFn: fetchDashboard,
-  })
-
-  return (
-    <>
-      {/* Doesn't re-render when settings change, only when user changes */}
-      <UserProfile user={data?.user} />
-      <Settings settings={data?.settings} />
-    </>
-  )
-}
-```
-
-**When structural sharing fails:**
-
-```typescript
-// Dates are compared by reference, not value
-// Different Date objects are always "new"
 const { data } = useQuery({
-  queryKey: ['events'],
+  queryKey: ['meetings'],
   queryFn: async () => {
-    const events = await fetchEvents()
-    return events.map(e => ({
-      ...e,
-      date: new Date(e.dateString), // New Date each time!
-    }))
+    const meetings = await fetchMeetings()
+    return meetings.map((meeting) => ({ ...meeting, startsAt: new Date(meeting.startsAt) }))
   },
 })
-// Every refetch = new references for all events
 ```
 
-**Solution: transform in select, not queryFn:**
+**Correct (cache the raw JSON and convert in a stable select):**
 
 ```typescript
+// Runs only when the raw data changes, so an unchanged refetch keeps the same Dates
+const withDates = (meetings: Meeting[]) =>
+  meetings.map((meeting) => ({ ...meeting, startsAt: new Date(meeting.startsAt) }))
+
 const { data } = useQuery({
-  queryKey: ['events'],
-  queryFn: fetchEvents, // Returns raw data with date strings
-  select: (events) => events.map(e => ({
-    ...e,
-    date: new Date(e.dateString),
-  })),
-  // select's result also gets structural sharing
-  // but Dates still break it - consider keeping as strings
+  queryKey: ['meetings'],
+  queryFn: fetchMeetings,
+  select: withDates,
 })
 ```
 
-**Disable structural sharing if needed:**
+Set `structuralSharing: false` only when profiling shows that the comparison of a very large response is expensive.
 
-```typescript
-useQuery({
-  queryKey: ['data'],
-  queryFn: fetchData,
-  structuralSharing: false, // Always returns new references
-})
-```
+Reference: [Render Optimizations](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations)

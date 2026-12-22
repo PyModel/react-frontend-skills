@@ -1,67 +1,44 @@
 ---
 title: Invalidate with Precision
-impact: HIGH
-impactDescription: prevents over-invalidation cascade, improves performance
+impact: MEDIUM
+impactDescription: refetches only the mounted queries that the mutation changed
 tags: cache, invalidation, mutations, precision
 ---
 
 ## Invalidate with Precision
 
-Broad invalidation (`queryClient.invalidateQueries()` with no filter) refetches everything, causing unnecessary network traffic. Use hierarchical keys to invalidate only affected queries.
+`invalidateQueries` marks every matching query stale and refetches the mounted ones. The others refetch when they are used again. Without a filter it matches the whole cache, so one mutation refetches everything on the screen. Use hierarchical keys to match the entity that changed.
 
-**Incorrect (nuclear invalidation):**
+**Incorrect (refetches every mounted query, related or not):**
 
 ```typescript
 const mutation = useMutation({
   mutationFn: updateUser,
-  onSuccess: () => {
-    // Invalidates EVERY query in the cache!
-    queryClient.invalidateQueries()
-  },
-})
-
-// Also bad - too broad for a single user update
-const mutation = useMutation({
-  mutationFn: updateUser,
-  onSuccess: () => {
-    // Refetches all user lists, all user details - wasteful
-    queryClient.invalidateQueries({ queryKey: ['users'] })
-  },
+  onSuccess: () => queryClient.invalidateQueries(),
 })
 ```
 
-**Correct (surgical invalidation):**
+**Correct (invalidate the entity that changed):**
 
 ```typescript
 const mutation = useMutation({
-  mutationFn: (data: { userId: string; updates: UserUpdate }) =>
-    updateUser(data.userId, data.updates),
-  onSuccess: (_, variables) => {
-    // Only invalidate the specific user detail
-    queryClient.invalidateQueries({
-      queryKey: ['users', 'detail', variables.userId],
-    })
-    // And user lists (they contain this user's summary)
-    queryClient.invalidateQueries({
-      queryKey: ['users', 'list'],
-    })
-  },
+  mutationFn: updateUser,
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
 })
 ```
 
-**Even better - update cache directly when possible:**
+Prefer one refetch too many to stale data on the screen. Narrow the key only when the extra refetches are expensive.
+
+**Narrower (the response already holds the new detail):**
 
 ```typescript
 const mutation = useMutation({
   mutationFn: updateUser,
   onSuccess: (updatedUser) => {
-    // Update detail cache directly - no refetch needed
-    queryClient.setQueryData(
-      ['users', 'detail', updatedUser.id],
-      updatedUser
-    )
-    // Only invalidate lists (need refetch for sorting/filtering)
-    queryClient.invalidateQueries({ queryKey: ['users', 'list'] })
+    // Update the detail directly: no refetch needed
+    queryClient.setQueryData(['users', 'detail', updatedUser.id], updatedUser)
+    // The server decides how the change affects sorting and filtering
+    return queryClient.invalidateQueries({ queryKey: ['users', 'list'] })
   },
 })
 ```
@@ -69,10 +46,12 @@ const mutation = useMutation({
 **Use exact match when needed:**
 
 ```typescript
-// Invalidate ONLY ['users', 'list', { status: 'active' }]
-// Not ['users', 'list'] or ['users', 'list', { status: 'inactive' }]
+// Matches only ['users', 'list', { status: 'active' }]. Without exact it also
+// matches longer keys and { status: 'active', page: 2 }
 queryClient.invalidateQueries({
   queryKey: ['users', 'list', { status: 'active' }],
   exact: true,
 })
 ```
+
+Reference: [Query Invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation)

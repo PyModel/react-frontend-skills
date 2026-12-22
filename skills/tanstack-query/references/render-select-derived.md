@@ -41,7 +41,7 @@ function UserStatus({ userId }: { userId: string }) {
 
 **Select for computed values:**
 
-```typescript
+```tsx
 function TodoStats() {
   const { data: stats } = useQuery({
     queryKey: ['todos'],
@@ -80,7 +80,7 @@ function UserAvatar({ userId }: { userId: string }) {
     queryFn: () => fetchUser(userId),
     select: (user) => user.avatarUrl,
   })
-  return <img src={avatarUrl} />
+  return <img src={avatarUrl} alt="" />
 }
 // Changing name doesn't re-render UserAvatar!
 ```

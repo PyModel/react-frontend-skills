@@ -1,13 +1,13 @@
 ---
 title: Use Conditional Retry Based on Error Type
 impact: HIGH
-impactDescription: prevents retrying unrecoverable errors
+impactDescription: shows permanent errors at once instead of after three retries
 tags: error, retry, conditional, http-status
 ---
 
 ## Use Conditional Retry Based on Error Type
 
-Retrying 4xx client errors is pointless—the server won't change its mind. Only retry transient errors (network issues, 5xx server errors, rate limits).
+A 404 or 403 fails again in the same way, so each retry only delays the message. Retry transient errors: network failures, 5xx, 408 (timeout) and 429 (rate limit).
 
 **Incorrect (retries everything):**
 
@@ -15,79 +15,56 @@ Retrying 4xx client errors is pointless—the server won't change its mind. Only
 useQuery({
   queryKey: ['user', userId],
   queryFn: () => fetchUser(userId),
-  retry: 3, // Retries even 404, 403, 401 errors
-})
-// User deleted? Retries 3 times before showing "not found"
-// Unauthorized? Retries 3 times before redirect to login
-```
-
-**Correct (conditional retry):**
-
-```typescript
-useQuery({
-  queryKey: ['user', userId],
-  queryFn: () => fetchUser(userId),
-  retry: (failureCount, error) => {
-    // Don't retry client errors (4xx)
-    if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-      return false
-    }
-    // Retry server errors up to 3 times
-    return failureCount < 3
-  },
+  retry: 3, // The default: "not found" appears after 1s + 2s + 4s of backoff
 })
 ```
 
-**Typed error handling:**
+**Correct (stop at permanent client errors):**
 
 ```typescript
-class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string
-  ) {
-    super(message)
-  }
+const TRANSIENT_4XX = [408, 429]
 
-  isRetryable(): boolean {
-    // Retry 5xx, 429 (rate limit), network errors
-    return (
-      this.status >= 500 ||
-      this.status === 429 ||
-      this.code === 'NETWORK_ERROR'
-    )
-  }
+function shouldRetry(failureCount: number, error: Error) {
+  const isPermanent =
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    !TRANSIENT_4XX.includes(error.status)
+  return !isPermanent && failureCount < 3
 }
 
 useQuery({
-  queryKey: ['data'],
-  queryFn: fetchData,
-  retry: (failureCount, error) => {
-    if (error instanceof ApiError) {
-      return error.isRetryable() && failureCount < 3
-    }
-    // Network errors: retry
-    return failureCount < 3
-  },
+  queryKey: ['user', userId],
+  queryFn: () => fetchUser(userId),
+  retry: shouldRetry,
 })
 ```
 
-**Global retry configuration:**
+**Throw a typed error (`fetch` does not reject on 4xx and 5xx):**
+
+```typescript
+class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function fetchUser(id: string): Promise<User> {
+  const response = await fetch(`/api/users/${id}`)
+  if (!response.ok) throw new ApiError(response.status, response.statusText)
+  return response.json()
+}
+```
+
+**Set it once for all queries:**
 
 ```typescript
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: (failureCount, error) => {
-        // Never retry 4xx
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          return false
-        }
-        // Retry others up to 2 times
-        return failureCount < 2
-      },
-    },
-  },
+  defaultOptions: { queries: { retry: shouldRetry } },
 })
 ```
+
+Reference: [Query Retries](https://tanstack.com/query/latest/docs/framework/react/guides/query-retries)

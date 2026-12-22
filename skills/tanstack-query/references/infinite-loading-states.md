@@ -2,34 +2,28 @@
 title: Handle Infinite Query Loading States Correctly
 impact: MEDIUM
 impactDescription: prevents UI glitches, shows appropriate feedback
-tags: infinite, loading, isFetchingNextPage, isPending
+tags: infinite, loading, isFetchingNextPage, isPending, isRefetching
 ---
 
 ## Handle Infinite Query Loading States Correctly
 
-Infinite queries have multiple loading states: initial load, fetching next page, and background refetch. Using the wrong state causes spinners in wrong places.
+Infinite queries have three loading states: initial load, next page, and background refetch. Using the wrong flag puts a spinner in the wrong place. In the examples, `postsQuery` is the result of `infiniteQueryOptions`.
 
-**Incorrect (wrong loading indicator):**
+**Incorrect (the list disappears on each new page and each refetch):**
 
-```typescript
+```tsx
 function PostsList() {
-  const { data, isPending, fetchNextPage, hasNextPage } = useInfiniteQuery({
-    queryKey: ['posts'],
-    queryFn: fetchPosts,
-    // ...
-  })
+  const { data, isFetching, fetchNextPage } = useInfiniteQuery(postsQuery)
 
-  // isPending is true during initial load AND fetchNextPage!
-  if (isPending) return <FullPageSpinner /> // Flashes on load more
+  // isFetching is true for the initial load, the next page and a background refetch
+  if (isFetching) return <FullPageSpinner />
 
   return (
     <div>
-      {data.pages.flatMap(p => p.items).map(post => (
+      {data?.pages.flatMap((page) => page.items).map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
-      <button onClick={() => fetchNextPage()}>
-        Load More
-      </button>
+      <button onClick={() => fetchNextPage()}>Load More</button>
     </div>
   )
 }
@@ -37,51 +31,41 @@ function PostsList() {
 
 **Correct (distinct loading states):**
 
-```typescript
+```tsx
 function PostsList() {
   const {
     data,
-    isPending,           // True only during initial load
-    isFetchingNextPage,  // True only during fetchNextPage
-    isFetching,          // True during any fetch (including background)
+    error,
+    isPending,           // No data yet
+    isLoadingError,      // The initial load failed
+    isFetchNextPageError,
+    isFetchingNextPage,
+    isRefetching,        // Background refetch only
+    isFetching,          // Any of the above requests
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteQuery({
-    queryKey: ['posts'],
-    queryFn: fetchPosts,
-    // ...
-  })
+  } = useInfiniteQuery(postsQuery)
 
-  // Initial load
   if (isPending) return <FullPageSpinner />
-
-  const allPosts = data.pages.flatMap(p => p.items)
+  if (isLoadingError) return <p>{error.message}</p>
 
   return (
     <div>
-      {/* Background refetch indicator */}
-      {isFetching && !isFetchingNextPage && (
-        <div className="absolute top-0 right-0">
-          <RefreshSpinner />
-        </div>
-      )}
+      {isRefetching && <RefreshSpinner />}
 
-      {allPosts.map(post => (
+      {data.pages.flatMap((page) => page.items).map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
 
-      {/* Load more button with loading state */}
-      {hasNextPage && (
-        <button
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
+      {isFetchNextPageError && <p>Could not load more posts.</p>}
+      {hasNextPage ? (
+        // Disabled during a refetch too: fetchNextPage cancels it
+        <button onClick={() => fetchNextPage()} disabled={isFetching}>
           {isFetchingNextPage ? 'Loading...' : 'Load More'}
         </button>
+      ) : (
+        <p>No more posts</p>
       )}
-
-      {/* End of list indicator */}
-      {!hasNextPage && <div>No more posts</div>}
     </div>
   )
 }
@@ -93,4 +77,7 @@ function PostsList() {
 |-------|--------------|------------|-------------------|
 | isPending | ✓ | ✗ | ✗ |
 | isFetchingNextPage | ✗ | ✓ | ✗ |
+| isRefetching | ✗ | ✗ | ✓ |
 | isFetching | ✓ | ✓ | ✓ |
+
+Reference: [Infinite Queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

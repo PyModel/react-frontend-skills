@@ -7,7 +7,7 @@ tags: query, keys, factories, typescript, organization
 
 ## Use Query Key Factories
 
-Query keys scattered across components lead to typos, inconsistent structure, and broken cache invalidation. A query key factory centralizes key generation for type safety and maintainability.
+Query keys scattered across components lead to typos, inconsistent structure, and broken cache invalidation. A query key factory generates every key of an entity from one place. Pair each key with its `queryFn` in `queryOptions` (see `tquery-options-pattern`) and use the factory for the shared prefixes that you invalidate.
 
 **Incorrect (scattered keys, easy to break):**
 
@@ -51,7 +51,7 @@ queryClient.invalidateQueries({ queryKey: userKeys.all })
 ```
 
 **Benefits:**
-- TypeScript autocompletion prevents typos
+- TypeScript rejects a misspelled key name
 - Hierarchical structure enables granular invalidation
 - Single source of truth for all user-related keys
 

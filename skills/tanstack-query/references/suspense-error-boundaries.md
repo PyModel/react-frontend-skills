@@ -1,84 +1,63 @@
 ---
 title: Always Pair Suspense with Error Boundaries
 impact: HIGH
-impactDescription: prevents unhandled exceptions from crashing app
-tags: suspense, error-boundary, throwOnError, errors
+impactDescription: prevents a failed query from unmounting the app
+tags: suspense, error-boundary, QueryErrorResetBoundary, errors
 ---
 
 ## Always Pair Suspense with Error Boundaries
 
-Suspense queries throw errors as exceptions. Without an Error Boundary, errors crash the app. Always wrap Suspense components with an Error Boundary.
+A Suspense query throws its error during render when it has no data to show. Without an Error Boundary, React unmounts the whole root. Wrap every Suspense boundary with an Error Boundary, and reset the query together with the boundary.
 
-**Incorrect (no error handling):**
+**Incorrect (a failed query unmounts the whole app):**
 
-```typescript
+```tsx
 function App() {
   return (
     <Suspense fallback={<Skeleton />}>
       <UserProfile userId="123" />
-      {/* If query fails, entire app crashes! */}
     </Suspense>
   )
 }
 ```
 
-**Correct (Error Boundary catches errors):**
+**Correct (the boundary catches the error, and Try again sends a new request):**
 
-```typescript
-import { ErrorBoundary } from 'react-error-boundary'
+```tsx
+import { QueryErrorResetBoundary } from '@tanstack/react-query'
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 
-function App() {
-  return (
-    <ErrorBoundary
-      fallback={<ErrorDisplay />}
-      onReset={() => {
-        // Reset any state that caused the error
-      }}
-    >
-      <Suspense fallback={<Skeleton />}>
-        <UserProfile userId="123" />
-      </Suspense>
-    </ErrorBoundary>
-  )
-}
-```
-
-**With retry functionality:**
-
-```typescript
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
-  const queryClient = useQueryClient()
-
   return (
-    <div>
-      <p>Something went wrong: {error.message}</p>
-      <button
-        onClick={() => {
-          // Clear failed queries before retrying
-          queryClient.clear()
-          resetErrorBoundary()
-        }}
-      >
-        Try again
-      </button>
+    <div role="alert">
+      <p>Something went wrong: {error instanceof Error ? error.message : 'Unknown error'}</p>
+      <button onClick={resetErrorBoundary}>Try again</button>
     </div>
   )
 }
 
 function App() {
   return (
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
-      <Suspense fallback={<Skeleton />}>
-        <UserProfile userId="123" />
-      </Suspense>
-    </ErrorBoundary>
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary FallbackComponent={ErrorFallback} onReset={reset}>
+          <Suspense fallback={<Skeleton />}>
+            <UserProfile userId="123" />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
   )
 }
 ```
 
+Without `onReset={reset}`, the retry throws the cached error again and sends no request. Do not use `queryClient.clear()` for this: it deletes every query and mutation in the app.
+
 **Granular error boundaries:**
 
-```typescript
+```tsx
+import { ErrorBoundary } from 'react-error-boundary'
+
 function Dashboard() {
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -98,3 +77,5 @@ function Dashboard() {
   )
 }
 ```
+
+Reference: [Suspense](https://tanstack.com/query/latest/docs/framework/react/guides/suspense)
