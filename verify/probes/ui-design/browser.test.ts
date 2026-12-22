@@ -141,10 +141,16 @@ describe.skipIf(!hasBrowser)('ui-design claims in Chrome', { timeout: 60_000 }, 
     expect(heights[1]).toBe(300)
   })
 
-  test('cwv-minimize-cls: size-adjust on a local() fallback changes the width of the text', async () => {
-    const page = await open('<style>@font-face{font-family:"Brand Fallback";src:local("Arial");size-adjust:110%} span{font-size:40px} #a{font-family:Arial} #b{font-family:"Brand","Brand Fallback",serif}</style><span id="a">Handgloves</span><br><span id="b">Handgloves</span>')
-    await page.evaluate(() => document.fonts.ready)
-    expect((await width(page, '#b')) / (await width(page, '#a'))).toBeCloseTo(1.1, 1)
+  test('cwv-minimize-cls: size-adjust changes the width of the text, and a local() font that is not installed changes nothing', async () => {
+    const src = `url(data:font/woff2;base64,${BRAND_FONT.toString('base64')})`
+    const page = await open(`<style>
+      @font-face{font-family:Plain;src:${src}} @font-face{font-family:Adjusted;src:${src};size-adjust:110%}
+      @font-face{font-family:Missing;src:local("No Such Font");size-adjust:110%}
+      span{font-size:40px} #plain{font-family:Plain} #adjusted{font-family:Adjusted} #serif{font-family:serif} #missing{font-family:Missing,serif}
+    </style>${['plain', 'adjusted', 'serif', 'missing'].map((id) => `<span id="${id}">Handgloves</span><br>`).join('')}`)
+    await page.evaluate(() => Promise.all(['Plain', 'Adjusted'].map((family) => document.fonts.load(`40px ${family}`))))
+    expect((await width(page, '#adjusted')) / (await width(page, '#plain'))).toBeCloseTo(1.1, 1)
+    expect(await width(page, '#missing')).toBe(await width(page, '#serif'))
   })
 
   test('cwv-improve-inp: the code of the rule gives a frame before the work ends, and ignores a second click', async () => {

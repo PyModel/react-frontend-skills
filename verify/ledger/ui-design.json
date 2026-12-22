@@ -163,11 +163,11 @@
   },
   "cwv-minimize-cls": {
     "verdict": "PROVEN",
-    "evidence": "Probe: an image with width and height reserves 300px before it loads, one without does not; size-adjust on a local() face changes the fallback text width. Font metric overrides are Baseline newly available since 2026-12-14. Baseline data: api.webstatus.dev, read 2026-12-21.",
+    "evidence": "Probe: an image with width and height reserves 300px before it loads, one without does not; size-adjust: 110% makes the text of a face 10% wider, and a local() face that is not installed falls through to the next family. On Ubuntu, local(\"Arial\") finds nothing. Font metric overrides are Baseline newly available since 2026-12-14. Baseline data: api.webstatus.dev, read 2026-12-21.",
     "source": "probes/ui-design/browser.test.ts",
-    "refuted": "Put size-adjust and ascent-override on the web font itself. They belong on a second @font-face for the fallback font. The ad example reserved 250px for a 300px ad.",
-    "audited": "Reran the probes for the reserved height and for size-adjust on a local() face, and checked the Baseline date of the font metric overrides.",
-    "hash": "27ac00df3a1a",
+    "refuted": "Put size-adjust and ascent-override on the web font itself. They belong on a second @font-face for the fallback font. The ad example reserved 250px for a 300px ad. CI on Ubuntu: did not say that local(\"Arial\") has no effect where the font is not installed.",
+    "audited": "Ran the probe on macOS and Ubuntu: local(\"Arial\") worked only on macOS, so the probe now brings its own font.",
+    "hash": "ea6f87766f78",
     "against": null
   },
   "cwv-optimize-lcp": {

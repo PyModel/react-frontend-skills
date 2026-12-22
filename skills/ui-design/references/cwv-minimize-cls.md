@@ -43,7 +43,7 @@ body {
 }
 ```
 
-Calculate the numbers for your font pair. `next/font` generates this fallback for you. `size-adjust` works in all current browsers, and `ascent-override` is Baseline newly available since December 2026.
+`local()` finds installed fonts only. On a device without Arial, such as most Android and Linux systems, this fallback has no effect. Calculate the numbers for your font pair. `next/font` generates this fallback for you. `size-adjust` works in all current browsers, and `ascent-override` is Baseline newly available since December 2026.
 
 Do not insert a banner above content that is already visible, unless it answers a click.
 
