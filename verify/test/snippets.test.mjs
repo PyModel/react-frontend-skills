@@ -32,6 +32,11 @@ test('a missing export, a wrong option and an unknown package fail', async () =>
   assert.match((await problemsOf("import x from 'no-such-package-xyz'"))[0], /TS2307/)
 })
 
+test('checks that overlap in one process do not mix their files', async () => {
+  const checked = await Promise.all([problemsOf("import { zodd } from 'zod'"), problemsOf('z.string()'), problemsOf('z.object({}).notAnApi()'), problemsOf('z.number()')])
+  assert.deepEqual(checked.map((problems) => problems.length), [1, 0, 1, 0])
+})
+
 test('an invented member of React fails when the block does not import React', async () => {
   assert.match((await problemsOf('React.useThing()', { skill: 'react' }))[0], /TS2339/)
   assert.deepEqual(await problemsOf('const view: React.ReactNode = null', { skill: 'react' }), [])

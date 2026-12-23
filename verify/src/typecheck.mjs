@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,7 +27,7 @@ const FORMS = [
 const fileOf = (entry) =>
   `${entry.block.skill}__${entry.block.path.replace(/^.*\//, '').replace(/\.md$/, '')}__${entry.block.number}.${FORMS[entry.form].ext}`
 
-async function runTsc(dir, pattern) {
+export async function runTsc(dir, include, options = {}) {
   writeFileSync(
     join(dir, 'tsconfig.json'),
     JSON.stringify({
@@ -42,8 +42,9 @@ async function runTsc(dir, pattern) {
         allowImportingTsExtensions: true,
         noEmit: true,
         skipLibCheck: true,
+        ...options,
       },
-      include: [pattern],
+      include,
     })
   )
   const result = await new Promise((settle, reject) => {
@@ -89,7 +90,7 @@ async function resolveImports(pairs, dir) {
     statement.replace(`{ ${name} }`, `{ ${name} as _${index} }`).replace(`import ${name} from`, `import _${index} from`).replace(`* as ${name} from`, `* as _${index} from`)
   )
   writeFileSync(join(dir, 'probe.ts'), `${lines.join('\n')}\n`)
-  const missing = new Set((await runTsc(dir, 'probe.ts')).map(({ line }) => line - 1))
+  const missing = new Set((await runTsc(dir, ['probe.ts'])).map(({ line }) => line - 1))
   const resolved = new Map()
   probes.forEach((probe, index) => {
     if (!missing.has(index) && !resolved.has(probe.pair)) resolved.set(probe.pair, probe)
@@ -140,7 +141,7 @@ async function typecheckProgram(blocks, dir) {
 
   for (let pass = 0; ; pass++) {
     if (pass === MAX_PASSES) throw new Error(`snippets did not settle after ${MAX_PASSES} tsc passes`)
-    const diagnostics = Map.groupBy(await runTsc(dir, '*.ts*'), ({ file }) => file)
+    const diagnostics = Map.groupBy(await runTsc(dir, ['*.ts*']), ({ file }) => file)
     const active = entries.filter((entry) => entry.parsed)
 
     // tsc skips semantic checks for the whole program while any file has a parser error, so a
@@ -202,8 +203,9 @@ const declaresGlobals = (block) => /^\s*(\/\/\/\s*<reference|declare\s+(global|m
 
 // Checks each skill as one program and returns the blocks in input order.
 export async function typecheck(blocks) {
-  // Inside the workspace so node_modules resolves; one directory per process so runs can overlap.
-  const dir = join(WORKSPACE, '.cache', String(process.pid))
+  // Inside the workspace so node_modules resolves; one directory per call so checks can overlap.
+  mkdirSync(join(WORKSPACE, '.cache'), { recursive: true })
+  const dir = mkdtempSync(join(WORKSPACE, '.cache', 'check-'))
   const programs = [
     ...Map.groupBy(blocks, (block) => (declaresGlobals(block) ? `${block.skill}-${block.path.replace(/\W+/g, '-')}-${block.number}` : block.skill)),
   ]
