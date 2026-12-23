@@ -5,6 +5,68 @@ All notable changes to this project will be documented in this file.
 Release Please writes new entries from Conventional Commits; every release bumps the minor version.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.0](https://github.com/PyModel/react-frontend-skills/compare/v4.3.0...v4.4.0) (2026-12-23)
+
+
+### Added
+
+* **cli:** lint rule frontmatter and invented numbers ([47ac03d](https://github.com/PyModel/react-frontend-skills/commit/47ac03db54e105964ba8ef7b129f074c76cf8579))
+* **cli:** report projects behind the audited release ([e404432](https://github.com/PyModel/react-frontend-skills/commit/e404432d1ee922ac6053941a8711f3633f0af032))
+* **mcp:** tell clients when to use the tools ([69ffb7a](https://github.com/PyModel/react-frontend-skills/commit/69ffb7a9fb8b4fa205eaf39ed45754bc53a4c48c))
+
+
+### Fixed
+
+* **feature-arch:** correct 38 rules for ESLint 10 and React Router 8 ([a444bbf](https://github.com/PyModel/react-frontend-skills/commit/a444bbfd876cad77419fd6401fce3c7165fdd0f9))
+* **feature-arch:** repair 16 rules after a second review ([9725f70](https://github.com/PyModel/react-frontend-skills/commit/9725f7069b8881ca9e2ea404ba6355a820294c15))
+* **mcp:** find rules for plain-language questions ([0b5d672](https://github.com/PyModel/react-frontend-skills/commit/0b5d672ca49732c48cd5287a13c2bd0509c0bb57))
+* **mcp:** ignore question words in a search ([5be1a59](https://github.com/PyModel/react-frontend-skills/commit/5be1a59a3b028443e428ea768dd8bed7ea8b5c25))
+* **msw:** correct 37 rules against MSW 3.0.13 ([93c9dfb](https://github.com/PyModel/react-frontend-skills/commit/93c9dfb3e557a1665ea92684bfdbd8a8079c7538))
+* **msw:** repair 12 rules after a second review ([5cbc735](https://github.com/PyModel/react-frontend-skills/commit/5cbc73544def521aebdfd9f4a929886957dac2d5))
+* **nextjs:** correct 32 rules against Next.js 16.5.3 ([f9f0099](https://github.com/PyModel/react-frontend-skills/commit/f9f0099f3cfaa641852ad694f5b596bc79e18f1b))
+* **nextjs:** repair 19 rules after a second review ([e9953fd](https://github.com/PyModel/react-frontend-skills/commit/e9953fdbf83c4c14a9e32a1bf6ca4abeb1e8b671))
+* **nuqs:** correct 33 rules against nuqs 2.10.3 ([af54b5d](https://github.com/PyModel/react-frontend-skills/commit/af54b5d6c5a715ed9667b7ffa8ef804c37942532))
+* **nuqs:** repair 19 rules after a second review ([5d8f9ff](https://github.com/PyModel/react-frontend-skills/commit/5d8f9ff11e8711eba2301fc29027958c488ff3f5))
+* **playwright:** correct 36 rules against Playwright 1.66.1 ([087f46f](https://github.com/PyModel/react-frontend-skills/commit/087f46f0fe417f7621ec4708cabdbb71476ddf3a))
+* **playwright:** repair 15 rules after a second review ([e9251d7](https://github.com/PyModel/react-frontend-skills/commit/e9251d70a4865be65473e5217fd5980f5cfca3d5))
+* **react-hook-form:** correct 31 rules against 7.94.0 ([ee772c8](https://github.com/PyModel/react-frontend-skills/commit/ee772c83549a99ce9a8107e73f9233ae993dbd9a))
+* **react-hook-form:** correct the shadcn select and input wiring ([99759e6](https://github.com/PyModel/react-frontend-skills/commit/99759e62b3311ce161ec7e5d04d80b3402436037))
+* **react-hook-form:** repair 39 rules after a second review ([be7bd30](https://github.com/PyModel/react-frontend-skills/commit/be7bd30db69fac966f59ed1fc4544f1d8c5b8dec))
+* **react:** correct 35 rules against React 19.3.1 ([71e9ed8](https://github.com/PyModel/react-frontend-skills/commit/71e9ed83903c78b4ccdae30698400e7d995c21dd))
+* **react:** repair 23 rules after a second review ([1df8ca0](https://github.com/PyModel/react-frontend-skills/commit/1df8ca06e1234e3ed1ea4ca6a43ce96bfd34ef94))
+* **react:** say that the compiler caches a list as one value ([7c5198c](https://github.com/PyModel/react-frontend-skills/commit/7c5198cd60aca98ec52e567e010423d76253d39f))
+* repair 17 rules after a random audit ([fc8ea0e](https://github.com/PyModel/react-frontend-skills/commit/fc8ea0eacfa8ec24dae7a0fe38958d5ed524874d))
+* repair 19 rules after a second random audit ([4fe3944](https://github.com/PyModel/react-frontend-skills/commit/4fe3944448007ed1be673abb39a9283e23188095))
+* resolve 29 contradictions between skills ([5ecc7c1](https://github.com/PyModel/react-frontend-skills/commit/5ecc7c1acc2f31f3d360e6e059f3710612afdf75))
+* **shadcn:** correct 44 rules against the current registry ([6e54728](https://github.com/PyModel/react-frontend-skills/commit/6e547283260287da188ce05087a0db4c8d4f1efe))
+* **shadcn:** repair 32 rules after a second review ([52362d2](https://github.com/PyModel/react-frontend-skills/commit/52362d28bcbda710ea8626efee463c4e7777cc5d))
+* **tailwind:** correct 30 rules against Tailwind CSS 4.3.5 ([e0cc68e](https://github.com/PyModel/react-frontend-skills/commit/e0cc68e46df92deaeaf048ef245bb96f55bbdece))
+* **tailwind:** repair 16 rules after a second review ([d289c06](https://github.com/PyModel/react-frontend-skills/commit/d289c0632774abced6fdada2a38e79de67c135a3))
+* **tanstack-query:** correct 27 rules against 5.108.9 ([026ad8c](https://github.com/PyModel/react-frontend-skills/commit/026ad8c959cc4c53330580eb1903b8112421ea64))
+* **tanstack-query:** repair 26 rules after a second review ([2df9da7](https://github.com/PyModel/react-frontend-skills/commit/2df9da7d8f49c59caf22d26c84f3b61c8a305425))
+* **tdd:** repair 6 rules after a second review ([b8beed9](https://github.com/PyModel/react-frontend-skills/commit/b8beed9d89361b34ff184a8a05d85a098aaa9922))
+* **tdd:** teach Vitest and correct 40 rules ([c783b3b](https://github.com/PyModel/react-frontend-skills/commit/c783b3b5083d3ec6a2632755c2045ceb0cc63090))
+* **typescript:** correct 42 rules against TypeScript 7.1.2 ([0ec602c](https://github.com/PyModel/react-frontend-skills/commit/0ec602cb73e061ea4fe1819fa904e6ace0714fe2))
+* **typescript:** do not recommend exceljs ([78573df](https://github.com/PyModel/react-frontend-skills/commit/78573dfc19f6d3e19c864f439629f4bda3c1f742))
+* **typescript:** repair 22 rules after a second review ([9f1bcbd](https://github.com/PyModel/react-frontend-skills/commit/9f1bcbdb65ff749dfcefa8188c7eeaf8bb363bd8))
+* **ui-design:** correct 42 rules against WCAG 2.2 and Baseline ([35a52b6](https://github.com/PyModel/react-frontend-skills/commit/35a52b68905b0dda125fd1f0d08dd969415af6f6))
+* **ui-design:** repair 25 rules after a second review ([f1c705d](https://github.com/PyModel/react-frontend-skills/commit/f1c705d39a7d01c9dde805da4c49c2f41b4c3ab3))
+* **ui-design:** state where a local() fallback font has no effect ([fef61a7](https://github.com/PyModel/react-frontend-skills/commit/fef61a7334bc41067c3e64292a1d792f6a072e08))
+* **vercel-react-best-practices:** correct 44 upstream rules ([57597d8](https://github.com/PyModel/react-frontend-skills/commit/57597d874e707e039b95d5241f9c489d393b1a65))
+* **vercel-react-best-practices:** repair 36 rules after a second review ([eb6b07e](https://github.com/PyModel/react-frontend-skills/commit/eb6b07e8748211b26353a0119e717adda7561bad))
+* verify every rule against the current releases ([95a1dbc](https://github.com/PyModel/react-frontend-skills/commit/95a1dbc37c05dba791cf1edebb7f91a90ca3cd27))
+* **vitest:** correct 41 rules against Vitest 5.1.2 ([645baf4](https://github.com/PyModel/react-frontend-skills/commit/645baf4342515ee2a97053fba72bd429111ee76a))
+* **vitest:** repair 8 rules after a second review ([26ca43f](https://github.com/PyModel/react-frontend-skills/commit/26ca43fbcd4603514321e93eb3dcd9e3dbb5adca))
+* **web-design-guidelines:** fetch the complete guidelines ([4e9df85](https://github.com/PyModel/react-frontend-skills/commit/4e9df85a324ed3eb86257086be8066f8742a85c1))
+* **zod:** correct 40 rules against Zod 4.6.7 ([dbc5e1f](https://github.com/PyModel/react-frontend-skills/commit/dbc5e1f7475cdfe1babb8f2ef43b9ac84a9e202b))
+* **zod:** repair 12 rules after a second review ([16a2921](https://github.com/PyModel/react-frontend-skills/commit/16a2921a081435862c00049e3961a0d8cad18cb9))
+
+
+### Changed
+
+* label two examples to avoid as incorrect ([73e2870](https://github.com/PyModel/react-frontend-skills/commit/73e287085c705d0c32561b77024b8d9a7329674a))
+* record the 2026-12-21 baseline and how rules are verified ([07a2e6f](https://github.com/PyModel/react-frontend-skills/commit/07a2e6f8ca4000deb9f2b364cd08f59d5e1b5cd0))
+
 ## [4.3.0](https://github.com/PyModel/react-frontend-skills/compare/v4.2.0...v4.3.0) (2026-12-02)
 
 
